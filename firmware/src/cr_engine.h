@@ -154,7 +154,7 @@ typedef struct { uint8_t used, q, x, vel; int16_t root; } cr_chord_t;   /* a sto
 
 /* ------------------------------------------- Desert Island chord slots --- */
 #define CR_DI_SLOT_COUNT 6
-#define CR_DI_MAX_INVERSION 3
+#define CR_DI_MAX_INVERSION (CR_CHORD_MAX - 1)
 
 typedef struct {
     uint8_t root_pc;    /* root pitch class: 0..11 */

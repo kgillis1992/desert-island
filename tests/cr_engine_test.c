@@ -3514,11 +3514,23 @@ static void s_desert_island(void)
     ok(!cr_di_slot_validate(0, 99, 0, 0), "validation: quality 99 rejected");
     ok(!cr_di_slot_validate(0, CR_Q_MAJ, 16, 0), "validation: ext 16 rejected");
     ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0xF0, 0), "validation: ext 0xF0 rejected");
-    ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0, 4), "validation: inversion 4 rejected (> MAX_INVERSION)");
+    ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0, 3), "validation: triad inversion 3 rejected (>= note count)");
+    ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0, 4), "validation: triad inversion 4 rejected (> note count)");
     ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0, 255), "validation: inversion 255 rejected");
     ok(cr_di_slot_validate(0, CR_Q_MAJ, 0, 0), "validation: valid root 0, MAJ, ext 0, inv 0 accepted");
-    ok(cr_di_slot_validate(11, CR_Q_DIM, CR_EXT_M7, 3), "validation: B dim, m7, inv 3 accepted");
-    ok(cr_di_slot_validate(7, CR_Q_AUG, CR_EXT_6 | CR_EXT_9, 2), "validation: G aug, 6+9, inv 2 accepted");
+    ok(cr_di_slot_validate(0, CR_Q_MAJ, 0, 1), "validation: valid root 0, MAJ, ext 0, inv 1 accepted");
+    ok(cr_di_slot_validate(0, CR_Q_MAJ, 0, 2), "validation: valid root 0, MAJ, ext 0, inv 2 accepted");
+    ok(cr_di_slot_validate(11, CR_Q_DIM, CR_EXT_M7, 3), "validation: B dim, m7 (4 notes), inv 3 accepted");
+    ok(!cr_di_slot_validate(11, CR_Q_DIM, CR_EXT_M7, 4), "validation: B dim, m7 (4 notes), inv 4 rejected");
+    ok(cr_di_slot_validate(7, CR_Q_AUG, CR_EXT_6 | CR_EXT_9, 2), "validation: G aug, 6+9 (5 notes), inv 2 accepted");
+    {
+        uint8_t ext7 = CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9;
+        int inv7;
+        for (inv7 = 0; inv7 <= 6; inv7++) {
+            ok(cr_di_slot_validate(0, CR_Q_MAJ, ext7, (uint8_t)inv7), "validation: 7-note chord inv 0..6 accepted");
+        }
+        ok(!cr_di_slot_validate(0, CR_Q_MAJ, ext7, 7), "validation: 7-note chord inv 7 rejected (>= 7 notes)");
+    }
 
     ok(!cr_di_slot_set(&C, -1, 0, CR_Q_MAJ, 0, 0), "slot set: slot -1 rejected");
     ok(!cr_di_slot_set(&C, 6, 0, CR_Q_MAJ, 0, 0), "slot set: slot 6 rejected");
@@ -3530,8 +3542,8 @@ static void s_desert_island(void)
 
     /* 6 slots independently assignable */
     for (i = 0; i < CR_DI_SLOT_COUNT; i++) {
-        ok(cr_di_slot_set(&C, i, (uint8_t)(i * 2), CR_Q_MAJ, 0, (uint8_t)(i % 4)), "slot set: valid slot assignment");
-        ok(cr_di_slot_get(&C, i, &slot) && slot.root_pc == i * 2 && slot.quality == CR_Q_MAJ && slot.inversion == (i % 4),
+        ok(cr_di_slot_set(&C, i, (uint8_t)(i * 2), CR_Q_MAJ, 0, (uint8_t)(i % 3)), "slot set: valid slot assignment");
+        ok(cr_di_slot_get(&C, i, &slot) && slot.root_pc == i * 2 && slot.quality == CR_Q_MAJ && slot.inversion == (i % 3),
            "slot get: assignment matches set");
     }
 
@@ -3586,7 +3598,7 @@ static void s_desert_island(void)
     ok(n == 5 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 70 && notes[4] == 74, "extension: C7(9) has 5 notes");
 
     /* 4. Inversion Ordering and Range */
-    /* Triad C major inversions */
+    /* Triad C major inversions (3 notes: 0, 1, 2 valid; 3 rejected) */
     n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 0, notes);
     ok(n == 3 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67, "inversion 0: root position C4 E4 G4");
     n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 1, notes);
@@ -3595,11 +3607,10 @@ static void s_desert_island(void)
     n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 2, notes);
     ok(n == 3 && notes[0] == 67 && notes[1] == 72 && notes[2] == 76, "inversion 2: 2nd inversion G4 C5 E5 (+12 on 3rd)");
     ok(notes[0] < notes[1] && notes[1] < notes[2], "inversion 2: strictly ascending order");
-    n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 3, notes);
-    ok(n == 3 && notes[0] == 72 && notes[1] == 76 && notes[2] == 79, "inversion 3: octave root position C5 E5 G5");
-    ok(notes[0] < notes[1] && notes[1] < notes[2], "inversion 3: strictly ascending order");
+    ok(!cr_di_notes_generate(60, CR_Q_MAJ, 0, 3, notes), "inversion 3: rejected for 3-note triad (>= actual note count)");
+    ok(!cr_di_notes_generate(60, CR_Q_MAJ, 0, 4, notes), "inversion 4: rejected for 3-note triad");
 
-    /* 4-note chord C7 inversions */
+    /* 4-note chord C7 inversions (4 notes: 0, 1, 2, 3 valid; 4 rejected) */
     n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 0, notes);
     ok(n == 4 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 70, "inversion 0: C7 root position");
     n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 1, notes);
@@ -3611,17 +3622,52 @@ static void s_desert_island(void)
     n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 3, notes);
     ok(n == 4 && notes[0] == 70 && notes[1] == 72 && notes[2] == 76 && notes[3] == 79, "inversion 3: C7 3rd inversion (Bb4 C5 E5 G5)");
     ok(notes[0] < notes[1] && notes[1] < notes[2] && notes[2] < notes[3], "inversion 3: C7 strictly ascending order");
+    ok(!cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 4, notes), "inversion 4: rejected for 4-note chord");
+
+    /* 7-note extensions: every distinct inversion 0..6 available */
+    {
+        uint8_t ext7 = CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9;
+        int inv, k;
+        for (inv = 0; inv <= 6; inv++) {
+            n = cr_di_notes_generate(48, CR_Q_MAJ, ext7, (uint8_t)inv, notes);
+            ok(n == 7, "7-note chord: inversion generates 7 notes");
+            for (k = 0; k < n; k++) {
+                ok(notes[k] <= 127, "7-note chord: note within MIDI 0..127");
+                if (k > 0) ok(notes[k] > notes[k - 1], "7-note chord: strictly ascending");
+            }
+        }
+        ok(!cr_di_notes_generate(48, CR_Q_MAJ, ext7, 7, notes), "7-note chord: inversion 7 rejected (>= 7 notes)");
+    }
 
     /* Diminished and Augmented inversions */
     n = cr_di_notes_generate(60, CR_Q_DIM, 0, 1, notes);
     ok(n == 3 && notes[0] == 63 && notes[1] == 66 && notes[2] == 72, "inversion 1: Cdim 1st inversion Eb4 Gb4 C5");
+    ok(notes[0] < notes[1] && notes[1] < notes[2], "Cdim 1st inversion: strictly ascending");
+    n = cr_di_notes_generate(60, CR_Q_DIM, 0, 2, notes);
+    ok(n == 3 && notes[0] == 66 && notes[1] == 72 && notes[2] == 75, "inversion 2: Cdim 2nd inversion Gb4 C5 Eb5");
+    ok(notes[0] < notes[1] && notes[1] < notes[2], "Cdim 2nd inversion: strictly ascending");
+    ok(!cr_di_notes_generate(60, CR_Q_DIM, 0, 3, notes), "Cdim inversion 3 rejected");
+
     n = cr_di_notes_generate(60, CR_Q_AUG, 0, 1, notes);
     ok(n == 3 && notes[0] == 64 && notes[1] == 68 && notes[2] == 72, "inversion 1: Caug 1st inversion E4 G#4 C5");
+    ok(notes[0] < notes[1] && notes[1] < notes[2], "Caug 1st inversion: strictly ascending");
+    n = cr_di_notes_generate(60, CR_Q_AUG, 0, 2, notes);
+    ok(n == 3 && notes[0] == 68 && notes[1] == 72 && notes[2] == 76, "inversion 2: Caug 2nd inversion G#4 C5 E5");
+    ok(notes[0] < notes[1] && notes[1] < notes[2], "Caug 2nd inversion: strictly ascending");
+    ok(!cr_di_notes_generate(60, CR_Q_AUG, 0, 3, notes), "Caug inversion 3 rejected");
 
-    /* Bounds checking: high notes clamped / bounded <= 127 */
-    n = cr_di_notes_generate(120, CR_Q_MAJ, 0, 1, notes);
-    ok(n == 3 && notes[0] <= 127 && notes[1] <= 127 && notes[2] <= 127, "inversion bounds: notes <= 127 maintained when displaced near top");
-    ok(!cr_di_notes_generate(60, CR_Q_MAJ, 0, 4, notes), "inversion: inversion > 3 rejected");
+    /* Representation bounds: clearly return failure if inversion cannot be represented at requested root MIDI note */
+    ok(!cr_di_notes_generate(120, CR_Q_MAJ, 0, 1, notes), "inversion failure: root 120 inv 1 exceeds 127");
+    ok(!cr_di_notes_generate(125, CR_Q_MAJ, 0, 0, notes), "inversion failure: root 125 inv 0 exceeds 127");
+    n = cr_di_notes_generate(115, CR_Q_MAJ, 0, 1, notes);
+    ok(n == 3 && notes[0] == 119 && notes[1] == 122 && notes[2] == 127, "inversion valid near top: root 115 inv 1 produces 119 122 127");
+
+    /* Root note validation to prevent wraparound */
+    ok(!cr_di_notes_generate(-1, CR_Q_MAJ, 0, 0, notes), "root validation: negative root note -1 rejected");
+    ok(!cr_di_notes_generate(-100, CR_Q_MAJ, 0, 0, notes), "root validation: negative root note -100 rejected");
+    ok(!cr_di_notes_generate(128, CR_Q_MAJ, 0, 0, notes), "root validation: root note 128 rejected");
+    ok(!cr_di_notes_generate(255, CR_Q_MAJ, 0, 0, notes), "root validation: root note 255 rejected");
+    ok(!cr_di_notes_generate(1000, CR_Q_MAJ, 0, 0, notes), "root validation: root note 1000 rejected");
 
     /* 5. Context Retention Across Release */
     fresh("desert island context retention");
@@ -3696,6 +3742,125 @@ static void s_desert_island(void)
     ok(n == 4, "cr_di_slot_notes produces 4 notes for slot 3");
     n = cr_di_harmony_notes(&C, 59, notes);
     ok(n == 4, "cr_di_harmony_notes produces 4 notes matching active harmony");
+
+    /* 7. Lead Scale Mask Tone Availability and Blocking (Dominant, Minor, Diminished, Augmented) */
+    fresh("desert island lead scale mask and tone availability");
+
+    /* 7.1 Dominant 7th (G7: G, B, D, F) */
+    ok(cr_di_slot_set(&C, 0, 7, CR_Q_MAJ, CR_EXT_M7, 0), "slot 0 set G7 (dominant)");
+    ok(cr_di_slot_select(&C, 0), "select G7");
+    ok(cr_lead_allowed(&C, 67), "G7 lead: root G (67) allowed");
+    ok(cr_lead_allowed(&C, 71), "G7 lead: chord tone B (71) allowed");
+    ok(cr_lead_allowed(&C, 62), "G7 lead: chord tone D (62) allowed");
+    ok(cr_lead_allowed(&C, 65), "G7 lead: chord tone F (65) allowed");
+    ok(cr_lead_allowed(&C, 69), "G7 lead: scale tone A (69) allowed");
+    ok(cr_lead_allowed(&C, 60), "G7 lead: scale tone C (60) allowed");
+    ok(cr_lead_allowed(&C, 64), "G7 lead: scale tone E (64) allowed");
+    ok(!cr_lead_allowed(&C, 68), "G7 lead: out-of-scale G# (68) blocked");
+    ok(!cr_lead_allowed(&C, 70), "G7 lead: out-of-scale A# (70) blocked");
+    ok(!cr_lead_allowed(&C, 61), "G7 lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 63), "G7 lead: out-of-scale D# (63) blocked");
+    ok(!cr_lead_allowed(&C, 66), "G7 lead: out-of-scale F# (66) blocked");
+
+    /* 7.2 Natural Minor (C minor: C, Eb, G) */
+    ok(cr_di_slot_set(&C, 1, 0, CR_Q_MIN, 0, 0), "slot 1 set C minor");
+    ok(cr_di_slot_select(&C, 1), "select C minor");
+    ok(cr_lead_allowed(&C, 60), "Cm lead: root C (60) allowed");
+    ok(cr_lead_allowed(&C, 63), "Cm lead: chord tone Eb (63) allowed");
+    ok(cr_lead_allowed(&C, 67), "Cm lead: chord tone G (67) allowed");
+    ok(!cr_lead_allowed(&C, 61), "Cm lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 64), "Cm lead: out-of-scale E (64) blocked");
+    ok(!cr_lead_allowed(&C, 66), "Cm lead: out-of-scale F# (66) blocked");
+    ok(!cr_lead_allowed(&C, 69), "Cm lead: out-of-scale A (69) blocked");
+    ok(!cr_lead_allowed(&C, 71), "Cm lead: out-of-scale B (71) blocked");
+
+    /* 7.3 Minor with Major 7th (Cm + MAJ7: C, Eb, G, B) */
+    ok(cr_di_slot_set(&C, 2, 0, CR_Q_MIN, CR_EXT_MAJ7, 0), "slot 2 set Cm(maj7)");
+    ok(cr_di_slot_select(&C, 2), "select Cm(maj7)");
+    ok(cr_lead_allowed(&C, 60), "Cm(maj7) lead: root C (60) allowed");
+    ok(cr_lead_allowed(&C, 63), "Cm(maj7) lead: chord tone Eb (63) allowed");
+    ok(cr_lead_allowed(&C, 67), "Cm(maj7) lead: chord tone G (67) allowed");
+    ok(cr_lead_allowed(&C, 71), "Cm(maj7) lead: chord tone B (71) allowed");
+    ok(!cr_lead_allowed(&C, 61), "Cm(maj7) lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 64), "Cm(maj7) lead: out-of-scale E (64) blocked");
+    ok(!cr_lead_allowed(&C, 66), "Cm(maj7) lead: out-of-scale F# (66) blocked");
+    ok(!cr_lead_allowed(&C, 70), "Cm(maj7) lead: out-of-scale A# (70) blocked");
+
+    /* 7.4 Minor with 6th (Cm6: C, Eb, G, A) */
+    ok(cr_di_slot_set(&C, 3, 0, CR_Q_MIN, CR_EXT_6, 0), "slot 3 set Cm6");
+    ok(cr_di_slot_select(&C, 3), "select Cm6");
+    ok(cr_lead_allowed(&C, 60), "Cm6 lead: root C (60) allowed");
+    ok(cr_lead_allowed(&C, 63), "Cm6 lead: chord tone Eb (63) allowed");
+    ok(cr_lead_allowed(&C, 67), "Cm6 lead: chord tone G (67) allowed");
+    ok(cr_lead_allowed(&C, 69), "Cm6 lead: chord tone A (69) allowed");
+    ok(!cr_lead_allowed(&C, 61), "Cm6 lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 64), "Cm6 lead: out-of-scale E (64) blocked");
+    ok(!cr_lead_allowed(&C, 66), "Cm6 lead: out-of-scale F# (66) blocked");
+    ok(!cr_lead_allowed(&C, 68), "Cm6 lead: out-of-scale G# (68) blocked");
+
+    /* 7.5 Diminished 7th (Cdim + 6: C, Eb, Gb, A) */
+    ok(cr_di_slot_set(&C, 4, 0, CR_Q_DIM, CR_EXT_6, 0), "slot 4 set Cdim7");
+    ok(cr_di_slot_select(&C, 4), "select Cdim7");
+    ok(cr_lead_allowed(&C, 60), "Cdim7 lead: root C (60) allowed");
+    ok(cr_lead_allowed(&C, 63), "Cdim7 lead: chord tone Eb (63) allowed");
+    ok(cr_lead_allowed(&C, 66), "Cdim7 lead: chord tone Gb (66) allowed");
+    ok(cr_lead_allowed(&C, 69), "Cdim7 lead: chord tone A (69) allowed");
+    ok(!cr_lead_allowed(&C, 61), "Cdim7 lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 64), "Cdim7 lead: out-of-scale E (64) blocked");
+    ok(!cr_lead_allowed(&C, 67), "Cdim7 lead: out-of-scale G (67) blocked");
+    ok(!cr_lead_allowed(&C, 70), "Cdim7 lead: out-of-scale Bb (70) blocked");
+
+    /* 7.6 Half-Diminished / Dim with m7 (Bdim + m7: B, D, F, A) */
+    ok(cr_di_slot_set(&C, 5, 11, CR_Q_DIM, CR_EXT_M7, 0), "slot 5 set Bm7b5");
+    ok(cr_di_slot_select(&C, 5), "select Bm7b5");
+    ok(cr_lead_allowed(&C, 71), "Bm7b5 lead: root B (71) allowed");
+    ok(cr_lead_allowed(&C, 62), "Bm7b5 lead: chord tone D (62) allowed");
+    ok(cr_lead_allowed(&C, 65), "Bm7b5 lead: chord tone F (65) allowed");
+    ok(cr_lead_allowed(&C, 69), "Bm7b5 lead: chord tone A (69) allowed");
+    ok(!cr_lead_allowed(&C, 61), "Bm7b5 lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 63), "Bm7b5 lead: out-of-scale D# (63) blocked");
+    ok(!cr_lead_allowed(&C, 66), "Bm7b5 lead: out-of-scale F# (66) blocked");
+    ok(!cr_lead_allowed(&C, 68), "Bm7b5 lead: out-of-scale G# (68) blocked");
+    ok(!cr_lead_allowed(&C, 70), "Bm7b5 lead: out-of-scale A# (70) blocked");
+
+    /* 7.7 Augmented Triad (F#+: F#, A#, D) */
+    ok(cr_di_slot_set(&C, 0, 6, CR_Q_AUG, 0, 0), "slot 0 set F#+");
+    ok(cr_di_slot_select(&C, 0), "select F#+");
+    ok(cr_lead_allowed(&C, 66), "F#+ lead: root F# (66) allowed");
+    ok(cr_lead_allowed(&C, 70), "F#+ lead: chord tone A# (70) allowed");
+    ok(cr_lead_allowed(&C, 62), "F#+ lead: chord tone D (62) allowed");
+    ok(!cr_lead_allowed(&C, 67), "F#+ lead: out-of-scale G (67) blocked");
+    ok(!cr_lead_allowed(&C, 69), "F#+ lead: out-of-scale A (69) blocked");
+    ok(!cr_lead_allowed(&C, 71), "F#+ lead: out-of-scale B (71) blocked");
+    ok(!cr_lead_allowed(&C, 61), "F#+ lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 65), "F#+ lead: out-of-scale F (65) blocked");
+
+    /* 7.8 Augmented 7th (C+7: C, E, G#, Bb) */
+    ok(cr_di_slot_set(&C, 1, 0, CR_Q_AUG, CR_EXT_M7, 0), "slot 1 set C+7");
+    ok(cr_di_slot_select(&C, 1), "select C+7");
+    ok(cr_lead_allowed(&C, 60), "C+7 lead: root C (60) allowed");
+    ok(cr_lead_allowed(&C, 64), "C+7 lead: chord tone E (64) allowed");
+    ok(cr_lead_allowed(&C, 68), "C+7 lead: chord tone G# (68) allowed");
+    ok(cr_lead_allowed(&C, 70), "C+7 lead: chord tone Bb (70) allowed");
+    ok(!cr_lead_allowed(&C, 61), "C+7 lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 63), "C+7 lead: out-of-scale D# (63) blocked");
+    ok(!cr_lead_allowed(&C, 65), "C+7 lead: out-of-scale F (65) blocked");
+    ok(!cr_lead_allowed(&C, 67), "C+7 lead: out-of-scale G (67) blocked");
+    ok(!cr_lead_allowed(&C, 69), "C+7 lead: out-of-scale A (69) blocked");
+    ok(!cr_lead_allowed(&C, 71), "C+7 lead: out-of-scale B (71) blocked");
+
+    /* 7.9 Augmented with MAJ7 (C+ maj7: C, E, G#, B) */
+    ok(cr_di_slot_set(&C, 2, 0, CR_Q_AUG, CR_EXT_MAJ7, 0), "slot 2 set C+(maj7)");
+    ok(cr_di_slot_select(&C, 2), "select C+(maj7)");
+    ok(cr_lead_allowed(&C, 60), "C+(maj7) lead: root C (60) allowed");
+    ok(cr_lead_allowed(&C, 64), "C+(maj7) lead: chord tone E (64) allowed");
+    ok(cr_lead_allowed(&C, 68), "C+(maj7) lead: chord tone G# (68) allowed");
+    ok(cr_lead_allowed(&C, 71), "C+(maj7) lead: chord tone B (71) allowed");
+    ok(!cr_lead_allowed(&C, 61), "C+(maj7) lead: out-of-scale C# (61) blocked");
+    ok(!cr_lead_allowed(&C, 63), "C+(maj7) lead: out-of-scale D# (63) blocked");
+    ok(!cr_lead_allowed(&C, 65), "C+(maj7) lead: out-of-scale F (65) blocked");
+    ok(!cr_lead_allowed(&C, 67), "C+(maj7) lead: out-of-scale G (67) blocked");
+    ok(!cr_lead_allowed(&C, 69), "C+(maj7) lead: out-of-scale A (69) blocked");
     clear();
 }
 

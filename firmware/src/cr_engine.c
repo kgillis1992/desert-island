@@ -1962,41 +1962,56 @@ const char *cr_pattern_name(int pattern)
 
 /* ================================= Desert Island harmony primitives === */
 
-static uint16_t crx_di_scale_for_chord(uint8_t root_pc, uint8_t quality, uint8_t ext)
-{
-    cr_scale_t scale;
-    if (quality == CR_Q_MIN || quality == CR_Q_MIN4 || quality == CR_Q_M6_3 || quality == CR_Q_M6_5) {
-        scale = CR_SCALE_MINOR;
-    } else if (quality == CR_Q_DIM) {
-        scale = CR_SCALE_LOCRIAN;
-    } else if (quality == CR_Q_AUG) {
-        scale = CR_SCALE_WHOLE_TONE;
-    } else if (ext & CR_EXT_M7) {
-        scale = CR_SCALE_MIXOLYDIAN;
-    } else {
-        scale = CR_SCALE_MAJOR;
-    }
-    return cr_scale_bits(root_pc, scale);
-}
-
 static uint16_t crx_di_chord_mask(uint8_t root_pc, uint8_t quality, uint8_t ext)
 {
     uint8_t base[CR_CHORD_MAX];
-    int n = cr_chord_base(root_pc, quality, ext, base);
+    int n, i;
     uint16_t mask = 0;
-    int i;
+    if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) return 0;
+    n = cr_chord_base((uint8_t)(root_pc % 12u), quality, ext, base);
     for (i = 0; i < n; i++) {
-        mask |= (uint16_t)(1u << (base[i] % 12));
+        mask |= (uint16_t)(1u << (base[i] % 12u));
     }
     return mask;
 }
 
+static uint16_t crx_di_scale_for_chord(uint8_t root_pc, uint8_t quality, uint8_t ext)
+{
+    cr_scale_t scale;
+    if (quality == CR_Q_DIM) {
+        if (ext & CR_EXT_M7) {
+            scale = CR_SCALE_LOCRIAN;
+        } else {
+            scale = CR_SCALE_DIM_WH;
+        }
+    } else if (quality == CR_Q_AUG) {
+        scale = CR_SCALE_WHOLE_TONE;
+    } else if (quality == CR_Q_MIN || quality == CR_Q_MIN4 || quality == CR_Q_M6_3 || quality == CR_Q_M6_5 ||
+               quality == CR_Q_6_3 || quality == CR_Q_6_5) {
+        if (ext & CR_EXT_MAJ7) {
+            scale = CR_SCALE_HARM_MINOR;
+        } else if (ext & CR_EXT_6) {
+            scale = CR_SCALE_DORIAN;
+        } else {
+            scale = CR_SCALE_MINOR;
+        }
+    } else if ((ext & CR_EXT_M7) || quality == CR_Q_7B9) {
+        scale = CR_SCALE_MIXOLYDIAN;
+    } else {
+        scale = CR_SCALE_MAJOR;
+    }
+    return (uint16_t)(cr_scale_bits((uint8_t)(root_pc % 12u), scale) | crx_di_chord_mask(root_pc, quality, ext));
+}
+
 int cr_di_slot_validate(uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion)
 {
+    uint8_t base[CR_CHORD_MAX];
+    int n;
     if (root_pc >= 12) return 0;
     if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) return 0;
     if (ext & ~(CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9)) return 0;
-    if (inversion > CR_DI_MAX_INVERSION) return 0;
+    n = cr_chord_base((int)root_pc, quality, ext, base);
+    if (n <= 0 || inversion >= n) return 0;
     return 1;
 }
 
@@ -2076,16 +2091,32 @@ int cr_di_harmony_contains_note(const cr_t *c, uint8_t note)
 int cr_di_notes_generate(int root_note, uint8_t quality, uint8_t ext, uint8_t inversion, uint8_t out[CR_CHORD_MAX])
 {
     uint8_t base[CR_CHORD_MAX];
-    int n;
+    int expected_n, n, step, i;
+
     if (!out) return 0;
+    if (root_note < 0 || root_note > 127) return 0;
     if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) return 0;
     if (ext & ~(CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9)) return 0;
-    if (inversion > CR_DI_MAX_INVERSION) return 0;
+
+    expected_n = cr_chord_base(root_note % 12, quality, ext, base);
+    if (expected_n <= 0 || inversion >= expected_n) return 0;
 
     n = cr_chord_base(root_note, quality, ext, base);
-    if (n <= 0) return 0;
+    if (n != expected_n) return 0;
 
-    return cr_voice_apply(base, n, (int)inversion, out);
+    for (step = 0; step < (int)inversion; step++) {
+        if (base[0] + 12 > 127) return 0;
+        base[0] = (uint8_t)(base[0] + 12);
+        crx_sort(base, n);
+    }
+
+    for (i = 0; i < n; i++) {
+        if (base[i] > 127) return 0;
+        if (i > 0 && base[i] <= base[i - 1]) return 0;
+    }
+
+    for (i = 0; i < n; i++) out[i] = base[i];
+    return n;
 }
 
 int cr_di_slot_notes(const cr_t *c, int slot, int root_note, uint8_t out[CR_CHORD_MAX])

@@ -3496,6 +3496,209 @@ static void s_scales(void)
     cr_set_key(&C, 0, 0, CR_SCALE_MAJOR);
 }
 
+static void s_desert_island(void)
+{
+    cr_di_slot_t slot;
+    cr_di_harmony_t h;
+    uint8_t notes[CR_CHORD_MAX];
+    int n, q, i;
+
+    strcpy(TAG, "di");
+    fresh("desert island harmony primitives");
+
+    /* 1. Validation */
+    ok(!cr_di_slot_validate(12, CR_Q_MAJ, 0, 0), "validation: root_pc 12 rejected");
+    ok(!cr_di_slot_validate(255, CR_Q_MAJ, 0, 0), "validation: root_pc 255 rejected");
+    ok(!cr_di_slot_validate(0, CR_Q_NONE, 0, 0), "validation: quality NONE rejected");
+    ok(!cr_di_slot_validate(0, CR_Q_COUNT, 0, 0), "validation: quality CR_Q_COUNT rejected");
+    ok(!cr_di_slot_validate(0, 99, 0, 0), "validation: quality 99 rejected");
+    ok(!cr_di_slot_validate(0, CR_Q_MAJ, 16, 0), "validation: ext 16 rejected");
+    ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0xF0, 0), "validation: ext 0xF0 rejected");
+    ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0, 4), "validation: inversion 4 rejected (> MAX_INVERSION)");
+    ok(!cr_di_slot_validate(0, CR_Q_MAJ, 0, 255), "validation: inversion 255 rejected");
+    ok(cr_di_slot_validate(0, CR_Q_MAJ, 0, 0), "validation: valid root 0, MAJ, ext 0, inv 0 accepted");
+    ok(cr_di_slot_validate(11, CR_Q_DIM, CR_EXT_M7, 3), "validation: B dim, m7, inv 3 accepted");
+    ok(cr_di_slot_validate(7, CR_Q_AUG, CR_EXT_6 | CR_EXT_9, 2), "validation: G aug, 6+9, inv 2 accepted");
+
+    ok(!cr_di_slot_set(&C, -1, 0, CR_Q_MAJ, 0, 0), "slot set: slot -1 rejected");
+    ok(!cr_di_slot_set(&C, 6, 0, CR_Q_MAJ, 0, 0), "slot set: slot 6 rejected");
+    ok(!cr_di_slot_set(&C, 0, 12, CR_Q_MAJ, 0, 0), "slot set: invalid root rejected");
+    ok(!cr_di_slot_get(&C, -1, &slot), "slot get: slot -1 rejected");
+    ok(!cr_di_slot_get(&C, 6, &slot), "slot get: slot 6 rejected");
+    ok(!cr_di_slot_select(&C, -1), "slot select: slot -1 rejected");
+    ok(!cr_di_slot_select(&C, 6), "slot select: slot 6 rejected");
+
+    /* 6 slots independently assignable */
+    for (i = 0; i < CR_DI_SLOT_COUNT; i++) {
+        ok(cr_di_slot_set(&C, i, (uint8_t)(i * 2), CR_Q_MAJ, 0, (uint8_t)(i % 4)), "slot set: valid slot assignment");
+        ok(cr_di_slot_get(&C, i, &slot) && slot.root_pc == i * 2 && slot.quality == CR_Q_MAJ && slot.inversion == (i % 4),
+           "slot get: assignment matches set");
+    }
+
+    /* 2. All existing qualities, including Diminished and Augmented */
+    for (q = 1; q < CR_Q_COUNT; q++) {
+        n = cr_di_notes_generate(60, (uint8_t)q, 0, 0, notes);
+        ok(n >= 3, "quality note generation produces at least 3 notes for every valid quality");
+    }
+    /* Diminished triad (CR_Q_DIM): 0, 3, 6 semitones */
+    n = cr_di_notes_generate(60, CR_Q_DIM, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 63 && notes[2] == 66, "quality: C diminished triad is C, Eb, Gb (60, 63, 66)");
+    /* Augmented triad (CR_Q_AUG): 0, 4, 8 semitones */
+    n = cr_di_notes_generate(60, CR_Q_AUG, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 64 && notes[2] == 68, "quality: C augmented triad is C, E, G# (60, 64, 68)");
+    /* Minor triad (CR_Q_MIN): 0, 3, 7 semitones */
+    n = cr_di_notes_generate(60, CR_Q_MIN, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 63 && notes[2] == 67, "quality: C minor triad is C, Eb, G (60, 63, 67)");
+    /* Major triad (CR_Q_MAJ): 0, 4, 7 semitones */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67, "quality: C major triad is C, E, G (60, 64, 67)");
+    /* Sus4 triad (CR_Q_SUS): 0, 5, 7 semitones */
+    n = cr_di_notes_generate(60, CR_Q_SUS, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 65 && notes[2] == 67, "quality: C sus4 triad is C, F, G (60, 65, 67)");
+    /* Power chord (CR_Q_POW): 0, 7, 12 semitones */
+    n = cr_di_notes_generate(60, CR_Q_POW, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 67 && notes[2] == 72, "quality: C power chord is C, G, C (60, 67, 72)");
+    /* Minor add4 (CR_Q_MIN4): 0, 3, 5 semitones */
+    n = cr_di_notes_generate(60, CR_Q_MIN4, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 63 && notes[2] == 65, "quality: C min4 is C, Eb, F (60, 63, 65)");
+
+    /* 3. Extensions */
+    /* 6th: +9 */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_6, 0, notes);
+    ok(n == 4 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 69, "extension: C6 has A (69)");
+    /* m7: +10 */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 0, notes);
+    ok(n == 4 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 70, "extension: C7 has Bb (70)");
+    /* MAJ7: +11 */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_MAJ7, 0, notes);
+    ok(n == 4 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 71, "extension: CM7 has B (71)");
+    /* 9: +14 */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_9, 0, notes);
+    ok(n == 4 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 74, "extension: Cadd9 has D (74)");
+    /* Extensions with Diminished (m7b5 / half-diminished) */
+    n = cr_di_notes_generate(60, CR_Q_DIM, CR_EXT_M7, 0, notes);
+    ok(n == 4 && notes[0] == 60 && notes[1] == 63 && notes[2] == 66 && notes[3] == 70, "extension: Cdim + m7 is m7b5 (60, 63, 66, 70)");
+    /* Extensions with Augmented (C+7) */
+    n = cr_di_notes_generate(60, CR_Q_AUG, CR_EXT_M7, 0, notes);
+    ok(n == 4 && notes[0] == 60 && notes[1] == 64 && notes[2] == 68 && notes[3] == 70, "extension: C+ + m7 is C+7 (60, 64, 68, 70)");
+    /* Multiple extensions: m7 + 9 (C9) */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7 | CR_EXT_9, 0, notes);
+    ok(n == 5 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 70 && notes[4] == 74, "extension: C7(9) has 5 notes");
+
+    /* 4. Inversion Ordering and Range */
+    /* Triad C major inversions */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 0, notes);
+    ok(n == 3 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67, "inversion 0: root position C4 E4 G4");
+    n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 1, notes);
+    ok(n == 3 && notes[0] == 64 && notes[1] == 67 && notes[2] == 72, "inversion 1: 1st inversion E4 G4 C5 (+12 on root)");
+    ok(notes[0] < notes[1] && notes[1] < notes[2], "inversion 1: strictly ascending order");
+    n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 2, notes);
+    ok(n == 3 && notes[0] == 67 && notes[1] == 72 && notes[2] == 76, "inversion 2: 2nd inversion G4 C5 E5 (+12 on 3rd)");
+    ok(notes[0] < notes[1] && notes[1] < notes[2], "inversion 2: strictly ascending order");
+    n = cr_di_notes_generate(60, CR_Q_MAJ, 0, 3, notes);
+    ok(n == 3 && notes[0] == 72 && notes[1] == 76 && notes[2] == 79, "inversion 3: octave root position C5 E5 G5");
+    ok(notes[0] < notes[1] && notes[1] < notes[2], "inversion 3: strictly ascending order");
+
+    /* 4-note chord C7 inversions */
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 0, notes);
+    ok(n == 4 && notes[0] == 60 && notes[1] == 64 && notes[2] == 67 && notes[3] == 70, "inversion 0: C7 root position");
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 1, notes);
+    ok(n == 4 && notes[0] == 64 && notes[1] == 67 && notes[2] == 70 && notes[3] == 72, "inversion 1: C7 1st inversion (E4 G4 Bb4 C5)");
+    ok(notes[0] < notes[1] && notes[1] < notes[2] && notes[2] < notes[3], "inversion 1: C7 strictly ascending order");
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 2, notes);
+    ok(n == 4 && notes[0] == 67 && notes[1] == 70 && notes[2] == 72 && notes[3] == 76, "inversion 2: C7 2nd inversion (G4 Bb4 C5 E5)");
+    ok(notes[0] < notes[1] && notes[1] < notes[2] && notes[2] < notes[3], "inversion 2: C7 strictly ascending order");
+    n = cr_di_notes_generate(60, CR_Q_MAJ, CR_EXT_M7, 3, notes);
+    ok(n == 4 && notes[0] == 70 && notes[1] == 72 && notes[2] == 76 && notes[3] == 79, "inversion 3: C7 3rd inversion (Bb4 C5 E5 G5)");
+    ok(notes[0] < notes[1] && notes[1] < notes[2] && notes[2] < notes[3], "inversion 3: C7 strictly ascending order");
+
+    /* Diminished and Augmented inversions */
+    n = cr_di_notes_generate(60, CR_Q_DIM, 0, 1, notes);
+    ok(n == 3 && notes[0] == 63 && notes[1] == 66 && notes[2] == 72, "inversion 1: Cdim 1st inversion Eb4 Gb4 C5");
+    n = cr_di_notes_generate(60, CR_Q_AUG, 0, 1, notes);
+    ok(n == 3 && notes[0] == 64 && notes[1] == 68 && notes[2] == 72, "inversion 1: Caug 1st inversion E4 G#4 C5");
+
+    /* Bounds checking: high notes clamped / bounded <= 127 */
+    n = cr_di_notes_generate(120, CR_Q_MAJ, 0, 1, notes);
+    ok(n == 3 && notes[0] <= 127 && notes[1] <= 127 && notes[2] <= 127, "inversion bounds: notes <= 127 maintained when displaced near top");
+    ok(!cr_di_notes_generate(60, CR_Q_MAJ, 0, 4, notes), "inversion: inversion > 3 rejected");
+
+    /* 5. Context Retention Across Release */
+    fresh("desert island context retention");
+    ok(cr_di_slot_set(&C, 0, 0, CR_Q_MAJ, 0, 0), "slot 0 set C major");
+    ok(cr_di_slot_select(&C, 0), "slot 0 selected");
+    ok(cr_di_selected_slot(&C) == 0, "selected slot is 0");
+    ok(cr_di_harmony_get(&C, &h) && h.valid && h.slot == 0 && h.root_pc == 0 && h.quality == CR_Q_MAJ,
+       "harmony context populated for slot 0");
+    ok(cr_di_harmony_contains_pc(&C, 0) && cr_di_harmony_contains_pc(&C, 4) && cr_di_harmony_contains_pc(&C, 7),
+       "harmony chord pitch classes include C, E, G");
+    ok(!cr_di_harmony_contains_pc(&C, 1) && !cr_di_harmony_contains_pc(&C, 2),
+       "harmony chord pitch classes exclude C#, D");
+    ok(cr_harmony_scale(&C) != 0, "harmony scale mask is non-zero");
+    ok(cr_lead_allowed(&C, 60), "lead note C allowed in C major harmony");
+    ok(!cr_lead_allowed(&C, 61), "lead note C# blocked in C major harmony");
+    ok(cr_lead_allowed(&C, 71), "lead note B allowed in C major harmony");
+    ok(!cr_lead_allowed(&C, 70), "lead note A# blocked in C major harmony");
+
+    /* Strike chord note, then release note */
+    MD(CR_MOD_MAJ);
+    K(48, 2);
+    expect("+48/111 +52/111 +55/111", "chord notes sound on key down");
+    R(48, 2);
+    expect("-48 -52 -55", "chord notes stop on key up");
+    MU(CR_MOD_MAJ);
+    clear();
+    ok(sounding() == 0, "no notes sounding after release");
+
+    /* Verify harmony context survived note-off */
+    ok(cr_di_harmony_get(&C, &h) && h.valid && h.slot == 0 && h.root_pc == 0 && h.quality == CR_Q_MAJ,
+       "harmony context survived chord release");
+    ok(cr_di_harmony_contains_pc(&C, 0) && cr_di_harmony_contains_pc(&C, 4) && cr_di_harmony_contains_pc(&C, 7),
+       "harmony pitch classes still present after release");
+    ok(cr_lead_allowed(&C, 60), "lead note C still allowed after release");
+    ok(!cr_lead_allowed(&C, 61), "lead note C# still blocked after release");
+    ok(!cr_lead_allowed(&C, 70), "lead note A# still blocked after release");
+    ok(cr_lead_allowed(&C, 71), "lead note B still allowed after release");
+
+    /* 6. Replacement on Next Selected Slot */
+    ok(cr_di_slot_set(&C, 1, 2, CR_Q_MIN, 0, 0), "slot 1 set D minor");
+    /* Context is still slot 0 (C major) until slot 1 is selected */
+    ok(cr_di_selected_slot(&C) == 0, "still slot 0 before selecting slot 1");
+    ok(cr_di_harmony_get(&C, &h) && h.slot == 0 && h.root_pc == 0, "harmony context still C major before slot 1 selection");
+
+    /* Now select slot 1 */
+    ok(cr_di_slot_select(&C, 1), "slot 1 selected");
+    ok(cr_di_selected_slot(&C) == 1, "selected slot is now 1");
+    ok(cr_di_harmony_get(&C, &h) && h.valid && h.slot == 1 && h.root_pc == 2 && h.quality == CR_Q_MIN,
+       "harmony context replaced with slot 1 (D minor)");
+    ok(cr_di_harmony_contains_pc(&C, 2) && cr_di_harmony_contains_pc(&C, 5) && cr_di_harmony_contains_pc(&C, 9),
+       "harmony chord pitch classes now include D, F, A");
+    ok(!cr_di_harmony_contains_pc(&C, 4), "harmony chord pitch classes no longer include E");
+    ok(cr_lead_allowed(&C, 70), "lead note A# (Bb) now allowed in D minor harmony");
+    ok(!cr_lead_allowed(&C, 71), "lead note B no longer allowed in D minor harmony");
+
+    /* Select slot 2 with Augmented chord */
+    ok(cr_di_slot_set(&C, 2, 6, CR_Q_AUG, 0, 1), "slot 2 set F# augmented");
+    ok(cr_di_slot_select(&C, 2), "slot 2 selected");
+    ok(cr_di_selected_slot(&C) == 2, "selected slot is now 2");
+    ok(cr_di_harmony_get(&C, &h) && h.slot == 2 && h.root_pc == 6 && h.quality == CR_Q_AUG && h.inversion == 1,
+       "harmony context replaced with slot 2 (F# augmented)");
+
+    /* Select slot 3 with Diminished chord and m7 extension */
+    ok(cr_di_slot_set(&C, 3, 11, CR_Q_DIM, CR_EXT_M7, 2), "slot 3 set B diminished + m7");
+    ok(cr_di_slot_select(&C, 3), "slot 3 selected");
+    ok(cr_di_selected_slot(&C) == 3, "selected slot is now 3");
+    ok(cr_di_harmony_get(&C, &h) && h.slot == 3 && h.root_pc == 11 && h.quality == CR_Q_DIM && h.ext == CR_EXT_M7 && h.inversion == 2,
+       "harmony context replaced with slot 3 (B dim m7 inv 2)");
+
+    /* Note generation from slot and active harmony */
+    n = cr_di_slot_notes(&C, 3, 59, notes);
+    ok(n == 4, "cr_di_slot_notes produces 4 notes for slot 3");
+    n = cr_di_harmony_notes(&C, 59, notes);
+    ok(n == 4, "cr_di_harmony_notes produces 4 notes matching active harmony");
+    clear();
+}
+
 int main(void)
 {
     s_tables();
@@ -3504,6 +3707,7 @@ int main(void)
     s_solfege();
     s_sixth_tables();
     s_scales();
+    s_desert_island();
     run_suite(1000, 0, "1ms");
     run_suite(2902, 0, "2.9ms");
     run_suite(5000, 0, "5ms");

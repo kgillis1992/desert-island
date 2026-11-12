@@ -5,6 +5,7 @@
 #   ./build.sh [--release X.Y]      (a release: build/choralroot-X.Y.fwsc, version "ChoralRoot X.Y", and the single-core
 #                                    package choralroot-X.Y-1core.fwsc, "ChoralRoot X.Y 1-core": docs/DUALCORE.md)
 #   CR_SINGLE_CORE=1 ./build.sh     (build/choralroot.fwsc as the single-core package)
+#   DESERT_ISLAND=1 ./build.sh      (opt-in Desert Island profile retaining FM6, VA, WHEEL, FM TONE and FX)
 #   BOARD            target board: fm1 (default) or smk37 (M-Vave SMK-37 -> build/choralroot-smk37.fwsc; SMK37.md)
 #   MODEL            smk37: pro (default), elite or mke: the model name the keyboard reports
 #   BOARD=smk37 ./build.sh --release X.Y-smk37   (the SMK test build: build/release-smk37/, the three models together)
@@ -31,4 +32,27 @@ if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
     docker info >/dev/null 2>&1 || { echo "build.sh: Docker is not running"; exit 1; }
 fi
 export BOARD="${BOARD:-fm1}"     # read by tools/build.py (--board overrides it)
+
+# Opt-in DESERT_ISLAND build profile: preserves default build when unset/0,
+# and retains FM6, VA, WHEEL, FM TONE and FX (excluding Prophet-5 and GRAIN).
+_N=$#
+while [ "$_N" -gt 0 ]; do
+    _arg="$1"
+    shift
+    _N=$((_N - 1))
+    if [ "$_arg" = "--desert-island" ]; then
+        export DESERT_ISLAND=1
+    else
+        set -- "$@" "$_arg"
+    fi
+done
+
+if [ "${DESERT_ISLAND:-0}" = "1" ]; then
+    export DESERT_ISLAND=1
+    export FELUCCA_PROPHET="${FELUCCA_PROPHET:-0}"
+    export FELUCCA_P5_FACTORY="${FELUCCA_P5_FACTORY:-0}"
+    export FELUCCA_GRAIN="${FELUCCA_GRAIN:-0}"
+    export P5_RAM="${P5_RAM:-0}"
+fi
+
 exec "$PY" tools/build.py "$@"

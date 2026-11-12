@@ -145,15 +145,21 @@ with the validation note: "Each form was checked against the vendor disassembler
 immediates, against what the toolchain's own encoder emits for `*p += constant`. The emulator's test
 suite passes with the patches."
 
-Two things make this valuable to us. First, **the same instruction gaps are likely to bite our
-emulator too** if it descends from the same lineage — `0xeddc` (halfword pre-indexed store),
-`0xedd0..7` (extended post-increment stride) and `0xeb80..bf` (`[rA+off] += packed` with modified
-immediate) are exactly the forms a compiler emits for struct and array writes. Second, the *method* is
-worth copying: when the emulator hits an unsupported opcode, check the form against the vendor
-disassembler **and** against what the toolchain emits for the same C construct, then add a test.
+Two things make this valuable to us. First, the *method* is worth copying: when an emulator hits an
+unsupported opcode, check the form against the vendor disassembler **and** against what the toolchain
+emits for the same C construct, then add a test. Second, it is a concrete list of instruction forms
+that a compiler emits for ordinary struct and array writes (`0xeddc` halfword pre-indexed store,
+`0xedd0..7` extended post-increment stride, `0xeb80..bf` `[rA+off] += packed` with a modified
+immediate) — useful if we ever move to an instruction-level emulator.
 
-`tools/emulator/run.sh` clones, patches, builds and runs it, so the whole thing is reproducible.
-[VERIFIED — `spec/docs/10-emulator.md`]
+**It does not apply to our current emulator.** I checked: our `tools/emu/emu.c` (2050 lines) is a
+HAL-level emulator — it implements the platform surface (`emu_hal_fw.h`, `emu_hooks.h`) rather than
+interpreting pi32v2 instructions, and it contains no opcode dispatch at all. So we cannot hit
+"unsupported instruction" failures, and there is nothing to port here. The relevant instruction-level
+reference in this catalogue is Guru-600's `emulator/docs/isa-notes.md` (`187-guru600.md`).
+
+`tools/emulator/run.sh` clones, patches, builds and runs the upstream emulator, so the whole thing is
+reproducible. [VERIFIED — `spec/docs/10-emulator.md`; and our own `tools/emu/emu.c` inspected]
 
 ## Licence and compatibility
 
@@ -206,5 +212,5 @@ already a ChoralRoot fork and ChoralRoot is Felucca-derived too.
 | Pitch-aware voice reuse for glide | `firmware/src/voice.c:164–224` | medium |
 | Six-generation settings migration pattern | `firmware/src/settings_persist.c:23–70` | small |
 | `(assumption)` labelling convention in specs | `spec/docs/04-chord-engine-tables.md` | trivial |
-| Check our emulator for the same missing instruction forms (`0xeddc`, `0xedd0..7`, `0xeb80..bf`) | `spec/docs/10-emulator.md` | small |
+| Check our emulator for the same missing instruction forms (`0xeddc`, `0xedd0..7`, `0xeb80..bf`) | `spec/docs/10-emulator.md` | n/a — our emu is HAL-level |
 | Emulator-opcode method: check vendor disassembler + toolchain encoder, then add a test | `spec/docs/10-emulator.md` | reference |

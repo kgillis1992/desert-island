@@ -6,6 +6,13 @@
 # (Pillow needs: export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib); this script runs the generate
 # step itself when build/gen is missing.
 set -e
+# Opt-in on both emulator builds; included in the host compiler cache key.
+DI=-DCR_DESERT_ISLAND=0
+case "${DESERT_ISLAND:-0}" in
+    0) ;;
+    1) DI=-DCR_DESERT_ISLAND=1 ;;
+    *) echo "DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
+esac
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}
@@ -17,7 +24,7 @@ export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib${DYLD_FALLBACK_LIBRARY_PATH:
 for h in ui_fonts.h ui_icons.h ui_keycaps.h ui_palettes.h felucca_tables.h felucca_fm6.h melodee_cz1.h melodee_prophet_factory.h felucca_samples.h cr_layouts.h; do
     if [ ! -f "build/gen/$h" ]; then
         echo "build/gen/$h missing: running the generate step (tools/build.py)"
-        python3 tools/build.py
+        python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
         break
     fi
 done
@@ -47,7 +54,7 @@ fi
 # system's are among them); their diagnostics in the order below. HOSTCC_FORCE=1: everything again.
 H="sh tests/hostcc.sh"
 # the firmware: one unit, as the host tests build it (warnings off: it is the firmware's own code)
-$H $CC -O2 -w -Ibuild/gen -Ifirmware/src "-DFELUCCA_VERSION=\"$VER\"" $SC -c tools/emu/emu_fw.c -o "$OBJ/emu_fw.o" > "$OBJ/emu_fw.log" 2>&1 &
+$H $CC -O2 -w -Ibuild/gen -Ifirmware/src "-DFELUCCA_VERSION=\"$VER\"" $SC $DI -c tools/emu/emu_fw.c -o "$OBJ/emu_fw.o" > "$OBJ/emu_fw.log" 2>&1 &
 pids=$!
 # the emulator
 for f in emu keymap emu_img; do

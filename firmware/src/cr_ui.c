@@ -26,6 +26,22 @@
  * Included after cr_out.c, cr_anim.c, gfx.c, cr_gfx.c, cr_draw.c, panel.c, cr_bank.c, cr_pages.c and cr_name.c. */
 #include "cr_ui.h"
 
+#ifndef CR_DESERT_ISLAND
+#define CR_DESERT_ISLAND 0
+#endif
+#if CR_DESERT_ISLAND
+#include "cr_di_input.h"
+/* The firmware is one translation unit, including the standalone input module. */
+#include "cr_di_input.c"
+static cr_di_input_t cu_di_in;
+static uint8_t cu_di_enabled, cu_di_muted[2];
+static int8_t cu_di_edit = -1;
+static uint32_t cu_di_keys;
+static void cu_di_sync(void);
+static void cu_di_stop(void);
+static void cu_di_mute(uint32_t layer);
+#endif
+
 /* ---------------------------------------------------------------- roles --- */
 /* the printed buttons in ChoralRoot's roles (PLAN.md section 3) */
 #define BT_KEY B_SCL                              /* printed SEL */
@@ -3321,6 +3337,9 @@ static void cu_latch_toggle(void);
 static void cu_quiet(void)                        /* PANIC without its screen: every note off, the loop stopped */
 {
     uint32_t k;
+#if CR_DESERT_ISLAND
+    cu_di_stop();
+#endif
     cu_tk_quiet();                                /* (FM-1: no gesture open, no root waiting) */
     cu_unlatch();                                 /* the LOCK latch cleared (LOCK itself stays on) */
     cr_post(CRE_PANIC, 0, 0, 0);
@@ -3424,6 +3443,12 @@ static void cu_fx_toggle(void)
 
 static void cu_tap(uint32_t b)                    /* a button tapped (released before HOLD with nothing touched) */
 {
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled && b == BT_BASS) {
+        cu_di_mute(CR_DI_LAYER_LEAD);
+        return;
+    }
+#endif
 #if CR_EDIT_HOOKS
     if (cu.page == PG_EDIT && !cu_layer() && ce_button(b, CE_TAP))   /* the editor's section buttons, SHIFT, EDIT */
         return;
@@ -5201,11 +5226,200 @@ static uint32_t cu_key_vel(uint32_t k)
 static void cu_fsc_press(uint32_t i);              /* Full K Shorts: F#5, G5 (below) */
 static void cu_fsc_release(uint32_t i);
 static uint32_t cu_cb_end(void) { return cu_fm1() ? CU_ROOT0_FM1 : CU_ROOT0; }   /* the chord block: the keys below */
+#if CR_DESERT_ISLAND
+/* Refresh assignments and the retained selection before every gesture and frame.
+ * Key Mode supplies the lead scale when enabled; otherwise use the selected
+ * chord's scale. Held keys keep their original pitches until released. */
+static void cu_di_sync(void)
+{
+    int i;
+    for (i = 0; i < CR_DI_SLOT_COUNT; i++) {
+        const cr_di_slot_t *s = &cr.di_slots[i];
+        if (s->assigned)
+            cr_di_input_slot_set(&cu_di_in, i, s->root_pc, s->quality, s->ext, s->inversion);
+    }
+    if (cr.di_selected >= 0)
+        cr_di_input_slot_select(&cu_di_in, cr.di_selected);
+    if (cu_di_in.harmony.valid && cr.key_on)
+        cu_di_in.harmony.scale_mask = cr_scale_mask(&cr);
+}
+
+/* Reconcile each source separately. The input module's aggregate callbacks
+ * deliberately merge equal pitches; its per-key records retain layer ownership.
+ * Protect the part API from the audio ISR, as for other UI part changes. */
+static void cu_di_output(uint8_t vel)
+{
+    uint8_t want[CR_DI_NLAYER][128] = {{0}};
+    uint32_t k, j, l, n;
+    for (k = 0; k < CR_DI_SLOT_COUNT; k++)
+        for (j = 0; j < cu_di_in.chord_nnotes[k]; j++)
+            want[CR_DI_LAYER_CHORD][cu_di_in.chord_notes[k][j]] = 1;
+    for (k = 0; k < CR_DI_LEAD_KEY_COUNT; k++)
+        if (cu_di_in.lead_down[k])
+            want[CR_DI_LAYER_LEAD][cu_di_in.lead_notes[k]] = 1;
+    for (l = 0; l < CR_DI_NLAYER; l++)
+        if (cu_di_muted[l])
+            memset(want[l], 0, sizeof want[l]);
+    fm1_irq_off();
+    for (l = 0; l < CR_DI_NLAYER; l++)
+        for (n = 0; n < 128u; n++) {
+            if (want[l][n] && !CR_DI_HELD(l, n))
+                cr_di_note_on(l, n, vel);
+            else if (!want[l][n] && CR_DI_HELD(l, n))
+                cr_di_note_off(l, n);
+        }
+    fm1_irq_on();
+#if CR_TRACE
+    /* Headless diagnostics observe the actual gated part voices. */
+    for (l = 0; l < CR_DI_NPART; l++) {
+        printf("desert-island: part %u notes", (unsigned)l);
+        for (n = 0; n < 128u; n++)
+            for (j = 0; j < NVOICE; j++)
+                if (trk[l].v[j].active && trk[l].v[j].gate && trk[l].v[j].note == n)
+                    printf(" %u", (unsigned)n);
+        printf("\n");
+    }
+#endif
+}
+
+static void cu_di_mute(uint32_t layer)
+{
+    cu_di_muted[layer] ^= 1u;
+    cu_di_output(cu.last_vel ? cu.last_vel : 100);
+    cu_message(layer == CR_DI_LAYER_CHORD ? (cu_di_muted[layer] ? "chord muted" : "chord on")
+               : (cu_di_muted[layer] ? "lead muted" : "lead on"), CR_COL_WHITE);
+}
+
+static void cu_di_stop(void)
+{
+    cr_di_input_panic(&cu_di_in);
+    cr_di_input_latch_set(&cu_di_in.latch, 0);
+    fm1_irq_off();
+    cr_di_panic();
+    fm1_irq_on();
+    cu_di_output(100);
+}
+
+static int cu_di_press(uint32_t k)
+{
+    uint8_t vel = (uint8_t)cu_key_vel(k);
+    if (k >= CU_NKEY)
+        return 0;
+    /* SEL + rightmost upper key switches back to standard ChoralRoot safely.
+     * This shortcut also remains available while DI is disabled. */
+    if ((cu.bheld & CU_BIT(BT_KEY)) && k == 6u) {
+        cu_quiet();
+        cu_di_enabled ^= 1u;
+        cu_di_edit = -1;
+        cu.armed = NB; cu.open = 0; cu_layer_close();
+        cu_message(cu_di_enabled ? "Desert Island on" : "Desert Island off", CR_COL_WHITE);
+        cu.combo = 1;
+        cu_di_keys |= 1u << k;
+        cu_trace("desert-island: %s\n", cu_di_enabled ? "on" : "off");
+        return 1;
+    }
+    if (!cu_di_enabled)
+        return 0;
+    if ((cu.bheld & CU_BIT(BT_KEY)) && k < 6u) {
+        cu_di_edit = (int8_t)k;
+        cu.armed = NB; cu.open = 0; cu_layer_close();
+        cu_message("slot: root/type/ext/inv", CR_COL_WHITE);
+        cu.combo = 1;
+        cu_di_keys |= 1u << k;
+        cu_trace("desert-island: edit slot %u (knobs: root quality ext inversion)\n", (unsigned)k + 1);
+        return 1;
+    }
+    /* Consume settings shortcuts before the playable map, without sending
+     * already-voiced DI notes through the engine's root-key builder. */
+    if (cu_rt_key(cu_layer(), k) || cu_layer_keys(cu_layer())) {
+        cu_layer_key(cu_layer(), k);
+        cu_di_keys |= 1u << k;
+        return 1;
+    }
+    if (cu.page == PG_SAVE && ce.save_step) {
+        int32_t wi = cu_white_idx(k);
+        if (wi >= 0) cn_white((uint32_t)wi, cu_now());
+        else if (k == 10u) cn_space();
+        else if (k == 13u) cn_delete();
+        cu_di_keys |= 1u << k;
+        return 1;
+    }
+    cu_di_sync();
+    cu_di_keys |= 1u << k;
+    cu.last_vel = vel;
+    if (k < 6u) {
+        cr_di_slot_select(&cr, (int)k);
+        cr_di_input_key_down(&cu_di_in, (int)k, vel);
+        cu_di_sync();
+    } else if (k == 6u) {
+        cu_di_in.latch.on ^= 1u;
+        if (!cu_di_in.latch.on)
+            cr_di_input_latch_release(&cu_di_in);
+    } else {
+        cr_di_input_lead_down(&cu_di_in, (int)k - 7, vel);
+    }
+    cu_di_output(vel);
+    return 1;
+}
+
+static int cu_di_release(uint32_t k)
+{
+    if (!(cu_di_keys & (1u << k)))
+        return 0;
+    cu_di_keys &= ~(1u << k);
+    if (k < 6u)
+        cr_di_input_key_up(&cu_di_in, (int)k);
+    else if (k >= 7u)
+        cr_di_input_lead_up(&cu_di_in, (int)k - 7);
+    cu_di_output(100);
+    return 1;
+}
+
+/* Hold SEL, tap a slot, turn the four knobs: every chord field is assignable.
+ * Assignments are session state, matching the engine slot API. */
+static int cu_di_knob(uint32_t role, int32_t step)
+{
+    cr_di_slot_t s;
+    int v, limit;
+    uint8_t *field;
+    if (!cu_di_enabled || !(cu.bheld & CU_BIT(BT_KEY)) || cu_di_edit < 0 || role < EN_K1)
+        return 0;
+    s = cr.di_slots[cu_di_edit];
+    switch (role) {
+    case EN_K1: field = &s.root_pc; limit = 12; break;
+    case EN_K2: field = &s.quality; limit = CR_Q_COUNT; break;
+    case EN_K3: field = &s.ext; limit = 16; break;
+    case EN_K4: field = &s.inversion; limit = CR_DI_MAX_INVERSION + 1; break;
+    default: return 0;
+    }
+    v = ((int)*field + step) % limit;
+    *field = (uint8_t)(v < 0 ? v + limit : v);
+    fm1_irq_off();
+    cr_di_slot_set(&cr, cu_di_edit, s.root_pc, s.quality, s.ext, s.inversion);
+    cu_di_sync();
+    fm1_irq_on();
+    cu.combo = 1;
+    {
+        char root[3], qual[5], sup[CR_SUP_MAX], name[32];
+        cr_chord_name(s.root_pc, s.quality, s.ext, root, qual, sup);
+        cu_cpy(name, root, sizeof name); cu_cat(name, qual, sizeof name); cu_cat(name, sup, sizeof name);
+        cu_message(name, CR_COL_WHITE);
+    }
+    cu_trace("desert-island: slot %u root %u quality %u ext %u inversion %u\n",
+             (unsigned)cu_di_edit + 1, s.root_pc, s.quality, s.ext, s.inversion);
+    return 1;
+}
+#endif
+
 static void cu_key_press(uint32_t k)
 {
     uint32_t l;
     cu.kheld |= 1u << k;
     cu.last_sound = cu_now();
+#if CR_DESERT_ISLAND
+    if (cu_di_press(k))
+        return;
+#endif
     if (cu_fm1() && cu.armed == BT_LATCH && !cu.open && !cu.combo && !(cu.page == PG_EDIT && !cu_layer())) {
         cu.open = 1;                               /* FM-1: LFO down (before the hold time) and a key: LOCK's tap now,
                                                     * in the order played, as B3's in Classic (no layer from this press) */
@@ -5305,6 +5519,10 @@ static void cu_key_release(uint32_t k)
     cr_sense_land[k] = 0;
     if (cu_rt.key == k + 1u)                       /* the Routing page's held block (whatever page shows now) */
         cu_rt_release();
+#if CR_DESERT_ISLAND
+    if (cu_di_release(k))
+        return;
+#endif
     if (k >= 25u && cu.fsc_t0[k - 25u]) {          /* Full K Shorts' switch let go */
         cu_fsc_release(k - 25u);
         cu.key_note[k] = 0;
@@ -5479,6 +5697,17 @@ static void cu_btn_press(uint32_t b)
 {
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld |= CU_BIT(b);
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled && b == BT_PERF) {
+        cu_di_mute(CR_DI_LAYER_CHORD);
+        cu.swallow |= CU_BIT(b);
+        return;
+    }
+    if (cu_di_enabled && (b == BT_METRO || b == BT_LOOP || b == BT_REC)) {
+        cu.swallow |= CU_BIT(b);
+        return;
+    }
+#endif
     cu.last_input = cu.last_local = cu_now();
     if (b != BT_HOME)
         cu.home_hold = 0;
@@ -5722,6 +5951,10 @@ static void cu_knob(uint32_t role, int32_t s)
 {
     uint32_t l;
     int32_t v;
+#if CR_DESERT_ISLAND
+    if (cu_di_knob(role, s))
+        return;
+#endif
     kn_turn(role, s, cu_now(), (uint32_t)cu_shift());   /* (the knob's speed, OPT held: cr_pages.c kn_*) */
     if (cu.page == PG_SAVE && ce.save_step && !cu_layer()) {   /* naming a sound: the knobs are the name's and nothing
                                                     * else (cu_name_knob): before the holds and shifts below */
@@ -9112,6 +9345,10 @@ static void cu_midi_poll(void)
 
 static void cr_ui_frame(void)                      /* after the scan: the engine's state, the LEDs */
 {
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled)
+        cu_di_sync();
+#endif
     cpu_window(fm1_ms);                            /* audio.c: the last second's ISR load (console `cpu`, GEEK OUT) */
 #if CR_CPU1
     if (cr_dbg.c1 == C1_OK)
@@ -9327,5 +9564,13 @@ static void cr_ui_init(void)
     cu_boot_ms = cu_now();                        /* the splash: the idle stripes' first CR_SPLASH_MS */
     cu.last_input = cu.last_local = cu_boot_ms;
     cr_anim_mark(&cu_anim, cu_boot_ms);
+#if CR_DESERT_ISLAND
+    cr_di_input_init(&cu_di_in);
+    cu_di_enabled = 1;
+    memset(cu_di_muted, 0, sizeof cu_di_muted);
+    cu_di_edit = -1;
+    cu_di_keys = 0;
+    cu_di_sync();
+#endif
     cr_draw_invalidate();
 }

@@ -191,6 +191,8 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t p, uint32
     }
 }
 
+static void cr_di_forget_part(uint32_t p);       /* (the Desert Island layers, below: a part released under them) */
+
 /* fx.c's, between two rendered blocks (after cr_audio_block): the releases asked for, the engine switches. A MIDI in
  * queue that overflowed (a lost note-off) is dropped and every part released: no stuck note */
 static void events_block(uint32_t n)
@@ -210,6 +212,7 @@ static void events_block(uint32_t n)
                 cr_mchan(i)->pedal = 0;
             cr_mforget(i);
             trk_all_off(&trk[i]);
+            cr_di_forget_part(i);                /* (its notes went with the part's: their offs end nothing) */
         }
         engine_block(&trk[i]);                   /* engine switch: fade, then switch (voice.c) */
     }
@@ -435,6 +438,220 @@ static void cr_cb_gesture(void *ud, uint32_t gid, int16_t root, uint8_t q, uint8
 
 static const cr_out_t CR_OUT = {cr_cb_note_on, cr_cb_note_off, cr_cb_all_off, 0, cr_cb_gesture};
 
+/* ---------------------------------------------- Desert Island layers --- */
+/* Desert Island plays two note sources of its own: the six chord keys and the 20 lead keys (cr_di_input.c). Each is a
+ * layer here, with its own part, MIDI channel and note ownership, so a lead note and a chord note of the same pitch
+ * are two notes that end separately. A layer is a source BESIDE the engine's three streams, not one of them: the
+ * streams above are untouched, and a layer does nothing until the key wiring lane routes it (cr_di_route_set) and
+ * plays it (cr_di_note_on / cr_di_note_off). That is what keeps ChoralRoot's default behaviour exactly as it was.
+ *
+ * A layer's notes are played as given. The part's P_TRANS is the streams' (cr_tr above) and is not applied here: the
+ * lead mapping already produces absolute notes from the harmony root, so a transpose on top would move them twice.
+ *
+ * Ownership, so that nothing is stranded and nothing ends twice:
+ *   cr_di_own    a bit a note: the layer holds it while any of its keys does (a repeated note-on is no retrigger)
+ *   cr_di_pnote  a count a note on a part: the part's one voice is shared between the layers, so two layers on one
+ *                part and one note start it once and end it when the last of them lets go
+ *   cr_di_ono    the channel + 1 (bits 0-4) and part + 1 (bits 5-7) a sounding note's note-on used: a re-route while
+ *                it sounds never strands it, its note-off goes where its note-on went
+ * A part released from under the layers (a sound load's panic_req, a MIDI in queue that overflowed) forgets their
+ * notes on it (cr_di_forget_part): a later note-off ends nothing and the next press starts the note again.
+ *
+ * Not the layers': the SMK-37 pedal jack's hold (cr_smk_held, BOARD_SMK37) is the streams'. A layer's notes are not
+ * held by it, and its CC 64 does not hold a part's MIDI notes for them. */
+#define CR_DI_LAYER_CHORD 0u                     /* the six chord keys */
+#define CR_DI_LAYER_LEAD  1u                     /* the 20 lower lead keys */
+#define CR_DI_NLAYER      2u
+#define CR_DI_NPART       2u                     /* the parts that can sound (voice.c VB_NPART) */
+typedef struct {
+    uint8_t part[CR_DI_NLAYER];                  /* the part a layer plays (CR_NOPART: none) */
+    uint8_t midi_en[CR_DI_NLAYER];               /* the layer goes out on MIDI */
+    uint8_t ch[CR_DI_NLAYER];                    /* its MIDI channel 0..15 */
+} cr_di_route_t;
+/* written by the key wiring lane, read by the audio ISR: a byte each, a change applies to the next note. The default
+ * is the two outputs separate (the chord keys on the chord part, the lead keys on the second part), MIDI off: nothing
+ * sounds until the lane plays a layer, so the unit's own behaviour is what it was */
+static volatile cr_di_route_t cr_di_route = {{CR_PART_CHORD, CR_PART_BASS}, {0, 0}, {0, 1}};
+static uint8_t cr_di_own[CR_DI_NLAYER][16];      /* bit n: the layer holds note n */
+static uint8_t cr_di_pnote[CR_DI_NPART][128];    /* layers holding note n on that part (its one voice) */
+static uint8_t cr_di_ono[CR_DI_NLAYER][128];     /* a sounding note: its channel + 1 | its part + 1 */
+#define CR_DI_HELD(l, n) ((cr_di_own[l][(n) >> 3] >> ((n) & 7u)) & 1u)
+#define CR_DI_OCH(l, n) (cr_di_ono[l][n] & 31u)
+#define CR_DI_OPART(l, n) ((uint32_t)cr_di_ono[l][n] >> 5)
+#define CR_DI_OCH_SET(l, n, v) (cr_di_ono[l][n] = (uint8_t)((cr_di_ono[l][n] & 0xE0u) | (v)))
+#define CR_DI_OPART_SET(l, n, v) (cr_di_ono[l][n] = (uint8_t)((cr_di_ono[l][n] & 31u) | ((v) << 5)))
+
+static void cr_di_reset(void)                    /* power-on: nothing held (the routing is left as it was) */
+{
+    memset(cr_di_own, 0, sizeof cr_di_own);
+    memset(cr_di_pnote, 0, sizeof cr_di_pnote);
+    memset(cr_di_ono, 0, sizeof cr_di_ono);
+}
+
+/* a part's notes were released under the layers: their ownership forgotten, so a later note-off ends nothing and the
+ * next press starts the note again (the part's voices are the caller's: trk_all_off) */
+static void cr_di_forget_part(uint32_t p)
+{
+    uint32_t l, n;
+    for (l = 0; l < CR_DI_NLAYER; l++)
+        for (n = 0; n < 128u; n++)
+            if (CR_DI_OPART(l, n) == p + 1u) {
+                cr_di_own[l][n >> 3] &= (uint8_t)~(1u << (n & 7u));
+                cr_di_ono[l][n] = 0u;
+            }
+    if (p < CR_DI_NPART)
+        memset(cr_di_pnote[p], 0, sizeof cr_di_pnote[p]);
+}
+
+/* a layer's note starts: the part's voice (shared with the other layer: started once, by the first holder) and the
+ * layer's MIDI channel. A note the layer already holds is no retrigger */
+static void cr_di_note_on(uint32_t l, uint32_t note, uint32_t vel)
+{
+    uint32_t p;
+    note &= 0x7Fu;
+    if (l >= CR_DI_NLAYER || CR_DI_HELD(l, note))
+        return;
+    cr_di_own[l][note >> 3] |= (uint8_t)(1u << (note & 7u));
+    p = cr_di_route.part[l];
+    if (p < CR_DI_NPART) {
+        if (!cr_di_pnote[p][note])
+            trk_note_on(&trk[p], note, vel ? vel : 1u);
+        if (cr_di_pnote[p][note] < 255u)
+            cr_di_pnote[p][note]++;
+        CR_DI_OPART_SET(l, note, p + 1u);
+    }
+    if (cr_di_route.midi_en[l]) {
+        uint32_t ch = cr_di_route.ch[l] & 15u;
+        cr_midi(0x90u | ch, note, vel ? vel : 1u);
+        CR_DI_OCH_SET(l, note, ch + 1u);
+    }
+}
+
+/* a layer's note ends: the part's voice when the last holder lets go (the part its note-on used, not the one it would
+ * use now), its MIDI note-off on the channel its note-on used */
+static void cr_di_note_off(uint32_t l, uint32_t note)
+{
+    uint32_t p;
+    note &= 0x7Fu;
+    if (l >= CR_DI_NLAYER || !CR_DI_HELD(l, note))
+        return;
+    cr_di_own[l][note >> 3] &= (uint8_t)~(1u << (note & 7u));
+    p = CR_DI_OPART(l, note);
+    if (p) {
+        p--;
+        if (p < CR_DI_NPART && cr_di_pnote[p][note]) {
+            cr_di_pnote[p][note]--;
+            if (!cr_di_pnote[p][note])
+                trk_note_off(&trk[p], note);
+        }
+        CR_DI_OPART_SET(l, note, 0u);
+    }
+    if (CR_DI_OCH(l, note)) {
+        cr_midi(0x80u | (CR_DI_OCH(l, note) - 1u), note, 0);
+        CR_DI_OCH_SET(l, note, 0u);
+    }
+}
+
+/* one layer's notes released (its own panic): the other layer's on the same part and note keep sounding */
+static void cr_di_all_off(uint32_t l)
+{
+    uint32_t n, p;
+    if (l >= CR_DI_NLAYER)
+        return;
+    for (n = 0; n < 128u; n++) {
+        if (!CR_DI_HELD(l, n))
+            continue;
+        p = CR_DI_OPART(l, n);
+        if (p) {
+            p--;
+            if (p < CR_DI_NPART && cr_di_pnote[p][n]) {
+                cr_di_pnote[p][n]--;
+                if (!cr_di_pnote[p][n])
+                    trk_note_off(&trk[p], n);
+            }
+        }
+        if (CR_DI_OCH(l, n))
+            cr_midi(0x80u | (CR_DI_OCH(l, n) - 1u), n, 0);
+        cr_di_ono[l][n] = 0u;
+    }
+    memset(cr_di_own[l], 0, sizeof cr_di_own[l]);
+}
+
+/* panic (the engine's CRE_PANIC, beside cr_panic's three streams): every layer's notes released, the parts they play
+ * silenced, CC 123 on the channels they went out on. The routing and the layers' place in it are kept */
+static void cr_di_panic(void)
+{
+    uint32_t l, p;
+    for (l = 0; l < CR_DI_NLAYER; l++) {
+        uint32_t ch = cr_di_route.ch[l] & 15u, midi = cr_di_route.midi_en[l];
+        cr_di_all_off(l);
+        p = cr_di_route.part[l];
+        if (p < CR_DI_NPART)
+            trk_all_off(&trk[p]);
+        if (midi)                                /* (a layer off MIDI never touched the channel: nothing to silence) */
+            cr_midi(0xB0u | ch, 123, 0);
+    }
+    memset(cr_di_pnote, 0, sizeof cr_di_pnote);
+}
+
+/* ------------------------------------------- the key wiring lane's API --- */
+/* A layer's part (CR_NOPART: none), MIDI out and channel. A change applies to the next note: a sounding one keeps the
+ * part and channel its note-on used, so its note-off goes there */
+static void cr_di_route_set(uint32_t l, uint32_t part, uint32_t midi_en, uint32_t ch)
+{
+    if (l >= CR_DI_NLAYER)
+        return;
+    cr_di_route.part[l] = (uint8_t)(part < CR_DI_NPART ? part : CR_NOPART);
+    cr_di_route.midi_en[l] = (uint8_t)(midi_en != 0u);
+    cr_di_route.ch[l] = (uint8_t)(ch & 15u);
+}
+static uint32_t cr_di_part(uint32_t l) { return l < CR_DI_NLAYER ? cr_di_route.part[l] : CR_NOPART; }
+static uint32_t cr_di_midi_en(uint32_t l) { return l < CR_DI_NLAYER ? cr_di_route.midi_en[l] : 0u; }
+static uint32_t cr_di_ch(uint32_t l) { return l < CR_DI_NLAYER ? cr_di_route.ch[l] : 0u; }
+static int cr_di_note_held(uint32_t l, uint32_t note)
+{
+    return (l < CR_DI_NLAYER && note < 128u && CR_DI_HELD(l, note)) ? 1 : 0;
+}
+static uint32_t cr_di_notes_held(uint32_t l)     /* the notes the layer holds (diagnostics, the tests) */
+{
+    uint32_t n, k = 0;
+    if (l >= CR_DI_NLAYER)
+        return 0;
+    for (n = 0; n < 128u; n++)
+        k += CR_DI_HELD(l, n);
+    return k;
+}
+static uint32_t cr_di_part_notes(uint32_t p)     /* the notes the layers hold on that part */
+{
+    uint32_t n, k = 0;
+    if (p >= CR_DI_NPART)
+        return 0;
+    for (n = 0; n < 128u; n++)
+        k += cr_di_pnote[p][n] != 0u;
+    return k;
+}
+
+/* The callbacks a cr_di_input_t is wired with (cr_di_input_out_set): ud is the layer's handle, so one pair of
+ * callbacks serves both layers. cr_di_layer_ud(CR_DI_LAYER_LEAD) is the lead module's ud */
+static void *cr_di_layer_ud(uint32_t l) { return (void *)(uintptr_t)(l + 1u); }
+static uint32_t cr_di_layer_of(void *ud)
+{
+    uintptr_t v = (uintptr_t)ud;
+    return (v >= 1u && v <= CR_DI_NLAYER) ? (uint32_t)(v - 1u) : CR_DI_NLAYER;   /* (no handle: no layer) */
+}
+static void cr_di_cb_note_on(void *ud, uint8_t note, uint8_t vel)
+{
+    cr_di_note_on(cr_di_layer_of(ud), note, vel);
+}
+static void cr_di_cb_note_off(void *ud, uint8_t note)
+{
+    cr_di_note_off(cr_di_layer_of(ud), note);
+}
+static void cr_di_cb_all_off(void *ud)
+{
+    cr_di_all_off(cr_di_layer_of(ud));
+}
+
 #if BOARD_SMK37
 /* SMK-37: the pedal jack (cr_ui.c cr_smk_pedal writes these, the audio ISR plays them, once a block, after the wheels).
  * Sustain: the streams' notes held (above) and the parts' MIDI notes (CR_MPEDAL), CC 64 127 / 0 out on the CHORD and
@@ -646,7 +863,7 @@ static void cr_apply(const cr_ev_in_t *e)
     case CRE_MODTOUCH: cr_mod_touch(&cr, (uint8_t)e->v); break;
     case CRE_VOICING: cr_voicing_step(&cr, e->v); break;
     case CRE_BASS_VOICING: cr_bass_voicing_step(&cr, e->v); break;
-    case CRE_PANIC: cr_panic(&cr); cr_loop_panic(&crl); break;
+    case CRE_PANIC: cr_panic(&cr); cr_loop_panic(&crl); cr_di_panic(); break;   /* (the layers beside the streams) */
     case CRE_PLAYSTYLE: cr_set_playstyle(&cr, (cr_playstyle_t)e->v); break;
     case CRE_EXTADD: cr_set_ext_addition(&cr, (cr_extadd_t)e->v); break;
     case CRE_SECRET: cr_set_secret(&cr, (cr_secret_t)e->v); break;
@@ -942,6 +1159,7 @@ static void cr_out_init(void)                    /* power-on (the audio ISR may 
                                                   * over them, cr_settings.c css_apply) */
 #endif
     cr_loop_init(&crl);
+    cr_di_reset();                               /* the Desert Island layers: nothing held, the routing as it was */
     crl_stage_busy = 0;
     cr_now_ms = cr_ms_rem = cr_clk_acc = 0;
     cr_evq_r = cr_evq_w = 0;

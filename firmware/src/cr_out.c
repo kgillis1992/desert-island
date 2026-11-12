@@ -534,7 +534,9 @@ static void cr_di_play(uint32_t p, uint32_t note, uint32_t vel)
             if (v->active && v->gate && v->note == note) {
                 v->pitch_cur = origin;
                 v->gpos = origin << 16;
-                glide_set(t, v, 1);
+                /* pitch_cur is nonzero: use the engine's flash-side step
+                 * calculation; glide_set lives in RAM with note dispatch. */
+                v->gstep = glide_step(t, v);
             }
         }
 }

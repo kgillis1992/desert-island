@@ -5324,9 +5324,20 @@ static void cu_di_apply(uint32_t l)
                       ? cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_TIME) : 0;
     t->p[P_DLY] = cr_di_layer_get(&cr_di_layers, l, CR_DI_DELAY);
     t->p[P_REV] = cr_di_layer_get(&cr_di_layers, l, CR_DI_REVERB);
-    for (uint32_t i = 0; i < NVOICE; i++)
-        if (t->v[i].active && t->v[i].pitch_cur != t->v[i].pitch16)
-            glide_set(t, &t->v[i], t->p[P_GLIDE] != 0);
+    for (uint32_t i = 0; i < NVOICE; i++) {
+        voice_t *v = &t->v[i];
+        if (v->active && v->pitch_cur != v->pitch16) {
+            /* Match glide_set's reset, then use the engine's flash-side
+             * calculation without calling the RAM-only note helper. */
+            if (!t->p[P_GLIDE] || !v->pitch_cur) {
+                v->pitch_cur = v->pitch16;
+                v->gpos = v->pitch16 << 16;
+                v->gstep = 0;
+            } else {
+                v->gstep = glide_step(t, v);
+            }
+        }
+    }
     fm1_irq_on();
 }
 static void cu_di_mute(uint32_t l)

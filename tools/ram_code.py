@@ -36,6 +36,7 @@ operation, a register or a constant. A call of cr_v_NAME is read as a call of NA
 share must then be the same, the moved ones and all the others; the veneers are printed whole, and each must load
 exactly one address, its target's, on the other side."""
 import bisect
+import os
 import re
 import struct
 import sys
@@ -288,8 +289,6 @@ def cmd_cmp(base, new):
 
 
 MARK = re.compile(r"\bCR_HOT_([A-Z0-9]+)\b([^;{]*?)\b([A-Za-z_]\w*)\s*\(\s*(\w+)?")
-
-
 def marks(switches, src=None):
     """{switch: [function names]} from the CR_HOT_x markers in firmware/src/*.c (cr_ram.h): the name is the first
     identifier before a '(' after the marker, attributes left out; MIX_LOOP_FN(name, ..): the name it defines"""
@@ -341,17 +340,29 @@ def place(obj, names):
 
     def func(name):                                 # the one defined function symbol of that name
         idx = [i for i, s in enumerate(syms) if s[0] == name and s[2] & 15 == 2 and s[3]]
-        if len(idx) != 1:
-            raise SystemExit(f"{obj}: {len(idx)} functions named {name} (a veneer's target, firmware/src/cr_ram.c)")
-        return idx[0]
-    veneers = {s[0][5:]: i for i, s in enumerate(syms) if s[0].startswith("cr_v_") and s[2] & 15 == 2 and s[3]}
+        if len(idx) == 1:
+            return idx[0]
+        if len(idx) == 0:
+            return None
+        raise SystemExit(f"{obj}: {len(idx)} functions named {name} (a veneer's target, firmware/src/cr_ram.c)")
+    all_veneers = {s[0][5:]: i for i, s in enumerate(syms) if s[0].startswith("cr_v_") and s[2] & 15 == 2 and s[3]}
+    target, veneers = {}, {}
+    for t, vi in all_veneers.items():
+        ti = func(t)
+        if ti is not None:
+            target[t] = ti
+            veneers[t] = vi
     hot = list(dict.fromkeys(names))
     hot += ["cr_v_" + t for t in veneers if t not in hot]    # a flash target's veneer: with its callers, in RAM
     sizes, missing, ram = {}, [], set()
     for n in hot:
         idx = [i for i, s in enumerate(sname) if s == ".text." + n]
         if len(idx) != 1:
-            missing.append(n)
+            # The compiler is authoritative about guards and omitted functions. A
+            # surviving symbol still requires its own section: never silently
+            # leave a marked, emitted function in flash.
+            if any(sym[0] == n and sym[3] for sym in syms):
+                missing.append(n)
             continue
         o = str_off + sh[idx[0]][0]
         if bytes(b[o:o + 7 + len(n)]) != (".text." + n).encode() + b"\0" or not str_off <= o < str_off + str_size:
@@ -364,8 +375,7 @@ def place(obj, names):
         ram.add(idx[0])
     if missing:
         raise SystemExit(f"{obj}: no section .text.NAME for {' '.join(missing)}: marked CR_HOT_x (cr_ram.h) but not "
-                         "emitted as a function of its own (inlined into its caller? not in this build?)")
-    target = {t: func(t) for t in veneers}          # T -> its symbol
+                         "emitted in a section of its own")
     tsect = {syms[i][3]: t for t, i in target.items()}
     calls = {t: 0 for t in veneers}
     for s in sh:
@@ -379,9 +389,11 @@ def place(obj, names):
             si, ty = info >> 8, info & 0xFF
             name, val, _, shndx = syms[si]
             if name.startswith("cr_t_") and not shndx:           # the veneer's own reference: to the real function
-                if name[5:] not in target:
-                    raise SystemExit(f"{obj}: {name} referenced, no veneer cr_v_{name[5:]}")
-                struct.pack_into("<I", b, o + 4, target[name[5:]] << 8 | ty)
+                tname = name[5:]
+                if tname in target:
+                    struct.pack_into("<I", b, o + 4, target[tname] << 8 | ty)
+                elif sname[x] != ".text.cr_v_" + tname:
+                    raise SystemExit(f"{obj}: {name} referenced in {sname[x]}, no target {tname}")
                 continue
             t = tsect.get(shndx)
             if t is None or ty != R_CALL or val + addend != syms[target[t]][1]:

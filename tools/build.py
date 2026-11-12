@@ -91,6 +91,19 @@ RAM_SWITCHES = ("CR_RAM_FX", "CR_RAM_MASTER", "CR_RAM_CORE", "CR_RAM_CZ", "CR_RA
 RAM_DEFAULT_ON = ("CR_RAM_VA", "CR_RAM_NOTE")
 
 
+def configure_profile(enabled=False):
+    """Shared by the shell wrapper and direct Python entry points; default is inert."""
+    if enabled or os.environ.get("DESERT_ISLAND") == "1":
+        os.environ["DESERT_ISLAND"] = "1"
+        # Keep the retained VA engine in flash: RAMTEXT is a fixed 24 KiB region.
+        # Source-level Desert Island omissions use the compile define below;
+        # the source in this lane does not yet implement those guards.
+        for flag, value in {"FELUCCA_PROPHET": "0", "FELUCCA_P5_FACTORY": "0",
+                            "FELUCCA_GRAIN": "0", "FELUCCA_SLICER": "0", "P5_RAM": "0",
+                            "CR_RAM_VA": "0"}.items():
+            os.environ.setdefault(flag, value)
+
+
 def ram_on(flag):
     v = os.environ.get(flag)
     return v == "1" or (flag in RAM_DEFAULT_ON and v != "0")
@@ -292,6 +305,8 @@ def build_stub():
 
 def build_app(stub, single=False):
     flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
+    if os.environ.get("DESERT_ISLAND") == "1":
+        flags.append("-DCR_DESERT_ISLAND=1")
     if single:                      # the single-core package (docs/DUALCORE.md "Two packages"): core 1 never started,
         flags.append("-DCR_SINGLE_CORE=1")  # the version string "ChoralRoot X.Y 1-core" (firmware/src/cr_ui.h)
     # (Felucca's sequencer and the retired engines' switches, FELUCCA_SEQ, _SLICE, _FM4, _SAMPLE, _DRUM, _ANALOG,
@@ -568,6 +583,7 @@ def mmio_check():
 def main():
     global VERSION, BOARD, PRODUCT
     ap = argparse.ArgumentParser()
+    ap.add_argument("--desert-island", action="store_true", help="opt-in Desert Island hardware profile")
     ap.add_argument("--release", metavar="X.Y", help=f"release build: identity {PRODUCT}, version string ChoralRoot X.Y")
     ap.add_argument("--board", choices=sorted(BOARD_DEFS), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
@@ -575,6 +591,7 @@ def main():
                     help="smk37: the model name, pro (default), elite or mke (default: $MODEL, else pro)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
+    configure_profile(a.desert_island)
     BOARD = (a.board or os.environ.get("BOARD") or "fm1").lower().replace("-", "")
     if BOARD not in BOARD_DEFS:
         raise SystemExit(f"BOARD={BOARD}: use fm1 or smk37")

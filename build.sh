@@ -5,6 +5,7 @@
 #   ./build.sh [--release X.Y]      (a release: build/choralroot-X.Y.fwsc, version "ChoralRoot X.Y", and the single-core
 #                                    package choralroot-X.Y-1core.fwsc, "ChoralRoot X.Y 1-core": docs/DUALCORE.md)
 #   CR_SINGLE_CORE=1 ./build.sh     (build/choralroot.fwsc as the single-core package)
+#   DESERT_ISLAND=1 ./build.sh      (opt-in Desert Island profile retaining FM6, VA, WHEEL, FM TONE and FX)
 #   BOARD            target board: fm1 (default) or smk37 (M-Vave SMK-37 -> build/choralroot-smk37.fwsc; SMK37.md)
 #   MODEL            smk37: pro (default), elite or mke: the model name the keyboard reports
 #   BOARD=smk37 ./build.sh --release X.Y-smk37   (the SMK test build: build/release-smk37/, the three models together)
@@ -31,4 +32,5 @@ if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
     docker info >/dev/null 2>&1 || { echo "build.sh: Docker is not running"; exit 1; }
 fi
 export BOARD="${BOARD:-fm1}"     # read by tools/build.py (--board overrides it)
+
 exec "$PY" tools/build.py "$@"

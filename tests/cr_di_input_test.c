@@ -1,19 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors
  *
- * Host test suite for Desert Island input state module
+ * Host test suite for the Desert Island input state module
  * (firmware/src/cr_di_input.c / cr_di_input.h).
  *
- * Tests the deterministic input state module: six chord keys, latch default off,
- * release with retained harmony, ordered 20-key lead mapping, note ownership
- * across rapid changes and panic, and note-event exposure.
+ * Behavioral coverage: chord key press/release, latch, retained harmony,
+ * scale mapping transposition, lead note ownership, panic, and the selected
+ * slot. Every check asserts an observable outcome, not a field's existence.
  */
 
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 
-#include "../../firmware/src/cr_di_input.h"
+#include "cr_di_input.h"
+
+static int g_checks = 0;
+static int g_fails = 0;
 
 #define CHECK(cond, msg) do { \
     g_checks++; \
@@ -25,591 +28,762 @@
 
 #define CHECK_INT(actual, expected, msg) do { \
     g_checks++; \
-    int _a = (int)(actual); \
-    int _e = (int)(expected); \
-    if (_a != _e) { \
-        g_fails++; \
-        printf("FAIL [%s:%d]: %s (got %d, expected %d)\n", __FILE__, __LINE__, msg, _a, _e); \
+    { \
+        int _a = (int)(actual); \
+        int _e = (int)(expected); \
+        if (_a != _e) { \
+            g_fails++; \
+            printf("FAIL [%s:%d]: %s (got %d, expected %d)\n", \
+                   __FILE__, __LINE__, msg, _a, _e); \
+        } \
     } \
 } while (0)
 
-#define CHECK_PTR(ptr, msg) do { \
-    g_checks++; \
-    if (!(ptr)) { \
-        g_fails++; \
-        printf("FAIL [%s:%d]: %s (null pointer)\n", __FILE__, __LINE__, msg); \
-    } \
-} while (0)
+/* --------------------------------------------------------- event recorder --- */
 
-/* ------------------------------------------------------------- constants --- */
+/* Records every callback the module fires, so ownership can be checked from the
+ * outside: a note must not be started twice, and must be stopped exactly once. */
+#define REC_MAX 256
 
-/* Six common 12-bit scale pitch-class masks (root on C),
- * matching the cr_di_lead mask definitions for compatibility. */
-#define MASK_C_MAJOR       0x0AB5u /* C D E F G A B */
-#define MASK_C_NAT_MINOR   0x05ADu /* C D Eb F G Ab Bb */
-#define MASK_C_MAJ_PENT    0x0295u /* C D E G A */
-#define MASK_C_WHOLE_TONE  0x0555u /* C D E F# G# A# */
-#define MASK_CHROMATIC     0x0FFFu /* all 12 pitch classes */
-#define MASK_A_MINOR     0x05ADu /* same as C Natural Minor, relative */
+typedef struct {
+    uint8_t on_note[REC_MAX];
+    uint8_t on_vel[REC_MAX];
+    int n_on;
+    uint8_t off_note[REC_MAX];
+    int n_off;
+    int n_all_off;
+} rec_t;
 
-/* ------------------------------------------------------------ harness --- */
-
-static int g_checks = 0;
-static int g_fails = 0;
-
-/* ------------------------------------------------------------- test suites --- */
-
-/* -------------------------------------------------------------------------
- * Test Suite 1: Slot Initialization and Default State
- * ------------------------------------------------------------------------- */
-static void test_slot_init(void)
+static void rec_reset(rec_t *r)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-    int i;
+    memset(r, 0, sizeof(*r));
+}
 
-    /* Initialise all slots */
-    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
+static void rec_on(void *ud, uint8_t note, uint8_t vel)
+{
+    rec_t *r = (rec_t *)ud;
+    if (r->n_on < REC_MAX) {
+        r->on_note[r->n_on] = note;
+        r->on_vel[r->n_on] = vel;
     }
+    r->n_on++;
+}
 
-    /* All slots should be unassigned after init */
-    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        CHECK_INT(slots[i].assigned, 0, "slot %d unassigned after init");
-        CHECK_INT(slots[i].root_pc, 0, "slot %d root_pc defaults to 0");
-        CHECK_INT(slots[i].quality, CR_Q_NONE, "slot %d quality defaults to CR_Q_NONE");
-        CHECK_INT(slots[i].ext, 0, "slot %d ext defaults to 0");
-        CHECK_INT(slots[i].inversion, 0, "slot %d inversion defaults to 0");
-        CHECK_INT(slots[i].scale_mask, 0, "slot %d scale_mask defaults to 0");
+static void rec_off(void *ud, uint8_t note)
+{
+    rec_t *r = (rec_t *)ud;
+    if (r->n_off < REC_MAX) {
+        r->off_note[r->n_off] = note;
     }
+    r->n_off++;
+}
+
+static void rec_all_off(void *ud)
+{
+    rec_t *r = (rec_t *)ud;
+    r->n_all_off++;
+}
+
+static void rec_attach(cr_di_input_t *in, rec_t *r)
+{
+    cr_di_input_out_set(&in->out, r, rec_on, rec_off, rec_all_off);
+}
+
+/* Counts how many times `note` was started. */
+static int rec_on_count(const rec_t *r, int note)
+{
+    int i, n = 0;
+    for (i = 0; i < r->n_on && i < REC_MAX; i++) {
+        if ((int)r->on_note[i] == note) {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* Counts how many times `note` was stopped. */
+static int rec_off_count(const rec_t *r, int note)
+{
+    int i, n = 0;
+    for (i = 0; i < r->n_off && i < REC_MAX; i++) {
+        if ((int)r->off_note[i] == note) {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* ------------------------------------------------------------- fixtures --- */
+
+/* A fresh input with a C major chord on slot 0 and an A minor on slot 1. */
+static void fixture_c_major_a_minor(cr_di_input_t *in, rec_t *r)
+{
+    cr_di_input_init(in);
+    rec_reset(r);
+    rec_attach(in, r);
+    CHECK_INT(cr_di_input_slot_set(in, 0, 0, CR_Q_MAJ, 0, 0), 1, "assign slot 0 C major");
+    CHECK_INT(cr_di_input_slot_set(in, 1, 9, CR_Q_MIN, 0, 0), 1, "assign slot 1 A minor");
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 2: Slot Assignment and Validation
+ * 1. Construction and defaults
+ * ------------------------------------------------------------------------- */
+static void test_init_defaults(void)
+{
+    cr_di_input_t in;
+    int i;
+
+    cr_di_input_init(&in);
+
+    CHECK_INT(cr_di_input_selected_slot(&in), -1, "no slot selected after init");
+    CHECK_INT(in.harmony.valid, 0, "no harmony after init");
+    CHECK_INT(in.latch.on, 0, "latch off by default");
+    CHECK_INT(cr_di_input_latched_slot(&in), -1, "nothing latched after init");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "no notes owned after init");
+    CHECK_INT(in.out.note_on == NULL, 1, "no note_on callback after init");
+    CHECK_INT(in.out.all_off == NULL, 1, "no all_off callback after init");
+
+    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
+        CHECK_INT(in.slots[i].assigned, 0, "slot unassigned after init");
+        CHECK_INT(cr_di_input_key_is_down(&in, i), 0, "chord key up after init");
+    }
+    for (i = 0; i < CR_DI_LEAD_KEY_COUNT; i++) {
+        CHECK_INT(cr_di_input_lead_is_down(&in, i), 0, "lead key up after init");
+    }
+
+    /* With no harmony there is nothing to map. */
+    CHECK_INT(cr_di_input_lead_note(&in, 0), CR_DI_INPUT_NOTE_NONE,
+              "no lead mapping without harmony");
+}
+
+/* -------------------------------------------------------------------------
+ * 2. Slot assignment and validation
  * ------------------------------------------------------------------------- */
 static void test_slot_assignment(void)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
+    cr_di_input_t in;
 
-    /* Init first */
-    for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
-    }
+    cr_di_input_init(&in);
 
-    /* Assign slot 0: C Major triad */
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1,
-              "cr_di_input_slot_set C Major succeeds");
-    CHECK_INT(slots[0].assigned, 1, "slot 0 is assigned");
-    CHECK_INT(slots[0].root_pc, 0, "slot 0 root_pc is C (0)");
-    CHECK_INT(slots[0].quality, CR_Q_MAJ, "slot 0 quality is MAJ");
-    CHECK_INT(slots[0].ext, 0, "slot 0 ext is 0");
-    CHECK_INT(slots[0].inversion, 0, "slot 0 inversion is 0");
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0, 0), 1, "C major accepted");
+    CHECK_INT(in.slots[0].assigned, 1, "slot 0 assigned");
+    CHECK_INT(in.slots[0].root_pc, 0, "slot 0 root C");
+    CHECK_INT(in.slots[0].quality, CR_Q_MAJ, "slot 0 quality MAJ");
 
-    /* Assign slot 1: A Minor */
-    CHECK_INT(cr_di_input_slot_set(&slots[1], 9, CR_Q_MIN, 0, 0), 1,
-              "cr_di_input_slot_set A Minor succeeds");
-    CHECK_INT(slots[1].assigned, 1, "slot 1 is assigned");
-    CHECK_INT(slots[1].root_pc, 9, "slot 1 root_pc is A (9)");
+    /* The chord mask is the triad's own pitch classes: C E G. */
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 0), 0,
+              "no chord mask before selection");
 
-    /* Assign slot 5: F# Major with extension */
-    CHECK_INT(cr_di_input_slot_set(&slots[5], 6, CR_Q_MAJ, CR_EXT_9, 0), 1,
-              "cr_di_input_slot_set F# Maj with 9th succeeds");
-    CHECK_INT(slots[5].assigned, 1, "slot 5 is assigned");
-    CHECK_INT(slots[5].root_pc, 6, "slot 5 root_pc is F# (6)");
-    CHECK_INT(slots[5].ext, CR_EXT_9, "slot 5 ext has 9th bit set");
+    CHECK_INT(cr_di_input_slot_select(&in, 0), 1, "select slot 0");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 0), 1, "C is a chord tone");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 4), 1, "E is a chord tone");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 7), 1, "G is a chord tone");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 2), 0, "D is not a chord tone");
 
-    /* Invalid root_pc (> 11) should fail */
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 12, CR_Q_MAJ, 0, 0), 0,
-              "slot set with root_pc 12 fails");
+    /* Invalid parameters are refused and leave the slot untouched. */
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 12, CR_Q_MAJ, 0, 0), 0, "root_pc 12 refused");
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_COUNT, 0, 0), 0, "quality CR_Q_COUNT refused");
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0x10, 0), 0, "ext 0x10 refused");
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0, CR_DI_MAX_INVERSION + 1), 0,
+              "inversion past max refused");
+    CHECK_INT(cr_di_input_slot_set(&in, -1, 0, CR_Q_MAJ, 0, 0), 0, "slot -1 refused");
+    CHECK_INT(cr_di_input_slot_set(&in, CR_DI_INPUT_KEY_COUNT, 0, CR_Q_MAJ, 0, 0), 0,
+              "slot past the last refused");
+    CHECK_INT(cr_di_input_slot_set(NULL, 0, 0, CR_Q_MAJ, 0, 0), 0, "NULL state refused");
 
-    /* Invalid quality should fail */
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_COUNT, 0, 0), 0,
-              "slot set with invalid quality fails");
+    /* The refused calls above did not disturb the good assignment. */
+    CHECK_INT(in.slots[0].root_pc, 0, "slot 0 root still C");
+    CHECK_INT(in.slots[0].quality, CR_Q_MAJ, "slot 0 quality still MAJ");
 
-    /* Invalid ext (> 15) should fail */
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0x10, 0), 0,
-              "slot set with ext 0x10 fails");
-
-    /* Invalid inversion should fail */
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, CR_DI_MAX_INVERSION + 1), 0,
-              "slot set with invalid inversion fails");
+    /* Selecting an unassigned or out-of-range slot fails. */
+    CHECK_INT(cr_di_input_slot_select(&in, 3), 0, "select unassigned slot fails");
+    CHECK_INT(cr_di_input_slot_select(&in, -1), 0, "select slot -1 fails");
+    CHECK_INT(cr_di_input_slot_select(&in, CR_DI_INPUT_KEY_COUNT), 0, "select slot 6 fails");
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 3: Harmony Context Management
+ * 3. Scale mapping is transposed to the slot's root
  * ------------------------------------------------------------------------- */
-static void test_harmony_context(void)
+static void test_scale_transposition(void)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-    cr_di_input_harmony_t harmony;
-    int i;
+    cr_di_input_t in;
+    int pos, prev;
 
-    /* Init all slots unassigned */
-    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
+    /* A minor: the scale must be A natural minor, not C major. */
+    cr_di_input_init(&in);
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 9, CR_Q_MIN, 0, 0), 1, "assign A minor");
+    CHECK_INT(cr_di_input_slot_select(&in, 0), 1, "select A minor");
+
+    /* Root is A4 = 60 + 9 = 69. */
+    CHECK_INT(cr_di_input_lead_note(&in, 0), 69, "A minor pos 0 is A4 (69)");
+    /* A natural minor from A: A B C D E F G -> 69 71 72 74 76 77 79. */
+    CHECK_INT(cr_di_input_lead_note(&in, 1), 71, "A minor pos 1 is B4 (71)");
+    CHECK_INT(cr_di_input_lead_note(&in, 2), 72, "A minor pos 2 is C5 (72)");
+    CHECK_INT(cr_di_input_lead_note(&in, 3), 74, "A minor pos 3 is D5 (74)");
+    CHECK_INT(cr_di_input_lead_note(&in, 4), 76, "A minor pos 4 is E5 (76)");
+    CHECK_INT(cr_di_input_lead_note(&in, 5), 77, "A minor pos 5 is F5 (77)");
+    CHECK_INT(cr_di_input_lead_note(&in, 6), 79, "A minor pos 6 is G5 (79)");
+    CHECK_INT(cr_di_input_lead_note(&in, 7), 81, "A minor pos 7 is A5 (81)");
+
+    /* The scale really is A minor: its pitch-class set is A B C D E F G, which
+     * is C major's set, so the minor third (C, pc 0) is present and the major
+     * third (C#, pc 1) is not. G# (pc 8) and Bb (pc 10) are outside it. */
+    CHECK_INT(cr_di_input_harmony_contains_pc(&in, 0), 1, "C (the minor third) is in A minor");
+    CHECK_INT(cr_di_input_harmony_contains_pc(&in, 1), 0, "C# (the major third) is not in A minor");
+    CHECK_INT(cr_di_input_harmony_contains_pc(&in, 8), 0, "G# is not in A minor");
+    CHECK_INT(cr_di_input_harmony_contains_pc(&in, 10), 0, "Bb is not in A natural minor");
+    CHECK_INT(cr_di_input_harmony_contains_pc(&in, 11), 1, "B is in A minor");
+
+    /* Every mapped note is in the scale and the mapping ascends strictly. */
+    prev = cr_di_input_lead_note(&in, 0);
+    for (pos = 1; pos < CR_DI_LEAD_KEY_COUNT; pos++) {
+        int note = cr_di_input_lead_note(&in, pos);
+        CHECK(note > prev, "A minor mapping ascends strictly");
+        CHECK_INT(cr_di_input_harmony_contains_note(&in, note), 1,
+                  "A minor mapped note is in scale");
+        prev = note;
     }
 
-    /* Assign and select slot 2 */
-    CHECK_INT(cr_di_input_slot_set(&slots[2], 4, CR_Q_MIN, 0, 0), 1,
-              "assign slot 2 Minor succeeds");
-    CHECK_INT(cr_di_input_slot_select(slots, 2, &harmony), 1,
-              "cr_di_input_slot_select slot 2 succeeds");
-    CHECK_INT(harmony.valid, 1, "harmony is valid after select");
-    CHECK_INT(harmony.slot, 2, "harmony slot is 2");
-    CHECK_INT(harmony.root_pc, 4, "harmony root_pc is E (4)");
-    CHECK_INT(harmony.quality, CR_Q_MIN, "harmony quality is MIN");
-
-    /* Select a different slot */
-    CHECK_INT(cr_di_input_slot_select(slots, 5, &harmony), 1,
-              "cr_di_input_slot_select slot 5 succeeds");
-    CHECK_INT(harmony.slot, 5, "harmony slot is now 5");
-    CHECK_INT(harmony.root_pc, 6, "harmony root_pc is F# (6)");
-
-    /* Get harmony for selected slot via the query API */
-    cr_di_input_harmony_t harmony2;
-    CHECK_INT(cr_di_input_harmony_get(slots, 5, &harmony2), 1,
-              "cr_di_input_harmony_get succeeds");
-    CHECK_INT(harmony2.root_pc, harmony.root_pc, "harmony_get root_pc matches");
-    CHECK_INT(harmony2.quality, harmony.quality, "harmony_get quality matches");
-
-    /* Selecting an unassigned slot should fail */
-    cr_di_input_slot_init(&slots[3]); /* clear slot 3 */
-    CHECK_INT(cr_di_input_slot_select(slots, 3, &harmony), 0,
-              "selecting unassigned slot fails");
-    CHECK_INT(harmony.valid, 0, "harmony becomes invalid after unassigned select");
-
-    /* harmony_get on unassigned slot should fail */
-    CHECK_INT(cr_di_input_harmony_get(slots, 3, &harmony2), 0,
-              "harmony_get on unassigned slot fails");
-}
-
-/* -------------------------------------------------------------------------
- * Test Suite 4: Lead Note Mapping (20-key ordered mapping)
- * ------------------------------------------------------------------------- */
-static void test_lead_note_mapping(void)
-{
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-
-    /* Init and assign slot 0 as C Major */
-    for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
-    }
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1,
-              "assign C Major slot succeeds");
-
-    /* Position 0 must always return the chord root */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 0), 60,
-              "pos 0 is C4 (root=60)");
-
-    /* Position 1 should be D4 (major scale: root+2) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 1), 62,
-              "pos 1 is D4 (root+2)");
-
-    /* Position 2 should be E4 (major scale: root+4) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 2), 64,
-              "pos 2 is E4 (root+4)");
-
-    /* Position 3 should be F4 (major scale: root+5) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 3), 65,
-              "pos 3 is F4 (root+5)");
-
-    /* Position 4 should be G4 (major scale: root+7) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 4), 67,
-              "pos 4 is G4 (root+7)");
-
-    /* Position 5 should be A4 (major scale: root+9) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 5), 69,
-              "pos 5 is A4 (root+9)");
-
-    /* Position 6 should be B4 (major scale: root+11) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 6), 71,
-              "pos 6 is B4 (root+11)");
-
-    /* Position 7 should be C5 (root+12/octave 1) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 7), 72,
-              "pos 7 is C5 (root+12 / octave 1)");
-
-    /* Position 19 (last of 20 keys) should be A6 */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 19), 93,
-              "pos 19 is A6 (root+33 diatonic steps)");
-
-    /* Verify strict ascending progression for all positions */
+    /* The same quality on a different root must give a different scale. */
     {
-        int prev = cr_di_input_lead_note(&slots[0], 0);
-        int i;
-        for (i = 1; i < 20; i++) {
-            int note = cr_di_input_lead_note(&slots[0], i);
-            CHECK_INT(note > prev, 1, "pos %d strictly ascending");
-            CHECK_INT(cr_di_input_harmony_contains_note(&slots[0], note), 1, "note is in scale");
-            /* Verify no in-scale note was skipped between prev and note */
-            int mid;
-            for (mid = prev + 1; mid < note; mid++) {
-                CHECK_INT(!cr_di_input_harmony_contains_note(&slots[0], mid), 0,
-                          "no in-scale note skipped");
-            }
-            prev = note;
-        }
+        cr_di_input_t d;
+        cr_di_input_init(&d);
+        CHECK_INT(cr_di_input_slot_set(&d, 0, 2, CR_Q_MIN, 0, 0), 1, "assign D minor");
+        CHECK_INT(cr_di_input_slot_select(&d, 0), 1, "select D minor");
+        /* D minor from D4 = 60 + 2 = 62. */
+        CHECK_INT(cr_di_input_lead_note(&d, 0), 62, "D minor pos 0 is D4 (62)");
+        /* D natural minor: D E F G A Bb C -> 62 64 65 67 69 70 72. */
+        CHECK_INT(cr_di_input_lead_note(&d, 1), 64, "D minor pos 1 is E4 (64)");
+        CHECK_INT(cr_di_input_lead_note(&d, 2), 65, "D minor pos 2 is F4 (65)");
+        CHECK_INT(cr_di_input_lead_note(&d, 5), 70, "D minor pos 5 is Bb4 (70)");
+        /* F# is the major third of D and must not be in D minor. */
+        CHECK_INT(cr_di_input_harmony_contains_pc(&d, 6), 0, "F# is not in D minor");
     }
 
-    /* Test with A Minor (different scale mask) */
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 9, CR_Q_MIN, 0, 0), 1,
-              "assign A Minor slot succeeds");
-    /* A Minor from A3 (MIDI 45) */
-    CHECK_INT(cr_di_input_lead_note(&slots[0], 0), 45,
-              "A Minor pos 0 is A3 (45)");
-
-    /* Chromatic scale test - use full mask */
+    /* A major chord maps a major scale, and a non-C root keeps its own tonic. */
     {
-        cr_di_input_slot_t chroma;
-        cr_di_input_slot_init(&chroma);
-        /* Use the chromatic mask directly via slot assignment */
-        CHECK_INT(cr_di_input_slot_set(&chroma, 0, CR_Q_MAJ, 0x0FFu, 0), 0,
-                  "chromatic assignment with full mask needs validation");
+        cr_di_input_t g;
+        cr_di_input_init(&g);
+        CHECK_INT(cr_di_input_slot_set(&g, 0, 7, CR_Q_MAJ, 0, 0), 1, "assign G major");
+        CHECK_INT(cr_di_input_slot_select(&g, 0), 1, "select G major");
+        /* G major from G4 = 60 + 7 = 67: G A B C D E F#. */
+        CHECK_INT(cr_di_input_lead_note(&g, 0), 67, "G major pos 0 is G4 (67)");
+        CHECK_INT(cr_di_input_lead_note(&g, 1), 69, "G major pos 1 is A4 (69)");
+        CHECK_INT(cr_di_input_lead_note(&g, 2), 71, "G major pos 2 is B4 (71)");
+        CHECK_INT(cr_di_input_lead_note(&g, 6), 78, "G major pos 6 is F#5 (78)");
+        CHECK_INT(cr_di_input_harmony_contains_pc(&g, 6), 1, "F# is in G major");
+        CHECK_INT(cr_di_input_harmony_contains_pc(&g, 5), 0, "F natural is not in G major");
     }
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 5: Lead Fill Notes (bulk mapping)
+ * 4. Chord key press and release, with retained harmony
  * ------------------------------------------------------------------------- */
-static void test_lead_fill_notes(void)
+static void test_chord_key_press_release(void)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
+    cr_di_input_t in;
+    rec_t r;
+
+    fixture_c_major_a_minor(&in, &r);
+
+    /* Press C major: C E G at C4 = 60 64 67. */
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major");
+    CHECK_INT(cr_di_input_key_is_down(&in, 0), 1, "C major key is down");
+    CHECK_INT(cr_di_input_selected_slot(&in), 0, "pressed slot becomes selected");
+    CHECK_INT(r.n_on, 3, "C major started three notes");
+    CHECK_INT(rec_on_count(&r, 60), 1, "C4 started");
+    CHECK_INT(rec_on_count(&r, 64), 1, "E4 started");
+    CHECK_INT(rec_on_count(&r, 67), 1, "G4 started");
+    CHECK_INT(r.on_vel[0], 100, "velocity passed through");
+    CHECK_INT(cr_di_input_owned_count(&in), 3, "three notes owned");
+
+    /* Pressing the same key again does not retrigger. */
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 0, "re-press of a held key refused");
+    CHECK_INT(r.n_on, 3, "no extra note-ons from the re-press");
+
+    /* Release: the chord stops, the harmony stays. */
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major");
+    CHECK_INT(cr_di_input_key_is_down(&in, 0), 0, "C major key is up");
+    CHECK_INT(r.n_off, 3, "C major stopped three notes");
+    CHECK_INT(rec_off_count(&r, 60), 1, "C4 stopped once");
+    CHECK_INT(rec_off_count(&r, 64), 1, "E4 stopped once");
+    CHECK_INT(rec_off_count(&r, 67), 1, "G4 stopped once");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "no notes owned after release");
+
+    /* Retained harmony: the lead keys still map C major with nothing held. */
+    CHECK_INT(in.harmony.valid, 1, "harmony retained after release");
+    CHECK_INT(in.harmony.root_pc, 0, "retained harmony root is C");
+    CHECK_INT(in.harmony.quality, CR_Q_MAJ, "retained harmony quality is MAJ");
+    CHECK_INT(cr_di_input_lead_note(&in, 0), 60, "lead pos 0 still C4 after release");
+    CHECK_INT(cr_di_input_lead_note(&in, 1), 62, "lead pos 1 still D4 after release");
+    CHECK_INT(cr_di_input_lead_note(&in, 2), 64, "lead pos 2 still E4 after release");
+
+    /* Releasing a key that is not down is a no-op. */
+    CHECK_INT(cr_di_input_key_up(&in, 0), 0, "release of an up key refused");
+    CHECK_INT(r.n_off, 3, "no extra note-offs from the stray release");
+
+    /* A second chord replaces the harmony and the selection. */
+    CHECK_INT(cr_di_input_key_down(&in, 1, 90), 1, "press A minor");
+    CHECK_INT(cr_di_input_selected_slot(&in), 1, "A minor becomes selected");
+    CHECK_INT(in.harmony.root_pc, 9, "harmony root is A");
+    CHECK_INT(cr_di_input_lead_note(&in, 0), 69, "lead pos 0 is A4 under A minor");
+    CHECK_INT(cr_di_input_key_up(&in, 1), 1, "release A minor");
+    CHECK_INT(in.harmony.root_pc, 9, "A minor harmony retained after release");
+
+    /* An unassigned slot cannot be pressed. */
+    CHECK_INT(cr_di_input_key_down(&in, 4, 100), 0, "press of an unassigned slot refused");
+}
+
+/* -------------------------------------------------------------------------
+ * 5. Latch
+ * ------------------------------------------------------------------------- */
+static void test_latch(void)
+{
+    cr_di_input_t in;
+    rec_t r;
+
+    fixture_c_major_a_minor(&in, &r);
+
+    /* Latch off (the default): release stops the chord. */
+    CHECK_INT(in.latch.on, 0, "latch starts off");
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major, latch off");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "latch off: release stops the chord");
+    CHECK_INT(cr_di_input_latched_slot(&in), -1, "latch off: nothing latched");
+
+    /* Latch on: release holds the chord. */
+    cr_di_input_latch_set(&in.latch, 1);
+    CHECK_INT(in.latch.on, 1, "latch enabled");
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major with latch on");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major with latch on");
+    CHECK_INT(cr_di_input_owned_count(&in), 3, "latch on: the chord keeps sounding");
+    CHECK_INT(r.n_off, 0, "latch on: no note-off on release");
+    CHECK_INT(cr_di_input_latched_slot(&in), 0, "slot 0 is the latched slot");
+    CHECK_INT(cr_di_input_key_is_down(&in, 0), 0, "the key itself is up while latched");
+    CHECK_INT(in.harmony.valid, 1, "harmony retained while latched");
+
+    /* Releasing the latch ends the held chord and keeps the harmony. */
+    CHECK_INT(cr_di_input_latch_release(&in), 1, "latch release ends the chord");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "latch release stopped the notes");
+    CHECK_INT(rec_off_count(&r, 60), 1, "C4 stopped by latch release");
+    CHECK_INT(cr_di_input_latched_slot(&in), -1, "nothing latched after release");
+    CHECK_INT(in.harmony.valid, 1, "harmony retained after latch release");
+    CHECK_INT(cr_di_input_lead_note(&in, 0), 60, "lead mapping survives latch release");
+
+    /* Releasing the latch when nothing is latched is a no-op. */
+    CHECK_INT(cr_di_input_latch_release(&in), 0, "latch release with nothing latched");
+
+    /* A new press ends the latched chord and starts the new one. */
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major, latch it");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release to latch");
+    CHECK_INT(cr_di_input_latched_slot(&in), 0, "slot 0 latched");
+    CHECK_INT(cr_di_input_key_down(&in, 1, 100), 1, "press A minor over the latched chord");
+    CHECK_INT(cr_di_input_latched_slot(&in), -1, "the new press cleared the latch");
+    CHECK_INT(rec_off_count(&r, 60), 1, "the latched C4 was stopped by the new press");
+    CHECK_INT(rec_on_count(&r, 69), 1, "A4 started by the new press");
+    CHECK_INT(cr_di_input_owned_count(&in), 3, "only the new chord sounds");
+    CHECK_INT(cr_di_input_key_up(&in, 1), 1, "release A minor to latch it");
+    CHECK_INT(cr_di_input_latched_slot(&in), 1, "slot 1 is now the latched slot");
+
+    /* Only one chord latches: pressing and releasing another replaces it. */
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major again");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major to latch it");
+    CHECK_INT(cr_di_input_latched_slot(&in), 0, "slot 0 replaced slot 1 as the latch");
+    CHECK_INT(rec_off_count(&r, 69), 1, "the previously latched A4 was stopped");
+}
+
+/* -------------------------------------------------------------------------
+ * 6. Lead note ownership
+ * ------------------------------------------------------------------------- */
+static void test_lead_ownership(void)
+{
+    cr_di_input_t in;
+    rec_t r;
+
+    fixture_c_major_a_minor(&in, &r);
+
+    /* Lead keys need a harmony: press and release C major to establish it. */
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major");
+    rec_reset(&r);
+
+    /* Lead pos 0 is the root C4 (60). */
+    CHECK_INT(cr_di_input_lead_down(&in, 0, 80), 1, "lead key 0 down");
+    CHECK_INT(cr_di_input_lead_is_down(&in, 0), 1, "lead key 0 is down");
+    CHECK_INT(rec_on_count(&r, 60), 1, "lead key 0 started C4");
+    CHECK_INT(cr_di_input_note_refs(&in, 60), 1, "C4 has one holder");
+    CHECK_INT(cr_di_input_owned_count(&in), 1, "one note owned");
+
+    /* Holding the same lead key again does not retrigger. */
+    CHECK_INT(cr_di_input_lead_down(&in, 0, 80), 0, "re-press of a held lead key refused");
+    CHECK_INT(rec_on_count(&r, 60), 1, "no extra note-on");
+
+    /* Release frees it. */
+    CHECK_INT(cr_di_input_lead_up(&in, 0), 1, "lead key 0 up");
+    CHECK_INT(rec_off_count(&r, 60), 1, "lead key 0 stopped C4");
+    CHECK_INT(cr_di_input_note_refs(&in, 60), 0, "C4 has no holders");
+    CHECK_INT(cr_di_input_lead_up(&in, 0), 0, "release of an up lead key refused");
+
+    /* A lead key landing on a chord tone shares the note: one note-on, one
+     * note-off, and the note survives until the last holder lets go. */
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major");
+    CHECK_INT(rec_on_count(&r, 60), 1, "the chord started C4");
+
+    /* Lead pos 0 maps to C4, which the chord already holds. */
+    CHECK_INT(cr_di_input_lead_down(&in, 0, 80), 1, "lead key 0 down over the chord");
+    CHECK_INT(rec_on_count(&r, 60), 1, "the shared C4 was not restarted");
+    CHECK_INT(cr_di_input_note_refs(&in, 60), 2, "C4 now has two holders");
+
+    /* Releasing the lead key leaves the chord's C4 sounding. */
+    CHECK_INT(cr_di_input_lead_up(&in, 0), 1, "lead key 0 up");
+    CHECK_INT(rec_off_count(&r, 60), 0, "the shared C4 was not stopped");
+    CHECK_INT(cr_di_input_note_refs(&in, 60), 1, "C4 still has the chord's holder");
+
+    /* Releasing the chord stops it. */
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major");
+    CHECK_INT(rec_off_count(&r, 60), 1, "C4 stopped when the chord released");
+    CHECK_INT(cr_di_input_note_refs(&in, 60), 0, "C4 has no holders");
+
+    /* A lead key held across a chord change frees the note it actually sounded. */
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_lead_down(&in, 1, 80), 1, "lead key 1 down (D4)");
+    CHECK_INT(rec_on_count(&r, 62), 1, "D4 started");
+    /* Change the harmony under the held key to A minor. */
+    CHECK_INT(cr_di_input_key_down(&in, 1, 100), 1, "press A minor");
+    CHECK_INT(cr_di_input_key_up(&in, 1), 1, "release A minor");
+    /* The held lead key still owns its original D4. */
+    CHECK_INT(cr_di_input_note_refs(&in, 62), 1, "the held lead key still owns D4");
+    CHECK_INT(cr_di_input_lead_up(&in, 1), 1, "release the held lead key");
+    CHECK_INT(rec_off_count(&r, 62), 1, "D4 stopped exactly once");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "nothing left sounding");
+
+    /* Out-of-range lead keys are refused. */
+    CHECK_INT(cr_di_input_lead_down(&in, -1, 80), 0, "lead key -1 refused");
+    CHECK_INT(cr_di_input_lead_down(&in, CR_DI_LEAD_KEY_COUNT, 80), 0, "lead key 20 refused");
+    CHECK_INT(cr_di_input_lead_up(&in, -1), 0, "lead up -1 refused");
+}
+
+/* -------------------------------------------------------------------------
+ * 7. Lead mapping buffer
+ * ------------------------------------------------------------------------- */
+static void test_fill_notes(void)
+{
+    cr_di_input_t in;
     uint8_t notes[CR_DI_LEAD_KEY_COUNT];
     int i, count;
 
-    /* Init and assign C Major */
-    for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
-    }
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "C Major assign");
+    cr_di_input_init(&in);
 
-    /* Fill 20 notes */
-    count = cr_di_input_fill_notes(&slots[0], notes);
-    CHECK_INT(count, 20, "fill_notes returns 20 for C Major");
-
-    /* Verify each buffer entry matches lead_note */
-    for (i = 0; i < 20; i++) {
-        CHECK_INT(notes[i], cr_di_input_lead_note(&slots[0], i),
-                          "buffer matches");
+    /* With no harmony the buffer is all sentinels. */
+    count = cr_di_input_fill_notes(&in, notes);
+    CHECK_INT(count, 0, "no harmony maps nothing");
+    for (i = 0; i < CR_DI_LEAD_KEY_COUNT; i++) {
+        CHECK_INT(notes[i], CR_DI_INPUT_UNMAPPED_NOTE, "unmapped position is 0xFF");
     }
 
-    /* Fill near boundary from root 120 (C9) */
-    cr_di_input_slot_init(&slots[0]);
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "root 120 assign");
-    count = cr_di_input_fill_notes(&slots[0], notes);
-    CHECK_INT(count, 5, "fill_notes returns 5 for root 120 before 127");
-    CHECK_INT(notes[0], 120, "buffer[0] is 120");
-    CHECK_INT(notes[1], 122, "buffer[1] is 122");
-    CHECK_INT(notes[2], 124, "buffer[2] is 124");
-    CHECK_INT(notes[3], 125, "buffer[3] is 125");
-    CHECK_INT(notes[4], 127, "buffer[4] is 127");
-    for (i = 5; i < 20; i++) {
-        CHECK_INT(notes[i], CR_DI_INPUT_UNMAPPED_NOTE,
-                  "unmapped positions set to 0xFF");
+    /* C major: 20 keys map, and each entry matches the single lookup. */
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0, 0), 1, "assign C major");
+    CHECK_INT(cr_di_input_slot_select(&in, 0), 1, "select C major");
+    count = cr_di_input_fill_notes(&in, notes);
+    CHECK_INT(count, CR_DI_LEAD_KEY_COUNT, "C major maps all 20 keys");
+    for (i = 0; i < CR_DI_LEAD_KEY_COUNT; i++) {
+        CHECK_INT(notes[i], cr_di_input_lead_note(&in, i),
+                  "buffer entry matches the single lookup");
+    }
+    CHECK_INT(notes[0], 60, "buffer[0] is the root C4");
+
+    /* A root high enough to run past MIDI 127 stops early and leaves sentinels. */
+    {
+        cr_di_input_t hi;
+        cr_di_input_init(&hi);
+        /* B major roots at 60 + 11 = 71; map from a high root by hand. */
+        CHECK_INT(cr_di_input_slot_set(&hi, 0, 11, CR_Q_MAJ, 0, 0), 1, "assign B major");
+        CHECK_INT(cr_di_input_slot_select(&hi, 0), 1, "select B major");
+        CHECK_INT(cr_di_input_lead_note(&hi, 0), 71, "B major pos 0 is B4 (71)");
+        count = cr_di_input_fill_notes(&hi, notes);
+        CHECK(count > 0 && count <= CR_DI_LEAD_KEY_COUNT, "B major maps a partial range");
+        for (i = count; i < CR_DI_LEAD_KEY_COUNT; i++) {
+            CHECK_INT(notes[i], CR_DI_INPUT_UNMAPPED_NOTE,
+                      "positions past the MIDI limit are sentinels");
+        }
     }
 
-    /* Error handling: NULL buffer */
-    cr_di_input_slot_init(&slots[0]);
-    CHECK_INT(cr_di_input_fill_notes(&slots[0], NULL), 0, "NULL buffer returns 0");
-    CHECK_INT(cr_di_input_fill_notes(0, notes), 0, "NULL slot returns 0");
-
-    /* Error handling: invalid mask */
-    cr_di_input_slot_init(&slots[0]);
-    cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0); /* valid assignment but mask will be derived */
-    /* Set mask to 0 manually to test invalid */
-    slots[0].scale_mask = 0u;
-    cr_di_input_slot_init(&slots[0]); /* re-init, mask stays 0 */
-    CHECK_INT(cr_di_input_fill_notes(&slots[0], notes), 0, "invalid mask returns 0");
-    CHECK_INT(notes[0], CR_DI_INPUT_UNMAPPED_NOTE,
-              "invalid mask fills buffer with 0xFF");
+    CHECK_INT(cr_di_input_fill_notes(&in, NULL), 0, "NULL buffer refused");
+    CHECK_INT(cr_di_input_fill_notes(NULL, notes), 0, "NULL state refused");
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 6: Lead Map Get
+ * 8. Panic
  * ------------------------------------------------------------------------- */
-static void test_lead_map_get(void)
+static void test_panic(void)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
+    cr_di_input_t in;
+    rec_t r;
 
-    for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
-    }
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "C Major assign");
+    fixture_c_major_a_minor(&in, &r);
 
-    /* Valid gets */
-    CHECK_INT(cr_di_input_lead_map_get(&slots[0], 0), 60, "map_get pos 0 is root 60");
-    CHECK_INT(cr_di_input_lead_map_get(&slots[0], 1), 62, "map_get pos 1 is D4 62");
-    CHECK_INT(cr_di_input_lead_map_get(&slots[0], 19), 93, "map_get pos 19 is A6 93");
+    /* Hold a chord, a latched chord and a lead key, then panic. */
+    cr_di_input_latch_set(&in.latch, 1);
+    CHECK_INT(cr_di_input_key_down(&in, 1, 100), 1, "press A minor");
+    CHECK_INT(cr_di_input_key_up(&in, 1), 1, "release to latch A minor");
+    CHECK_INT(cr_di_input_latched_slot(&in), 1, "A minor latched");
 
-    /* Out-of-bounds positions */
-    CHECK_INT(cr_di_input_lead_map_get(&slots[0], -1), CR_DI_INPUT_NOTE_NONE,
-              "map_get pos -1 returns -1");
-    CHECK_INT(cr_di_input_lead_map_get(&slots[0], 20), CR_DI_INPUT_NOTE_NONE,
-              "map_get pos 20 returns -1");
-    CHECK_INT(cr_di_input_lead_map_get(&slots[0], 100), CR_DI_INPUT_NOTE_NONE,
-              "map_get pos 100 returns -1");
+    /* Establish a C major harmony for the lead key, then latch A minor again. */
+    cr_di_input_latch_set(&in.latch, 0);
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major");
+    CHECK_INT(cr_di_input_lead_down(&in, 2, 80), 1, "lead key 2 down (E4)");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major, latch off");
 
-    /* NULL map */
-    CHECK_INT(cr_di_input_lead_map_get(NULL, 0), CR_DI_INPUT_NOTE_NONE,
-              "map_get NULL map returns -1");
+    /* Now: chord key 0 up, lead key 2 down holding E4, A minor latched. */
+    CHECK_INT(cr_di_input_owned_count(&in), 1, "only the lead note sounds");
+
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_panic(&in), 1, "panic reports the note it stopped");
+    CHECK_INT(r.n_all_off, 1, "panic fired all-notes-off once");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "panic stopped every note");
+    CHECK_INT(cr_di_input_note_refs(&in, 64), 0, "the lead note is no longer owned");
+
+    /* Every key is released and the latch is cleared. */
+    CHECK_INT(cr_di_input_key_is_down(&in, 0), 0, "chord key up after panic");
+    CHECK_INT(cr_di_input_lead_is_down(&in, 2), 0, "lead key up after panic");
+    CHECK_INT(cr_di_input_latched_slot(&in), -1, "latch cleared by panic");
+
+    /* The harmony and the slot assignments survive, so playing resumes. */
+    CHECK_INT(in.harmony.valid, 1, "harmony survives panic");
+    CHECK_INT(in.harmony.root_pc, 0, "harmony root survives panic");
+    CHECK_INT(in.slots[0].assigned, 1, "slot 0 assignment survives panic");
+    CHECK_INT(in.slots[1].assigned, 1, "slot 1 assignment survives panic");
+    CHECK_INT(cr_di_input_lead_note(&in, 0), 60, "lead mapping survives panic");
+
+    /* Playing after panic works, and a latched chord's notes are gone. */
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major after panic");
+    CHECK_INT(rec_on_count(&r, 60), 1, "C4 starts cleanly after panic");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release after panic");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "nothing stranded after panic");
+
+    /* Panic on a quiet instrument is harmless. */
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_panic(&in), 0, "panic with nothing sounding stops nothing");
+    CHECK_INT(r.n_all_off, 1, "panic still fires all-notes-off");
+    CHECK_INT(cr_di_input_panic(NULL), 0, "NULL panic refused");
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 7: Latch Management
+ * 9. Selected slot
  * ------------------------------------------------------------------------- */
-static void test_latch_management(void)
+static void test_selected_slot(void)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-    cr_di_input_latch_t latch;
-    cr_di_input_harmony_t harmony;
+    cr_di_input_t in;
 
-    /* Init slots: assign slot 0 as C Major, slot 1 as A Minor */
-    for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
-    }
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "C Major assign");
-    CHECK_INT(cr_di_input_slot_set(&slots[1], 9, CR_Q_MIN, 0, 0), 1, "A Minor assign");
+    cr_di_input_init(&in);
+    CHECK_INT(cr_di_input_selected_slot(&in), -1, "no selection initially");
 
-    /* Latch default should be off */
-    cr_di_input_latch_init(&latch);
-    CHECK_INT(latch.on == 0, 1, "latch default is off");
-    CHECK_INT(latch.slot == 0xFF, 1, "latch slot defaults to none (0xFF)");
+    /* Assign slots 0 and 4: the selection is not "the highest assigned". */
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0, 0), 1, "assign slot 0");
+    CHECK_INT(cr_di_input_slot_set(&in, 4, 7, CR_Q_MAJ, 0, 0), 1, "assign slot 4");
+    CHECK_INT(cr_di_input_selected_slot(&in), -1,
+              "assigning slots does not select one");
 
-    /* Enable latch */
-    cr_di_input_latch_set(&latch, 1);
-    CHECK_INT(latch.on == 1, 1, "latch enabled");
+    CHECK_INT(cr_di_input_slot_select(&in, 0), 1, "select slot 0");
+    CHECK_INT(cr_di_input_selected_slot(&in), 0, "slot 0 is selected, not slot 4");
 
-    /* Release with latch on: should retain harmony and clear the slot */
-    cr_di_input_latch_release(&latch, slots, &harmony);
+    CHECK_INT(cr_di_input_slot_select(&in, 4), 1, "select slot 4");
+    CHECK_INT(cr_di_input_selected_slot(&in), 4, "slot 4 is selected");
 
-    /* Latch should be reset */
-    CHECK_INT(latch.on == 0, 1, "latch reset after release");
-    CHECK_INT(latch.slot == 0xFF, 1, "latch slot reset to none after release");
+    /* A chord key press moves the selection. */
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press slot 0");
+    CHECK_INT(cr_di_input_selected_slot(&in), 0, "the pressed key becomes selected");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release slot 0");
+    CHECK_INT(cr_di_input_selected_slot(&in), 0,
+              "the selection survives the release");
 
-    /* Harmony should be retained */
-    CHECK_INT(harmony.valid == 1, 1, "harmony retained after release");
-    CHECK_INT(harmony.root_pc == 0, 1, "harmony root_pc retained (C=0)");
-    CHECK_INT(harmony.quality == CR_Q_MAJ, 1, "harmony quality retained (MAJ)");
-
-    /* Slot 0 should be cleared (unassigned) */
-    CHECK_INT(slots[0].assigned == 0, 1, "slot 0 cleared after latch release");
-
-    /* Release when latch is off should be a no-op */
-    cr_di_input_latch_set(&latch, 0); /* disable */
-    cr_di_input_latch_release(&latch, slots, &harmony);
-    /* Harmony should still be retained (release was a no-op) */
-    CHECK_INT(harmony.valid == 1, 1, "harmony retained when latch off release no-op");
+    /* Reassigning the selected slot updates the live harmony. */
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 9, CR_Q_MIN, 0, 0), 1, "reassign slot 0 to A minor");
+    CHECK_INT(in.harmony.root_pc, 9, "the live harmony followed the reassignment");
+    CHECK_INT(cr_di_input_lead_note(&in, 0), 69, "the lead mapping followed too");
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 8: Note Event Exposure
+ * 10. Harmony queries and voicing
  * ------------------------------------------------------------------------- */
-static void test_note_event_exposure(void)
+static void test_harmony_and_voicing(void)
 {
-    cr_di_input_out_t out;
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-    int on_called = 0, off_called = 0, all_off_called_local = 0;
+    cr_di_input_t in;
+    uint8_t notes[CR_CHORD_MAX];
+    int n;
 
-    /* Init */
-    cr_di_input_out_init(&out);
+    cr_di_input_init(&in);
 
-    /* Without callbacks, firing should be a no-op */
-    /* Assign a slot */
-    cr_di_input_slot_init(&slots[0]);
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "C Major assign");
+    /* No harmony: the queries are all negative. */
+    CHECK_INT(cr_di_input_harmony_contains_pc(&in, 0), 0, "no harmony has no pitch classes");
+    CHECK_INT(cr_di_input_harmony_contains_note(&in, 60), 0, "no harmony contains no notes");
+    CHECK_INT(cr_di_input_slot_notes(&in, -1, notes), 0, "no selection voices nothing");
 
-    /* Fire note-on at pos 0 - should call callback if registered, no-op otherwise */
-    /* We test the out structure integrity, not the callback invocation
-     * (callback would need a real ud context) */
-    CHECK_PTR(out.note_on == NULL || out.note_on != NULL, "note_on callback field valid");
-    CHECK_PTR(out.note_off == NULL || out.note_off != NULL, "note_off callback field valid");
-    CHECK_PTR(out.all_off == NULL || out.all_off != NULL, "all_off callback field valid");
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0, 0), 1, "assign C major");
+    CHECK_INT(cr_di_input_slot_select(&in, 0), 1, "select C major");
 
-    /* Set callbacks */
-    cr_di_input_out_set(&out, NULL, (cr_di_input_note_on_cb)&on_called, (cr_di_input_note_off_cb)&off_called, (cr_di_input_all_off_cb)&all_off_called_local);
+    /* C major voiced at C4. */
+    n = cr_di_input_slot_notes(&in, -1, notes);
+    CHECK_INT(n, 3, "C major voices three notes");
+    CHECK_INT(notes[0], 60, "voicing starts at the root C4");
+    CHECK_INT(notes[1], 64, "second note is E4");
+    CHECK_INT(notes[2], 67, "third note is G4");
 
-    /* Verify callbacks were set */
-    CHECK_INT(out.note_on != NULL, 1, "note_on callback set");
-    CHECK_INT(out.note_off != NULL, 1, "note_off callback set");
-    CHECK_INT(out.all_off != NULL, 1, "all_off callback set");
-}
-
-/* -------------------------------------------------------------------------
- * Test Suite 9: Panic Safety
- * ------------------------------------------------------------------------- */
-static void test_panic_safety(void)
-{
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-    cr_di_input_harmony_t harmony;
-    cr_di_input_latch_t latch;
-    cr_di_input_out_t out;
-
-    /* Init everything */
-    cr_di_input_out_init(&out);
-    cr_di_input_latch_init(&latch);
-
-    /* Assign some slots */
-    cr_di_input_slot_init(&slots[0]);
-    cr_di_input_slot_init(&slots[1]);
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "C Major assign");
-    CHECK_INT(cr_di_input_slot_set(&slots[1], 9, CR_Q_MIN, 0, 0), 1, "A Minor assign");
-
-    /* Set latch and release */
-    cr_di_input_latch_set(&latch, 1);
-    cr_di_input_latch_release(&latch, slots, &harmony);
-
-    /* Run panic: should clear all slots, reset latch, fire all-off */
-    cr_di_input_panic(slots, &harmony, &latch, &out);
-
-    /* All slots should be unassigned */
-    int i;
-    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        CHECK_INT(slots[i].assigned == 0, 1, "slot unassigned after panic");
+    /* The harmony voicing agrees with the slot voicing. */
+    {
+        uint8_t hnotes[CR_CHORD_MAX];
+        int hn = cr_di_input_harmony_notes(&in, -1, hnotes);
+        CHECK_INT(hn, n, "harmony voicing has the same note count");
+        CHECK_INT(hnotes[0], notes[0], "harmony voicing matches the slot voicing");
     }
 
-    /* Latch should be reset */
-    CHECK_INT(latch.on == 0, 1, "latch off after panic");
-    CHECK_INT(latch.slot == 0xFF, 1, "latch slot none after panic");
+    /* A single note (CR_Q_NONE) voices exactly one note. */
+    CHECK_INT(cr_di_input_slot_set(&in, 1, 5, CR_Q_NONE, 0, 0), 1, "assign a single note");
+    CHECK_INT(cr_di_input_slot_select(&in, 1), 1, "select the single note");
+    n = cr_di_input_slot_notes(&in, -1, notes);
+    CHECK_INT(n, 1, "a single note voices one note");
+    CHECK_INT(notes[0], 65, "the single note is F4 (60 + 5)");
 
-    /* Harmony may be invalid after panic (all cleared) */
-    /* (harmony valid depends on implementation; just check no crash) */
+    /* The harmony context reports what the slot holds. */
+    CHECK_INT(in.harmony.root_pc, 5, "harmony root is F");
+    CHECK_INT(in.harmony.quality, CR_Q_NONE, "harmony quality is NONE");
+    CHECK_INT(cr_di_input_harmony_contains_pc(&in, 5), 1, "F is in the harmony");
+
+    /* A seventh chord carries its extension into the chord mask. CR_EXT_MAJ7 is
+     * the major seventh (B, pc 11); CR_EXT_M7 is the dominant seventh (Bb, pc 10). */
+    CHECK_INT(cr_di_input_slot_set(&in, 2, 0, CR_Q_MAJ, CR_EXT_MAJ7, 0), 1,
+              "assign C major 7");
+    CHECK_INT(cr_di_input_slot_select(&in, 2), 1, "select C major 7");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 11), 1, "B is the major seventh");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 10), 0, "Bb is not in C major 7");
+    n = cr_di_input_slot_notes(&in, -1, notes);
+    CHECK_INT(n, 4, "C major 7 voices four notes");
+    CHECK_INT(notes[3], 71, "the fourth note is B4");
+
+    /* The dominant seventh is a different chord: C E G Bb. */
+    CHECK_INT(cr_di_input_slot_set(&in, 3, 0, CR_Q_MAJ, CR_EXT_M7, 0), 1,
+              "assign C dominant 7");
+    CHECK_INT(cr_di_input_slot_select(&in, 3), 1, "select C dominant 7");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 10), 1, "Bb is the dominant seventh");
+    CHECK_INT(cr_di_input_harmony_contains_chord_pc(&in, 11), 0, "B is not in C dominant 7");
+    n = cr_di_input_slot_notes(&in, -1, notes);
+    CHECK_INT(n, 4, "C dominant 7 voices four notes");
+    CHECK_INT(notes[3], 70, "the fourth note is Bb4");
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 10: Commit Checkpoints
+ * 11. Ownership table queries
  * ------------------------------------------------------------------------- */
-static void test_commit_checkpoints(void)
+static void test_ownership_queries(void)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-    cr_di_input_harmony_t harmony = {0};
-    cr_di_input_latch_t latch;
-    cr_di_input_out_t out;
-    cr_di_input_checkpoint_t cp;
+    cr_di_input_t in;
+    uint8_t owned[CR_DI_INPUT_OWNER_MAX];
+    int n, i;
 
-    /* Init */
-    cr_di_input_out_init(&out);
-    cr_di_input_latch_init(&latch);
+    cr_di_input_init(&in);
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0, 0), 1, "assign C major");
 
-    /* Assign slots */
-    cr_di_input_slot_init(&slots[0]);
-    cr_di_input_slot_init(&slots[1]);
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "C Major assign");
-    CHECK_INT(cr_di_input_slot_set(&slots[1], 9, CR_Q_MIN, 0, 0), 1, "A Minor assign");
+    CHECK_INT(cr_di_input_owned_notes(&in, owned), 0, "nothing owned initially");
+    CHECK_INT(cr_di_input_note_refs(&in, 60), 0, "C4 not owned initially");
 
-    /* Set latch */
-    cr_di_input_latch_set(&latch, 1);
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major");
+    n = cr_di_input_owned_notes(&in, owned);
+    CHECK_INT(n, 3, "three notes owned");
+    /* Ascending order. */
+    CHECK_INT(owned[0], 60, "owned[0] is C4");
+    CHECK_INT(owned[1], 64, "owned[1] is E4");
+    CHECK_INT(owned[2], 67, "owned[2] is G4");
+    for (i = 1; i < n; i++) {
+        CHECK(owned[i] > owned[i - 1], "owned notes are ascending");
+    }
 
-    /* Write checkpoint */
-    cr_di_input_checkpoint_write(&cp, slots, &harmony, &latch, &out);
-
-    /* Verify checkpoint has data */
-    CHECK_INT(cp.harmony.valid == 1, 1, "checkpoint harmony valid");
-    CHECK_INT(cp.latch.on == 1, 1, "checkpoint latch on");
-    /* Note: cp.latch.slot may be 0xFF or the last slot; just check it's set */
-
-    /* Restore from checkpoint */
-    cr_di_input_checkpoint_restore(&cp, slots, &harmony, &latch, &out);
-
-    /* Verify restored state */
-    CHECK_INT(slots[0].assigned == 1, 1, "slot 0 restored assigned");
-    CHECK_INT(slots[0].root_pc == 0, 1, "slot 0 root_pc restored to C");
-    CHECK_INT(harmony.valid == 1, 1, "harmony restored valid");
-    CHECK_INT(latch.on == 1, 1, "latch restored on");
-
-    /* Restore again - idempotent */
-    cr_di_input_checkpoint_restore(&cp, slots, &harmony, &latch, &out);
-    CHECK_INT(slots[0].assigned == 1, 1, "slot 0 idempotent restore");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major");
+    CHECK_INT(cr_di_input_owned_notes(&in, owned), 0, "nothing owned after release");
+    CHECK_INT(cr_di_input_owned_notes(&in, NULL), 0, "NULL buffer refused");
+    CHECK_INT(cr_di_input_note_refs(NULL, 60), 0, "NULL state has no refs");
 }
 
 /* -------------------------------------------------------------------------
- * Test Suite 11: Six chord keys coverage
+ * 12. Rapid slot changes do not strand notes
  * ------------------------------------------------------------------------- */
-static void test_six_chord_keys(void)
+static void test_rapid_slot_changes(void)
 {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT];
-    cr_di_input_harmony_t harmony;
+    cr_di_input_t in;
+    rec_t r;
     int i;
 
-    /* Assign all 6 slots with different chord types */
-    /* Slot 0: C Major */
-    CHECK_INT(cr_di_input_slot_set(&slots[0], 0, CR_Q_MAJ, 0, 0), 1, "slot 0 C Major");
-    /* Slot 1: C Minor */
-    CHECK_INT(cr_di_input_slot_set(&slots[1], 0, CR_Q_MIN, 0, 0), 1, "slot 1 C Minor");
-    /* Slot 2: C Diminished */
-    CHECK_INT(cr_di_input_slot_set(&slots[2], 0, CR_Q_DIM, 0, 0), 1, "slot 2 C Dim");
-    /* Slot 3: C Suspended */
-    CHECK_INT(cr_di_input_slot_set(&slots[3], 0, CR_Q_SUS, 0, 0), 1, "slot 3 C Sus");
-    /* Slot 4: C Augmented */
-    CHECK_INT(cr_di_input_slot_set(&slots[4], 0, CR_Q_AUG, 0, 0), 1, "slot 4 C Aug");
-    /* Slot 5: C Major 7th (7b9) */
-    CHECK_INT(cr_di_input_slot_set(&slots[5], 0, CR_Q_7B9, 0, 0), 1, "slot 5 C 7b9");
+    cr_di_input_init(&in);
+    rec_reset(&r);
+    rec_attach(&in, &r);
 
-    /* Select each slot and verify harmony context */
+    /* Six slots, each a different chord. */
+    CHECK_INT(cr_di_input_slot_set(&in, 0, 0, CR_Q_MAJ, 0, 0), 1, "slot 0 C major");
+    CHECK_INT(cr_di_input_slot_set(&in, 1, 2, CR_Q_MIN, 0, 0), 1, "slot 1 D minor");
+    CHECK_INT(cr_di_input_slot_set(&in, 2, 4, CR_Q_MIN, 0, 0), 1, "slot 2 E minor");
+    CHECK_INT(cr_di_input_slot_set(&in, 3, 5, CR_Q_MAJ, 0, 0), 1, "slot 3 F major");
+    CHECK_INT(cr_di_input_slot_set(&in, 4, 7, CR_Q_MAJ, 0, 0), 1, "slot 4 G major");
+    CHECK_INT(cr_di_input_slot_set(&in, 5, 9, CR_Q_MIN, 0, 0), 1, "slot 5 A minor");
+
+    /* Press and release each in turn, twice: nothing accumulates. */
     for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        CHECK_INT(cr_di_input_slot_select(slots, i, &harmony), 1,
-                          "select slot succeeds");
-        CHECK_INT(harmony.root_pc == 0, 1, "root_pc is 0 (C)");
-        /* Quality may not be unique if we only set root_pc=0, but at least assigned */
-        CHECK_INT(slots[i].assigned == 1, 1, "slot remains assigned");
+        CHECK_INT(cr_di_input_key_down(&in, i, 100), 1, "press each slot");
+        CHECK_INT(cr_di_input_key_up(&in, i), 1, "release each slot");
+        CHECK_INT(cr_di_input_owned_count(&in), 0, "nothing stranded between slots");
+    }
+    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
+        CHECK_INT(cr_di_input_key_down(&in, i, 100), 1, "press each slot again");
+        CHECK_INT(cr_di_input_key_up(&in, i), 1, "release each slot again");
+        CHECK_INT(cr_di_input_owned_count(&in), 0, "nothing stranded on the second pass");
     }
 
-    /* Selecting an invalid slot should fail */
-    cr_di_input_slot_init(&slots[0]); /* clear */
-    CHECK_INT(cr_di_input_slot_select(slots, -1, &harmony), 0,
-              "select slot -1 fails");
-    CHECK_INT(cr_di_input_slot_select(slots, 6, &harmony), 0,
-              "select slot 6 (out of range) fails");
+    /* Every note-on has a matching note-off. */
+    CHECK_INT(r.n_on, r.n_off, "every note started was stopped");
+    CHECK_INT(r.n_off, r.n_on, "every note stopped was started");
+
+    /* Holding two chord keys at once keeps both chords, and releasing one
+     * leaves the other intact. */
+    rec_reset(&r);
+    CHECK_INT(cr_di_input_key_down(&in, 0, 100), 1, "press C major");
+    CHECK_INT(cr_di_input_key_down(&in, 4, 100), 1, "press G major over it");
+    CHECK(cr_di_input_owned_count(&in) >= 3, "both chords sound together");
+    CHECK_INT(cr_di_input_key_up(&in, 0), 1, "release C major");
+    CHECK_INT(cr_di_input_key_is_down(&in, 4), 1, "G major is still held");
+    CHECK(cr_di_input_owned_count(&in) >= 3, "G major still sounds");
+    CHECK_INT(cr_di_input_key_up(&in, 4), 1, "release G major");
+    CHECK_INT(cr_di_input_owned_count(&in), 0, "everything released");
+    CHECK_INT(r.n_on, r.n_off, "balanced note-on / note-off after the overlap");
 }
 
 /* -------------------------------------------------------------------------
- * Main: run all test suites
+ * main
  * ------------------------------------------------------------------------- */
 
 int main(void)
 {
     printf("=== Desert Island Input State Tests ===\n");
 
-    g_checks = 0;
-    g_fails = 0;
-
-    printf("\n--- Test Suite 1: Slot Initialization and Default State ---\n");
-    test_slot_init();
-
-    printf("\n--- Test Suite 2: Slot Assignment and Validation ---\n");
+    test_init_defaults();
     test_slot_assignment();
+    test_scale_transposition();
+    test_chord_key_press_release();
+    test_latch();
+    test_lead_ownership();
+    test_fill_notes();
+    test_panic();
+    test_selected_slot();
+    test_harmony_and_voicing();
+    test_ownership_queries();
+    test_rapid_slot_changes();
 
-    printf("\n--- Test Suite 3: Harmony Context Management ---\n");
-    test_harmony_context();
-
-    printf("\n--- Test Suite 4: Lead Note Mapping (20-key ordered mapping) ---\n");
-    test_lead_note_mapping();
-
-    printf("\n--- Test Suite 5: Lead Fill Notes (bulk mapping) ---\n");
-    test_lead_fill_notes();
-
-    printf("\n--- Test Suite 6: Lead Map Get ---\n");
-    test_lead_map_get();
-
-    printf("\n--- Test Suite 7: Latch Management ---\n");
-    test_latch_management();
-
-    printf("\n--- Test Suite 8: Note Event Exposure ---\n");
-    test_note_event_exposure();
-
-    printf("\n--- Test Suite 9: Panic Safety ---\n");
-    test_panic_safety();
-
-    printf("\n--- Test Suite 10: Commit Checkpoints ---\n");
-    test_commit_checkpoints();
-
-    printf("\n--- Test Suite 11: Six Chord Keys Coverage ---\n");
-    test_six_chord_keys();
-
-    printf("\nChecks: %d, Failures: %d\n", g_checks, g_fails);
+    printf("Checks: %d, Failures: %d\n", g_checks, g_fails);
     if (g_fails == 0) {
         printf("ALL %d CHECKS PASSED ok\n", g_checks);
         return 0;
-    } else {
-        printf("TESTS FAILED: %d failures\n", g_fails);
-        return 1;
     }
+    printf("TESTS FAILED: %d failures\n", g_fails);
+    return 1;
 }

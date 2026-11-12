@@ -1,4 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#if CR_DESERT_ISLAND
+#include "cr_di_settings.h"
+#endif
 #include "cr_settings.h"   /* PER5: the ChoralRoot block's layout (a build without cr_settings.c keeps it as saved) */
 /* Shared PER5 layout: each feature updates only its own fields, preserving
  * the other feature's saved preferences when either is built independently.
@@ -13,18 +16,28 @@ typedef struct {
     uint32_t bold;
     struct { uint8_t factory[16][32]; uint32_t user, filter; } favorites;
     cr_settings_t cr;
+#if CR_DESERT_ISLAND
+    uint8_t di[CR_DI_SETTINGS_SIZE];
+#endif
 } persist_t;
+#if CR_DESERT_ISLAND
+#define PERSIST_MAGIC 0x50455236u
+#define PERSIST_DI_SIZE CR_DI_SETTINGS_SIZE
+#else
 #define PERSIST_MAGIC 0x50455235u
+#define PERSIST_DI_SIZE 0u
+#endif
 
 /* Normalize in place; 1 = current, 2 = migrated, 0 = invalid. */
 static int settings_import(persist_t *p, int n)
 {
     int current = n == (int)sizeof *p && p->magic == PERSIST_MAGIC;
-    int old4 = n == (int)(sizeof *p - sizeof p->cr) && p->magic == 0x50455234u;
-    int old3 = n == (int)(sizeof *p - sizeof p->cr - sizeof p->favorites) && p->magic == 0x50455233u;
-    int old2 = n == (int)(sizeof *p - sizeof p->cr - sizeof p->favorites - sizeof p->bold) && p->magic == 0x50455232u;
+    int old5 = n == (int)(sizeof *p - PERSIST_DI_SIZE) && p->magic == 0x50455235u;
+    int old4 = n == (int)(sizeof *p - PERSIST_DI_SIZE - sizeof p->cr) && p->magic == 0x50455234u;
+    int old3 = n == (int)(sizeof *p - PERSIST_DI_SIZE - sizeof p->cr - sizeof p->favorites) && p->magic == 0x50455233u;
+    int old2 = n == (int)(sizeof *p - PERSIST_DI_SIZE - sizeof p->cr - sizeof p->favorites - sizeof p->bold) && p->magic == 0x50455232u;
     int old1 = n == (int)(8u + sizeof(panel_t)) && p->magic == 0x50455231u;
-    if (!(current || old4 || old3 || old2 || old1)) return 0;
+    if (!(current || old5 || old4 || old3 || old2 || old1)) return 0;
     if (old1) {
         panel_t old;
         memcpy(&old, (uint8_t *)p + 8, sizeof old);
@@ -32,8 +45,15 @@ static int settings_import(persist_t *p, int n)
         p->lowcut = p->zoom = 0;
     }
     if (old1 || old2) p->bold = 0;
-    if (!current && !old4) memset(&p->favorites, 0, sizeof p->favorites);
-    if (!current) memset(&p->cr, 0, sizeof p->cr);
+    if (!current && !old5 && !old4) memset(&p->favorites, 0, sizeof p->favorites);
+    if (!current && !old5) memset(&p->cr, 0, sizeof p->cr);
+#if CR_DESERT_ISLAND
+    {
+        cr_di_settings_t di;
+        cr_di_settings_import(&di, current ? p->di : 0, current ? sizeof p->di : 0);
+        cr_di_settings_pack(&di, p->di);
+    }
+#endif
     p->magic = PERSIST_MAGIC;
     p->palette = palette_to_stored(palette_from_stored(p->palette));
     settings.magic = SETTINGS_MAGIC;

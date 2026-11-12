@@ -612,6 +612,9 @@ void cr_settings_capture(cr_settings_t *s, const cr_t *c, const cr_settings_out_
                                                     * st_write_due has the whole rule (the quiet writes, 0.22) */
 #define CRS_QUIET_PEAK 32                          /* the master output (audio.c scope_buf, Q15): -60 dBFS */
 
+#if CR_DESERT_ISLAND
+#include "cr_di_settings.c"
+#endif
 #include "settings_persist.c"                      /* Felucca's record, PER5: its last member is cr_settings_t */
 
 #define CSS_GAP_MS ST_GAP_MS                       /* an automatic write waits this long after another object's */
@@ -1287,6 +1290,29 @@ static void cr_settings_dc_user(void) { crs_dc_bar = 0; }
 
 /* the captured state (crs_seen) -> flash; 0: written (or no flash, or nothing to write). full: the whole block (the
  * global save); else flash's block with the automatic fields of the captured state: the manual ones stay as last saved */
+#if CR_DESERT_ISLAND
+void cr_di_settings_load(cr_di_settings_t *s)
+{
+    cr_di_settings_import(s, crs_rec.di, sizeof crs_rec.di);
+}
+int cr_di_settings_save(const cr_di_settings_t *s)
+{
+#if FELUCCA_FLASH
+    persist_t p = crs_rec;
+    if (!flash_ok || ST_BLOCKED() || cr_restore_lock || CR_SETTINGS_BUSY()) return -1;
+    settings_export(&p);
+    cr_di_settings_pack(s, p.di);
+    if (!memcmp(&p, &crs_rec, sizeof p)) return 0;
+    if (st_save(OBJ_SETTINGS, &p, sizeof p)) return -1;
+    crs_rec = p;
+    crs_obj_crc = st_crc32(&p, sizeof p);
+    return 0;
+#else
+    (void)s; return -1;
+#endif
+}
+#endif
+
 static int crs_write(int full)
 {
 #if FELUCCA_FLASH

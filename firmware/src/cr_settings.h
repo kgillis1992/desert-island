@@ -11,6 +11,9 @@
 #ifndef CR_SETTINGS_H
 #define CR_SETTINGS_H
 #include <stdint.h>
+#if CR_DESERT_ISLAND
+#include "cr_di_settings.h"
+#endif
 
 #define CRS_MAGIC 0x31535243u           /* "CRS1" */
 #define CRS_VERSION 15u                 /* v15 (0.18): the layout of v14, and beside it the session (cr_session_t below) */

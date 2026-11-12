@@ -152,6 +152,29 @@ typedef struct { uint32_t due; uint8_t kind, owner, vi, note; } cr_ev_t;
 
 typedef struct { uint8_t used, q, x, vel; int16_t root; } cr_chord_t;   /* a stored / last chord */
 
+/* ------------------------------------------- Desert Island chord slots --- */
+#define CR_DI_SLOT_COUNT 6
+#define CR_DI_MAX_INVERSION (CR_CHORD_MAX - 1)
+
+typedef struct {
+    uint8_t root_pc;    /* root pitch class: 0..11 */
+    uint8_t quality;    /* CR_Q_* (CR_Q_DIM .. CR_Q_COUNT-1) */
+    uint8_t ext;        /* CR_EXT_* bitmask (0..15) */
+    uint8_t inversion;  /* 0..CR_DI_MAX_INVERSION */
+    uint8_t assigned;   /* 1 if slot has been assigned */
+} cr_di_slot_t;
+
+typedef struct {
+    uint8_t valid;       /* 1 if a harmony context is active */
+    uint8_t slot;        /* selected slot index (0..CR_DI_SLOT_COUNT-1) */
+    uint8_t root_pc;     /* root pitch class (0..11) */
+    uint8_t quality;     /* CR_Q_* */
+    uint8_t ext;         /* CR_EXT_* bitmask */
+    uint8_t inversion;   /* 0..CR_DI_MAX_INVERSION */
+    uint16_t chord_mask; /* bitmask of pitch classes present in the chord (bits 0..11) */
+    uint16_t scale_mask; /* bitmask of pitch classes present in the harmony scale (bits 0..11) */
+} cr_di_harmony_t;
+
 typedef struct {
     uint8_t valid, attached, key, id, vel, pc_pressed, note_pressed, sq, sx;
     uint8_t vi;
@@ -214,6 +237,10 @@ typedef struct {
     cr_chord_t last_chord;           /* the last played chord (pad recording) */
     uint8_t disp_vi;                 /* voice shown on screen (0xFF = none) */
     uint8_t disp_valid, disp_q, disp_x, disp_pc, disp_n, disp_notes[CR_CHORD_MAX];
+    /* Desert Island upper chord slots and active harmony context */
+    cr_di_slot_t di_slots[CR_DI_SLOT_COUNT];
+    int8_t di_selected;              /* index of selected slot (0..5), or -1 */
+    cr_di_harmony_t di_harmony;      /* active harmony context */
 } cr_t;
 
 /* -------------------------------------------------------------- core --- */
@@ -389,5 +416,55 @@ int  cr_chord_base(int root_note, uint8_t quality, uint8_t ext, uint8_t out[CR_C
 /* .. as the engine builds a chord: sixth_up = cr_t.sixth_up (Options > 6th with 7th) */
 int  cr_chord_base_ex(int root_note, uint8_t quality, uint8_t ext, int sixth_up, uint8_t out[CR_CHORD_MAX]);
 int  cr_voice_apply(const uint8_t *base, int n, int k, uint8_t out[CR_CHORD_MAX]);
+
+/* -------------------------------- Desert Island harmony engine APIs --- */
+/* Validates assignment parameters (root_pc: 0..11, quality: 1..CR_Q_COUNT-1,
+ * ext: 0..15, inversion: 0..CR_DI_MAX_INVERSION). Returns 1 if valid, 0 if invalid. */
+int  cr_di_slot_validate(uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion);
+
+/* Assigns a Desert Island upper chord slot (0..CR_DI_SLOT_COUNT-1). Validates parameters.
+ * If the assigned slot is currently selected, updates the active harmony context.
+ * Returns 1 on success, 0 on invalid slot or parameters. */
+int  cr_di_slot_set(cr_t *c, int slot, uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion);
+
+/* Retrieves a Desert Island upper chord slot assignment.
+ * Returns 1 on success, 0 if slot is out of range or unassigned. */
+int  cr_di_slot_get(const cr_t *c, int slot, cr_di_slot_t *out_slot);
+
+/* Selects an upper chord slot, updating the active harmony context.
+ * The harmony context survives chord note-off until another slot is selected.
+ * Returns 1 on success, 0 on invalid slot index or unassigned slot. */
+int  cr_di_slot_select(cr_t *c, int slot);
+
+/* Returns the currently selected slot index (0..CR_DI_SLOT_COUNT-1), or -1 if none selected. */
+int  cr_di_selected_slot(const cr_t *c);
+
+/* Retrieves the current active harmony context.
+ * Returns 1 if a harmony context is valid, 0 otherwise. */
+int  cr_di_harmony_get(const cr_t *c, cr_di_harmony_t *out_harmony);
+
+/* Queries whether pitch class pc (0..11) is present in the current chord harmony. */
+int  cr_di_harmony_contains_pc(const cr_t *c, uint8_t pc);
+
+/* Queries whether MIDI note (0..127) is present in the current chord harmony. */
+int  cr_di_harmony_contains_note(const cr_t *c, uint8_t note);
+
+/* Generates an ordered voicing for a chord at root_note with given quality, extensions,
+ * and inversion (0..CR_DI_MAX_INVERSION). Deterministic octave displacement raises lowest
+ * notes by 12 semitones, sorting the output and bounding notes to [0, 127].
+ * Returns the number of notes generated (0..CR_CHORD_MAX). */
+int  cr_di_notes_generate(int root_note, uint8_t quality, uint8_t ext, uint8_t inversion, uint8_t out[CR_CHORD_MAX]);
+
+/* Generates voiced notes for the assigned slot at the given root_note (or default octave
+ * C4 = 60 + root_pc if root_note <= 0). Returns note count. */
+int  cr_di_slot_notes(const cr_t *c, int slot, int root_note, uint8_t out[CR_CHORD_MAX]);
+
+/* Generates voiced notes for the active harmony at the given root_note (or default octave
+ * C4 = 60 + root_pc if root_note <= 0). Returns note count. */
+int  cr_di_harmony_notes(const cr_t *c, int root_note, uint8_t out[CR_CHORD_MAX]);
+
+/* Scale mask / lead allowance helpers compatible with prototype callers */
+uint16_t cr_harmony_scale(const cr_t *c);
+int      cr_lead_allowed(const cr_t *c, uint8_t note);
 
 #endif

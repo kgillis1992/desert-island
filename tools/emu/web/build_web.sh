@@ -10,6 +10,13 @@
 # CR_VERSION: the version the firmware shows ("1.0" -> "ChoralRoot 1.0", as tools/build.py --release); default
 # firmware/src/choralroot.c's FELUCCA_VERSION.
 set -e
+# Opt-in on both emulator builds; included in the host compiler cache key.
+DI=-DCR_DESERT_ISLAND=0
+case "${DESERT_ISLAND:-0}" in
+    0) ;;
+    1) DI=-DCR_DESERT_ISLAND=1 ;;
+    *) echo "DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
+esac
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
 # P5's factory header follows the shipped list (assets/prophet5-factory/shipped.txt; written only when its text changes)
@@ -26,7 +33,7 @@ export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib${DYLD_FALLBACK_LIBRARY_PATH:
 for h in ui_fonts.h ui_icons.h ui_keycaps.h ui_palettes.h felucca_tables.h felucca_fm6.h felucca_samples.h cr_fonts.h cr_layouts.h; do
     if [ ! -f "build/gen/$h" ]; then
         echo "build/gen/$h missing: running the generate step (tools/build.py)"
-        python3 tools/build.py
+        python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
         break
     fi
 done
@@ -45,7 +52,7 @@ mkdir -p "$OUT"
 # the firmware unit as build.sh builds it (warnings off: the firmware's own code), single-threaded, no JS runtime;
 # through tests/hostcc.sh: compiled again only when the command (the version is in it) or a file it was compiled from
 # has changed (hashes, not dates; HOSTCC_FORCE=1: always)
-sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB "-DFELUCCA_VERSION=\"$VER\"" \
+sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB $DI "-DFELUCCA_VERSION=\"$VER\"" \
     --no-entry -sSTANDALONE_WASM -sFILESYSTEM=0 -sSTACK_SIZE=1048576 -sINITIAL_MEMORY=33554432 \
     -o "$OUT/choralroot.wasm" $W/emu_web.c
 cp $W/index.html $W/emu.js $W/keymap.js $W/worklet.js "$OUT/"

@@ -34,6 +34,16 @@ align() {
         grep -a 'cr_align_test' build/host/cr_align_test.log | tail -1
 }
 
+# Desert Island primitives, separate part routing, and the physical UI path.
+par_build cc -std=c99 -O2 -w -Ifirmware/src -o build/host/cr_di_input_test tests/cr_di_input_test.c firmware/src/cr_di_input.c firmware/src/cr_engine.c
+t ./build/host/cr_di_input_test
+par_build cc -std=c99 -O2 -w -Ifirmware/src -o build/host/cr_di_lead_test tests/cr_di_lead_test.c
+t ./build/host/cr_di_lead_test
+par_build cc -std=c99 -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/cr_di_layer_routing_test tests/cr_di_layer_routing_test.c -lm
+t ./build/host/cr_di_layer_routing_test
+par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_di_wiring_test tests/cr_di_wiring_test.c -lm
+t logged_last cr_di_wiring_test
+
 # the boot guard's decision (firmware/src/cr_bootguard.h, main.c fm1_cstart)
 par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_bootguard_test tests/cr_bootguard_test.c
 t ./build/host/cr_bootguard_test

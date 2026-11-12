@@ -1063,6 +1063,18 @@ void cr_init(cr_t *c, const cr_out_t *out)
     c->rng = 0x2545F491u;
     c->rec_slot = -1;
     c->disp_vi = CR_NONE;
+    c->di_selected = -1;
+    for (m = 0; m < CR_DI_SLOT_COUNT; m++) {
+        static const uint8_t def_roots[CR_DI_SLOT_COUNT] = { 0, 2, 4, 5, 7, 9 };
+        static const uint8_t def_quals[CR_DI_SLOT_COUNT] = {
+            CR_Q_MAJ, CR_Q_MIN, CR_Q_MIN, CR_Q_MAJ, CR_Q_MAJ, CR_Q_MIN
+        };
+        c->di_slots[m].root_pc = def_roots[m];
+        c->di_slots[m].quality = def_quals[m];
+        c->di_slots[m].ext = 0;
+        c->di_slots[m].inversion = 0;
+        c->di_slots[m].assigned = 1;
+    }
 }
 
 void cr_seed(cr_t *c, uint32_t seed) { c->rng = seed ? seed : 0x2545F491u; }
@@ -1947,3 +1959,189 @@ const char *cr_pattern_name(int pattern)
 {
     return pattern >= 1 && pattern <= CR_NPATTERN ? CR_PATTERN_NAMES[pattern - 1] : "";
 }
+
+/* ================================= Desert Island harmony primitives === */
+
+static uint16_t crx_di_chord_mask(uint8_t root_pc, uint8_t quality, uint8_t ext)
+{
+    uint8_t base[CR_CHORD_MAX];
+    int n, i;
+    uint16_t mask = 0;
+    if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) return 0;
+    n = cr_chord_base((uint8_t)(root_pc % 12u), quality, ext, base);
+    for (i = 0; i < n; i++) {
+        mask |= (uint16_t)(1u << (base[i] % 12u));
+    }
+    return mask;
+}
+
+static uint16_t crx_di_scale_for_chord(uint8_t root_pc, uint8_t quality, uint8_t ext)
+{
+    cr_scale_t scale;
+    if (quality == CR_Q_DIM) {
+        if (ext & CR_EXT_M7) {
+            scale = CR_SCALE_LOCRIAN;
+        } else {
+            scale = CR_SCALE_DIM_WH;
+        }
+    } else if (quality == CR_Q_AUG) {
+        scale = CR_SCALE_WHOLE_TONE;
+    } else if (quality == CR_Q_MIN || quality == CR_Q_MIN4 || quality == CR_Q_M6_3 || quality == CR_Q_M6_5 ||
+               quality == CR_Q_6_3 || quality == CR_Q_6_5) {
+        if (ext & CR_EXT_MAJ7) {
+            scale = CR_SCALE_HARM_MINOR;
+        } else if (ext & CR_EXT_6) {
+            scale = CR_SCALE_DORIAN;
+        } else {
+            scale = CR_SCALE_MINOR;
+        }
+    } else if ((ext & CR_EXT_M7) || quality == CR_Q_7B9) {
+        scale = CR_SCALE_MIXOLYDIAN;
+    } else {
+        scale = CR_SCALE_MAJOR;
+    }
+    return (uint16_t)(cr_scale_bits((uint8_t)(root_pc % 12u), scale) | crx_di_chord_mask(root_pc, quality, ext));
+}
+
+int cr_di_slot_validate(uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion)
+{
+    uint8_t base[CR_CHORD_MAX];
+    int n;
+    if (root_pc >= 12) return 0;
+    if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) return 0;
+    if (ext & ~(CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9)) return 0;
+    n = cr_chord_base((int)root_pc, quality, ext, base);
+    if (n <= 0 || inversion >= n) return 0;
+    return 1;
+}
+
+int cr_di_slot_set(cr_t *c, int slot, uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion)
+{
+    if (!c || slot < 0 || slot >= CR_DI_SLOT_COUNT) return 0;
+    if (!cr_di_slot_validate(root_pc, quality, ext, inversion)) return 0;
+
+    c->di_slots[slot].root_pc = root_pc;
+    c->di_slots[slot].quality = quality;
+    c->di_slots[slot].ext = ext;
+    c->di_slots[slot].inversion = inversion;
+    c->di_slots[slot].assigned = 1;
+
+    if (c->di_selected == slot) {
+        c->di_harmony.valid = 1;
+        c->di_harmony.slot = (uint8_t)slot;
+        c->di_harmony.root_pc = root_pc;
+        c->di_harmony.quality = quality;
+        c->di_harmony.ext = ext;
+        c->di_harmony.inversion = inversion;
+        c->di_harmony.chord_mask = crx_di_chord_mask(root_pc, quality, ext);
+        c->di_harmony.scale_mask = crx_di_scale_for_chord(root_pc, quality, ext);
+    }
+    return 1;
+}
+
+int cr_di_slot_get(const cr_t *c, int slot, cr_di_slot_t *out_slot)
+{
+    if (!c || slot < 0 || slot >= CR_DI_SLOT_COUNT || !out_slot) return 0;
+    if (!c->di_slots[slot].assigned) return 0;
+    *out_slot = c->di_slots[slot];
+    return 1;
+}
+
+int cr_di_slot_select(cr_t *c, int slot)
+{
+    if (!c || slot < 0 || slot >= CR_DI_SLOT_COUNT) return 0;
+    if (!c->di_slots[slot].assigned) return 0;
+
+    c->di_selected = (int8_t)slot;
+    c->di_harmony.valid = 1;
+    c->di_harmony.slot = (uint8_t)slot;
+    c->di_harmony.root_pc = c->di_slots[slot].root_pc;
+    c->di_harmony.quality = c->di_slots[slot].quality;
+    c->di_harmony.ext = c->di_slots[slot].ext;
+    c->di_harmony.inversion = c->di_slots[slot].inversion;
+    c->di_harmony.chord_mask = crx_di_chord_mask(c->di_harmony.root_pc, c->di_harmony.quality, c->di_harmony.ext);
+    c->di_harmony.scale_mask = crx_di_scale_for_chord(c->di_harmony.root_pc, c->di_harmony.quality, c->di_harmony.ext);
+    return 1;
+}
+
+int cr_di_selected_slot(const cr_t *c)
+{
+    return c ? c->di_selected : -1;
+}
+
+int cr_di_harmony_get(const cr_t *c, cr_di_harmony_t *out_harmony)
+{
+    if (!c || !c->di_harmony.valid || !out_harmony) return 0;
+    *out_harmony = c->di_harmony;
+    return 1;
+}
+
+int cr_di_harmony_contains_pc(const cr_t *c, uint8_t pc)
+{
+    if (!c || !c->di_harmony.valid || pc >= 12) return 0;
+    return (c->di_harmony.chord_mask >> pc) & 1u;
+}
+
+int cr_di_harmony_contains_note(const cr_t *c, uint8_t note)
+{
+    if (note > 127) return 0;
+    return cr_di_harmony_contains_pc(c, (uint8_t)(note % 12));
+}
+
+int cr_di_notes_generate(int root_note, uint8_t quality, uint8_t ext, uint8_t inversion, uint8_t out[CR_CHORD_MAX])
+{
+    uint8_t base[CR_CHORD_MAX];
+    int expected_n, n, step, i;
+
+    if (!out) return 0;
+    if (root_note < 0 || root_note > 127) return 0;
+    if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) return 0;
+    if (ext & ~(CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9)) return 0;
+
+    expected_n = cr_chord_base(root_note % 12, quality, ext, base);
+    if (expected_n <= 0 || inversion >= expected_n) return 0;
+
+    n = cr_chord_base(root_note, quality, ext, base);
+    if (n != expected_n) return 0;
+
+    for (step = 0; step < (int)inversion; step++) {
+        if (base[0] + 12 > 127) return 0;
+        base[0] = (uint8_t)(base[0] + 12);
+        crx_sort(base, n);
+    }
+
+    for (i = 0; i < n; i++) {
+        if (base[i] > 127) return 0;
+        if (i > 0 && base[i] <= base[i - 1]) return 0;
+    }
+
+    for (i = 0; i < n; i++) out[i] = base[i];
+    return n;
+}
+
+int cr_di_slot_notes(const cr_t *c, int slot, int root_note, uint8_t out[CR_CHORD_MAX])
+{
+    if (!c || slot < 0 || slot >= CR_DI_SLOT_COUNT || !out) return 0;
+    if (!c->di_slots[slot].assigned) return 0;
+    if (root_note <= 0) root_note = 60 + c->di_slots[slot].root_pc;
+    return cr_di_notes_generate(root_note, c->di_slots[slot].quality, c->di_slots[slot].ext, c->di_slots[slot].inversion, out);
+}
+
+int cr_di_harmony_notes(const cr_t *c, int root_note, uint8_t out[CR_CHORD_MAX])
+{
+    if (!c || !c->di_harmony.valid || !out) return 0;
+    if (root_note <= 0) root_note = 60 + c->di_harmony.root_pc;
+    return cr_di_notes_generate(root_note, c->di_harmony.quality, c->di_harmony.ext, c->di_harmony.inversion, out);
+}
+
+uint16_t cr_harmony_scale(const cr_t *c)
+{
+    if (c && c->di_harmony.valid) return c->di_harmony.scale_mask;
+    return c ? (c->key_on ? cr_scale_bits(c->tonic, c->scale) : cr_scale_bits(0, CR_SCALE_MAJOR)) : cr_scale_bits(0, CR_SCALE_MAJOR);
+}
+
+int cr_lead_allowed(const cr_t *c, uint8_t note)
+{
+    return note <= 127 && ((cr_harmony_scale(c) >> (note % 12)) & 1u);
+}
+

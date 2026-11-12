@@ -81,6 +81,21 @@ static int crx_input_default_root(const cr_di_input_slot_t *slot)
     return CR_DI_INPUT_ROOT_BASE + (int)(slot->root_pc % 12u);
 }
 
+/* Voices a slot's chord at root_midi, independent of which slot is selected, so
+ * a press can be validated before it changes any state. */
+static int crx_input_voice_slot(const cr_di_input_slot_t *s, int root_midi,
+                                uint8_t out[CR_CHORD_MAX])
+{
+    if (!s || !out || !cr_di_input_root_is_valid(root_midi)) {
+        return 0;
+    }
+    if (s->quality == CR_Q_NONE) {
+        out[0] = (uint8_t)root_midi; /* a single note */
+        return 1;
+    }
+    return cr_di_notes_generate(root_midi, s->quality, s->ext, s->inversion, out);
+}
+
 /* Copies a slot's chord into the harmony context. */
 static void crx_input_harmony_from_slot(cr_di_input_harmony_t *h,
                                         const cr_di_input_slot_t *slot,
@@ -365,15 +380,16 @@ int cr_di_input_key_down(cr_di_input_t *in, int slot, uint8_t vel)
 
     root_midi = crx_input_default_root(s);
 
-    /* The pressed key becomes the selected slot and the live harmony before the
-     * voicing, so the chord is voiced from this slot's own root. */
-    in->selected = (int8_t)slot;
-    crx_input_harmony_from_slot(&in->harmony, s, slot, root_midi);
-
-    n = cr_di_input_slot_notes(in, root_midi, notes);
+    /* Voice the chord before touching any state, so a press that cannot be
+     * voiced leaves the selection and the harmony exactly as they were. */
+    n = crx_input_voice_slot(s, root_midi, notes);
     if (n <= 0) {
         return 0;
     }
+
+    /* The pressed key becomes the selected slot and the live harmony. */
+    in->selected = (int8_t)slot;
+    crx_input_harmony_from_slot(&in->harmony, s, slot, root_midi);
 
     /* Record what this key sounds, so its release frees exactly these notes. */
     in->chord_nnotes[slot] = (uint8_t)n;
@@ -408,7 +424,6 @@ int cr_di_input_key_up(cr_di_input_t *in, int slot)
         /* The harmony context is already this slot's and survives the release. */
         return 1;
     }
-
     /* Latch off: the chord stops, the harmony context stays for the lead keys. */
     crx_input_stop_key_notes(in, slot);
     return 1;
@@ -620,14 +635,7 @@ int cr_di_input_slot_notes(const cr_di_input_t *in, int root_note,
     if (root_note < 0) {
         root_note = crx_input_default_root(s);
     }
-    if (!cr_di_input_root_is_valid(root_note)) {
-        return 0;
-    }
-    if (s->quality == CR_Q_NONE) {
-        out[0] = (uint8_t)root_note; /* a single note */
-        return 1;
-    }
-    return cr_di_notes_generate(root_note, s->quality, s->ext, s->inversion, out);
+    return crx_input_voice_slot(s, root_note, out);
 }
 
 int cr_di_input_harmony_notes(const cr_di_input_t *in, int root_note,

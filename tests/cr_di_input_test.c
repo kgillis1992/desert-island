@@ -332,6 +332,34 @@ static void test_chord_key_press_release(void)
 
     /* An unassigned slot cannot be pressed. */
     CHECK_INT(cr_di_input_key_down(&in, 4, 100), 0, "press of an unassigned slot refused");
+
+    /* A refused press leaves the selection and the harmony untouched. */
+    {
+        cr_di_input_t g;
+        cr_di_input_init(&g);
+        CHECK_INT(cr_di_input_slot_set(&g, 0, 0, CR_Q_MAJ, 0, 0), 1, "assign slot 0");
+        CHECK_INT(cr_di_input_slot_select(&g, 0), 1, "select slot 0");
+        CHECK_INT(cr_di_input_key_down(&g, 3, 100), 0, "press of an unassigned slot refused");
+        CHECK_INT(cr_di_input_selected_slot(&g), 0, "the refused press kept the selection");
+        CHECK_INT(g.harmony.root_pc, 0, "the refused press kept the harmony");
+        CHECK_INT(cr_di_input_owned_count(&g), 0, "the refused press started nothing");
+    }
+
+    /* A slot whose chord cannot be voiced is refused without disturbing state.
+     * slot_set validates, so this needs a corrupted slot: the press must still
+     * fail cleanly rather than half-starting a chord. */
+    {
+        cr_di_input_t g;
+        cr_di_input_init(&g);
+        CHECK_INT(cr_di_input_slot_set(&g, 0, 0, CR_Q_MAJ, 0, 0), 1, "assign slot 0");
+        CHECK_INT(cr_di_input_slot_select(&g, 0), 1, "select slot 0");
+        g.slots[1] = g.slots[0];
+        g.slots[1].quality = CR_Q_COUNT; /* corrupt: not a real quality */
+        CHECK_INT(cr_di_input_key_down(&g, 1, 100), 0, "an unvoiceable slot is refused");
+        CHECK_INT(cr_di_input_selected_slot(&g), 0, "the unvoiceable press kept the selection");
+        CHECK_INT(cr_di_input_key_is_down(&g, 1), 0, "the unvoiceable key is not held");
+        CHECK_INT(cr_di_input_owned_count(&g), 0, "the unvoiceable press started nothing");
+    }
 }
 
 /* -------------------------------------------------------------------------

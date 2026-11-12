@@ -292,20 +292,138 @@ MARK = re.compile(r"\bCR_HOT_([A-Z0-9]+)\b([^;{]*?)\b([A-Za-z_]\w*)\s*\(\s*(\w+)
 P5_HOT_FNS = {"p5_sounding", "p5_pool_used", "p5_part_victim", "p5_pool_victim", "p5_pool_take", "p5_pool_room"}
 
 
-def marks(switches, src=None):
+def preprocessor_context(src=None):
+    """Build preprocessor symbol configuration reflecting build configuration and defaults."""
+    env = os.environ
+    p5 = 0 if env.get("FELUCCA_PROPHET") == "0" else 1
+    uac = 0 if env.get("FELUCCA_UAC") == "0" else 1
+    single = env.get("CR_SINGLE_CORE") == "1"
+    cpu1 = 0 if single else 1
+    delay_ds = int(env.get("CR_FX_DELAY_DS", "2")) if env.get("CR_FX_DELAY_DS") in ("1", "2") else 2
+    reverb_ds = int(env.get("CR_FX_REVERB_DS", "2")) if env.get("CR_FX_REVERB_DS") in ("1", "2") else 2
+    split_half = 1 if (delay_ds == 2 and reverb_ds == 2) else 0
+    split = 1 if (delay_ds == 1 or split_half) else 0
+    return {
+        "FELUCCA_PROPHET": p5,
+        "FELUCCA_UAC": uac,
+        "FX_UA_STAGE": uac,
+        "CR_SINGLE_CORE": 1 if single else 0,
+        "CR_CPU1": cpu1,
+        "CR_FX": 1,
+        "CR_FX_DELAY_DS": delay_ds,
+        "CR_FX_REVERB_DS": reverb_ds,
+        "XF_SPLIT_HALF": split_half,
+        "XF_SPLIT": split,
+        "CR_FX_RAM": 1 if env.get("CR_FX_RAM") == "1" else 0,
+    }
+
+
+def _eval_cond(expr, ctx, src=None):
+    def repl_inc(m):
+        header = m.group(1).strip("\"<>")
+        if src and (src / header).exists():
+            return "1"
+        return "1" if header in ("cr_settings.c",) else "0"
+    s = re.sub(r"__has_include\s*\(([^)]+)\)", repl_inc, expr)
+    s = re.sub(r"defined\s*\(\s*(\w+)\s*\)|defined\s+(\w+)",
+               lambda m: "1" if ctx.get(m.group(1) or m.group(2), 0) else "0", s)
+    s = s.replace("&&", " and ").replace("||", " or ")
+    s = re.sub(r"!([^=])", r" not \1", s)
+    def repl(m):
+        w = m.group(1)
+        if w in ("and", "or", "not"):
+            return w
+        return str(ctx.get(w, 0))
+    s = re.sub(r"\b([A-Za-z_]\w*)\b", repl, s)
+    try:
+        return bool(eval(s, {"__builtins__": None}, {}))
+    except Exception:
+        return False
+
+
+def filter_c_source(text, ctx, src=None):
+    """Filter C source code by evaluating preprocessor #if/#ifdef/#ifndef/#elif/#else/#endif
+    blocks under ctx, blanking inactive regions while preserving newlines."""
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    lines = text.split("\n")
+    stack = []
+    file_ctx = dict(ctx)
+    out_lines = []
+    for line in lines:
+        stripped = re.sub(r"//.*$", "", line).strip()
+        m_if = re.match(r"^#\s*if\s+(.*)$", stripped)
+        m_ifdef = re.match(r"^#\s*ifdef\s+(\w+)$", stripped)
+        m_ifndef = re.match(r"^#\s*ifndef\s+(\w+)$", stripped)
+        m_elif = re.match(r"^#\s*elif\s+(.*)$", stripped)
+        m_else = re.match(r"^#\s*else\b", stripped)
+        m_endif = re.match(r"^#\s*endif\b", stripped)
+
+        is_directive = bool(m_if or m_ifdef or m_ifndef or m_elif or m_else or m_endif)
+
+        if m_if:
+            parent_active = stack[-1][1] if stack else True
+            b_active = parent_active and _eval_cond(m_if.group(1), file_ctx, src)
+            stack.append((parent_active, b_active, b_active))
+        elif m_ifdef:
+            parent_active = stack[-1][1] if stack else True
+            b_active = parent_active and bool(file_ctx.get(m_ifdef.group(1), 0))
+            stack.append((parent_active, b_active, b_active))
+        elif m_ifndef:
+            parent_active = stack[-1][1] if stack else True
+            b_active = parent_active and not bool(file_ctx.get(m_ifndef.group(1), 0))
+            stack.append((parent_active, b_active, b_active))
+        elif m_elif:
+            if stack:
+                p_act, _, any_tk = stack.pop()
+                b_active = p_act and (not any_tk) and _eval_cond(m_elif.group(1), file_ctx, src)
+                stack.append((p_act, b_active, any_tk or b_active))
+        elif m_else:
+            if stack:
+                p_act, _, any_tk = stack.pop()
+                b_active = p_act and (not any_tk)
+                stack.append((p_act, b_active, True))
+        elif m_endif:
+            if stack:
+                stack.pop()
+
+        cur_active = stack[-1][1] if stack else True
+
+        if cur_active:
+            m_def = re.match(r"^#\s*define\s+(\w+)(?:\s+(.*))?$", stripped)
+            if m_def:
+                name, val = m_def.group(1), m_def.group(2)
+                if val:
+                    val = val.strip()
+                    if val in file_ctx:
+                        file_ctx[name] = file_ctx[val]
+                    elif val.isdigit():
+                        file_ctx[name] = int(val)
+            m_undef = re.match(r"^#\s*undef\s+(\w+)$", stripped)
+            if m_undef:
+                file_ctx.pop(m_undef.group(1), None)
+
+        if is_directive or not cur_active:
+            out_lines.append("")
+        else:
+            out_lines.append(line)
+
+    return "\n".join(out_lines)
+
+
+def marks(switches, src=None, defs=None):
     """{switch: [function names]} from the CR_HOT_x markers in firmware/src/*.c (cr_ram.h): the name is the first
-    identifier before a '(' after the marker, attributes left out; MIX_LOOP_FN(name, ..): the name it defines"""
+    identifier before a '(' after the marker, attributes left out; MIX_LOOP_FN(name, ..): the name it defines.
+    Pre-processes source files so conditional markers reflect actual preprocessor/build configuration."""
     src = Path(src) if src else Path(__file__).resolve().parents[1] / "firmware" / "src"
-    p5_disabled = (os.environ.get("FELUCCA_PROPHET") == "0" or
-                   (os.environ.get("DESERT_ISLAND") == "1" and os.environ.get("FELUCCA_PROPHET") != "1"))
+    ctx = preprocessor_context(src)
+    if defs:
+        ctx.update(defs)
     out = {s: [] for s in switches}
     for f in sorted(src.glob("*.c")):
-        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.read_text(), flags=re.S)
+        text = filter_c_source(f.read_text(), ctx, src)
         text = re.sub(r"__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)", " ", text)
         for m in MARK.finditer(text):
             name = m.group(4) if m.group(3) == "MIX_LOOP_FN" else m.group(3)
-            if p5_disabled and name in P5_HOT_FNS:
-                continue
             sw = "CR_RAM_" + m.group(1)
             if sw in out and name not in out[sw]:
                 out[sw].append(name)

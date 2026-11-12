@@ -1,5 +1,19 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Backup wire harness follows cr_backup_test.c; RAM NOR only. */
+#ifdef CR_DI_SETTINGS_DEFAULT_CHECK
+#define CR_DESERT_ISLAND 0
+#include "../firmware/src/cr_settings.h"
+#include <assert.h>
+#include <stdio.h>
+int main(void)
+{
+    assert(CRS_MAGIC == 0x31535243u);
+    assert(CRS_VERSION == 15u);
+    assert(sizeof(cr_settings_t) == 192u && CRS_SIZE == 192u);
+    puts("Default settings identity: CRS1 version 15, 192 bytes unchanged");
+    return 0;
+}
+#else
 #define CR_DESERT_ISLAND 1
 #include <os/lock.h>
 #include <pthread.h>
@@ -301,6 +315,26 @@ int main(void)
     uint8_t b[64], good[64]; unsigned i, j;
     persist_t backup, old;
     cr_t engine;
+    /* A checksummed foreign block must never supply even one settings field. */
+    {
+        cr_settings_t current, foreign, loaded, defaults;
+        cr_settings_defaults(&defaults);
+        assert(CRS_MAGIC == CRS_DI_MAGIC && CRS_MAGIC != 0x31535243u);
+        assert(CRS_VERSION == CRS_DI_VERSION && CRS_VERSION == 1u);
+        current = defaults; current.bpm = 177; cr_settings_seal(&current);
+        assert(cr_settings_import(&loaded, &current, sizeof current) == 1);
+        assert(loaded.bpm == 177);
+        foreign = current; foreign.magic = 0x31535243u; foreign.version = 15u;
+        assert(cr_settings_import(&loaded, &foreign, sizeof foreign) == 0);
+        assert(!memcmp(&loaded, &defaults, sizeof loaded));
+        /* In-place import is the boot path; reject before reading a foreign payload. */
+        assert(cr_settings_import(&foreign, &foreign, sizeof foreign) == 0);
+        assert(!memcmp(&foreign, &defaults, sizeof foreign));
+        foreign = current; foreign.magic ^= 1u;
+        assert(cr_settings_import(&loaded, &foreign, sizeof foreign) == 0);
+        assert(!memcmp(&loaded, &defaults, sizeof loaded));
+        puts("Desert Island settings identity: CRS1 and wrong magic rejected to defaults");
+    }
     cr_di_settings_defaults(&s); def = s;
     assert(s.selected == -1 && s.latch == 0);
     for (i = 0; i < 6; i++) {
@@ -351,6 +385,7 @@ int main(void)
     b[6]=4; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.selected == -1);
     for (i = 0; i < 64; i++) { memcpy(b,good,64); b[i]^=1; assert(!cr_di_settings_import(&t,b,64)); same(&t,&def); }
     memcpy(b,good,64); b[4]=2; reseal(b); assert(!cr_di_settings_import(&t,b,64)); same(&t,&def);
+    memcpy(b,good,64); b[0]='X'; reseal(b); assert(!cr_di_settings_import(&t,b,64)); same(&t,&def);
     for (i=0;i<64;i++) { assert(!cr_di_settings_import(&t,good,i)); same(&t,&def); }
     assert(!cr_di_settings_import(&t,good,65));
     emu_flash_open(); cr_bank_boot(); power_on(); cr_ui_init(); usb.config=1;
@@ -358,6 +393,19 @@ int main(void)
     power_on(); cr_di_settings_load(&t); same(&s,&t);
     assert(t_list()==0);
     for (i=0;i<sizeof backup;i+=256) { unsigned n=sizeof backup-i; if(n>256)n=256; assert(t_get(1,i,n,(uint8_t *)&backup+i)==0); }
+    /* Real DI journal boot rejects foreign embedded settings even with valid outer CRCs. */
+    for (i=0;i<2;i++) {
+        cr_settings_t defaults;
+        cr_settings_defaults(&defaults);
+        old=backup; old.cr.bpm=177; cr_settings_seal(&old.cr);
+        old.cr.magic = i ? CRS_DI_MAGIC ^ 1u : 0x31535243u;
+        old.cr.version = i ? CRS_DI_VERSION : 15u;
+        assert(st_save(OBJ_SETTINGS, &old, sizeof old)==0);
+        power_on();
+        assert(crs_last_rc==0);
+        assert(!memcmp(&crs_rec.cr, &defaults, sizeof defaults));
+        cr_di_settings_load(&t); same(&s,&t);
+    }
     t=def; assert(cr_di_settings_save(&t)==0);
     assert(t_put(1,(uint8_t *)&backup,sizeof backup)==0);
     power_on(); cr_di_settings_load(&t); same(&s,&t);
@@ -410,3 +458,4 @@ int main(void)
     }
     puts("Desert Island settings: defaults, clamps, journal cuts and backup passed"); return 0;
 }
+#endif

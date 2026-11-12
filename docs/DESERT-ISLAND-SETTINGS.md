@@ -46,6 +46,19 @@ synchronize its input module and apply its own layer controls.
 
 ## Record and storage
 
+The embedded 192-byte `cr_settings_t` block uses Desert Island's own
+`CRS_DI_MAGIC = 0x31434944` (`DIC1` in little endian) and
+`CRS_DI_VERSION = 1`. In a DI build, `CRS_MAGIC` and `CRS_VERSION` select these
+constants. Its version history is independent of ChoralRoot and CoralFlower.
+Any `CRS1` (`0x31535243`) block, including earlier DI builds that used that
+identity, is rejected before reading its payload, checking its checksum, or
+running any field migration. A foreign magic loads the entire embedded block's
+defaults; there is no automatic migration from CRS1. Reconfigure and save those
+preferences after switching to DI. The separately validated `DIS1` record below
+retains valid DI assignments and layer settings. A flag-off build keeps
+`CRS_MAGIC = 0x31535243`, `CRS_VERSION = 15`, and the original settings layout
+byte for byte.
+
 The wire record is exactly 64 bytes, explicitly little endian, independent of
 C padding. Offsets 0..3 are `DIS1`, 4 is version 1, 5 is length 64, 6 is signed
 selection, 7 is latch. Six five-byte slots follow at 8..37 in the table's order.
@@ -66,7 +79,8 @@ write. The save bridge refuses unavailable flash, SAFE MODE, restore lock and
 a busy UI. The UI must call it at its existing quiet-save point, not inside a
 note event or while audio sounds; it does not implement a new save scheduler.
 
-PER1..PER5 objects migrate with DI defaults while preserving their known fields.
+PER1..PER5 envelopes migrate with DI defaults while preserving their known
+shared fields; an embedded CRS1 block is always reset as described above.
 Existing backup object **1** automatically carries PER6; its restore normalizes
 and validates the DI record through the same importer. It still clears the old
 ChoralRoot session as before, but the appended DI settings remain in object 1.

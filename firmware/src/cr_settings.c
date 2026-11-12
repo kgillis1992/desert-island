@@ -274,6 +274,16 @@ int cr_settings_import(cr_settings_t *s, const void *blk, uint32_t n)
     uint32_t size;
     uint32_t hnew = 2166136261u, i;
     int rc;
+#if CR_DESERT_ISLAND
+    /* Check identity before reading any payload or interpreting a foreign size/version.
+     * CRS1 belongs to ChoralRoot/CoralFlower; even a valid checksum cannot migrate it. */
+    uint32_t magic = 0;
+    if (blk && n >= sizeof magic) crs_copy(&magic, blk, sizeof magic);
+    if (magic != CRS_DI_MAGIC) {
+        cr_settings_defaults(s);
+        return 0;
+    }
+#endif
     for (i = 0; i < sizeof in; i++)
         ((uint8_t *)&in)[i] = 0;
     if (blk && n >= CRS_HDR) {                     /* (blk may be s itself: read it all before the defaults) */
@@ -300,6 +310,7 @@ int cr_settings_import(cr_settings_t *s, const void *blk, uint32_t n)
     rc = in.version == CRS_VERSION && in.size == CRS_SIZE ? 1 : 2;
     /* the writer's fields over the defaults; an older version's never-written reserve stays default */
     crs_copy((uint8_t *)s + CRS_HDR, (const uint8_t *)&in + CRS_HDR, size - CRS_HDR);
+#if !CR_DESERT_ISLAND
     if (in.version < CRS_VERSION) {
         /* version-specific migrations go here: if (in.version < 2) s->new_field = d.new_field; ... */
         if (in.version < 2u) {                     /* version 2: the metronome and the loop slot */
@@ -378,6 +389,7 @@ int cr_settings_import(cr_settings_t *s, const void *blk, uint32_t n)
         /* version 15 (0.18): no field of the block changed (the session record beside it has what is new); bass_on
          * was 0 in every older record and stays 0 */
     }
+#endif
     crs_sanitize(s);
 #if !BOARD_SMK37
     if (!(s->leds & CRS_KEYS_MOVED))               /* 0.25.1: a record no firmware since 0.25.1 has written (any version: 0.23

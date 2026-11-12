@@ -100,6 +100,68 @@ int main(void)
         CHECK(count(1) == 1 && gated(1, scale[p]) == 1 && count(0) == 0);
         key(p + 7, 0); CHECK(count(1) == 0);
     }
+    /* Real held buttons and encoder events edit each part without restarting
+     * voices. Positive and negative changes exercise both knob pages. */
+    tap(0); key(0, 1); key(7, 1);
+    for (int block = 0; block < 100; block++) { int32_t audio[2 * CTL]; mix_block(audio, CTL); }
+    for (int l = 0; l < 2; l++) {
+        int b = l ? BT_BASS : BT_PERF;
+        voice_t before[NVOICE], other[NVOICE];
+        memcpy(before, trk[l].v, sizeof before);
+        memcpy(other, trk[1-l].v, sizeof other);
+        int16_t old_timbre[8]; memcpy(old_timbre, &trk[l].p[P_E0], sizeof old_timbre);
+        int old_sound = cu_part_pos(l);
+        button(b, 1);
+        cu_knob(EN_SELECT, -1);
+        cu_knob(EN_K1, 1); pump();
+        CHECK(cu_part_pos(l) == old_sound + 1);
+        CHECK(cr_di_layer_get(&cr_di_layers, l, CR_DI_SOUND) == cu_part_pos(l));
+        CHECK(memcmp(old_timbre, &trk[l].p[P_E0], sizeof old_timbre) != 0);
+        const engine_t *engine = ENGINES[trk[l].engine];
+        pool_ent_t sound = pool_entry(trk[l].engine, cu_part_pos(l));
+        for (int i = 0; i < 8; i++) {
+            int expected = sound.kind == PK_INIT ? engine->edit[i].def
+                : engine->presets[cu_preset_orig(engine, sound.fk)].e[i];
+            CHECK(trk[l].p[P_E0 + i] == expected);
+        }
+        cu_knob(EN_K2, l ? -37 : -23);
+        CHECK(trk[l].p[P_LEVEL] == (l ? 63 : 77));
+        CHECK(trk[1-l].p[P_LEVEL] == (l ? 77 : 100));
+        cu_knob(EN_K3, 1); CHECK(trk[l].p[P_LEVEL] == 0);
+        CHECK(count(l) == (l ? 1 : 3));
+        cu_knob(EN_K3, -1); CHECK(trk[l].p[P_LEVEL] == (l ? 63 : 77));
+        cu_knob(EN_K4, 1); CHECK(trk[l].p[P_GLIDE] == 40);
+        CHECK(trk[1-l].p[P_GLIDE] == 0);
+        cu_knob(EN_SELECT, 1);
+        cu_knob(EN_K1, l ? 22 : 41);
+        cu_knob(EN_K2, l ? 31 : 17);
+        cu_knob(EN_K3, l ? 53 : 29);
+        CHECK(trk[l].p[P_GLIDE] == (l ? 62 : 81));
+        CHECK(trk[l].p[P_DLY] == (l ? 31 : 17));
+        CHECK(trk[l].p[P_REV] == (l ? 53 : 29));
+        CHECK(trk[1-l].p[P_DLY] == (l ? 17 : 0));
+        CHECK(trk[1-l].p[P_REV] == (l ? 29 : 0));
+        button(b, 0);
+        /* Render the edit: FM6 has a second, renderer-side program panic.
+         * Inspecting only gates before this block would miss it. */
+        for (int block = 0; block < 10; block++) { int32_t audio[2 * CTL]; mix_block(audio, CTL); }
+        CHECK(count(l) == (l ? 1 : 3));
+        for (int i = 0; i < NVOICE; i++) {
+            CHECK(trk[l].v[i].age == before[i].age && trk[l].v[i].gate == before[i].gate);
+            CHECK(trk[1-l].v[i].age == other[i].age && trk[1-l].v[i].gate == other[i].gate);
+        }
+        button(b, 1); cu_knob(EN_SELECT, -1); cu_knob(EN_K4, -1); button(b, 0);
+        CHECK(trk[l].p[P_GLIDE] == 0);
+    }
+    key(0, 0); key(7, 0); CHECK(!count(0) && !count(1));
+    /* Restore gains and sends through the same panel path. */
+    for (int l = 0; l < 2; l++) {
+        button(l ? BT_BASS : BT_PERF, 1);
+        cu_knob(EN_K2, l ? 37 : 23);
+        cu_knob(EN_SELECT, 1); cu_knob(EN_K2, -127); cu_knob(EN_K3, -127);
+        cu_knob(EN_SELECT, -1);
+        button(l ? BT_BASS : BT_PERF, 0);
+    }
     /* Equal pitches are two independently gated voices. */
     key(0, 1); key(7, 1);
     CHECK(gated(0, 60) == 1 && gated(1, 60) == 1);
@@ -112,14 +174,49 @@ int main(void)
     /* Each layer's mute leaves the other part and its settings alone. */
     tap(0); key(0, 1); key(7, 1);
     button(BT_PERF, 1); button(BT_PERF, 0);
-    CHECK(!count(0) && gated(1, 60));
+    CHECK(count(0) == 3 && trk[0].p[P_LEVEL] == 0 && gated(1, 60) && trk[1].p[P_LEVEL] == 100);
     button(BT_PERF, 1); button(BT_PERF, 0);
     CHECK(count(0) == 3 && gated(1, 60));
     button(BT_BASS, 1); button(BT_BASS, 0);
-    CHECK(count(0) == 3 && !count(1));
+    CHECK(count(0) == 3 && count(1) == 1 && trk[1].p[P_LEVEL] == 0 && trk[0].p[P_LEVEL] == 100);
     button(BT_BASS, 1); button(BT_BASS, 0);
     CHECK(count(0) == 3 && gated(1, 60));
     key(0, 0); key(7, 0);
+    /* Actual voice glide: a new lead pitch slides while the held chord
+     * remains at its target; then chord glide leaves the lead untouched. */
+    tap(0); key(0, 1); key(7, 1);
+    button(BT_BASS, 1); cu_knob(EN_K4, 1); button(BT_BASS, 0);
+    key(8, 1);
+    int sliding = 0;
+    for (int i = 0; i < NVOICE; i++) {
+        if (trk[1].v[i].active && trk[1].v[i].gate)
+            sliding += trk[1].v[i].pitch_cur != trk[1].v[i].pitch16 && trk[1].v[i].gstep > 0;
+        if (trk[0].v[i].active && trk[0].v[i].gate)
+            CHECK(trk[0].v[i].pitch_cur == trk[0].v[i].pitch16);
+    }
+    CHECK(sliding > 0);
+    for (int block = 0; block < 100; block++) { int32_t audio[2 * CTL]; mix_block(audio, CTL); }
+    key(8, 0); key(0, 0);
+    button(BT_PERF, 1); cu_knob(EN_K4, 1); button(BT_PERF, 0);
+    voice_t lead_before[NVOICE]; memcpy(lead_before, trk[1].v, sizeof lead_before);
+    key(1, 1);
+    sliding = 0;
+    for (int i = 0; i < NVOICE; i++) {
+        if (trk[0].v[i].active && trk[0].v[i].gate)
+            sliding += trk[0].v[i].pitch_cur != trk[0].v[i].pitch16 && trk[0].v[i].gstep > 0;
+        CHECK(trk[1].v[i].pitch_cur == lead_before[i].pitch_cur);
+    }
+    CHECK(sliding > 0);
+    key(1, 0); key(7, 0);
+    for (int l = 0; l < 2; l++) {
+        button(l ? BT_BASS : BT_PERF, 1); cu_knob(EN_K4, -1); button(l ? BT_BASS : BT_PERF, 0);
+    }
+    /* A release during mute is still a release; unmute cannot revive it. */
+    tap(0); key(7, 1); button(BT_BASS, 1); button(BT_BASS, 0);
+    CHECK(trk[1].p[P_LEVEL] == 0 && gated(1, 60));
+    key(7, 0); CHECK(!count(1));
+    button(BT_BASS, 1); button(BT_BASS, 0);
+    CHECK(trk[1].p[P_LEVEL] == 100 && !count(1));
     /* Latch default off; replacement and unlatch use real upper key. */
     tap(6); CHECK(cu_di_in.latch.on);
     tap(0); CHECK(count(0) == 3 && gated(0, 60));

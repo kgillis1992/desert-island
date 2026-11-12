@@ -5,6 +5,11 @@ cd "$(dirname "$0")/.."
 mkdir -p build/host
 DESERT_ISLAND=0 sh tools/emu/build.sh
 cp build/host/emu build/host/emu_di_off
+# The default image must not retain the layer routing or ownership tables.
+if nm build/host/emu_di_off | grep -E 'cr_di_(own|pnote|ono|route|forget_part|reset|panic|note_on|note_off|layers|layer_get|layer_set|layer_defaults|layer_clamp)$'; then
+    echo 'default image retains Desert Island routing' >&2
+    exit 1
+fi
 DESERT_ISLAND=1 sh tools/emu/build.sh
 cp build/host/emu build/host/emu_di_on
 # Both variants must really boot; a missing flag must fail the scenario below.
@@ -46,6 +51,16 @@ btn F3 down
 wait 80
 btn C4 down
 wait 80
+# Two different actual part sounds. Mute chord while both keys stay held;
+# lead must still render audio, then chord alone must render audio.
+btn ARP
+wait 100
+expect sound
+btn ARP
+btn ENV
+wait 100
+expect sound
+btn ENV
 # Physical panic: octave button pair.
 btn OCT- down
 btn OCT+ down
@@ -81,6 +96,10 @@ assert 'desert-island: off' in log and 'desert-island: on' in log, 'runtime swit
 assert re.search(r'part 0: .*voices 3,', log), 'chord did not reach synth part 0'
 assert re.search(r'part 1: .*voices 1,', log), 'lead did not reach synth part 1'
 assert re.search(r'expect: [1-9]\d* ok, 0 failed', log), 'no audible samples'
+gains = re.findall(r'^desert-island: gains (\d+) (\d+) engines (\d+) (\d+) sounds (.*?) / (.*?)$', log, re.M)
+assert gains, 'no actual part gain/sound diagnostics'
+assert any(int(a) == 0 and int(b) > 0 and c != d and e != f for a,b,c,d,e,f in gains), gains
+assert any(int(a) > 0 and int(b) == 0 and c != d and e != f for a,b,c,d,e,f in gains), gains
 off = Path('build/host/cr_di_off.log').read_text()
 assert 'desert-island:' not in off, 'default build unexpectedly includes DI path'
 print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, switch, panic and audio passed')

@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "cr_di_layer.h"
+cr_di_layer_t cr_di_layers;
+int32_t cr_di_layer_get(const cr_di_layer_t *s, unsigned l, unsigned f)
+{ return s && l < 2 && f < CR_DI_FIELD_COUNT ? s->value[l][f] : 0; }
+void cr_di_layer_set(cr_di_layer_t *s, unsigned l, unsigned f, int32_t v)
+{
+    int32_t hi;
+    if (!s || l >= 2 || f >= CR_DI_FIELD_COUNT) return;
+    hi = f == CR_DI_SOUND ? 65535 : f == CR_DI_MUTE || f == CR_DI_GLIDE_ON ? 1 : 127;
+    if (f == CR_DI_GLIDE_TIME && v < 1) v = 1;
+    s->value[l][f] = v < 0 ? 0 : v > hi ? hi : v;
+}
+void cr_di_layer_clamp(cr_di_layer_t *s)
+{
+    unsigned l, f;
+    for (l = 0; l < 2; l++) for (f = 0; f < CR_DI_FIELD_COUNT; f++)
+        cr_di_layer_set(s, l, f, cr_di_layer_get(s, l, f));
+}
+void cr_di_layer_defaults(cr_di_layer_t *s)
+{
+    unsigned l, f;
+    for (l = 0; l < 2; l++) for (f = 0; f < CR_DI_FIELD_COUNT; f++)
+        cr_di_layer_set(s, l, f, f == CR_DI_LEVEL ? 100 : f == CR_DI_GLIDE_TIME ? 40 : 0);
+}

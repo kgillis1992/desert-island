@@ -55,6 +55,23 @@ The v15 escape hatch is the real lesson: "since v15 what needs room goes into th
 which has its own size and reserve" (`cr_settings.h:17–18`). When a fixed-size record fills up, add a
 *second* record with its own version and reserve rather than stealing bits.
 
+### 1b. The record is not distinguishable from ours at all
+
+This is worse than a spare-bit collision. Both trees use the same magic (`CRS_MAGIC 0x31535243u`
+"CRS1"), the same `CRS_VERSION 15u`, the same `CRS_SIZE 192u`, and the same integrity field —
+`uint32_t check; /* FNV-1a over bytes [12, size) */` at the same offset in the 12-byte header (our
+`cr_settings.h:199–202` vs CoralFlower `cr_settings.h:113–116`). [VERIFIED — both files]
+
+So a CoralFlower settings record passes our magic check *and* our checksum, and is then interpreted
+under our field semantics. Our range checks catch values that happen to be out of range; they do not
+catch a bit that is legal in both records but means "Snap on" to us and "Numerals on" to them. That is
+a silent settings-corruption path between two forks that share a backup format.
+
+This is exactly what Dinghy warns about (`022-dinghy.md`): "give your fork its own STORE_MAGIC". We
+have not. **Recommendation: give Desert Island its own settings magic** and treat a `CRS1` record as a
+foreign record to be rejected or explicitly migrated, not parsed. Small change, clear safety win, and
+the single most actionable item in this survey.
+
 ### 2. `cr_theory`-style separation is now the scene norm
 
 CoralFlower carries `cf_theory.c` / `cf_theory.h` — the same pure theory module CORD uses (see

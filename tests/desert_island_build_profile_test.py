@@ -1,179 +1,117 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
-# Copyright (C) 2026 ChoralRoot FM-1 contributors
-"""Verification for the opt-in DESERT_ISLAND=1 build profile.
+"""Host regressions; --hardware also runs real links (build only, no device access).
 
-Verifies:
-  1. build.sh profile argument rotation and environment variable handling:
-     - Preserves default build when DESERT_ISLAND is unset / 0.
-     - Preserves argument order across 2, 3, and 4 arguments when stripping --desert-island.
-     - Sets profile flags (FELUCCA_PROPHET=0, FELUCCA_GRAIN=0, P5_RAM=0) when active.
-     - Respects explicit caller overrides (e.g. DESERT_ISLAND=1 FELUCCA_PROPHET=1).
-  2. tools/ram_code.py marks() profile behavior:
-     - Default build includes P5 hot functions in CR_RAM_NOTE.
-     - DESERT_ISLAND profile excludes P5 hot functions from CR_RAM_NOTE.
-     - DESERT_ISLAND=1 with FELUCCA_PROPHET=1 override retains P5 hot functions in RAM.
-     - Retains FM6, VA, NOTE, and FX functions in RAM markers.
-  3. tools/ram_code.py place() ELF section and veneer placement:
-     - Renames .text.NAME sections of hot functions to .rhot.NAME.
-     - Correctly redirects cross-boundary calls through active veneers.
-     - Handles inactive veneers whose targets were omitted/inlined without self-recursion.
-     - Hard diagnostic regression check: raises SystemExit if a marked CR_HOT_x function
-       is missing or inlined (no .text.NAME section).
-  4. Built firmware inspection (when choralroot.sym / choralroot.bin exist):
-     - Confirms presence of retained engines (FM6, VA, WHEEL, FM TONE, FX).
-     - Verifies clean omission of Prophet-5 and GRAIN symbols under DESERT_ISLAND profile.
-     - Verifies image sizing against fm1pkg_make.BODY_MAX and fm1pkg_make.STUB_LEN.
+Artifact expectations come from the requested build, never from missing symbols.
+The synthetic ELF fixtures exercise placement without the vendor toolchain.
 """
+import argparse
 import os
-import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import fm1pkg_make  # noqa: E402
-import ram_code  # noqa: E402
+import build
+import fm1pkg_make
+import ram_code
 
-fails = 0
-checks = 0
-
+fails = checks = 0
 
 def ok(cond, what):
     global fails, checks
     checks += 1
     if not cond:
         fails += 1
-        print("FAIL", what)
-    else:
-        print("  ok", what)
+    print(("  ok " if cond else "FAIL ") + what)
 
 
-def test_build_sh_profile_env():
-    """Verify build.sh argument parsing and environment variable configuration."""
-    print("Testing build.sh profile configuration and argument rotation...")
-
-    # Snippet reflecting build.sh arg rotation and profile flag exports
-    shell_test_snippet = '''
-_N=$#
-while [ "$_N" -gt 0 ]; do
-    _arg="$1"
-    shift
-    _N=$((_N - 1))
-    if [ "$_arg" = "--desert-island" ]; then
-        export DESERT_ISLAND=1
-    else
-        set -- "$@" "$_arg"
-    fi
-done
-
-if [ "${DESERT_ISLAND:-0}" = "1" ]; then
-    export DESERT_ISLAND=1
-    export FELUCCA_PROPHET="${FELUCCA_PROPHET:-0}"
-    export FELUCCA_P5_FACTORY="${FELUCCA_P5_FACTORY:-0}"
-    export FELUCCA_GRAIN="${FELUCCA_GRAIN:-0}"
-    export P5_RAM="${P5_RAM:-0}"
-fi
-echo "DI=${DESERT_ISLAND:-0} P5=${FELUCCA_PROPHET:-1} GR=${FELUCCA_GRAIN:-1} P5R=${P5_RAM:-1} ARGS=$*"
-'''
-    # 1. Unset: defaults preserved
-    r_default = subprocess.run(["sh", "-c", shell_test_snippet, "sh", "--release", "1.2"],
-                               capture_output=True, text=True, cwd=ROOT)
-    ok(r_default.stdout.strip() == "DI=0 P5=1 GR=1 P5R=1 ARGS=--release 1.2",
-       "Default build preserves baseline settings and 2 args")
-
-    # 2. DESERT_ISLAND=1 in env: opt-in profile applied
-    r_di = subprocess.run(["sh", "-c", shell_test_snippet, "sh", "--board", "fm1"],
-                          capture_output=True, text=True, cwd=ROOT,
-                          env={**os.environ, "DESERT_ISLAND": "1"})
-    ok(r_di.stdout.strip() == "DI=1 P5=0 GR=0 P5R=0 ARGS=--board fm1",
-       "DESERT_ISLAND=1 applies profile flags (P5=0, GR=0, P5R=0)")
-
-    # 3. --desert-island CLI flag: opt-in profile applied and flag stripped
-    r_flag = subprocess.run(["sh", "-c", shell_test_snippet, "sh", "--desert-island"],
-                            capture_output=True, text=True, cwd=ROOT)
-    ok(r_flag.stdout.strip() == "DI=1 P5=0 GR=0 P5R=0 ARGS=",
-       "--desert-island CLI option activates profile and strips flag")
-
-    # 4. Argument rotation order preservation across 2, 3, and 4 arguments
-    r_rot2 = subprocess.run(["sh", "-c", shell_test_snippet, "sh", "--release", "1.2"],
-                            capture_output=True, text=True, cwd=ROOT)
-    ok(r_rot2.stdout.strip().endswith("ARGS=--release 1.2"), "Preserves 2 args in order")
-
-    r_rot3 = subprocess.run(["sh", "-c", shell_test_snippet, "sh", "--release", "1.2", "--board", "fm1"],
-                            capture_output=True, text=True, cwd=ROOT)
-    ok(r_rot3.stdout.strip().endswith("ARGS=--release 1.2 --board fm1"), "Preserves 3/4 args in order")
-
-    r_rot_mid = subprocess.run(
-        ["sh", "-c", shell_test_snippet, "sh", "--release", "1.2", "--desert-island", "--board", "fm1"],
-        capture_output=True, text=True, cwd=ROOT
-    )
-    ok(r_rot_mid.stdout.strip() == "DI=1 P5=0 GR=0 P5R=0 ARGS=--release 1.2 --board fm1",
-       "Flag in middle stripped, other args preserved in exact order")
-
-    # 5. User override respected under DESERT_ISLAND=1
-    r_override = subprocess.run(
-        ["sh", "-c", shell_test_snippet, "sh", "--desert-island"],
-        capture_output=True, text=True, cwd=ROOT,
-        env={**os.environ, "FELUCCA_PROPHET": "1", "P5_RAM": "1"}
-    )
-    ok(r_override.stdout.strip() == "DI=1 P5=1 GR=0 P5R=1 ARGS=",
-       "Explicit FELUCCA_PROPHET=1 and P5_RAM=1 overrides respected under DESERT_ISLAND=1")
+def test_profile():
+    for enabled, env in ((False, {}), (False, {"DESERT_ISLAND": "0"}),
+                         (True, {}), (False, {"DESERT_ISLAND": "1"})):
+        with patch.dict(os.environ, env, clear=True):
+            before = dict(os.environ)
+            build.configure_profile(enabled)
+            di = enabled or env.get("DESERT_ISLAND") == "1"
+            if not di:
+                ok(dict(os.environ) == before, "default configuration leaves environment unchanged")
+            else:
+                for name in ("FELUCCA_PROPHET", "FELUCCA_P5_FACTORY", "FELUCCA_GRAIN",
+                             "FELUCCA_SLICER", "P5_RAM", "CR_RAM_VA"):
+                    ok(os.environ.get(name) == "0", f"profile disables {name}")
+            # Capture the actual compiler command issued by build_app, before
+            # invoking any toolchain binary or creating output artifacts.
+            captured = []
+            class Captured(Exception):
+                pass
+            def capture(*cmds):
+                captured.extend(cmds)
+                raise Captured
+            with patch.object(build, "tc_all", capture):
+                try:
+                    build.build_app(b"")
+                except Captured:
+                    pass
+            flags = captured[-1]
+            ok(("-DCR_DESERT_ISLAND=1" in flags) == di, "actual compiler profile define matches selection")
+            ok(("-DFELUCCA_PROPHET=0" in flags) == di, "actual compiler P5 omission matches selection")
+            ok(("-DCR_RAM_VA=1" in flags) != di, "VA stays in flash for profile, baseline RAM placement unchanged")
+    with patch.dict(os.environ, {"DESERT_ISLAND": "1", "FELUCCA_PROPHET": "1", "P5_RAM": "1"}, clear=True):
+        build.configure_profile()
+        ok(os.environ["FELUCCA_PROPHET"] == "1" and os.environ["P5_RAM"] == "1", "explicit overrides preserved")
+    # Exercise the real parser and its ordering, stopping before any SDK reads.
+    class Parsed(Exception):
+        pass
+    for args, expected in ((["--board", "fm1", "--desert-island", "--release", "1.2"], True),
+                           (["--release", "1.2", "--board", "fm1"], False)):
+        with patch.dict(os.environ, {}, clear=True), patch.object(sys, "argv", ["build.py", *args]):
+            with patch.object(build, "configure_profile", side_effect=Parsed) as configure:
+                try:
+                    build.main()
+                except Parsed:
+                    pass
+                ok(configure.call_args.args == (expected,), "real CLI parser routes profile with surrounding arguments")
 
 
-def test_ram_code_marks():
-    """Verify tools/ram_code.py marks() under default, DESERT_ISLAND, and override profiles."""
-    print("Testing ram_code.marks()...")
+def test_marks_and_guards():
+    marks = ram_code.marks(build.RAM_SWITCHES)
+    ok("p5_sounding" in marks["CR_RAM_NOTE"], "marker discovery includes P5 candidate")
+    ok("mix_loop_u" in marks["CR_RAM_FX"], "marker discovery includes guarded UAC candidate")
+    ok("c1_fx_job" in marks["CR_RAM_CORE"], "marker discovery includes guarded split-FX candidate")
+    # Arbitrary guard and function names: no feature-specific name lists.
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td)
+        (src / "guard.c").write_text("#if FEATURE_UNKNOWN\nCR_HOT_FX static void guarded(void) {}\n#endif\nCR_HOT_FX static void live(void) {}\n")
+        names = ram_code.marks(["CR_RAM_FX"], src)["CR_RAM_FX"]
+        ok(names == ["guarded", "live"], "all source candidates discovered independent of guards")
+        for active in (False, True):
+            sections = [(".text.live", 1, 6, bytes(4), 0, 0)]
+            symbols = [("live", 0, 4, 2, 1)]
+            if active:
+                sections.append((".text.guarded", 1, 6, bytes(8), 0, 0))
+                symbols.append(("guarded", 0, 8, 2, 2))
+            obj = src / "guard.o"
+            obj.write_bytes(_build_test_elf(sections, symbols, {}))
+            sizes, _ = ram_code.place(obj, names)
+            ok(set(sizes) == ({"live", "guarded"} if active else {"live"}), "compiled object determines arbitrary guard placement")
 
-    old_di = os.environ.pop("DESERT_ISLAND", None)
-    old_p5 = os.environ.pop("FELUCCA_PROPHET", None)
-    try:
-        # Under default:
-        def_marks = ram_code.marks(["CR_RAM_NOTE", "CR_RAM_VA", "CR_RAM_FM6", "CR_RAM_FX"])
-        ok("p5_sounding" in def_marks["CR_RAM_NOTE"], "Default marks CR_RAM_NOTE includes p5_sounding")
-        ok("p5_pool_used" in def_marks["CR_RAM_NOTE"], "Default marks CR_RAM_NOTE includes p5_pool_used")
-        ok("va_render" in def_marks["CR_RAM_VA"], "Default marks CR_RAM_VA includes va_render")
-        ok("fm6_render" in def_marks["CR_RAM_FM6"], "Default marks CR_RAM_FM6 includes fm6_render")
-        ok("xf_block" in def_marks["CR_RAM_FX"], "Default marks CR_RAM_FX includes xf_block")
-
-        # Under DESERT_ISLAND=1:
-        os.environ["DESERT_ISLAND"] = "1"
-        di_marks = ram_code.marks(["CR_RAM_NOTE", "CR_RAM_VA", "CR_RAM_FM6", "CR_RAM_FX"])
-        for p5_fn in ram_code.P5_HOT_FNS:
-            ok(p5_fn not in di_marks["CR_RAM_NOTE"], f"DESERT_ISLAND excludes {p5_fn} from CR_RAM_NOTE")
-
-        # Retained engines are still in RAM markers under DESERT_ISLAND
-        ok("trk_note_on" in di_marks["CR_RAM_NOTE"], "Retained CR_RAM_NOTE retains trk_note_on")
-        ok("quad_note_on" in di_marks["CR_RAM_NOTE"], "Retained CR_RAM_NOTE retains FM TONE quad_note_on")
-        ok("va_render" in di_marks["CR_RAM_VA"], "Retained CR_RAM_VA retains va_render")
-        ok("fm6_render" in di_marks["CR_RAM_FM6"], "Retained CR_RAM_FM6 retains fm6_render")
-        ok("xf_block" in di_marks["CR_RAM_FX"], "Retained CR_RAM_FX retains xf_block")
-
-        # Override combination: DESERT_ISLAND=1 FELUCCA_PROPHET=1 keeps P5 functions in RAM
-        os.environ["FELUCCA_PROPHET"] = "1"
-        ov_marks = ram_code.marks(["CR_RAM_NOTE"])
-        for p5_fn in ram_code.P5_HOT_FNS:
-            ok(p5_fn in ov_marks["CR_RAM_NOTE"], f"DESERT_ISLAND=1 FELUCCA_PROPHET=1 retains {p5_fn} in RAM")
-
-        # FELUCCA_PROPHET=0 without DESERT_ISLAND also excludes P5 functions
-        os.environ.pop("DESERT_ISLAND", None)
-        os.environ["FELUCCA_PROPHET"] = "0"
-        p5_0_marks = ram_code.marks(["CR_RAM_NOTE"])
-        for p5_fn in ram_code.P5_HOT_FNS:
-            ok(p5_fn not in p5_0_marks["CR_RAM_NOTE"], f"FELUCCA_PROPHET=0 excludes {p5_fn} from CR_RAM_NOTE")
-
-    finally:
-        if old_di is not None:
-            os.environ["DESERT_ISLAND"] = old_di
-        else:
-            os.environ.pop("DESERT_ISLAND", None)
-        if old_p5 is not None:
-            os.environ["FELUCCA_PROPHET"] = old_p5
-        else:
-            os.environ.pop("FELUCCA_PROPHET", None)
+    # Actual marker sets implicated by the independent review. Simulate their
+    # compiled-out sections, leaving all the other selected functions emitted.
+    for switch, omitted in (("CR_RAM_FX", {"mix_loop_u", "mix_loop_fu", "mix_loop_su", "mix_loop_sfu"}),
+                            ("CR_RAM_CORE", {"c1_fx_job"})):
+        names = marks[switch]
+        ok(omitted <= set(names), f"{switch}: reproduction exercises actual guarded markers")
+        live = [name for name in names if name not in omitted]
+        sections = [(".text." + name, 1, 6, bytes(4), 0, 0) for name in live]
+        symbols = [(name, 0, 4, 2, i + 1) for i, name in enumerate(live)]
+        with tempfile.TemporaryDirectory() as td:
+            obj = Path(td) / "repro.o"
+            obj.write_bytes(_build_test_elf(sections, symbols, {}))
+            sizes, _ = ram_code.place(obj, names)
+            ok(list(sizes) == live, f"{switch}: guarded-out functions skipped, emitted functions placed in order")
 
 
 def _build_test_elf(sections, symbols, relas):
@@ -343,70 +281,65 @@ def test_ram_code_place():
     finally:
         Path(tf_path).unlink(missing_ok=True)
 
-    # 3. Hard diagnostic check: marked CR_HOT_x function missing raises SystemExit
+    # 3. A surviving function symbol in a shared section must fail.
     with tempfile.NamedTemporaryFile(suffix=".o", delete=False) as tf:
-        tf.write(elf_bytes)
+        shared = [(".text", *sections[0][1:]), *sections[1:]]
+        tf.write(_build_test_elf(shared, symbols, relas))
         tf_path = tf.name
 
     try:
         threw = False
         try:
-            ram_code.place(tf_path, ["callee", "inlined_func_with_no_section"])
+            ram_code.place(tf_path, ["callee", "caller"])
         except SystemExit as e:
             threw = True
             ok("marked CR_HOT_x" in str(e),
                "Hard diagnostic: inlined/missing CR_HOT_x function raises SystemExit with informative error")
-        ok(threw, "place() strictly fails on missing .text section for hot function (Finding 1 resolved)")
+        ok(threw, "present marked symbol without its own section fails")
     finally:
         Path(tf_path).unlink(missing_ok=True)
 
 
-def test_build_artifacts():
-    """Verify built firmware artifacts against memory limits and profile engine exclusions."""
-    print("Testing built firmware symbols and memory utilization...")
-    sym_path = ROOT / "build" / "choralroot.sym"
-    bin_path = ROOT / "build" / "choralroot.bin"
-    if not sym_path.exists() or not bin_path.exists():
-        print(f"  (skipping binary checks: {sym_path} not found; build firmware first)")
-        return
+def test_artifacts(di):
+    sym = (ROOT / "build/choralroot.sym").read_text()
+    names = {line.split()[-1] for line in sym.splitlines() if line.split()}
+    for name in ("fm6_render", "va_render", "wheel_render", "quad_render", "xf_block"):
+        ok(name in names, f"retained {name}")
+    for name in ("p5_render", "grain_render"):
+        ok((name in names) != di, f"{name} matches explicitly requested profile")
+    size = (ROOT / "build/choralroot.bin").stat().st_size - fm1pkg_make.STUB_LEN
+    ok(0 < size <= fm1pkg_make.BODY_MAX, "app fits real flash slot")
 
-    sym_text = sym_path.read_text()
-    bin_size = bin_path.stat().st_size
 
-    # AC791N hardware boundaries and flash image layout:
-    # choralroot.bin includes the boot stub (STUB_LEN = 0xEE0 = 3808 B) prefix + app body.
-    # The application body must fit within the flash partition limit (fm1pkg_make.BODY_MAX = 573440 B).
-    app_size = bin_size - fm1pkg_make.STUB_LEN
-    ok(app_size <= fm1pkg_make.BODY_MAX,
-       f"App size {app_size} B (bin {bin_size} B - stub {fm1pkg_make.STUB_LEN} B) fits within BODY_MAX ({fm1pkg_make.BODY_MAX} B)")
-
-    # Retained engines verification
-    ok("fm6_render" in sym_text, "Retained engine FM6 (fm6_render) is present")
-    ok("va_render" in sym_text, "Retained engine VA (va_render) is present")
-    ok("wheel_render" in sym_text, "Retained engine WHEEL (wheel_render) is present")
-    ok("quad_render" in sym_text, "Retained engine FM TONE (quad_render) is present")
-    ok("xf_block" in sym_text, "Retained effects FX (xf_block) is present")
-
-    # Check build profile: if built with DESERT_ISLAND, assert clean omission
-    is_di_build = ("p5_render" not in sym_text and "grain_render" not in sym_text)
-    if is_di_build:
-        ok("p5_render" not in sym_text, "DESERT_ISLAND build verified: Prophet-5 (p5_render) is cleanly omitted")
-        ok("grain_render" not in sym_text, "DESERT_ISLAND build verified: GRAIN (grain_render) is cleanly omitted")
-        print(f"  Memory report: choralroot.bin = {bin_size} B (app = {app_size} B / {fm1pkg_make.BODY_MAX} B max)")
-    else:
-        ok("p5_render" in sym_text, "Default build verified: Prophet-5 (p5_render) is present")
-        ok("grain_render" in sym_text, "Default build verified: GRAIN (grain_render) is present")
-        print(f"  Note: build artifact in build/ is a default build (bin = {bin_size} B).")
+def hardware():
+    configs = ({}, {"CR_RAM_FX": "1", "FELUCCA_UAC": "0"},
+               {"CR_RAM_CORE": "1", "CR_FX_DELAY_DS": "2", "CR_FX_REVERB_DS": "1"},
+               {"DESERT_ISLAND": "1"})
+    for config in configs:
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("CR_RAM_", "CR_FX_", "FELUCCA_", "DESERT_ISLAND", "P5_RAM"))}
+        env.update(config)
+        # Both entry points must build the profile and meet build.py's region checks.
+        commands = [["./build.sh"], [sys.executable, "tools/build.py"]] if "DESERT_ISLAND" in config else [["./build.sh"]]
+        for command in commands:
+            print("BUILD", config, command, flush=True)
+            subprocess.run(command, cwd=ROOT, env=env, check=True)
+            test_artifacts("DESERT_ISLAND" in config)
 
 
 def main():
-    print("Running Desert Island build profile verification suite...")
-    test_build_sh_profile_env()
-    test_ram_code_marks()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--hardware", action="store_true")
+    ap.add_argument("--artifacts", choices=("default", "desert-island"))
+    args = ap.parse_args()
+    test_profile()
+    test_marks_and_guards()
     test_ram_code_place()
-    test_build_artifacts()
-    print(f"\n{checks} checks passed, {fails} failures.")
-    return 1 if fails else 0
+    if args.hardware:
+        hardware()
+    if args.artifacts:
+        test_artifacts(args.artifacts == "desert-island")
+    print(f"{checks - fails}/{checks} checks passed; {fails} failures")
+    return bool(fails)
 
 
 if __name__ == "__main__":

@@ -33,26 +33,4 @@ if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
 fi
 export BOARD="${BOARD:-fm1}"     # read by tools/build.py (--board overrides it)
 
-# Opt-in DESERT_ISLAND build profile: preserves default build when unset/0,
-# and retains FM6, VA, WHEEL, FM TONE and FX (excluding Prophet-5 and GRAIN).
-_N=$#
-while [ "$_N" -gt 0 ]; do
-    _arg="$1"
-    shift
-    _N=$((_N - 1))
-    if [ "$_arg" = "--desert-island" ]; then
-        export DESERT_ISLAND=1
-    else
-        set -- "$@" "$_arg"
-    fi
-done
-
-if [ "${DESERT_ISLAND:-0}" = "1" ]; then
-    export DESERT_ISLAND=1
-    export FELUCCA_PROPHET="${FELUCCA_PROPHET:-0}"
-    export FELUCCA_P5_FACTORY="${FELUCCA_P5_FACTORY:-0}"
-    export FELUCCA_GRAIN="${FELUCCA_GRAIN:-0}"
-    export P5_RAM="${P5_RAM:-0}"
-fi
-
 exec "$PY" tools/build.py "$@"

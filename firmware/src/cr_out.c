@@ -191,7 +191,9 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t p, uint32
     }
 }
 
+#if CR_DESERT_ISLAND
 static void cr_di_forget_part(uint32_t p);       /* (the Desert Island layers, below: a part released under them) */
+#endif
 
 /* fx.c's, between two rendered blocks (after cr_audio_block): the releases asked for, the engine switches. A MIDI in
  * queue that overflowed (a lost note-off) is dropped and every part released: no stuck note */
@@ -212,7 +214,9 @@ static void events_block(uint32_t n)
                 cr_mchan(i)->pedal = 0;
             cr_mforget(i);
             trk_all_off(&trk[i]);
+#if CR_DESERT_ISLAND
             cr_di_forget_part(i);                /* (its notes went with the part's: their offs end nothing) */
+#endif
         }
         engine_block(&trk[i]);                   /* engine switch: fade, then switch (voice.c) */
     }
@@ -438,6 +442,7 @@ static void cr_cb_gesture(void *ud, uint32_t gid, int16_t root, uint8_t q, uint8
 
 static const cr_out_t CR_OUT = {cr_cb_note_on, cr_cb_note_off, cr_cb_all_off, 0, cr_cb_gesture};
 
+#if CR_DESERT_ISLAND
 /* ---------------------------------------------- Desert Island layers --- */
 /* Desert Island plays two note sources of its own: the six chord keys and the 20 lead keys (cr_di_input.c). Each is a
  * layer here, with its own part, MIDI channel and note ownership, so a lead note and a chord note of the same pitch
@@ -503,8 +508,38 @@ static void cr_di_forget_part(uint32_t p)
         memset(cr_di_pnote[p], 0, sizeof cr_di_pnote[p]);
 }
 
-/* a layer's note starts: the part's voice (shared with the other layer: started once, by the first holder) and the
- * layer's MIDI channel. A note the layer already holds is no retrigger */
+/* Engines with their own allocator (FM6) can choose a fresh voice instead of
+ * the released one used by poly glide. Carry the nearest released pitch into
+ * that new voice; leave the engine's allocation and envelope decisions intact. */
+static void cr_di_play(uint32_t p, uint32_t note, uint32_t vel)
+{
+    track_t *t = &trk[p];
+    int32_t origin = 0, distance = 0x7fffffff;
+    uint32_t i;
+    if (t->p[P_GLIDE] && t->p[P_VOICE] == V_POLY && ENGINES[t->engine]->alloc) {
+        for (i = 0; i < NVOICE; i++) {
+            voice_t *v = &t->v[i];
+            int32_t d = v->pitch_cur - (int32_t)note * 16;
+            if (d < 0) d = -d;
+            if (v->active && !v->gate && v->stage != 4u && v->pitch_cur && d < distance) {
+                distance = d;
+                origin = v->pitch_cur;
+            }
+        }
+    }
+    trk_note_on(t, note, vel ? vel : 1u);
+    if (origin)
+        for (i = 0; i < NVOICE; i++) {
+            voice_t *v = &t->v[i];
+            if (v->active && v->gate && v->note == note) {
+                v->pitch_cur = origin;
+                v->gpos = origin << 16;
+                glide_set(t, v, 1);
+            }
+        }
+}
+
+/* Start once per holder; matching note-offs retain their original part/channel. */
 static void cr_di_note_on(uint32_t l, uint32_t note, uint32_t vel)
 {
     uint32_t p;
@@ -515,7 +550,7 @@ static void cr_di_note_on(uint32_t l, uint32_t note, uint32_t vel)
     p = cr_di_route.part[l];
     if (p < CR_DI_NPART) {
         if (!cr_di_pnote[p][note])
-            trk_note_on(&trk[p], note, vel ? vel : 1u);
+            cr_di_play(p, note, vel);
         if (cr_di_pnote[p][note] < 255u)
             cr_di_pnote[p][note]++;
         CR_DI_OPART_SET(l, note, p + 1u);
@@ -651,6 +686,7 @@ static void cr_di_cb_all_off(void *ud)
 {
     cr_di_all_off(cr_di_layer_of(ud));
 }
+#endif
 
 #if BOARD_SMK37
 /* SMK-37: the pedal jack (cr_ui.c cr_smk_pedal writes these, the audio ISR plays them, once a block, after the wheels).
@@ -863,7 +899,11 @@ static void cr_apply(const cr_ev_in_t *e)
     case CRE_MODTOUCH: cr_mod_touch(&cr, (uint8_t)e->v); break;
     case CRE_VOICING: cr_voicing_step(&cr, e->v); break;
     case CRE_BASS_VOICING: cr_bass_voicing_step(&cr, e->v); break;
-    case CRE_PANIC: cr_panic(&cr); cr_loop_panic(&crl); cr_di_panic(); break;   /* (the layers beside the streams) */
+    case CRE_PANIC: cr_panic(&cr); cr_loop_panic(&crl);
+#if CR_DESERT_ISLAND
+        cr_di_panic();
+#endif
+        break;   /* (the layers beside the streams) */
     case CRE_PLAYSTYLE: cr_set_playstyle(&cr, (cr_playstyle_t)e->v); break;
     case CRE_EXTADD: cr_set_ext_addition(&cr, (cr_extadd_t)e->v); break;
     case CRE_SECRET: cr_set_secret(&cr, (cr_secret_t)e->v); break;
@@ -1159,7 +1199,9 @@ static void cr_out_init(void)                    /* power-on (the audio ISR may 
                                                   * over them, cr_settings.c css_apply) */
 #endif
     cr_loop_init(&crl);
+#if CR_DESERT_ISLAND
     cr_di_reset();                               /* the Desert Island layers: nothing held, the routing as it was */
+#endif
     crl_stage_busy = 0;
     cr_now_ms = cr_ms_rem = cr_clk_acc = 0;
     cr_evq_r = cr_evq_w = 0;

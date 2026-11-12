@@ -22,6 +22,7 @@
  *  8. the limits: a layer routed to no part still holds and still sends MIDI; a layer index out of range is inert;
  *     a note above 127 is masked. */
 
+#define CR_DESERT_ISLAND 1
 #define HOST_CR_OUT 1                                /* as choralroot.c: cr_out.c's events_block (below) */
 #define main hostsim_main
 #include "hostsim.c"

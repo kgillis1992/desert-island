@@ -34,6 +34,8 @@ align() {
         grep -a 'cr_align_test' build/host/cr_align_test.log | tail -1
 }
 
+par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -Ifirmware/src -o build/host/cr_di_layer_test tests/cr_di_layer_test.c firmware/src/cr_di_layer.c
+t ./build/host/cr_di_layer_test
 # Desert Island primitives, separate part routing, and the physical UI path.
 par_build cc -std=c99 -O2 -w -Ifirmware/src -o build/host/cr_di_input_test tests/cr_di_input_test.c firmware/src/cr_di_input.c firmware/src/cr_engine.c
 t ./build/host/cr_di_input_test

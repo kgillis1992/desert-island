@@ -33,8 +33,10 @@
 #include "cr_di_input.h"
 /* The firmware is one translation unit, including the standalone input module. */
 #include "cr_di_input.c"
+#include "cr_di_layer.c"
+static uint8_t cu_di_loading, cu_di_page[2], cu_di_used[2];
 static cr_di_input_t cu_di_in;
-static uint8_t cu_di_enabled, cu_di_muted[2];
+static uint8_t cu_di_enabled;
 static int8_t cu_di_edit = -1;
 static uint32_t cu_di_keys;
 static void cu_di_sync(void);
@@ -264,6 +266,28 @@ static void cu_drive_load(track_t *t, uint32_t e, int32_t d);
 static void cu_sends_load(track_t *t, const int16_t *v);   /* (an FM TONE sound that carries its sends, below) */
 static int32_t cu_preset_drive(const preset_t *pr) { return pr->fx[0] ? (int32_t)pr->fx[0] - 1 : 0; }   /* core.h FX() */
 
+#if CR_DESERT_ISLAND
+/* FM6 distinguishes a program load (panic) from a live patch edit. Keep its
+ * load generation and adopt the new transpose for DI live sound selection,
+ * so the renderer updates sounding operators instead of freezing the voices. */
+static void cu_di_track_loaded(track_t *t)
+{
+    uint32_t p = (uint32_t)(t - trk), generation;
+    if (!cu_di_loading || t->eng_req != ENGI_FM6) {
+        fm6_track_loaded(t);
+        return;
+    }
+    fm1_irq_off();
+    generation = fm6_lgen[p];
+    fm6_track_loaded(t);
+    fm6_lgen[p] = generation;
+    FM6P(t)->pt.trn = fm6_patch[p][FP_TRNSP];
+    fm1_irq_on();
+}
+#else
+#define cu_di_track_loaded(t) fm6_track_loaded(t)
+#endif
+
 /* engine e's preset pi into part t, as ui.c set_engine_of + apply_preset_to: the sound only (not its sends: they are
  * the part's, cu_kept; an FM TONE preset's Drive is loaded: cu_drive_load); the part's
  * notes are released (panic_req: cr_out.c events_block, the audio side). bass: P_VOICE MONO, else POLY (a chord on a
@@ -294,7 +318,10 @@ static void cu_load(track_t *t, uint32_t e, uint32_t pi, int bass)
     t->p[P_REL] = pr->env[3];
     t->p[P_ED_FLT] = pr->fenv;
     t->p[P_VOICE] = bass ? V_MONO : V_POLY;
-    fm6_track_loaded(t);
+    cu_di_track_loaded(t);
+#if CR_DESERT_ISLAND
+    if (!cu_di_loading)
+#endif
     panic_req |= (uint8_t)(1u << (uint32_t)(t - trk));
     fm1_irq_on();
     if (t - trk < 2) {
@@ -348,6 +375,9 @@ static void cu_load_user(track_t *t, uint32_t k, int bass)
         v[P_VOICE] = V_MONO;
     if (!bass && (v[P_VOICE] == V_MONO || v[P_VOICE] == V_LEGATO))
         v[P_VOICE] = V_POLY;
+#if CR_DESERT_ISLAND
+    if (!cu_di_loading)
+#endif
     panic_req |= (uint8_t)(1u << (uint32_t)(t - trk));
     if (r->engine == 0u) {                        /* ANALOG (retired): its macros on the VA */
 #if defined(CR_TRACE) && CR_TRACE
@@ -362,7 +392,7 @@ static void cu_load_user(track_t *t, uint32_t k, int bass)
                 t->p[i] = v[i];
         t->preset = 0;
         fm1_irq_on();
-        fm6_track_loaded(t);                      /* (no stored VA patch: the init patch + these macros) */
+        cu_di_track_loaded(t);                      /* (no stored VA patch: the init patch + these macros) */
         cu_message("ANALOG retired: on the VA", CR_COL_WHITE);
     } else
     if (!eng_ok(r->engine)) {
@@ -392,7 +422,7 @@ static void cu_load_user(track_t *t, uint32_t k, int bass)
         t->p[P_VOICE] = bass ? V_MONO : V_POLY;
         t->preset = 0;
         fm1_irq_on();
-        fm6_track_loaded(t);
+        cu_di_track_loaded(t);
         if (was && carry) {                       /* "PHASE retired: stand-in" */
             str_cpy(msg, was, 6);
             str_cpy(msg + str_len(msg), " retired: stand-in", 19);
@@ -407,7 +437,7 @@ static void cu_load_user(track_t *t, uint32_t k, int bass)
                 t->p[i] = v[i];
         t->preset = 0;
         fm1_irq_on();
-        fm6_track_loaded(t);
+        cu_di_track_loaded(t);
         cu_sends_load(t, v);                      /* (an FM TONE sound with SENDS: its sends become the part's) */
     }
     t->user = (uint8_t)(k + 1u);
@@ -437,9 +467,12 @@ static void cu_init_load(uint32_t part, uint32_t e)
         t->p[P_E0 + i] = en->edit[i].def;
     t->p[P_VOICE] = part ? V_MONO : V_POLY;
     t->trim = 0;
+#if CR_DESERT_ISLAND
+    if (!cu_di_loading)
+#endif
     panic_req |= (uint8_t)(1u << (uint32_t)(t - trk));
     fm1_irq_on();
-    fm6_track_loaded(t);
+    cu_di_track_loaded(t);
     str_cpy(psnd[part].name, "INIT", sizeof psnd[0].name);
     cu_snd_set(part, PK_INIT, PF_NONE, PF_NONE);
 }
@@ -5257,9 +5290,6 @@ static void cu_di_output(uint8_t vel)
     for (k = 0; k < CR_DI_LEAD_KEY_COUNT; k++)
         if (cu_di_in.lead_down[k])
             want[CR_DI_LAYER_LEAD][cu_di_in.lead_notes[k]] = 1;
-    for (l = 0; l < CR_DI_NLAYER; l++)
-        if (cu_di_muted[l])
-            memset(want[l], 0, sizeof want[l]);
     fm1_irq_off();
     for (l = 0; l < CR_DI_NLAYER; l++)
         for (n = 0; n < 128u; n++) {
@@ -5282,12 +5312,89 @@ static void cu_di_output(uint8_t vel)
 #endif
 }
 
-static void cu_di_mute(uint32_t layer)
+/* Apply only part parameters: held voices and their envelope/age remain intact.
+ * Mute uses the part gain, including its sends, and retains key ownership. */
+static void cu_di_apply(uint32_t l)
 {
-    cu_di_muted[layer] ^= 1u;
-    cu_di_output(cu.last_vel ? cu.last_vel : 100);
-    cu_message(layer == CR_DI_LAYER_CHORD ? (cu_di_muted[layer] ? "chord muted" : "chord on")
-               : (cu_di_muted[layer] ? "lead muted" : "lead on"), CR_COL_WHITE);
+    track_t *t = &trk[l];
+    fm1_irq_off();
+    t->p[P_LEVEL] = cr_di_layer_get(&cr_di_layers, l, CR_DI_MUTE) ? 0
+                      : cr_di_layer_get(&cr_di_layers, l, CR_DI_LEVEL);
+    t->p[P_GLIDE] = cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_ON)
+                      ? cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_TIME) : 0;
+    t->p[P_DLY] = cr_di_layer_get(&cr_di_layers, l, CR_DI_DELAY);
+    t->p[P_REV] = cr_di_layer_get(&cr_di_layers, l, CR_DI_REVERB);
+    for (uint32_t i = 0; i < NVOICE; i++)
+        if (t->v[i].active && t->v[i].pitch_cur != t->v[i].pitch16)
+            glide_set(t, &t->v[i], t->p[P_GLIDE] != 0);
+    fm1_irq_on();
+}
+static void cu_di_mute(uint32_t l)
+{
+    int muted = !cr_di_layer_get(&cr_di_layers, l, CR_DI_MUTE);
+    cr_di_layer_set(&cr_di_layers, l, CR_DI_MUTE, muted);
+    cu_di_apply(l);
+    cu_trace("desert-island: gains %d %d engines %u %u sounds %s / %s\n",
+             trk[0].p[P_LEVEL], trk[1].p[P_LEVEL], (unsigned)trk[0].engine, (unsigned)trk[1].engine,
+             psnd[0].name, psnd[1].name);
+    cu_message(l ? (muted ? "lead muted" : "lead on")
+                 : (muted ? "chord muted" : "chord on"), CR_COL_WHITE);
+}
+
+/* Hold ARP (chord) or ENV (lead). SELECT chooses one of two knob pages.
+ * Same-engine pool loads are live edits: no panic and no voice restart. */
+static int cu_di_instrument_knob(uint32_t role, int32_t step)
+{
+    static const uint8_t fields[2][4] = {
+        {CR_DI_SOUND, CR_DI_LEVEL, CR_DI_MUTE, CR_DI_GLIDE_ON},
+        {CR_DI_GLIDE_TIME, CR_DI_DELAY, CR_DI_REVERB, CR_DI_MUTE}
+    };
+    static const char *names[CR_DI_FIELD_COUNT] = {
+        "sound", "level", "mute", "glide on", "glide time", "delay", "reverb"
+    };
+    uint32_t l, f;
+    int selector = role == EN_PRESET || role == EN_ALGO;
+    int32_t v;
+    char msg[32], num[16];
+    if (!cu_di_enabled) return 0;
+    if (role == EN_PRESET) l = 0;
+    else if (role == EN_ALGO) l = 1;
+    else if (cu.bheld & CU_BIT(BT_PERF)) l = 0;
+    else if (cu.bheld & CU_BIT(BT_BASS)) l = 1;
+    else return 0;
+    if (!selector && role != EN_SELECT && (role < EN_K1 || role > EN_K4)) return 0;
+    cu_di_used[l] = 1;
+    cu.combo = 1;
+    if (role == EN_SELECT) {
+        cu_di_page[l] = step > 0 ? 1 : 0;
+        cu_message(cu_di_page[l] ? "time / delay / rev / mute" : "sound / level / mute / glide", CR_COL_WHITE);
+        return 1;
+    }
+    f = selector ? CR_DI_SOUND : fields[cu_di_page[l]][role - EN_K1];
+    v = cr_di_layer_get(&cr_di_layers, l, f) + step;
+    if (f == CR_DI_SOUND) {
+        uint32_t e = trk[l].eng_req, n = pool_count(e);
+        int mode = trk[l].p[P_VOICE];
+        v = clamp(v, 0, (int32_t)n - 1);
+        if (v != cr_di_layer_get(&cr_di_layers, l, f)) {
+            cu_di_loading = 1;
+            cu_pool_load(l, e, (uint32_t)v);
+            cu_di_loading = 0;
+            trk[l].p[P_VOICE] = mode;
+        }
+    }
+    cr_di_layer_set(&cr_di_layers, l, f, v);
+    cu_di_apply(l);
+    cu_cpy(msg, l ? "lead " : "chord ", sizeof msg);
+    cu_cat(msg, names[f], sizeof msg);
+    cu_cat(msg, " ", sizeof msg);
+    if (f == CR_DI_SOUND) cu_cpy(num, psnd[l].name, sizeof num);
+    else cu_int(num, cr_di_layer_get(&cr_di_layers, l, f), 0, sizeof num);
+    cu_cat(msg, num, sizeof msg);
+    cu_message(msg, CR_COL_WHITE);
+    cu_trace("desert-island: instrument %u sound %s level %d glide %d delay %d reverb %d\n",
+             (unsigned)l, psnd[l].name, trk[l].p[P_LEVEL], trk[l].p[P_GLIDE], trk[l].p[P_DLY], trk[l].p[P_REV]);
+    return 1;
 }
 
 static void cu_di_stop(void)
@@ -5698,9 +5805,10 @@ static void cu_btn_press(uint32_t b)
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld |= CU_BIT(b);
 #if CR_DESERT_ISLAND
-    if (cu_di_enabled && b == BT_PERF) {
-        cu_di_mute(CR_DI_LAYER_CHORD);
-        cu.swallow |= CU_BIT(b);
+    if (cu_di_enabled && (b == BT_PERF || b == BT_BASS)) {
+        uint32_t l = b == BT_BASS;
+        cu_di_used[l] = 0;
+        cu_message(l ? "lead: turn knobs; SELECT page" : "chord: knobs; SELECT page", CR_COL_WHITE);
         return;
     }
     if (cu_di_enabled && (b == BT_METRO || b == BT_LOOP || b == BT_REC)) {
@@ -5784,6 +5892,14 @@ static void cu_btn_release(uint32_t b)
 {
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld &= ~CU_BIT(b);
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled && (b == BT_PERF || b == BT_BASS)) {
+        uint32_t l = b == BT_BASS;
+        if (!cu_di_used[l]) cu_di_mute(l);
+        cu.combo = 0;
+        return;
+    }
+#endif
     if (b == B_OCTDN || b == B_OCTUP) {
         if (!cu.oct_chord && !(b == B_OCTDN && cu.oct_mod))
             cu_oct_tap(b);
@@ -5952,7 +6068,7 @@ static void cu_knob(uint32_t role, int32_t s)
     uint32_t l;
     int32_t v;
 #if CR_DESERT_ISLAND
-    if (cu_di_knob(role, s))
+    if (cu_di_instrument_knob(role, s) || cu_di_knob(role, s))
         return;
 #endif
     kn_turn(role, s, cu_now(), (uint32_t)cu_shift());   /* (the knob's speed, OPT held: cr_pages.c kn_*) */
@@ -9567,7 +9683,12 @@ static void cr_ui_init(void)
 #if CR_DESERT_ISLAND
     cr_di_input_init(&cu_di_in);
     cu_di_enabled = 1;
-    memset(cu_di_muted, 0, sizeof cu_di_muted);
+    cr_di_layer_defaults(&cr_di_layers);
+    for (uint32_t l = 0; l < 2; l++) {
+        cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, cu_part_pos(l));
+        cu_di_page[l] = cu_di_used[l] = 0;
+        cu_di_apply(l);
+    }
     cu_di_edit = -1;
     cu_di_keys = 0;
     cu_di_sync();

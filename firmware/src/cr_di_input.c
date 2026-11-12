@@ -11,8 +11,7 @@
  * See cr_di_input.h for the API contract.
  */
 
-#include <string.h>
-
+/* No <string.h>: the device build is freestanding (firmware/src/libc.c), so nothing here may need a libc header. */
 #include "cr_di_input.h"
 
 /* ------------------------------------------------------------- helpers --- */
@@ -201,7 +200,10 @@ void cr_di_input_init(cr_di_input_t *in)
     if (!in) {
         return;
     }
-    memset(in, 0, sizeof(*in));
+    {
+        static const cr_di_input_t zero;      /* all-zero start state, without memset's header */
+        *in = zero;
+    }
     for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
         in->slots[i].quality = CR_Q_NONE;
         in->slots[i].assigned = 0u;
@@ -231,10 +233,10 @@ void cr_di_input_latch_set(cr_di_input_latch_t *latch, uint8_t on)
 void cr_di_input_out_init(cr_di_input_out_t *out)
 {
     if (out) {
-        out->ud = NULL;
-        out->note_on = NULL;
-        out->note_off = NULL;
-        out->all_off = NULL;
+        out->ud = 0;
+        out->note_on = 0;
+        out->note_off = 0;
+        out->all_off = 0;
     }
 }
 

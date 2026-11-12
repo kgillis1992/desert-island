@@ -123,6 +123,38 @@ scale tables indexed to match the hardware's own CC numbering, a degree→qualit
 chord-type interval tables. It is the kind of doc that makes the code reviewable. Worth reading even
 if we take none of the tables.
 
+### 7. `spec/docs/10-emulator.md` — a documented emulator patch set
+
+This is a second, independent contribution worth having. `spec/docs/10-emulator.md` documents patching
+`simonjohansson/fm1-emulator` to run their firmware, and it is written as a bug report with evidence:
+
+> "The released Rust core stops on our firmware with `unsupported instruction 0xeddc`, and stops the
+> same way on unchanged Felucca 1.0.1 (the emulator's compatibility table was made against 0.9-beta and
+> an older source build). Four patches in `tools/emulator/fm1-emulator-81b9ed9.patch` get both running."
+
+And then a table of exactly which instruction forms were missing:
+
+| Patch | What |
+|---|---|
+| `0xeddc` kind 1 | `h[++rB=rC] = rA`: the halfword pre-indexed store (the loads already existed) |
+| `0xedd0..3` / `0xedd4..7` | the low two opcode bits extend the post-increment stride to a signed ten-bit value (`h[r8++=-2] = r9`) |
+| `0xeb80..bf` | `[rA+off] += packed` with the ARM-style modified immediate ... at a signed six-bit word offset (`[r0+0] += 0x40000000`) |
+| USB SIE | five endpoints: Felucca 1.0.1's USB audio input is EP4 |
+
+with the validation note: "Each form was checked against the vendor disassembler and, for the
+immediates, against what the toolchain's own encoder emits for `*p += constant`. The emulator's test
+suite passes with the patches."
+
+Two things make this valuable to us. First, **the same instruction gaps are likely to bite our
+emulator too** if it descends from the same lineage — `0xeddc` (halfword pre-indexed store),
+`0xedd0..7` (extended post-increment stride) and `0xeb80..bf` (`[rA+off] += packed` with modified
+immediate) are exactly the forms a compiler emits for struct and array writes. Second, the *method* is
+worth copying: when the emulator hits an unsupported opcode, check the form against the vendor
+disassembler **and** against what the toolchain emits for the same C construct, then add a test.
+
+`tools/emulator/run.sh` clones, patches, builds and runs it, so the whole thing is reproducible.
+[VERIFIED — `spec/docs/10-emulator.md`]
+
 ## Licence and compatibility
 
 **GPL-3.0, compatible.** The hub lists `GPL-3.0`; the repo's `LICENSE` is the GNU GPL v3 text; source
@@ -174,3 +206,5 @@ already a ChoralRoot fork and ChoralRoot is Felucca-derived too.
 | Pitch-aware voice reuse for glide | `firmware/src/voice.c:164–224` | medium |
 | Six-generation settings migration pattern | `firmware/src/settings_persist.c:23–70` | small |
 | `(assumption)` labelling convention in specs | `spec/docs/04-chord-engine-tables.md` | trivial |
+| Check our emulator for the same missing instruction forms (`0xeddc`, `0xedd0..7`, `0xeb80..bf`) | `spec/docs/10-emulator.md` | small |
+| Emulator-opcode method: check vendor disassembler + toolchain encoder, then add a test | `spec/docs/10-emulator.md` | reference |

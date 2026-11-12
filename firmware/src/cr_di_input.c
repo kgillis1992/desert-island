@@ -2,368 +2,217 @@
  * Copyright (C) 2026 ChoralRoot FM-1 contributors
  *
  * Desert Island input state module implementation.
- * Deterministic lead mapping, note ownership, latch, release-with-retained-harmony,
- * and panic-safe checkpointing. Builds on cr_di_lead.h and the cr_di_* harmony
- * slot infrastructure (6 slots, CR_DI_INPUT_KEY_COUNT).
  *
- * See cr_di_input.h for the full API specification.
+ * Chord-key press/release, latch, retained harmony, ordered lead mapping and
+ * refcounted note ownership. The chord and scale tables are the engine's
+ * (cr_chord_base, cr_scale_bits), so a slot's scale is the engine's scale for
+ * that chord transposed to the slot's own root.
+ *
+ * See cr_di_input.h for the API contract.
  */
 
-/* ------------------------------------------------------------- includes --- */
+#include <string.h>
 
 #include "cr_di_input.h"
 
-/* ------------------------------------------------------------- macros --- */
+/* ------------------------------------------------------------- helpers --- */
 
-/* Debug: assert-like check used during development; compiled out in production. */
-#if !defined(NDEBUG) && defined(__GNUC__)
-#define CR_DI_INPUT_ASSERT(cond) \
-    do { if (!(cond)) { /* fault */ } } while (0)
-#else
-#define CR_DI_INPUT_ASSERT(cond) ((void)0)
-#endif
-
-/* ------------------------------------------------------- slot management --- */
-
-void cr_di_input_slot_init(cr_di_input_slot_t *slot)
+/* The scale a chord of this quality / extension belongs to, as in the engine's
+ * Desert Island harmony (cr_engine.c crx_di_scale_for_chord). */
+static cr_scale_t crx_input_scale_for_chord(uint8_t quality, uint8_t ext)
 {
-    CR_DI_INPUT_ASSERT(slot != NULL);
-    if (slot) {
-        slot->root_pc = 0;
-        slot->quality = CR_Q_NONE;
-        slot->ext = 0u;
-        slot->inversion = 0u;
-        slot->assigned = 0;
-        slot->scale_mask = 0u;
+    if (quality == CR_Q_DIM) {
+        return (ext & CR_EXT_M7) ? CR_SCALE_LOCRIAN : CR_SCALE_DIM_WH;
     }
-}
-
-/* ----------------------------------------------------- slot assignment --- */
-
-/* Assigns a Desert Island upper chord slot with validated parameters.
- * Validates root_pc (0..11), quality (CR_Q_* range), ext (0..15), inversion
- * (0..CR_DI_MAX_INVERSION). Updates the active harmony context if this slot
- * is currently selected.
- * Returns 1 on success, 0 on invalid slot or parameters. */
-int cr_di_input_slot_set(cr_di_input_slot_t *slot,
-                         uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion)
-{
-    if (!slot) {
-        return 0;
+    if (quality == CR_Q_AUG) {
+        return CR_SCALE_WHOLE_TONE;
     }
-
-    /* Validate root_pc is in 0..11 */
-    if (root_pc > 11u) {
-        return 0;
-    }
-
-    /* Validate quality: CR_Q_NONE is allowed (single-note mode), 1..CR_Q_COUNT-1 for chord qualities.
-     * CR_Q_COUNT is defined in cr_engine.h; we guard against out-of-range. */
-    if (quality > CR_Q_COUNT) {
-        return 0;
-    }
-
-    /* Validate ext: 4 bits (CR_EXT_6, CR_EXT_M7, CR_EXT_MAJ7, CR_EXT_9) */
-    if (ext > 0xFu) {
-        return 0;
-    }
-
-    /* Validate inversion: 0..CR_DI_MAX_INVERSION (2) */
-    if (inversion > CR_DI_MAX_INVERSION) {
-        return 0;
-    }
-
-    /* Store the parameters */
-    slot->root_pc = root_pc;
-    slot->quality = quality;
-    slot->ext = ext;
-    slot->inversion = inversion;
-
-    /* Derive a 12-bit scale_mask from the quality/ext combination.
-     * Use the engine's scale mask table keyed by root_pc and quality.
-     * For simplicity and determinism, build a diatonic mask: the quality's
-     * interval pattern shifted to root_pc. */
-    {
-        uint16_t mask = 0u;
-        /* Use the engine's CR_KEYMAP lookup: scale index maps to interval steps.
-         * We approximate by building a mask from the quality's interval list.
-         * The engine has CR_SCALE_MASK and CR_KEYMAP; for DI we build from quality.
-         * For now, construct a simple diatonic mask based on quality type.
-         * This is deterministic and allocation-free. */
-        int i;
-        /* Base intervals for each quality type (semitones from root):
-         * CR_Q_NONE:     nothing (single note)
-         * CR_Q_DIM:      0,3,5   (dim triad)
-         * CR_Q_MIN:      0,3,7   (minor triad)
-         * CR_Q_MAJ:      0,4,7   (major triad)
-         * CR_Q_SUS:      0,4,7   (suspended - same intervals as maj, different context)
-         * CR_Q_AUG:      0,4,8   (augmented triad)
-         * CR_Q_MIN4:     0,3,5   (min4 = dim, same as dim)
-         * CR_Q_6_3:      0,3,5,9  (m6/3)
-         * CR_Q_6_5:      0,3,5,9  (m6/5)
-         * CR_Q_M6_3:     0,3,5,9  (M6/3)
-         * CR_Q_M6_5:     0,3,5,9  (M6/5)
-         * CR_Q_7B9:      0,1,3,5,6,8,10 (7b9)
-         * CR_Q_COUNT:    terminator */
-        static const uint8_t quality_intervals[CR_Q_COUNT][8] = {
-            /* CR_Q_NONE = 0 */ { 0 },
-            /* CR_Q_DIM = 1 */ { 0, 3, 5 },
-            /* CR_Q_MIN = 2 */ { 0, 3, 7 },
-            /* CR_Q_MAJ = 3 */ { 0, 4, 7 },
-            /* CR_Q_SUS = 4 */ { 0, 4, 7 },
-            /* CR_Q_AUG = 5 */ { 0, 4, 8 },
-            /* CR_Q_MIN4 = 6 */ { 0, 3, 5 },
-            /* CR_Q_6_3 = 7 */ { 0, 3, 5, 9 },
-            /* CR_Q_6_5 = 8 */ { 0, 3, 5, 9 },
-            /* CR_Q_M6_3 = 9 */ { 0, 3, 5, 9 },
-            /* CR_Q_M6_5 = 10 */ { 0, 3, 5, 9 },
-            /* CR_Q_7B9 = 11 */ { 0, 1, 3, 5, 6, 8, 10 },
-            /* CR_Q_COUNT = 12 */ { 0 } /* never used */
-        };
-
-        /* Clear mask first */
-        for (i = 0; i < 12u; i++) {
-            mask &= ~(1u << i); /* clear bit i */
+    if (quality == CR_Q_MIN || quality == CR_Q_MIN4 || quality == CR_Q_M6_3 ||
+        quality == CR_Q_M6_5 || quality == CR_Q_6_3 || quality == CR_Q_6_5) {
+        if (ext & CR_EXT_MAJ7) {
+            return CR_SCALE_HARM_MINOR;
         }
-        /* Set bits for intervals */
-        int n_intervals = (quality < CR_Q_COUNT) ?
-                          (quality == CR_Q_7B9 ? 7 : (quality >= CR_Q_6_3 && quality <= CR_Q_M6_5 ? 4 :
-                           (quality >= CR_Q_DIM && quality <= CR_Q_MIN4 ? 3 : 3))) :
-                          0;
-
-        /* Actually let's just compute n_intervals simply */
-        int n_intervals_raw = 0;
-        if (quality == CR_Q_NONE) {
-            n_intervals_raw = 1; /* just the root */
-        } else if (quality == CR_Q_7B9) {
-            n_intervals_raw = 7;
-        } else {
-            n_intervals_raw = 3; /* triad */
+        if (ext & CR_EXT_6) {
+            return CR_SCALE_DORIAN;
         }
-
-        /* Set the pitch-class bits for each interval */
-        for (i = 0; i < (int)(sizeof(quality_intervals[quality]) / sizeof(quality_intervals[quality][0])); i++) {
-            uint8_t pc = quality_intervals[quality][i] % 12u;
-            mask |= (1u << pc);
-        }
-
-        slot->scale_mask = mask;
+        return CR_SCALE_MINOR;
     }
-
-    slot->assigned = 1;
-    CR_DI_INPUT_ASSERT(cr_di_input_mask_is_valid(slot->scale_mask));
-    return 1;
+    if ((ext & CR_EXT_M7) || quality == CR_Q_7B9) {
+        return CR_SCALE_MIXOLYDIAN;
+    }
+    return CR_SCALE_MAJOR;
 }
 
-/* Selects a slot (0..5), updating the active harmony context.
- * The harmony context survives chord note-off until another slot is selected.
- * Returns 1 on success, 0 on invalid slot index or unassigned slot. */
-int cr_di_input_slot_select(cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT],
-                            int slot, cr_di_input_harmony_t *harmony)
+/* Pitch-class mask of the chord's own notes, voiced at root_pc. */
+static uint16_t crx_input_chord_mask(uint8_t root_pc, uint8_t quality, uint8_t ext)
 {
-    if (slot < 0 || slot >= CR_DI_INPUT_KEY_COUNT || !slots[slot].assigned) {
-        return 0;
+    uint8_t base[CR_CHORD_MAX];
+    uint16_t mask = 0u;
+    int n, i;
+
+    if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) {
+        return (uint16_t)(1u << (root_pc % 12u));
     }
-    if (harmony) {
-        harmony->valid = 1;
-        harmony->slot = (uint8_t)slot;
-        harmony->root_pc = slots[slot].root_pc;
-        harmony->quality = slots[slot].quality;
-        harmony->ext = slots[slot].ext;
-        harmony->inversion = slots[slot].inversion;
-        harmony->chord_mask = 0u;
-        harmony->scale_mask = slots[slot].scale_mask;
+    n = cr_chord_base((int)(root_pc % 12u), quality, ext, base);
+    for (i = 0; i < n; i++) {
+        mask |= (uint16_t)(1u << (base[i] % 12u));
     }
-    return 1;
+    return mask;
 }
 
-/* Retrieves the current active harmony context.
- * Returns 1 if a harmony context is valid, 0 otherwise. */
-int cr_di_input_harmony_get(const cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT],
-                            int selected_slot, cr_di_input_harmony_t *out_harmony)
+/* The slot's scale: the engine's scale for this chord, transposed to the slot's
+ * root, widened by the chord's own notes so every chord tone stays lead-legal. */
+static uint16_t crx_input_scale_mask(uint8_t root_pc, uint8_t quality, uint8_t ext)
 {
-    if (!out_harmony || selected_slot < 0 || selected_slot >= CR_DI_INPUT_KEY_COUNT) {
-        return 0;
+    uint16_t chord;
+
+    if (quality == CR_Q_NONE || quality >= CR_Q_COUNT) {
+        return (uint16_t)(1u << (root_pc % 12u));
     }
-    const cr_di_input_slot_t *slot = &slots[selected_slot];
-    if (!slot->assigned) {
-        return 0;
-    }
-    out_harmony->valid = 1;
-    out_harmony->slot = (uint8_t)selected_slot;
-    out_harmony->root_pc = slot->root_pc;
-    out_harmony->quality = slot->quality;
-    out_harmony->ext = slot->ext;
-    out_harmony->inversion = slot->inversion;
-    out_harmony->chord_mask = 0u; /* simplified; could be computed from quality/ext */
-    out_harmony->scale_mask = slot->scale_mask;
-    return 1;
+    chord = crx_input_chord_mask(root_pc, quality, ext);
+    return (uint16_t)((cr_scale_bits((uint8_t)(root_pc % 12u),
+                                     (uint8_t)crx_input_scale_for_chord(quality, ext)) |
+                       chord) & CR_DI_LEAD_MASK_12BIT);
 }
 
-/* Queries whether pitch class pc (0..11) is present in the given slot's scale mask. */
-int cr_di_input_harmony_contains_pc(const cr_di_input_slot_t *slot, uint8_t pc)
+/* The MIDI note a slot's root is voiced from when no explicit root is given. */
+static int crx_input_default_root(const cr_di_input_slot_t *slot)
 {
-    if (!slot) {
-        return 0;
-    }
-    return cr_di_lead_mask_contains_pc(slot->scale_mask, pc);
+    return CR_DI_INPUT_ROOT_BASE + (int)(slot->root_pc % 12u);
 }
 
-/* Queries whether MIDI note (0..127) has its pitch class present in the given
- * slot's scale mask. */
-int cr_di_input_harmony_contains_note(const cr_di_input_slot_t *slot, int note)
+/* Copies a slot's chord into the harmony context. */
+static void crx_input_harmony_from_slot(cr_di_input_harmony_t *h,
+                                        const cr_di_input_slot_t *slot,
+                                        int slot_index,
+                                        int root_midi)
 {
-    if (!slot) {
-        return 0;
-    }
-    return cr_di_lead_mask_contains_note(slot->scale_mask, note);
+    h->valid = 1;
+    h->slot = (uint8_t)slot_index;
+    h->root_pc = slot->root_pc;
+    h->quality = slot->quality;
+    h->ext = slot->ext;
+    h->inversion = slot->inversion;
+    h->root_midi = (int16_t)root_midi;
+    h->chord_mask = slot->chord_mask;
+    h->scale_mask = slot->scale_mask;
 }
 
-/* ----------------------------------------------------- lead mapping --- */
+/* ------------------------------------------------------- note ownership --- */
 
-static int cr_di_input_root_midi_from_slot(const cr_di_input_slot_t *slot)
-{
-    if (!slot) {
-        return -1;
-    }
-    /* Map root_pc (0..11) to a base MIDI note: default C4 = 60 + root_pc */
-    return 60 + (int)slot->root_pc;
-}
-
-/* Maps a lower-key position (0..19) to an ascending MIDI note for the
- * currently selected DI slot's harmony. Returns the MIDI note (0..127), or
- * CR_DI_INPUT_NOTE_NONE (-1) on invalid input or when the pitch exceeds MIDI 127.
- * Position 0 returns the slot's chord root MIDI note (transposed from root_pc). */
-int cr_di_input_lead_note(const cr_di_input_slot_t *slot, int pos)
-{
-    int root_midi;
-
-    if (!slot) {
-        return CR_DI_INPUT_NOTE_NONE;
-    }
-
-    /* Validate */
-    if (!cr_di_input_validate(slot->scale_mask, -1, pos)) {
-        return CR_DI_INPUT_NOTE_NONE;
-    }
-
-    root_midi = cr_di_root_midi_from_slot(slot);
-    if (root_midi < 0) {
-        return CR_DI_INPUT_NOTE_NONE;
-    }
-
-    return cr_di_lead_note(slot->scale_mask, root_midi, pos);
-}
-
-/* Fills an array of CR_DI_LEAD_KEY_COUNT bytes with mapped notes for the
- * given slot. Keys exceeding MIDI 127 are set to CR_DI_INPUT_UNMAPPED_NOTE (0xFF).
- * Returns the number of successfully mapped keys (0..20). */
-int cr_di_input_fill_notes(const cr_di_input_slot_t *slot,
-                           uint8_t out_notes[CR_DI_LEAD_KEY_COUNT])
+/* Finds the ownership entry for `note`, or -1. */
+static int crx_input_owner_find(const cr_di_input_t *in, int note)
 {
     int i;
-    int note;
-    int count = 0;
 
-    if (!out_notes || !slot) {
-        return 0;
-    }
-
-    /* Initialise output to unmapped sentinel */
-    for (i = 0; i < CR_DI_LEAD_KEY_COUNT; i++) {
-        out_notes[i] = CR_DI_INPUT_UNMAPPED_NOTE;
-    }
-
-    if (!cr_di_input_mask_is_valid(slot->scale_mask)) {
-        return 0;
-    }
-
-    /* Position 0 is always the chord root */
-    int root_midi = cr_di_root_midi_from_slot(slot);
-    if (root_midi < 0) {
-        return 0;
-    }
-    out_notes[0] = (uint8_t)root_midi;
-    count = 1;
-
-    note = root_midi + 1;
-    for (i = 1; (i < CR_DI_LEAD_KEY_COUNT) && (note <= CR_DI_LEAD_NOTE_MAX); note++) {
-        if ((slot->scale_mask >> ((unsigned)note % 12u)) & 1u) {
-            out_notes[i] = (uint8_t)note;
-            i++;
-            count++;
+    for (i = 0; i < (int)in->nowners; i++) {
+        if ((int)in->owners[i].note == note) {
+            return i;
         }
     }
-
-    return count;
+    return -1;
 }
 
-/* Retrieves a mapped note from a lead mapping for a given slot.
- * Returns MIDI note (0..127), or CR_DI_INPUT_NOTE_NONE (-1) if pos is out of bounds
- * or unmapped. */
-int cr_di_input_lead_map_get(const cr_di_input_slot_t *map, int pos)
+/* Starts `note` on behalf of one key. The first holder fires note-on; a second
+ * holder of the same note only raises the refcount, so a lead key landing on a
+ * chord tone neither restarts it nor doubles its velocity. */
+static void crx_input_acquire(cr_di_input_t *in, int note, uint8_t vel)
 {
-    if (!map || !cr_di_input_pos_is_valid(pos) || pos >= CR_DI_LEAD_KEY_COUNT) {
-        return CR_DI_INPUT_NOTE_NONE;
+    int idx;
+
+    if (note < 0 || note > 127) {
+        return;
     }
-    int root_midi = cr_di_root_midi_from_slot(map);
-    if (root_midi < 0) {
-        return CR_DI_INPUT_NOTE_NONE;
+    idx = crx_input_owner_find(in, note);
+    if (idx >= 0) {
+        if (in->owners[idx].refs < 0xFFu) {
+            in->owners[idx].refs++;
+        }
+        return;
     }
-    return cr_di_lead_note(map->scale_mask, root_midi, pos);
+    if (in->nowners >= CR_DI_INPUT_OWNER_MAX) {
+        return; /* table full: the note is not started rather than silently lost */
+    }
+    in->owners[in->nowners].note = (uint8_t)note;
+    in->owners[in->nowners].refs = 1u;
+    in->nowners++;
+    if (in->out.note_on) {
+        in->out.note_on(in->out.ud, (uint8_t)note, vel);
+    }
 }
 
-/* ----------------------------------------------------- latch & release --- */
+/* Drops one key's hold on `note`. The last holder fires note-off. */
+static void crx_input_release(cr_di_input_t *in, int note)
+{
+    int idx;
+
+    if (note < 0 || note > 127) {
+        return;
+    }
+    idx = crx_input_owner_find(in, note);
+    if (idx < 0) {
+        return;
+    }
+    if (in->owners[idx].refs > 1u) {
+        in->owners[idx].refs--;
+        return;
+    }
+    /* Last holder: drop the entry (swap the tail in, order is not significant
+     * here because cr_di_input_owned_notes sorts on the way out). */
+    in->owners[idx] = in->owners[in->nowners - 1u];
+    in->nowners--;
+    if (in->out.note_off) {
+        in->out.note_off(in->out.ud, (uint8_t)note);
+    }
+}
+
+/* Stops the notes a chord key started, as recorded when it went down. */
+static void crx_input_stop_key_notes(cr_di_input_t *in, int slot)
+{
+    int i;
+
+    for (i = 0; i < (int)in->chord_nnotes[slot]; i++) {
+        crx_input_release(in, (int)in->chord_notes[slot][i]);
+    }
+    in->chord_nnotes[slot] = 0u;
+}
+
+/* --------------------------------------------------------- construction --- */
+
+void cr_di_input_init(cr_di_input_t *in)
+{
+    int i;
+
+    if (!in) {
+        return;
+    }
+    memset(in, 0, sizeof(*in));
+    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
+        in->slots[i].quality = CR_Q_NONE;
+        in->slots[i].assigned = 0u;
+    }
+    in->selected = -1;
+    in->harmony.valid = 0u;
+    in->harmony.root_midi = (int16_t)CR_DI_INPUT_ROOT_BASE;
+    cr_di_input_latch_init(&in->latch);
+    cr_di_input_out_init(&in->out);
+}
 
 void cr_di_input_latch_init(cr_di_input_latch_t *latch)
 {
     if (latch) {
-        latch->on = 0;
-        latch->slot = 0xFFu;
+        latch->on = 0u;
+        latch->slot = CR_DI_INPUT_NO_SLOT;
     }
 }
 
 void cr_di_input_latch_set(cr_di_input_latch_t *latch, uint8_t on)
 {
     if (latch) {
-        latch->on = on;
+        latch->on = on ? 1u : 0u;
     }
 }
 
-/* Releases the currently latched slot (if latch is on). After release the
- * harmony context is retained (scale_mask, root_pc, quality, ext, inversion)
- * so that the next press retriggers the same chord. */
-void cr_di_input_latch_release(cr_di_input_latch_t *latch,
-                               cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT],
-                               cr_di_input_harmony_t *harmony)
-{
-    if (!latch || !latch->on) {
-        return;
-    }
-    if (latch->slot >= CR_DI_INPUT_KEY_COUNT) {
-        return;
-    }
-
-    /* Retain the harmony context from the latched slot before clearing it */
-    if (harmony && slots[latch->slot].assigned) {
-        harmony->valid = 1;
-        harmony->slot = latch->slot;
-        harmony->root_pc = slots[latch->slot].root_pc;
-        harmony->quality = slots[latch->slot].quality;
-        harmony->ext = slots[latch->slot].ext;
-        harmony->inversion = slots[latch->slot].inversion;
-        harmony->chord_mask = 0u;
-        harmony->scale_mask = slots[latch->slot].scale_mask;
-    }
-
-    /* Clear the latched slot */
-    cr_di_input_slot_init(&slots[latch->slot]);
-    latch->slot = 0xFFu;
-}
-
-/* ----------------------------------------------------- event exposure --- */
-
-/* Initialises the event output interface. Default callbacks are no-ops. */
 void cr_di_input_out_init(cr_di_input_out_t *out)
 {
     if (out) {
@@ -374,7 +223,6 @@ void cr_di_input_out_init(cr_di_input_out_t *out)
     }
 }
 
-/* Set user data and optional callbacks. */
 void cr_di_input_out_set(cr_di_input_out_t *out,
                          void *ud,
                          cr_di_input_note_on_cb note_on,
@@ -389,252 +237,448 @@ void cr_di_input_out_set(cr_di_input_out_t *out,
     }
 }
 
-/* Fire a note-on event to the registered callback, if any. */
-static void cr_di_input_fire_note_on(cr_di_input_out_t *out, uint8_t note, uint8_t vel)
+/* ------------------------------------------------------------ validation --- */
+
+int cr_di_input_mask_is_valid(uint16_t scale_mask)
 {
-    if (out && out->note_on) {
-        out->note_on(out->ud, note, vel);
-    }
+    return (scale_mask != 0u) && ((scale_mask & (uint16_t)~CR_DI_LEAD_MASK_12BIT) == 0u);
 }
 
-/* Fire a note-off event to the registered callback, if any. */
-static void cr_di_input_fire_note_off(cr_di_input_out_t *out, uint8_t note)
+int cr_di_input_root_is_valid(int root_midi)
 {
-    if (out && out->note_off) {
-        out->note_off(out->ud, note);
-    }
+    return (root_midi >= CR_DI_LEAD_NOTE_MIN) && (root_midi <= CR_DI_LEAD_NOTE_MAX);
 }
 
-/* Fire all-notes-off (panic) event to the registered callback, if any. */
-static void cr_di_input_fire_all_off(cr_di_input_out_t *out)
+int cr_di_input_pos_is_valid(int pos)
 {
-    if (out && out->all_off) {
-        out->all_off(out->ud);
-    }
+    return (pos >= 0) && (pos < CR_DI_LEAD_KEY_COUNT);
 }
 
-/* ----------------------------------------------------- note firing ---
+int cr_di_input_validate(uint16_t scale_mask, int root_midi, int pos)
+{
+    return cr_di_input_mask_is_valid(scale_mask) &&
+           cr_di_input_root_is_valid(root_midi) &&
+           cr_di_input_pos_is_valid(pos);
+}
 
-/* Fires a note-on for the given slot at the specified position (0..19),
- * invoking the registered event callback. Returns 1 on success, 0 on failure. */
-int cr_di_input_fire_note_on_at(const cr_di_input_slot_t *slot, int pos,
-                                cr_di_input_out_t *out, uint8_t velocity)
+/* ------------------------------------------------------- slot management --- */
+
+int cr_di_input_slot_set(cr_di_input_t *in, int slot,
+                         uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion)
+{
+    cr_di_input_slot_t *s;
+
+    if (!in || slot < 0 || slot >= CR_DI_INPUT_KEY_COUNT) {
+        return 0;
+    }
+    if (root_pc > 11u) {
+        return 0;
+    }
+    if (quality >= CR_Q_COUNT) {
+        return 0;
+    }
+    if (ext & (uint8_t)~(CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9)) {
+        return 0;
+    }
+    if (quality != CR_Q_NONE) {
+        uint8_t base[CR_CHORD_MAX];
+        int n = cr_chord_base((int)root_pc, quality, ext, base);
+        if (n <= 0 || (int)inversion >= n) {
+            return 0;
+        }
+    } else if (inversion != 0u) {
+        return 0; /* a single note has nothing to invert */
+    }
+    if (inversion > CR_DI_MAX_INVERSION) {
+        return 0;
+    }
+
+    s = &in->slots[slot];
+    s->root_pc = root_pc;
+    s->quality = quality;
+    s->ext = ext;
+    s->inversion = inversion;
+    s->chord_mask = crx_input_chord_mask(root_pc, quality, ext);
+    s->scale_mask = crx_input_scale_mask(root_pc, quality, ext);
+    s->assigned = 1u;
+
+    /* A reassignment of the selected slot updates the live harmony context, so
+     * the lead keys follow the new chord without a re-press. */
+    if (in->selected == slot) {
+        crx_input_harmony_from_slot(&in->harmony, s, slot, crx_input_default_root(s));
+    }
+    return 1;
+}
+
+int cr_di_input_slot_select(cr_di_input_t *in, int slot)
+{
+    if (!in || slot < 0 || slot >= CR_DI_INPUT_KEY_COUNT) {
+        return 0;
+    }
+    if (!in->slots[slot].assigned) {
+        return 0;
+    }
+    in->selected = (int8_t)slot;
+    crx_input_harmony_from_slot(&in->harmony, &in->slots[slot], slot,
+                                crx_input_default_root(&in->slots[slot]));
+    return 1;
+}
+
+int cr_di_input_selected_slot(const cr_di_input_t *in)
+{
+    if (!in) {
+        return -1;
+    }
+    return (int)in->selected;
+}
+
+int cr_di_input_harmony_get(const cr_di_input_t *in, cr_di_input_harmony_t *out_harmony)
+{
+    if (!in || !out_harmony || !in->harmony.valid) {
+        return 0;
+    }
+    *out_harmony = in->harmony;
+    return 1;
+}
+
+/* ------------------------------------------------------------ chord keys --- */
+
+int cr_di_input_key_down(cr_di_input_t *in, int slot, uint8_t vel)
+{
+    cr_di_input_slot_t *s;
+    uint8_t notes[CR_CHORD_MAX];
+    int n, i, root_midi;
+
+    if (!in || slot < 0 || slot >= CR_DI_INPUT_KEY_COUNT) {
+        return 0;
+    }
+    s = &in->slots[slot];
+    if (!s->assigned) {
+        return 0;
+    }
+    if (in->key_down[slot]) {
+        return 0; /* already held: no retrigger */
+    }
+
+    /* A press always begins a new gesture: end whatever the latch was holding. */
+    (void)cr_di_input_latch_release(in);
+
+    root_midi = crx_input_default_root(s);
+
+    /* The pressed key becomes the selected slot and the live harmony before the
+     * voicing, so the chord is voiced from this slot's own root. */
+    in->selected = (int8_t)slot;
+    crx_input_harmony_from_slot(&in->harmony, s, slot, root_midi);
+
+    n = cr_di_input_slot_notes(in, root_midi, notes);
+    if (n <= 0) {
+        return 0;
+    }
+
+    /* Record what this key sounds, so its release frees exactly these notes. */
+    in->chord_nnotes[slot] = (uint8_t)n;
+    for (i = 0; i < n; i++) {
+        in->chord_notes[slot][i] = notes[i];
+    }
+    in->key_down[slot] = 1u;
+
+    for (i = 0; i < n; i++) {
+        crx_input_acquire(in, (int)notes[i], vel);
+    }
+    return 1;
+}
+
+int cr_di_input_key_up(cr_di_input_t *in, int slot)
+{
+    if (!in || slot < 0 || slot >= CR_DI_INPUT_KEY_COUNT) {
+        return 0;
+    }
+    if (!in->key_down[slot]) {
+        return 0;
+    }
+    in->key_down[slot] = 0u;
+
+    if (in->latch.on) {
+        /* Hold the chord: its notes stay owned and the slot becomes the latched
+         * one. Only one chord latches, so end any previously latched slot. */
+        if (in->latch.slot != CR_DI_INPUT_NO_SLOT && in->latch.slot != (uint8_t)slot) {
+            crx_input_stop_key_notes(in, (int)in->latch.slot);
+        }
+        in->latch.slot = (uint8_t)slot;
+        /* The harmony context is already this slot's and survives the release. */
+        return 1;
+    }
+
+    /* Latch off: the chord stops, the harmony context stays for the lead keys. */
+    crx_input_stop_key_notes(in, slot);
+    return 1;
+}
+
+int cr_di_input_key_is_down(const cr_di_input_t *in, int slot)
+{
+    if (!in || slot < 0 || slot >= CR_DI_INPUT_KEY_COUNT) {
+        return 0;
+    }
+    return in->key_down[slot] ? 1 : 0;
+}
+
+/* ---------------------------------------------------------------- latch --- */
+
+int cr_di_input_latch_release(cr_di_input_t *in)
+{
+    int slot;
+
+    if (!in || in->latch.slot == CR_DI_INPUT_NO_SLOT) {
+        return 0;
+    }
+    slot = (int)in->latch.slot;
+    if (slot >= CR_DI_INPUT_KEY_COUNT) {
+        in->latch.slot = CR_DI_INPUT_NO_SLOT;
+        return 0;
+    }
+
+    /* Stop the latched chord's notes. The harmony context is deliberately kept:
+     * the lead keys keep their scale and the next press retriggers the chord. */
+    crx_input_stop_key_notes(in, slot);
+    in->key_down[slot] = 0u;
+    in->latch.slot = CR_DI_INPUT_NO_SLOT;
+    return 1;
+}
+
+int cr_di_input_latched_slot(const cr_di_input_t *in)
+{
+    if (!in || in->latch.slot == CR_DI_INPUT_NO_SLOT) {
+        return -1;
+    }
+    if (in->latch.slot >= CR_DI_INPUT_KEY_COUNT) {
+        return -1;
+    }
+    return (int)in->latch.slot;
+}
+
+/* ----------------------------------------------------------- lead keys --- */
+
+int cr_di_input_lead_note(const cr_di_input_t *in, int pos)
+{
+    if (!in || !cr_di_input_pos_is_valid(pos)) {
+        return CR_DI_INPUT_NOTE_NONE;
+    }
+    /* No harmony context: nothing to map against. */
+    if (!in->harmony.valid || !cr_di_input_mask_is_valid(in->harmony.scale_mask)) {
+        return CR_DI_INPUT_NOTE_NONE;
+    }
+    if (!cr_di_input_root_is_valid((int)in->harmony.root_midi)) {
+        return CR_DI_INPUT_NOTE_NONE;
+    }
+    return cr_di_lead_note(in->harmony.scale_mask, (int)in->harmony.root_midi, pos);
+}
+
+int cr_di_input_lead_down(cr_di_input_t *in, int pos, uint8_t vel)
 {
     int note;
 
-    if (!slot || !out) {
+    if (!in || !cr_di_input_pos_is_valid(pos)) {
         return 0;
     }
-
-    note = cr_di_input_lead_note(slot, pos);
-    if (note < 0) {
+    if (in->lead_down[pos]) {
+        return 0; /* already held */
+    }
+    note = cr_di_input_lead_note(in, pos);
+    if (note == CR_DI_INPUT_NOTE_NONE) {
         return 0;
     }
-
-    /* Fire the note-on event */
-    cr_di_input_fire_note_on(out, (uint8_t)note, velocity);
+    in->lead_down[pos] = 1u;
+    in->lead_notes[pos] = (uint8_t)note;
+    crx_input_acquire(in, note, vel);
     return 1;
 }
 
-/* Fires a note-off for the given note, invoking the registered event callback. */
-int cr_di_input_fire_note_off_at(cr_di_input_out_t *out, uint8_t note)
+int cr_di_input_lead_up(cr_di_input_t *in, int pos)
 {
-    if (!out) {
+    if (!in || !cr_di_input_pos_is_valid(pos)) {
         return 0;
     }
+    if (!in->lead_down[pos]) {
+        return 0;
+    }
+    in->lead_down[pos] = 0u;
 
-    cr_di_input_fire_note_off(out, note);
+    /* Free the note this key actually sounded, not whatever the mapping says
+     * now: a chord change while the key was held must not strand the old note. */
+    crx_input_release(in, (int)in->lead_notes[pos]);
     return 1;
 }
 
-/* Fires all-notes-off (panic), invoking the all_off callback. */
-int cr_di_input_fire_all_off_at(cr_di_input_out_t *out)
+int cr_di_input_lead_is_down(const cr_di_input_t *in, int pos)
 {
-    if (!out) {
+    if (!in || !cr_di_input_pos_is_valid(pos)) {
         return 0;
     }
-
-    cr_di_input_fire_all_off(out);
-    return 1;
+    return in->lead_down[pos] ? 1 : 0;
 }
 
-/* ----------------------------------------------------- panic safety ---
-
-/* Panic: clears all note events and resets all 6 slots to unassigned state,
- * while retaining the currently selected harmony context (if any) so that
- * the next press re-establishes the chord immediately. */
-void cr_di_input_panic(cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT],
-                       cr_di_input_harmony_t *harmony,
-                       cr_di_input_latch_t *latch,
-                       cr_di_input_out_t *out)
+int cr_di_input_fill_notes(const cr_di_input_t *in,
+                           uint8_t out_notes[CR_DI_LEAD_KEY_COUNT])
 {
-    int i;
+    int i, count = 0;
 
-    /* Retain harmony if valid before clearing */
-    if (harmony && harmony->valid) {
-        /* keep harmony context; will be re-applied on next assign */
-    }
-
-    /* Clear all slots */
-    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cr_di_input_slot_init(&slots[i]);
-    }
-
-    /* Reset latch */
-    if (latch) {
-        cr_di_input_latch_init(latch);
-    }
-
-    /* Fire all-notes-off event */
-    if (out) {
-        cr_di_input_fire_all_off_at(out);
-    }
-}
-
-/* ----------------------------------------------------- commit checkpoints ---
-
-/* Records a commit checkpoint so that work survives provider failure.
- * The checkpoint stores the current state of all slots, the harmony context,
- * and the latch state. Callers can later restore from the checkpoint. */
-void cr_di_input_checkpoint_write(cr_di_input_checkpoint_t *cp,
-                                  const cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT],
-                                  const cr_di_input_harmony_t *harmony,
-                                  const cr_di_input_latch_t *latch,
-                                  const cr_di_input_out_t *out)
-{
-    if (!cp) {
-        return;
-    }
-
-    /* Snapshot all 6 slots */
-    int i;
-    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        cp->slots[i] = slots[i];
-    }
-
-    /* Snapshot harmony */
-    if (harmony) {
-        cp->harmony = *harmony;
-    } else {
-        cr_di_input_harmony_t empty;
-        cr_di_input_harmony_t_init(&empty); /* not yet defined static inline, use memset-style */
-        memset(&cp->harmony, 0, sizeof(cp->harmony));
-    }
-
-    /* Snapshot latch */
-    if (latch) {
-        cp->latch = *latch;
-    } else {
-        cr_di_input_latch_t empty;
-        cr_di_input_latch_init(&empty);
-        memset(&cp->latch, 0, sizeof(cp->latch));
-    }
-
-    /* Snapshot event output */
-    if (out) {
-        cp->out = *out;
-    } else {
-        cr_di_input_out_t empty;
-        cr_di_input_out_init(&empty);
-        memset(&cp->out, 0, sizeof(cp->out));
-    }
-}
-
-/* Restores the DI input state from a previously written checkpoint.
- * Returns 1 on success, 0 if the checkpoint is invalid. */
-int cr_di_input_checkpoint_restore(cr_di_input_checkpoint_t *cp,
-                                   cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT],
-                                   cr_di_input_harmony_t *harmony,
-                                   cr_di_input_latch_t *latch,
-                                   cr_di_input_out_t *out)
-{
-    if (!cp) {
+    if (!in || !out_notes) {
         return 0;
     }
-
-    /* Restore all 6 slots */
-    int i;
-    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
-        slots[i] = cp->slots[i];
-    }
-
-    /* Restore harmony */
-    if (harmony) {
-        *harmony = cp->harmony;
-    }
-
-    /* Restore latch */
-    if (latch) {
-        *latch = cp->latch;
-    }
-
-    /* Restore event output */
-    if (out) {
-        *out = cp->out;
-    }
-
-    return 1;
-}
-
-/* ----------------------------------------------------- harmony notes generation ---
-
-/* Generates voiced notes for the selected slot at the given root_note.
- * Returns the number of notes generated (0..CR_CHORD_MAX). */
-int cr_di_input_slot_notes(const cr_di_input_slot_t *slot,
-                           int root_note, uint8_t out[CR_CHORD_MAX])
-{
-    if (!slot || !out) {
-        return 0;
-    }
-
-    int n = 0;
-
-    if (!cr_di_input_mask_is_valid(slot->scale_mask)) {
-        return 0;
-    }
-
-    /* Position 0 is the root */
-    int effective_root = root_note >= 0 ? root_note : (60 + (int)slot->root_pc);
-    if (n < CR_CHORD_MAX) out[n++] = (uint8_t)(effective_root >= 0 && effective_root <= 127 ?
-                                              effective_root : CR_DI_INPUT_UNMAPPED_NOTE);
-
-    /* Add the next ascending scale notes up to CR_CHORD_MAX-1 more */
-    int note = effective_root + 1;
-    int remaining = CR_CHORD_MAX - 1;
-    while (remaining > 0 && note <= CR_DI_LEAD_NOTE_MAX) {
-        if ((slot->scale_mask >> ((unsigned)note % 12u)) & 1u) {
-            out[n++] = (uint8_t)note;
-            remaining--;
+    for (i = 0; i < CR_DI_LEAD_KEY_COUNT; i++) {
+        int note = cr_di_input_lead_note(in, i);
+        if (note == CR_DI_INPUT_NOTE_NONE) {
+            out_notes[i] = CR_DI_INPUT_UNMAPPED_NOTE;
+        } else {
+            out_notes[i] = (uint8_t)note;
+            count++;
         }
-        note++;
+    }
+    return count;
+}
+
+/* ---------------------------------------------------------- ownership --- */
+
+int cr_di_input_note_refs(const cr_di_input_t *in, int note)
+{
+    int idx;
+
+    if (!in) {
+        return 0;
+    }
+    idx = crx_input_owner_find(in, note);
+    return idx < 0 ? 0 : (int)in->owners[idx].refs;
+}
+
+int cr_di_input_owned_count(const cr_di_input_t *in)
+{
+    return in ? (int)in->nowners : 0;
+}
+
+int cr_di_input_owned_notes(const cr_di_input_t *in, uint8_t out[CR_DI_INPUT_OWNER_MAX])
+{
+    int i, j, n;
+
+    if (!in || !out) {
+        return 0;
+    }
+    n = (int)in->nowners;
+    for (i = 0; i < n; i++) {
+        out[i] = in->owners[i].note;
+    }
+    /* Ascending, so callers see a stable order regardless of acquisition order. */
+    for (i = 1; i < n; i++) {
+        uint8_t v = out[i];
+        j = i - 1;
+        while (j >= 0 && out[j] > v) {
+            out[j + 1] = out[j];
+            j--;
+        }
+        out[j + 1] = v;
     }
     return n;
 }
 
-/* Generates voiced notes for the active harmony at the given root_note.
- * Returns note count. */
-int cr_di_input_harmony_notes(const cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT],
-                              int root_note, uint8_t out[CR_CHORD_MAX])
+/* -------------------------------------------------------- harmony queries --- */
+
+int cr_di_input_harmony_contains_pc(const cr_di_input_t *in, uint8_t pc)
 {
-    int slot_idx = cr_di_input_selected_slot(slots);
-    if (slot_idx < 0) {
+    if (!in || !in->harmony.valid || pc >= 12u) {
         return 0;
     }
-    return cr_di_input_slot_notes(&slots[slot_idx], root_note, out);
+    return cr_di_lead_mask_contains_pc(in->harmony.scale_mask, pc);
 }
 
-/* ----------------------------------------------------- selected slot query ---
-
-/* Returns the currently selected slot index (0..5), or -1 if none selected. */
-int cr_di_input_selected_slot(const cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT])
+int cr_di_input_harmony_contains_note(const cr_di_input_t *in, int note)
 {
-    int i;
-    for (i = CR_DI_INPUT_KEY_COUNT - 1; i >= 0; i--) {
-        if (slots[i].assigned) {
-            return i;
-        }
+    if (!in || !in->harmony.valid) {
+        return 0;
     }
-    return -1;
+    return cr_di_lead_mask_contains_note(in->harmony.scale_mask, note);
 }
 
-/* ----------------------------------------------------- end of file --- */
+int cr_di_input_harmony_contains_chord_pc(const cr_di_input_t *in, uint8_t pc)
+{
+    if (!in || !in->harmony.valid || pc >= 12u) {
+        return 0;
+    }
+    return (int)((in->harmony.chord_mask >> pc) & 1u);
+}
+
+int cr_di_input_slot_notes(const cr_di_input_t *in, int root_note,
+                           uint8_t out[CR_CHORD_MAX])
+{
+    const cr_di_input_slot_t *s;
+
+    if (!in || !out || in->selected < 0 || in->selected >= CR_DI_INPUT_KEY_COUNT) {
+        return 0;
+    }
+    s = &in->slots[in->selected];
+    if (!s->assigned) {
+        return 0;
+    }
+    if (root_note < 0) {
+        root_note = crx_input_default_root(s);
+    }
+    if (!cr_di_input_root_is_valid(root_note)) {
+        return 0;
+    }
+    if (s->quality == CR_Q_NONE) {
+        out[0] = (uint8_t)root_note; /* a single note */
+        return 1;
+    }
+    return cr_di_notes_generate(root_note, s->quality, s->ext, s->inversion, out);
+}
+
+int cr_di_input_harmony_notes(const cr_di_input_t *in, int root_note,
+                              uint8_t out[CR_CHORD_MAX])
+{
+    if (!in || !out || !in->harmony.valid) {
+        return 0;
+    }
+    if (root_note < 0) {
+        root_note = (int)in->harmony.root_midi;
+    }
+    if (!cr_di_input_root_is_valid(root_note)) {
+        return 0;
+    }
+    if (in->harmony.quality == CR_Q_NONE) {
+        out[0] = (uint8_t)root_note;
+        return 1;
+    }
+    return cr_di_notes_generate(root_note, in->harmony.quality, in->harmony.ext,
+                                in->harmony.inversion, out);
+}
+
+/* ------------------------------------------------------------- panic --- */
+
+int cr_di_input_panic(cr_di_input_t *in)
+{
+    int i, stopped;
+
+    if (!in) {
+        return 0;
+    }
+    stopped = (int)in->nowners;
+
+    /* Every sounding note stops, every key is released, the latch clears.
+     * The harmony context and the slot assignments are deliberately kept: the
+     * harmony must survive, so the lead keys and the next press pick up where
+     * they were. */
+    in->nowners = 0u;
+    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
+        in->key_down[i] = 0u;
+        in->chord_nnotes[i] = 0u;
+    }
+    for (i = 0; i < CR_DI_LEAD_KEY_COUNT; i++) {
+        in->lead_down[i] = 0u;
+    }
+    in->latch.slot = CR_DI_INPUT_NO_SLOT;
+
+    if (in->out.all_off) {
+        in->out.all_off(in->out.ud);
+    }
+    return stopped;
+}
+
+/* ------------------------------------------------------------ end of file --- */

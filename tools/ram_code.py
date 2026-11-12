@@ -296,7 +296,8 @@ def marks(switches, src=None):
     """{switch: [function names]} from the CR_HOT_x markers in firmware/src/*.c (cr_ram.h): the name is the first
     identifier before a '(' after the marker, attributes left out; MIX_LOOP_FN(name, ..): the name it defines"""
     src = Path(src) if src else Path(__file__).resolve().parents[1] / "firmware" / "src"
-    p5_disabled = (os.environ.get("FELUCCA_PROPHET") == "0" or os.environ.get("DESERT_ISLAND") == "1")
+    p5_disabled = (os.environ.get("FELUCCA_PROPHET") == "0" or
+                   (os.environ.get("DESERT_ISLAND") == "1" and os.environ.get("FELUCCA_PROPHET") != "1"))
     out = {s: [] for s in switches}
     for f in sorted(src.glob("*.c")):
         text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", f.read_text(), flags=re.S)
@@ -351,15 +352,19 @@ def place(obj, names):
         if len(idx) == 0:
             return None
         raise SystemExit(f"{obj}: {len(idx)} functions named {name} (a veneer's target, firmware/src/cr_ram.c)")
-    veneers = {s[0][5:]: i for i, s in enumerate(syms) if s[0].startswith("cr_v_") and s[2] & 15 == 2 and s[3]}
+    all_veneers = {s[0][5:]: i for i, s in enumerate(syms) if s[0].startswith("cr_v_") and s[2] & 15 == 2 and s[3]}
+    target, veneers = {}, {}
+    for t, vi in all_veneers.items():
+        ti = func(t)
+        if ti is not None:
+            target[t] = ti
+            veneers[t] = vi
     hot = list(dict.fromkeys(names))
     hot += ["cr_v_" + t for t in veneers if t not in hot]    # a flash target's veneer: with its callers, in RAM
     sizes, missing, ram = {}, [], set()
     for n in hot:
         idx = [i for i, s in enumerate(sname) if s == ".text." + n]
         if len(idx) != 1:
-            if (n in P5_HOT_FNS or func(n) is None) and not any(s[0] == n for s in syms) and not any(s[0] == "cr_v_" + n for s in syms):
-                continue
             missing.append(n)
             continue
         o = str_off + sh[idx[0]][0]
@@ -374,7 +379,6 @@ def place(obj, names):
     if missing:
         raise SystemExit(f"{obj}: no section .text.NAME for {' '.join(missing)}: marked CR_HOT_x (cr_ram.h) but not "
                          "emitted as a function of its own (inlined into its caller? not in this build?)")
-    target = {t: func(t) for t in veneers if func(t) is not None}          # T -> its symbol
     tsect = {syms[i][3]: t for t, i in target.items()}
     calls = {t: 0 for t in veneers}
     for s in sh:
@@ -391,10 +395,8 @@ def place(obj, names):
                 tname = name[5:]
                 if tname in target:
                     struct.pack_into("<I", b, o + 4, target[tname] << 8 | ty)
-                elif tname in veneers:
-                    struct.pack_into("<I", b, o + 4, veneers[tname] << 8 | ty)
-                else:
-                    raise SystemExit(f"{obj}: {name} referenced, no veneer cr_v_{tname}")
+                elif sname[x] != ".text.cr_v_" + tname:
+                    raise SystemExit(f"{obj}: {name} referenced in {sname[x]}, no target {tname}")
                 continue
             t = tsect.get(shndx)
             if t is None or ty != R_CALL or val + addend != syms[target[t]][1]:

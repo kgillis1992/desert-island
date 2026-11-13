@@ -58,4 +58,4 @@ int main(void)
 C
 ${CC:-cc} -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log"
-rg '^cr_di_sound_check:' "$out/result.log"
+grep '^cr_di_sound_check:' "$out/result.log"

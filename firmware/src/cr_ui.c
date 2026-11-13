@@ -38,10 +38,16 @@ static uint32_t cu_di_changed;
 /* The firmware is one translation unit, including the standalone input module. */
 #include "cr_di_input.c"
 #include "cr_di_layer.c"
+#include "chord_edit_types.c"
 static uint8_t cu_di_loading, cu_di_page[2], cu_di_used[2];
 static cr_di_input_t cu_di_in;
 static uint8_t cu_di_enabled;
 static int8_t cu_di_edit = -1;
+static uint8_t cu_di_edit_mode, cu_di_info, cu_di_last_layer;
+static int8_t cu_di_env = -1, cu_di_oct[2];
+static uint8_t cu_di_env_field;
+static const char *const cu_di_roots[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static void cu_di_octave(uint32_t b);
 static uint32_t cu_di_keys;
 static void cu_di_sync(void);
 static void cu_di_stop(void);
@@ -3516,10 +3522,7 @@ static void cu_options_toggle(void)
 static void cu_tap(uint32_t b)                    /* a button tapped (released before HOLD with nothing touched) */
 {
 #if CR_DESERT_ISLAND
-    if (cu_di_enabled && b == BT_BASS) {
-        cu_di_mute(CR_DI_LAYER_LEAD);
-        return;
-    }
+
 #endif
 #if CR_EDIT_HOOKS
     if (cu.page == PG_EDIT && !cu_layer() && ce_button(b, CE_TAP))   /* the editor's section buttons, SHIFT, EDIT */
@@ -5325,10 +5328,12 @@ static void cu_di_output(uint8_t vel)
     uint32_t k, j, l, n;
     for (k = 0; k < CR_DI_INPUT_KEY_COUNT; k++)
         for (j = 0; j < cu_di_in.chord_nnotes[k]; j++)
-            want[CR_DI_LAYER_CHORD][cu_di_in.chord_notes[k][j]] = 1;
+            if ((n = cu_di_in.chord_notes[k][j] + 12 * cu_di_oct[0]) < 128u)
+                want[CR_DI_LAYER_CHORD][n] = 1;
     for (k = 0; k < CR_DI_LEAD_KEY_COUNT; k++)
         if (cu_di_in.lead_down[k])
-            want[CR_DI_LAYER_LEAD][cu_di_in.lead_notes[k]] = 1;
+            if ((n = cu_di_in.lead_notes[k] + 12 * cu_di_oct[1]) < 128u)
+                want[CR_DI_LAYER_LEAD][n] = 1;
     fm1_irq_off();
     for (l = 0; l < CR_DI_NLAYER; l++)
         for (n = 0; n < 128u; n++) {
@@ -5391,7 +5396,8 @@ static void cu_di_mute(uint32_t l)
                  : (muted ? "chord muted" : "chord on"), CR_COL_WHITE);
 }
 
-/* Hold ARP (chord) or ENV (lead). SELECT chooses one of two knob pages.
+/* Hold ARP for chord sound controls. PRESET / ALGO select each layer sound.
+ * SELECT chooses one of two chord knob pages.
  * Same-engine pool loads are live edits: no panic and no voice restart. */
 static int cu_di_instrument_knob(uint32_t role, int32_t step)
 {
@@ -5410,10 +5416,10 @@ static int cu_di_instrument_knob(uint32_t role, int32_t step)
     if (role == EN_PRESET) l = 0;
     else if (role == EN_ALGO) l = 1;
     else if (cu.bheld & CU_BIT(BT_PERF)) l = 0;
-    else if (cu.bheld & CU_BIT(BT_BASS)) l = 1;
     else return 0;
     if (!selector && role != EN_SELECT && (role < EN_K1 || role > EN_K4)) return 0;
     cu_di_used[l] = 1;
+    cu_di_last_layer = (uint8_t)l;
     cu.combo = 1;
     if (role == EN_SELECT) {
         cu_di_page[l] = step > 0 ? 1 : 0;
@@ -5463,10 +5469,13 @@ static int cu_di_press(uint32_t k)
     if (k >= CU_NKEY)
         return 0;
     int slot = cu_di_slot(k);
-    if ((cu.bheld & CU_BIT(BT_KEY)) && slot >= 0) {
+    if (cu_di_edit_mode && slot >= 0) {
         cu_di_edit = (int8_t)slot;
         cu.armed = NB; cu.open = 0; cu_layer_close();
-        cu_message("slot: root/type/ext/inv", CR_COL_WHITE);
+        cr_di_input_slot_select(&cu_di_in, slot);
+        cu_di_screen.settings.selected = (int8_t)slot;
+        cu_di_last_layer = 0;
+        cu_message("SELECT root; 1 voicing; 2 inv", CR_COL_WHITE);
         cu.combo = 1;
         cu_di_keys |= 1u << k;
         return 1;
@@ -5489,8 +5498,10 @@ static int cu_di_press(uint32_t k)
     cu_di_sync();
     cu_di_keys |= 1u << k;
     cu.last_vel = vel;
+    cu_di_last_layer = slot < 0;
     if (slot >= 0) {
         cr_di_input_key_down(&cu_di_in, slot, vel);
+        cu_di_edit = (int8_t)slot;
         cu_di_screen.settings.selected = cu_di_in.selected;
     } else {
         cr_di_input_lead_down(&cu_di_in, cu_di_lead(k), vel);
@@ -5513,40 +5524,142 @@ static int cu_di_release(uint32_t k)
     return 1;
 }
 
-/* Hold SEL, tap a slot, turn the four knobs: every chord field is assignable.
- * Assignments are session state, matching the engine slot API. */
+/* The basic voicing chart precedes the advanced quality and added-note edits. */
 static int cu_di_knob(uint32_t role, int32_t step)
 {
     cr_di_slot_t s;
-    int v, limit, first = 0;
-    uint8_t *field;
-    if (!cu_di_enabled || !(cu.bheld & CU_BIT(BT_KEY)) || cu_di_edit < 0 || role < EN_K1)
-        return 0;
+    int v, count, type = 0;
+    uint8_t notes[CR_CHORD_MAX];
+    if (!cu_di_enabled || cu.opt_open || cu.page != PG_NONE) return 0;
+    if (!cu_di_edit_mode && role != EN_SELECT) return 0;
+    if (cu_di_edit < 0) cu_di_edit = cu_di_in.selected >= 0 ? cu_di_in.selected : 0;
     s = cu_di_screen.settings.slots[cu_di_edit];
+    count = cr_chord_base(60 + s.root_pc, s.quality, s.ext, notes);
+    if (count < 1) count = 1;
     switch (role) {
-    case EN_K1: field = &s.root_pc; limit = 12; break;
-    case EN_K2: field = &s.quality; first = CR_Q_DIM; limit = CR_Q_COUNT - first; break;
-    case EN_K3: field = &s.ext; limit = 16; break;
-    case EN_K4: field = &s.inversion; limit = CR_DI_MAX_INVERSION + 1; break;
+    case EN_SELECT:
+        v = (s.root_pc + step) % 12;
+        s.root_pc = (uint8_t)(v < 0 ? v + 12 : v);
+        break;
+    case EN_K1:
+        for (int i = 0; i < chord_edit_type_count(); i++)
+            if (chord_edit_type_quality(i) == s.quality && chord_edit_type_ext(i) == s.ext) { type = i; break; }
+        while (step > 0) { type = chord_edit_type_next(type); step--; }
+        while (step < 0) { type = chord_edit_type_prev(type); step++; }
+        s.quality = chord_edit_type_quality(type);
+        s.ext = chord_edit_type_ext(type);
+        break;
+    case EN_K2:
+        v = (s.inversion + step) % count;
+        s.inversion = (uint8_t)(v < 0 ? v + count : v);
+        break;
+    case EN_K3:
+        v = (s.quality + step) % CR_Q_COUNT;
+        s.quality = (uint8_t)(v < 0 ? v + CR_Q_COUNT : v);
+        break;
+    case EN_K4:
+        v = (s.ext + step) % 16;
+        s.ext = (uint8_t)(v < 0 ? v + 16 : v);
+        break;
     default: return 0;
     }
-    v = ((int)*field - first + step) % limit;
-    *field = (uint8_t)(first + (v < 0 ? v + limit : v));
-    fm1_irq_off();
+    count = s.quality == CR_Q_NONE ? 1 : cr_chord_base(60 + s.root_pc, s.quality, s.ext, notes);
+    if (s.inversion >= count) s.inversion = 0;
+    s.assigned = 1;
     cu_di_screen.settings.slots[cu_di_edit] = s;
     cu_di_sync();
-    fm1_irq_on();
-    cu.combo = 1;
-    {
-        char root[3], qual[5], sup[CR_SUP_MAX], name[32];
-        cr_chord_name(s.root_pc, s.quality, s.ext, root, qual, sup);
-        cu_cpy(name, root, sizeof name); cu_cat(name, qual, sizeof name); cu_cat(name, sup, sizeof name);
-        cu_message(name, CR_COL_WHITE);
-    }
+    cr_di_input_slot_select(&cu_di_in, cu_di_edit);
+    cu_di_screen.settings.selected = cu_di_edit;
+    cu_di_last_layer = 0;
     cu_trace("desert-island: slot %u root %u quality %u ext %u inversion %u\n",
              (unsigned)cu_di_edit + 1, s.root_pc, s.quality, s.ext, s.inversion);
     return 1;
 }
+
+static int cu_di_env_knob(uint32_t role, int32_t step)
+{
+    uint32_t l, field, param;
+    int v;
+    const param_desc_t *d;
+    if (cu_di_env < 0 || cu.opt_open || cu.page != PG_NONE) return 0;
+    l = (uint32_t)cu_di_env;
+    cu_di_last_layer = (uint8_t)l;
+    if (role == EN_SELECT) {
+        cu_di_env_field = (uint8_t)clamp((int)cu_di_env_field + step, 0, 2);
+        return 1;
+    }
+    if (role < EN_K1 || role > EN_K4) return 0;
+    field = role == EN_K4 ? cu_di_env_field : role - EN_K1;
+    if (!field) {
+        v = clamp(trk[l].p[P_GLIDE] + step, 0, 127);
+        cr_di_layer_set(&cr_di_layers, l, CR_DI_GLIDE_TIME, v);
+        cr_di_layer_set(&cr_di_layers, l, CR_DI_GLIDE_ON, v != 0);
+        cu_di_apply(l);
+    } else {
+        param = field == 1 ? P_ATK : P_REL;
+        d = cp_desc(&trk[l], param);
+        v = clamp(trk[l].p[param] + step, d->min, d->max);
+        fm1_irq_off(); trk[l].p[param] = (int16_t)v; fm1_irq_on();
+        cu_edited(l);
+    }
+    cu_trace("desert-island: envelope %u glide %d attack %d release %d\n", (unsigned)l,
+             trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL]);
+    return 1;
+}
+
+static void cu_di_octave(uint32_t b)
+{
+    uint32_t l = cu_di_last_layer;
+    cu_di_oct[l] = (int8_t)clamp(cu_di_oct[l] + (b == B_OCTUP ? 1 : -1), -2, 2);
+    cu_di_output(100);
+    cu_trace("desert-island: octave %u %d\n", (unsigned)l, cu_di_oct[l]);
+}
+
+/* Compact persistent screens use the same native strip renderer as DI home. */
+static void cu_di_editor_draw(void)
+{
+    char line[6][64] = {{0}}, num[16];
+    if (cu_di_env >= 0) {
+        uint32_t l = (uint32_t)cu_di_env;
+        const char *names[3] = {"Glide", "Attack", "Release"};
+        int values[3] = {trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL]};
+        cu_cpy(line[0], l ? "LEAD ENVELOPE" : "CHORD ENVELOPE", sizeof line[0]);
+        for (int i = 0; i < 3; i++) {
+            cu_cpy(line[i+1], i == cu_di_env_field ? "> " : "  ", sizeof line[0]);
+            cu_cat(line[i+1], names[i], sizeof line[0]);
+            cu_int(num, values[i], 0, sizeof num);
+            cu_cat(line[i+1], "  ", sizeof line[0]); cu_cat(line[i+1], num, sizeof line[0]);
+        }
+        cu_cpy(line[5], "SELECT: row; K1-3: values", sizeof line[0]);
+    } else {
+        int slot = cu_di_edit_mode ? cu_di_edit : cu_di_in.selected;
+        cu_cpy(line[0], cu_di_edit_mode ? "CHORD-EDIT" : "CHORD KEY", sizeof line[0]);
+        if (slot >= 0) {
+            const cr_di_slot_t *s = &cu_di_screen.settings.slots[slot];
+            cu_cpy(line[1], "Slot ", sizeof line[0]); cu_int(num, slot + 1, 0, sizeof num); cu_cat(line[1], num, sizeof line[0]);
+            cu_cat(line[1], "  Root ", sizeof line[0]); cu_cat(line[1], cu_di_roots[s->root_pc], sizeof line[0]);
+            for (int i = 0; i < chord_edit_type_count(); i++)
+                if (s->quality == chord_edit_type_quality(i) && s->ext == chord_edit_type_ext(i))
+                    cu_cpy(line[2], chord_edit_type_name(i), sizeof line[0]);
+            if (!line[2][0]) {
+                char root[3], quality[5], sup[CR_SUP_MAX];
+                cr_chord_name(s->root_pc, s->quality, s->ext, root, quality, sup);
+                cu_cpy(line[2], cu_di_roots[s->root_pc], sizeof line[0]);
+                cu_cat(line[2], quality, sizeof line[0]); cu_cat(line[2], sup, sizeof line[0]);
+            }
+            cu_cpy(line[3], "Inversion ", sizeof line[0]); cu_int(num, s->inversion, 0, sizeof num); cu_cat(line[3], num, sizeof line[0]);
+        } else cu_cpy(line[1], "Choose a top-row chord", sizeof line[0]);
+        cu_cpy(line[4], "SELECT root; K1 voicing; K2 inv", sizeof line[0]);
+        cu_cpy(line[5], "K3 quality; K4 added; GLO exit", sizeof line[0]);
+    }
+    cv_oy = 0; cv_scroll = 0;
+    for (int top = 0; top < 240; top += 40) {
+        cv_begin(240, 40, 0);
+        for (int i = 0; i < 6; i++) di_screen_text(8, 16 + i * 36, top, line[i], 224, 0xffff);
+        cv_blit(0, top);
+    }
+}
+
 #endif
 
 static void cu_key_press(uint32_t k)
@@ -5836,6 +5949,22 @@ static void cu_btn_press(uint32_t b)
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld |= CU_BIT(b);
 #if CR_DESERT_ISLAND
+    if (cu_di_enabled && (b == BT_OPT || b == BT_KEY || b == BT_BASS || b == BT_LATCH)) {
+        cu.armed = NB; cu.open = 0; cu_layer_close();
+        if (b == BT_OPT) {
+            cu_di_edit_mode ^= 1u; cu_di_env = -1; cu_di_info = 0;
+            if (cu_di_edit_mode) cu_di_edit = cu_di_in.selected >= 0 ? cu_di_in.selected : 0;
+        } else if (b == BT_KEY) {
+            cu_di_info ^= 1u; cu_di_env = -1;
+        } else {
+            int layer = b == BT_LATCH;
+            cu_di_env = cu_di_env == layer ? -1 : layer;
+            cu_di_last_layer = (uint8_t)layer;
+            cu_di_edit_mode = cu_di_info = 0;
+        }
+        cu.swallow |= CU_BIT(b);
+        return;
+    }
     /* REC is a direct Options button: no hold, recording, or undo gesture. */
     if (b == BT_REC) {
         cu.last_input = cu.last_local = cu_now();
@@ -5844,7 +5973,7 @@ static void cu_btn_press(uint32_t b)
         cu.swallow |= CU_BIT(b);
         return;
     }
-    if (cu_di_enabled && (b == BT_PERF || b == BT_BASS)) {
+    if (cu_di_enabled && (b == BT_PERF)) {
         uint32_t l = b == BT_BASS;
         cu_di_used[l] = 0;
         cu_message(l ? "lead: turn knobs; SELECT page" : "chord: knobs; SELECT page", CR_COL_WHITE);
@@ -5941,7 +6070,7 @@ static void cu_btn_release(uint32_t b)
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld &= ~CU_BIT(b);
 #if CR_DESERT_ISLAND
-    if (cu_di_enabled && (b == BT_PERF || b == BT_BASS)) {
+    if (cu_di_enabled && (b == BT_PERF)) {
         uint32_t l = b == BT_BASS;
         if (!cu_di_used[l]) cu_di_mute(l);
         cu.combo = 0;
@@ -5949,8 +6078,13 @@ static void cu_btn_release(uint32_t b)
     }
 #endif
     if (b == B_OCTDN || b == B_OCTUP) {
-        if (!cu.oct_chord && !(b == B_OCTDN && cu.oct_mod))
+        if (!cu.oct_chord && !(b == B_OCTDN && cu.oct_mod)) {
+#if CR_DESERT_ISLAND
+            if (cu_di_enabled && !cu.opt_open && cu.page == PG_NONE && !cu_layer()) cu_di_octave(b);
+            else
+#endif
             cu_oct_tap(b);
+        }
         if (b == B_OCTDN)
             cu.oct_mod = 0;
         if (!(cu.bheld & octs))
@@ -6116,7 +6250,7 @@ static void cu_knob(uint32_t role, int32_t s)
     uint32_t l;
     int32_t v;
 #if CR_DESERT_ISLAND
-    if (cu_di_instrument_knob(role, s) || cu_di_knob(role, s))
+    if (cu_di_env_knob(role, s) || cu_di_knob(role, s) || cu_di_instrument_knob(role, s))
         return;
 #endif
     kn_turn(role, s, cu_now(), (uint32_t)cu_shift());   /* (the knob's speed, OPT held: cr_pages.c kn_*) */
@@ -9637,7 +9771,8 @@ static void cr_ui_draw(void)
         cu_di_screen.latch = cu_di_in.latch.on;
         cu_cpy(cu_di_screen.sound_name[0], psnd[0].name, sizeof cu_di_screen.sound_name[0]);
         cu_cpy(cu_di_screen.sound_name[1], psnd[1].name, sizeof cu_di_screen.sound_name[1]);
-        cr_di_screen_draw(&cu_di_screen);
+        if (cu_di_edit_mode || cu_di_env >= 0 || cu_di_info) cu_di_editor_draw();
+        else cr_di_screen_draw(&cu_di_screen);
         cr_draw_invalidate(); /* the standard view must repaint after leaving DI */
     } else
 #endif
@@ -9793,6 +9928,9 @@ static void cr_ui_init(void)
         cu_di_apply(l);
     }
     cu_di_edit = -1;
+    cu_di_edit_mode = cu_di_info = cu_di_last_layer = 0;
+    cu_di_env = -1; cu_di_env_field = 0;
+    cu_di_oct[0] = cu_di_oct[1] = 0;
     cu_di_keys = 0;
     cu_di_sync();
 #endif

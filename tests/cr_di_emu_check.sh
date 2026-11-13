@@ -64,15 +64,20 @@ wait 80
 btn F3 down
 wait 80
 # Two different actual part sounds. Mute chord while both keys stay held;
-# lead must still render audio, then chord alone must render audio.
+# lead must still render audio; ENV opens chord envelope without muting lead.
 btn ARP
 wait 100
 expect sound
 btn ARP
+# Restore chord, then exercise both envelope screens.
 btn ENV
+knob KNOB2 +1
 wait 100
 expect sound
 btn ENV
+btn LFO
+knob KNOB3 +1
+btn LFO
 # Physical panic: octave button pair.
 btn OCT- down
 btn OCT+ down
@@ -111,7 +116,8 @@ assert re.search(r'expect: [1-9]\d* ok, 0 failed', log), 'no audible samples'
 gains = re.findall(r'^desert-island: gains (\d+) (\d+) engines (\d+) (\d+) sounds (.*?) / (.*?)$', log, re.M)
 assert gains, 'no actual part gain/sound diagnostics'
 assert any(int(a) == 0 and int(b) > 0 and c != d and e != f for a,b,c,d,e,f in gains), gains
-assert any(int(a) > 0 and int(b) == 0 and c != d and e != f for a,b,c,d,e,f in gains), gains
+assert all(int(b) > 0 for a,b,c,d,e,f in gains), 'ENV muted lead'
+assert 'desert-island: envelope 0' in log and 'desert-island: envelope 1' in log
 off = Path('build/host/cr_di_off.log').read_text()
 assert 'desert-island:' not in off, 'default build unexpectedly includes DI path'
 print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, fixed layout, panic and audio passed')

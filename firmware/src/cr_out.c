@@ -481,17 +481,147 @@ static volatile cr_di_route_t cr_di_route = {{CR_PART_CHORD, CR_PART_BASS}, {0, 
 static uint8_t cr_di_own[CR_DI_NLAYER][16];      /* bit n: the layer holds note n */
 static uint8_t cr_di_pnote[CR_DI_NPART][128];    /* layers holding note n on that part (its one voice) */
 static uint8_t cr_di_ono[CR_DI_NLAYER][128];     /* a sounding note: its channel + 1 | its part + 1 */
+typedef struct {
+    int32_t env;         /* Q24: 0 .. (1 << 24) */
+    uint8_t stage;       /* 0: idle, 1: attack, 2: decay, 3: release */
+    uint8_t held;        /* held distinct notes on this part */
+    int16_t saved_lvl;   /* unscaled trk[p].p[P_LEVEL] saved across fx_mix_block */
+    int8_t saved_varel;  /* saved VA amp release across fx_mix_block */
+    uint8_t saved_fm6r4[6]; /* saved FM6 operator R4 rates across fx_mix_block */
+    uint8_t lvl_mod;     /* 1 if saved_lvl is active for this block */
+    uint8_t varel_mod;   /* 1 if saved_varel is active for this block */
+    uint8_t fm6_mod;     /* 1 if saved_fm6r4 is active for this block */
+} cr_di_env_t;
+static cr_di_env_t cr_di_env[CR_DI_NPART];
 #define CR_DI_HELD(l, n) ((cr_di_own[l][(n) >> 3] >> ((n) & 7u)) & 1u)
 #define CR_DI_OCH(l, n) (cr_di_ono[l][n] & 31u)
 #define CR_DI_OPART(l, n) ((uint32_t)cr_di_ono[l][n] >> 5)
 #define CR_DI_OCH_SET(l, n, v) (cr_di_ono[l][n] = (uint8_t)((cr_di_ono[l][n] & 0xE0u) | (v)))
 #define CR_DI_OPART_SET(l, n, v) (cr_di_ono[l][n] = (uint8_t)((cr_di_ono[l][n] & 31u) | ((v) << 5)))
 
+static void cr_di_env_block(void)
+{
+    uint32_t p;
+    for (p = 0; p < CR_DI_NPART; p++) {
+        track_t *t = &trk[p];
+        cr_di_env_t *e = &cr_di_env[p];
+        int32_t sus = 1 << 22;                   /* 25% (-12 dB) sustain so decay is clearly audible */
+        switch (e->stage) {
+        case 1: {                                /* Attack */
+            int32_t atk = t->p[P_ATK] & 127;
+            if (atk <= 0) {
+                e->env = 1 << 24;
+                e->stage = 2;
+            } else {
+                e->env += (int32_t)ENV_LIN[atk];
+                if (e->env >= (1 << 24)) {
+                    e->env = 1 << 24;
+                    e->stage = 2;
+                }
+            }
+            break;
+        }
+        case 2: {                                /* Decay */
+            int32_t dec = t->p[P_DEC] & 127;
+            if (dec <= 0)
+                e->env = sus;
+            else
+                e->env += mulq16(sus - e->env, ENV_EXP[dec]);
+            break;
+        }
+        case 3: {                                /* Release */
+            int32_t rel = t->p[P_REL] & 127;
+            if (rel <= 0 || e->env < (1 << 12)) {
+                e->env = 0;
+                uint32_t i, any = 0;
+                for (i = 0; i < NVOICE; i++)
+                    if (t->v[i].active) { any = 1; break; }
+                if (!any)
+                    e->stage = 0;
+            } else {
+                e->env -= mulq16(e->env, ENV_EXP[rel]);
+                if (e->env < (1 << 12)) {
+                    e->env = 0;
+                    uint32_t i, any = 0;
+                    for (i = 0; i < NVOICE; i++)
+                        if (t->v[i].active) { any = 1; break; }
+                    if (!any)
+                        e->stage = 0;
+                }
+            }
+            break;
+        }
+        default:
+            e->env = 0;
+            break;
+        }
+        if (e->stage) {
+            int32_t lv = t->p[P_LEVEL] & 127;
+            e->saved_lvl = t->p[P_LEVEL];
+            e->lvl_mod = 1;
+            if (lv > 0) {
+                uint32_t target = ((uint32_t)LEVEL_Q12[lv] * (uint32_t)(e->env >> 9) + 16384u) >> 15;
+                int32_t k = lv;
+                while (k > 0 && LEVEL_Q12[k] > target)
+                    k--;
+                t->p[P_LEVEL] = (int16_t)k;
+            }
+        }
+        if (e->stage == 3) {
+#if FELUCCA_VA
+            if (t->engine == ENGI_VA && p < VA_NPART) {
+                int8_t rel = (int8_t)(t->p[P_REL] & 127);
+                if (va_patch[p][VA_ENV(0, VE_REL)] < rel) {
+                    e->saved_varel = va_patch[p][VA_ENV(0, VE_REL)];
+                    e->varel_mod = 1;
+                    va_patch[p][VA_ENV(0, VE_REL)] = rel;
+                }
+            }
+#endif
+            if (t->engine == ENGI_FM6) {
+                uint8_t max_r4 = (uint8_t)(99 - ((t->p[P_REL] & 127) * 99) / 127);
+                uint32_t k;
+                e->fm6_mod = 1;
+                for (k = 0; k < 6u; k++) {
+                    uint8_t *r4 = &fm6_eff[p].p[k * FP_OP + FP_R1 + 3];
+                    e->saved_fm6r4[k] = *r4;
+                    if (*r4 > max_r4)
+                        *r4 = max_r4;
+                }
+            }
+        }
+    }
+}
+
+static void cr_di_env_restore(void)
+{
+    uint32_t p;
+    for (p = 0; p < CR_DI_NPART; p++) {
+        if (cr_di_env[p].lvl_mod) {
+            trk[p].p[P_LEVEL] = cr_di_env[p].saved_lvl;
+            cr_di_env[p].lvl_mod = 0;
+        }
+#if FELUCCA_VA
+        if (cr_di_env[p].varel_mod) {
+            va_patch[p][VA_ENV(0, VE_REL)] = cr_di_env[p].saved_varel;
+            cr_di_env[p].varel_mod = 0;
+        }
+#endif
+        if (cr_di_env[p].fm6_mod) {
+            uint32_t k;
+            for (k = 0; k < 6u; k++)
+                fm6_eff[p].p[k * FP_OP + FP_R1 + 3] = cr_di_env[p].saved_fm6r4[k];
+            cr_di_env[p].fm6_mod = 0;
+        }
+    }
+}
+
 static void cr_di_reset(void)                    /* power-on: nothing held (the routing is left as it was) */
 {
     memset(cr_di_own, 0, sizeof cr_di_own);
     memset(cr_di_pnote, 0, sizeof cr_di_pnote);
     memset(cr_di_ono, 0, sizeof cr_di_ono);
+    memset(cr_di_env, 0, sizeof cr_di_env);
 }
 
 /* a part's notes were released under the layers: their ownership forgotten, so a later note-off ends nothing and the
@@ -505,8 +635,10 @@ static void cr_di_forget_part(uint32_t p)
                 cr_di_own[l][n >> 3] &= (uint8_t)~(1u << (n & 7u));
                 cr_di_ono[l][n] = 0u;
             }
-    if (p < CR_DI_NPART)
+    if (p < CR_DI_NPART) {
         memset(cr_di_pnote[p], 0, sizeof cr_di_pnote[p]);
+        memset(&cr_di_env[p], 0, sizeof cr_di_env[p]);
+    }
 }
 
 /* Engines with their own allocator (FM6) can choose a fresh voice instead of
@@ -557,8 +689,14 @@ static void cr_di_note_on(uint32_t l, uint32_t note, uint32_t vel)
     cr_di_own[l][note >> 3] |= (uint8_t)(1u << (note & 7u));
     p = cr_di_route.part[l];
     if (p < CR_DI_NPART) {
-        if (!cr_di_pnote[p][note])
+        if (!cr_di_pnote[p][note]) {
+            if (!cr_di_env[p].held) {
+                cr_di_env[p].env = trk[p].p[P_ATK] <= 0 ? (1 << 24) : 0;
+                cr_di_env[p].stage = trk[p].p[P_ATK] <= 0 ? 2 : 1;
+            }
+            cr_di_env[p].held++;
             cr_di_play(p, note, vel);
+        }
         if (cr_di_pnote[p][note] < 255u)
             cr_di_pnote[p][note]++;
         CR_DI_OPART_SET(l, note, p + 1u);
@@ -584,8 +722,13 @@ static void cr_di_note_off(uint32_t l, uint32_t note)
         p--;
         if (p < CR_DI_NPART && cr_di_pnote[p][note]) {
             cr_di_pnote[p][note]--;
-            if (!cr_di_pnote[p][note])
+            if (!cr_di_pnote[p][note]) {
+                if (cr_di_env[p].held)
+                    cr_di_env[p].held--;
                 trk_note_off(&trk[p], note);
+                if (!cr_di_env[p].held)
+                    cr_di_env[p].stage = 3;
+            }
         }
         CR_DI_OPART_SET(l, note, 0u);
     }
@@ -609,8 +752,13 @@ static void cr_di_all_off(uint32_t l)
             p--;
             if (p < CR_DI_NPART && cr_di_pnote[p][n]) {
                 cr_di_pnote[p][n]--;
-                if (!cr_di_pnote[p][n])
+                if (!cr_di_pnote[p][n]) {
+                    if (cr_di_env[p].held)
+                        cr_di_env[p].held--;
                     trk_note_off(&trk[p], n);
+                    if (!cr_di_env[p].held)
+                        cr_di_env[p].stage = 3;
+                }
             }
         }
         if (CR_DI_OCH(l, n))
@@ -629,8 +777,10 @@ static void cr_di_panic(void)
         uint32_t ch = cr_di_route.ch[l] & 15u, midi = cr_di_route.midi_en[l];
         cr_di_all_off(l);
         p = cr_di_route.part[l];
-        if (p < CR_DI_NPART)
+        if (p < CR_DI_NPART) {
+            memset(&cr_di_env[p], 0, sizeof cr_di_env[p]);
             trk_all_off(&trk[p]);
+        }
         if (midi)                                /* (a layer off MIDI never touched the channel: nothing to silence) */
             cr_midi(0xB0u | ch, 123, 0);
     }
@@ -1272,6 +1422,9 @@ static void cr_audio_block(uint32_t n)
     } else {
         cr_clk_acc = 0;
     }
+#if CR_DESERT_ISLAND
+    cr_di_env_block();
+#endif
 }
 
 /* the metronome's click (crl.click, set by the loop's clock in this block): a decaying sine, 1.5 kHz on a beat and
@@ -1288,6 +1441,9 @@ static uint32_t cr_ck_n, cr_ck_wait;
 static void cr_click_mix(int32_t *out, uint32_t n)
 {
     uint32_t i;
+#if CR_DESERT_ISLAND
+    cr_di_env_restore();
+#endif
     if (crl.click) {
         int32_t amp = 10000 * (int32_t)crl.metro_vol / 100;
         if (crl.click == 2u) { cr_ck_a1 = 30665; cr_ck_y1 = amp * 3487 / 10000; }   /* 2 r cos w, amp sin w */

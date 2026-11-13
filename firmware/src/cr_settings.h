@@ -11,9 +11,19 @@
 #ifndef CR_SETTINGS_H
 #define CR_SETTINGS_H
 #include <stdint.h>
+#if CR_DESERT_ISLAND
+#include "cr_di_settings.h"
+#endif
 
+#if CR_DESERT_ISLAND
+#define CRS_DI_MAGIC 0x31434944u        /* "DIC1": DI's embedded settings block, not ChoralRoot/CoralFlower */
+#define CRS_DI_VERSION 1u              /* independent version history; no CRS1 migration */
+#define CRS_MAGIC CRS_DI_MAGIC
+#define CRS_VERSION CRS_DI_VERSION
+#else
 #define CRS_MAGIC 0x31535243u           /* "CRS1" */
 #define CRS_VERSION 15u                 /* v15 (0.18): the layout of v14, and beside it the session (cr_session_t below) */
+#endif
 #define CRS_SIZE 192u                   /* bytes, header included; never changes (fields come out of rsv; since v15 what
                                          * needs room goes into the session record, which has its own size and reserve) */
 #define CRS_NPM 5                       /* perform modes (cr_engine.h CR_PM_COUNT) */

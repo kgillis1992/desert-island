@@ -274,6 +274,16 @@ int cr_settings_import(cr_settings_t *s, const void *blk, uint32_t n)
     uint32_t size;
     uint32_t hnew = 2166136261u, i;
     int rc;
+#if CR_DESERT_ISLAND
+    /* Check identity before reading any payload or interpreting a foreign size/version.
+     * CRS1 belongs to ChoralRoot/CoralFlower; even a valid checksum cannot migrate it. */
+    uint32_t magic = 0;
+    if (blk && n >= sizeof magic) crs_copy(&magic, blk, sizeof magic);
+    if (magic != CRS_DI_MAGIC) {
+        cr_settings_defaults(s);
+        return 0;
+    }
+#endif
     for (i = 0; i < sizeof in; i++)
         ((uint8_t *)&in)[i] = 0;
     if (blk && n >= CRS_HDR) {                     /* (blk may be s itself: read it all before the defaults) */
@@ -300,6 +310,7 @@ int cr_settings_import(cr_settings_t *s, const void *blk, uint32_t n)
     rc = in.version == CRS_VERSION && in.size == CRS_SIZE ? 1 : 2;
     /* the writer's fields over the defaults; an older version's never-written reserve stays default */
     crs_copy((uint8_t *)s + CRS_HDR, (const uint8_t *)&in + CRS_HDR, size - CRS_HDR);
+#if !CR_DESERT_ISLAND
     if (in.version < CRS_VERSION) {
         /* version-specific migrations go here: if (in.version < 2) s->new_field = d.new_field; ... */
         if (in.version < 2u) {                     /* version 2: the metronome and the loop slot */
@@ -378,6 +389,7 @@ int cr_settings_import(cr_settings_t *s, const void *blk, uint32_t n)
         /* version 15 (0.18): no field of the block changed (the session record beside it has what is new); bass_on
          * was 0 in every older record and stays 0 */
     }
+#endif
     crs_sanitize(s);
 #if !BOARD_SMK37
     if (!(s->leds & CRS_KEYS_MOVED))               /* 0.25.1: a record no firmware since 0.25.1 has written (any version: 0.23
@@ -612,6 +624,9 @@ void cr_settings_capture(cr_settings_t *s, const cr_t *c, const cr_settings_out_
                                                     * st_write_due has the whole rule (the quiet writes, 0.22) */
 #define CRS_QUIET_PEAK 32                          /* the master output (audio.c scope_buf, Q15): -60 dBFS */
 
+#if CR_DESERT_ISLAND
+#include "cr_di_settings.c"
+#endif
 #include "settings_persist.c"                      /* Felucca's record, PER5: its last member is cr_settings_t */
 
 #define CSS_GAP_MS ST_GAP_MS                       /* an automatic write waits this long after another object's */
@@ -1287,6 +1302,29 @@ static void cr_settings_dc_user(void) { crs_dc_bar = 0; }
 
 /* the captured state (crs_seen) -> flash; 0: written (or no flash, or nothing to write). full: the whole block (the
  * global save); else flash's block with the automatic fields of the captured state: the manual ones stay as last saved */
+#if CR_DESERT_ISLAND
+void cr_di_settings_load(cr_di_settings_t *s)
+{
+    cr_di_settings_import(s, crs_rec.di, sizeof crs_rec.di);
+}
+int cr_di_settings_save(const cr_di_settings_t *s)
+{
+#if FELUCCA_FLASH
+    persist_t p = crs_rec;
+    if (!flash_ok || ST_BLOCKED() || cr_restore_lock || CR_SETTINGS_BUSY()) return -1;
+    settings_export(&p);
+    cr_di_settings_pack(s, p.di);
+    if (!memcmp(&p, &crs_rec, sizeof p)) return 0;
+    if (st_save(OBJ_SETTINGS, &p, sizeof p)) return -1;
+    crs_rec = p;
+    crs_obj_crc = st_crc32(&p, sizeof p);
+    return 0;
+#else
+    (void)s; return -1;
+#endif
+}
+#endif
+
 static int crs_write(int full)
 {
 #if FELUCCA_FLASH

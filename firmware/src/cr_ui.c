@@ -9488,8 +9488,8 @@ static void cr_ui_frame(void)                      /* after the scan: the engine
         memcpy(s->slots, cr.di_slots, sizeof s->slots);
         s->selected = cr.di_selected;
         s->latch = cu_di_in.latch.on;
-        s->layer[0].mute = cu_di_muted[0];
-        s->layer[1].mute = cu_di_muted[1];
+        s->layer[0].mute = cr_di_layer_get(&cr_di_layers, 0, CR_DI_MUTE);
+        s->layer[1].mute = cr_di_layer_get(&cr_di_layers, 1, CR_DI_MUTE);
         cr_di_settings_pack(s, packed);
         if (memcmp(packed, cu_di_saved, sizeof packed)) {
             if (!cu_di_changed) cu_di_changed = cu_now();
@@ -9736,8 +9736,8 @@ static void cr_ui_init(void)
         cr_di_slot_select(&cr, cu_di_screen.settings.selected);
     cu_di_in.latch.on = cu_di_screen.settings.latch;
     cu_di_screen.latch = cu_di_in.latch.on;
-    cu_di_muted[0] = cu_di_screen.settings.layer[0].mute;
-    cu_di_muted[1] = cu_di_screen.settings.layer[1].mute;
+    cr_di_layer_set(&cr_di_layers, 0, CR_DI_MUTE, cu_di_screen.settings.layer[0].mute);
+    cr_di_layer_set(&cr_di_layers, 1, CR_DI_MUTE, cu_di_screen.settings.layer[1].mute);
     cr_di_settings_pack(&cu_di_screen.settings, cu_di_saved);
     cu_di_changed = 0;
     cu_di_enabled = 1;

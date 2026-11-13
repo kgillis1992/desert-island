@@ -173,3 +173,75 @@ assert len(s_init) == 172815 and s_init != s_saved, 'DI screen did not update af
 assert s_saved == s_loaded, 'reloaded DI screen does not match saved screen'
 print('cr_di_emu_check: UI wiring (init load, baseline, key-held guard, 500ms debounce, screen draw) passed')
 PY
+
+# Navigate the actual DI Options UI, including both ends of each picker.
+python3 - <<'PY_OPTIONS'
+from pathlib import Path
+steps = ['wait 2100', 'btn GLO', 'wait 150', 'dump',
+         'btn REC down', 'wait 800', 'dump', 'btn REC up',
+         'wait 150', 'dump', 'knob SELECT -99', 'dump', 'btn OCT+', 'dump']
+for _ in range(5):
+    steps += ['knob SELECT +1', 'dump']
+steps += ['knob SELECT +99', 'dump', 'btn OCT-', 'knob SELECT +1', 'dump',
+          'knob SELECT +99', 'dump', 'btn OCT+', 'dump']
+for _ in range(3):
+    steps += ['knob SELECT +1', 'dump']
+steps += ['knob SELECT +99', 'dump', 'btn REC', 'dump',
+          'btn REC', 'dump', 'btn GLO', 'dump', 'btn REC', 'dump', 'quit']
+steps = [line for step in steps for line in (['wait 150', step] if step == 'dump' else [step])]
+Path('build/host/cr_di_options.txt').write_text('\n'.join(steps) + '\n')
+PY_OPTIONS
+build/host/emu_di_on --headless --no-flash --script build/host/cr_di_options.txt > build/host/cr_di_options.log
+python3 - <<'PY_OPTIONS'
+from pathlib import Path
+import re
+log = Path('build/host/cr_di_options.log').read_text(encoding='latin-1')
+rows = [(int(a), int(b), int(c), d) for a,b,c,d in re.findall(
+    r"^  options: open (\d+) entry (\d+) of (\d+) '([^']*)'", log, re.M)]
+keys = ['Velocity', 'Key Touch', 'Velocity Sens', 'Velocity Curve', 'Aftertouch Sens', 'Hold Time']
+audio = ['Output', 'USB Record', 'USB Level', 'USB Rate']
+expected = [(0, 0, 2, 'Keys')]  # GLO never opens Options.
+expected += [(1, 0, 2, 'Keys')] * 3  # REC down opens; hold/release don't toggle.
+expected += [(1, i, 6, name) for i,name in enumerate(keys)]
+expected += [(1, 5, 6, keys[-1])]
+expected += [(1, 1, 2, 'Audio')] * 2  # No hidden groups after Audio.
+expected += [(1, i, 4, name) for i,name in enumerate(audio)]
+expected += [(1, 3, 4, audio[-1]), (0, 3, 4, audio[-1]),
+             (1, 3, 4, audio[-1]), (1, 3, 4, audio[-1]), (0, 3, 4, audio[-1])]
+assert rows == expected, f'Options navigation/routing mismatch: {rows}'
+print('cr_di_emu_check: Options groups/order, REC tap/hold/reopen, and GLO routing passed')
+PY_OPTIONS
+cat > build/host/cr_di_options_safe.txt <<'SCRIPT'
+wait 2100
+btn REC
+wait 150
+dump
+knob SELECT +1
+wait 150
+dump
+btn OCT-
+wait 150
+dump
+knob SELECT -99
+wait 150
+dump
+knob SELECT +1
+wait 150
+dump
+knob SELECT +99
+wait 150
+dump
+quit
+SCRIPT
+build/host/emu_di_on --headless --no-flash --boot-fail 1 --reset-reason wdt --script build/host/cr_di_options_safe.txt > build/host/cr_di_options_safe.log
+python3 - <<'PY_OPTIONS'
+from pathlib import Path
+import re
+log = Path('build/host/cr_di_options_safe.log').read_text(encoding='latin-1')
+rows = [(int(a), int(b), int(c), d) for a,b,c,d in re.findall(
+    r"^  options: open (\d+) entry (\d+) of (\d+) '([^']*)'", log, re.M)]
+assert rows == [(1, 0, 2, 'Safe Mode'), (1, 1, 2, 'Flash Data'),
+                (1, 2, 3, 'Safe Mode'), (1, 0, 3, 'Keys'),
+                (1, 1, 3, 'Audio'), (1, 2, 3, 'Safe Mode')], rows
+print('cr_di_emu_check: Safe Mode-only entries and group order passed')
+PY_OPTIONS

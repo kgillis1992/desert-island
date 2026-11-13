@@ -104,6 +104,7 @@ enum { DI_X_CHORUS, DI_X_TREMOLO, DI_X_DELAY, DI_X_REVERB, DI_X_FILTER, DI_X_N }
 static const char *const DI_X_NAME[DI_X_N] = {"Chorus", "Tremolo", "Delay", "Reverb", "Filter"};
 static struct {
     int32_t part[2][2][CTL];       /* independently levelled/panned layer dry */
+    int32_t clean[2][CTL];        /* complementary dry balance, bypassing the FX filter */
     int32_t gain[2][3];           /* layer chorus/delay/reverb send ramps */
     int32_t delay[CTL];           /* previous delay wet, feeding reverb */
     di_tremolo_t trem[2];
@@ -1195,6 +1196,7 @@ static void di_x_in(int32_t *sc, int32_t *sd, int32_t *sr,
         di_x.ready = 1;
     }
     for (i = 0; i < n; i++) {
+        di_x.clean[0][i] = di_x.clean[1][i] = 0;
         sc[i] = sd[i] = sr[i] = 0;
         for (e = 0; e < XFE_NFX; e++) xg.w[e][0][i] = xg.w[e][1][i] = 0;
         /* Keep any other engine parts in the dry mix. */
@@ -1204,6 +1206,19 @@ static void di_x_in(int32_t *sc, int32_t *sd, int32_t *sr,
     }
     di_lead_shape(n);
     for (p = 0; p < 2; p++) {
+        int32_t balance = cr_di_layer_fx_gain(&cr_di_layers, p);
+        /* Capture is always the full level/pan-adjusted signal, independent
+         * of HOME mix. Split only after subtracting that capture from ml/mr:
+         * 0 keeps it all clean, 127 feeds it all through the existing chain.
+         * Use the remainder for clean so rounding cannot lose dry level. */
+        for (i = 0; i < n; i++) {
+            for (e = 0; e < 2; e++) {
+                int32_t dry = di_x.part[p][e][i];
+                int32_t processed = di_x_scale(dry, balance);
+                di_x.clean[e][i] += dry - processed;
+                di_x.part[p][e][i] = processed;
+            }
+        }
         int32_t target[3] = {trk[p].p[P_CHOR] * 258, trk[p].p[P_DLY] * 258, trk[p].p[P_REV] * 258};
         int32_t step[3], g[3];
         for (e = 0; e < 3; e++) {
@@ -1238,6 +1253,9 @@ static void di_x_in(int32_t *sc, int32_t *sd, int32_t *sr,
         }
         dsum += target[1];
         rsum += (target[1] * target[2]) >> 15;
+    }
+    for (i = 0; i < n; i++) {
+        ml[i] += di_x.clean[0][i]; mr[i] += di_x.clean[1][i];
     }
     /* Delay and Reverb retain the existing shared tail engines. The delay
      * return feeds Reverb one block later, as in the standard snapshot chain.
@@ -1735,7 +1753,14 @@ static __attribute__((noinline)) void xg_join(int32_t *ml, int32_t *mr, uint32_t
         ml[i] += xg.w[XFE_DELAY][0][i] + xg.w[XFE_REVERB][0][i];
         mr[i] += xg.w[XFE_DELAY][1][i] + xg.w[XFE_REVERB][1][i];
     }
+    /* Only the FX share goes through the last chain stage. */
+    for (i = 0; i < n; i++) {
+        ml[i] -= di_x.clean[0][i]; mr[i] -= di_x.clean[1][i];
+    }
     xq_block(ml, mr, n);
+    for (i = 0; i < n; i++) {
+        ml[i] += di_x.clean[0][i]; mr[i] += di_x.clean[1][i];
+    }
     return;
 #endif
     for (k = 0; k < XFE_N; k++) {

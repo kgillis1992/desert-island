@@ -41,3 +41,9 @@ void cr_di_layer_defaults(cr_di_layer_t *s)
     for (l = 0; l < 2; l++) for (f = 0; f < CR_DI_FIELD_COUNT; f++)
         cr_di_layer_set(s, l, f, f == CR_DI_LEVEL ? 100 : f == CR_DI_GLIDE_TIME ? 40 : 0);
 }
+
+int32_t cr_di_layer_fx_gain(const cr_di_layer_t *s, unsigned l)
+{
+    unsigned mix = s && l < 2 ? s->fx_mix[l] : 0;
+    return (int32_t)((mix > 127 ? 127 : mix) * 32768u / 127u);
+}

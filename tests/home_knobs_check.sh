@@ -44,6 +44,8 @@ static double mix_level(unsigned part, unsigned mix)
     xf_defaults(); fx_off = 0;
     cr_di_layer_defaults(&cr_di_layers);
     cr_di_layers.fx_mix[part] = mix;
+    /* Even an enabled final chain filter must leave mix=0 fully clean. */
+    if (!mix) { xfp[XP_FON] = 1; xfp[XP_FHIGH] = 0; }
     for (unsigned p = 0; p < 2; p++) {
         di_songs_tremolo_set(p, p == part ? 127 : 0);
         trk[p].p[P_CHOR] = trk[p].p[P_DLY] = trk[p].p[P_REV] = 0;
@@ -51,15 +53,22 @@ static double mix_level(unsigned part, unsigned mix)
     }
     di_x.ready = 1;
     for (unsigned b = 0; b < 1000; b++) {
+        /* Exercise the actual before/after mixer capture, with an existing
+         * contribution in the buffers: the capture must be the difference. */
+        xb_begin(CTL);
+        for (unsigned i = 0; i < CTL; i++) l[i] = r[i] = 3000;
+        xb_cap(part, l, r, CTL, -1);
+        for (unsigned i = 0; i < CTL; i++) l[i] = r[i] = 13000;
+        xb_cap(part, l, r, CTL, 1);
         for (unsigned i = 0; i < CTL; i++) {
-            l[i] = r[i] = 12000;
-            for (unsigned p = 0; p < 2; p++)
-                di_x.part[p][0][i] = di_x.part[p][1][i] = p == part ? 12000 : 0;
+            assert(di_x.part[part][0][i] == 10000);
+            assert(di_x.part[part][1][i] == 10000);
+            l[i] = r[i] = 10000;
         }
         xg_in(c, d, v, l, r, amt, CTL);
         xg_join(l, r, CTL);
         for (unsigned i = 0; i < CTL; i++) {
-            if (!mix && (l[i] != 12000 || r[i] != 12000)) mix_failures++;
+            if (!mix && (l[i] != 10000 || r[i] != 10000)) mix_failures++;
             energy += (double)l[i] * l[i];
         }
     }
@@ -105,8 +114,15 @@ int main(void)
         printf("home_knobs_check: %s volume RMS 0=%.1f 127=%.1f\n", p ? "lead" : "chord", silent, loud);
     }
     for (unsigned p = 0; p < 2; p++) {
-        double clean = mix_level(p, 0), half = mix_level(p, 64), wet = mix_level(p, 127);
-        if (!(clean > half && half > wet)) mix_failures++;
+        double clean = mix_level(p, 0), half = 0, wet = 0, previous = clean;
+        assert(clean == 10000);
+        for (unsigned mix = 1; mix <= 127; mix++) {
+            double current = mix_level(p, mix);
+            if (!(previous > current)) mix_failures++;
+            if (mix == 64) half = current;
+            if (mix == 127) wet = current;
+            previous = current;
+        }
         printf("home_knobs_check: %s dry/wet RMS 0=%.1f 64=%.1f 127=%.1f\n", p ? "lead" : "chord", clean, half, wet);
     }
     if (mix_failures) fprintf(stderr, "home_knobs_check: FAIL dry/wet balance or full clean level at mix=0\n");

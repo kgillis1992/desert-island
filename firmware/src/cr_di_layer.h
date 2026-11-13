@@ -20,5 +20,7 @@ void cr_di_lead_set(cr_di_layer_t *s, unsigned field, int value);
 void cr_di_layer_defaults(cr_di_layer_t *s);
 int32_t cr_di_layer_get(const cr_di_layer_t *s, unsigned layer, unsigned field);
 void cr_di_layer_set(cr_di_layer_t *s, unsigned layer, unsigned field, int32_t value);
+/* FX-chain share in Q15, including exact unity at 127. Clean is its complement. */
+int32_t cr_di_layer_fx_gain(const cr_di_layer_t *s, unsigned layer);
 void cr_di_layer_clamp(cr_di_layer_t *s);
 #endif

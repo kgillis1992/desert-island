@@ -31,6 +31,10 @@
 #endif
 #if CR_DESERT_ISLAND
 #include "cr_di_input.h"
+#include "cr_di_screen.c"
+static cr_di_screen_t cu_di_screen;
+static uint8_t cu_di_saved[CR_DI_SETTINGS_SIZE];
+static uint32_t cu_di_changed;
 /* The firmware is one translation unit, including the standalone input module. */
 #include "cr_di_input.c"
 #include "cr_di_layer.c"
@@ -5462,6 +5466,8 @@ static int cu_di_press(uint32_t k)
         cu_di_keys |= 1u << k;
         return 1;
     }
+    cu_di_screen.latch = cu_di_in.latch.on;
+    cr_di_screen_handle(&cu_di_screen, k);
     cu_di_sync();
     cu_di_keys |= 1u << k;
     cu.last_vel = vel;
@@ -9473,8 +9479,28 @@ static void cu_midi_poll(void)
 static void cr_ui_frame(void)                      /* after the scan: the engine's state, the LEDs */
 {
 #if CR_DESERT_ISLAND
-    if (cu_di_enabled)
+    if (cu_di_enabled) {
+        uint8_t packed[CR_DI_SETTINGS_SIZE];
+        cr_di_settings_t *s = &cu_di_screen.settings;
         cu_di_sync();
+        /* Capture in the UI lane; never call the flash-side capture/apply
+         * helpers, which would introduce flash -> RAM engine relocations. */
+        memcpy(s->slots, cr.di_slots, sizeof s->slots);
+        s->selected = cr.di_selected;
+        s->latch = cu_di_in.latch.on;
+        s->layer[0].mute = cu_di_muted[0];
+        s->layer[1].mute = cu_di_muted[1];
+        cr_di_settings_pack(s, packed);
+        if (memcmp(packed, cu_di_saved, sizeof packed)) {
+            if (!cu_di_changed) cu_di_changed = cu_now();
+            /* Retry blocked saves, outside key handling and draw pumping. */
+            if (!cu.kheld && !cu.bheld && !cr_erase_near() &&
+                cu_now() - cu_di_changed >= 500u && !cr_di_settings_save(s)) {
+                memcpy(cu_di_saved, packed, sizeof packed);
+                cu_di_changed = 0;
+            }
+        } else cu_di_changed = 0;
+    }
 #endif
     cpu_window(fm1_ms);                            /* audio.c: the last second's ISR load (console `cpu`, GEEK OUT) */
 #if CR_CPU1
@@ -9563,6 +9589,15 @@ static void cr_ui_draw(void)
     }
     cu_animate(&cu_scr, now);
     cr_draw_idle = cr_ui_pump;                    /* the keys are read between its strips (cr_ui_pump) */
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled && cu.armed == NB && !cu_layer() && !cu.opt_open && cu.page == PG_NONE) {
+        cu_di_screen.latch = cu_di_in.latch.on;
+        cu_cpy(cu_di_screen.sound_name[0], psnd[0].name, sizeof cu_di_screen.sound_name[0]);
+        cu_cpy(cu_di_screen.sound_name[1], psnd[1].name, sizeof cu_di_screen.sound_name[1]);
+        cr_di_screen_draw(&cu_di_screen);
+        cr_draw_invalidate(); /* the standard view must repaint after leaving DI */
+    } else
+#endif
     cr_draw(&cu_scr, cr_anim_ms(&cu_anim, now));
     cr_draw_idle = 0;
     if (cu.screen_off) {                          /* drawn */
@@ -9693,6 +9728,18 @@ static void cr_ui_init(void)
     cr_anim_mark(&cu_anim, cu_boot_ms);
 #if CR_DESERT_ISLAND
     cr_di_input_init(&cu_di_in);
+    cr_di_settings_load(&cu_di_screen.settings);
+    memcpy(cr.di_slots, cu_di_screen.settings.slots, sizeof cr.di_slots);
+    cr.di_selected = -1;
+    cr.di_harmony.valid = 0;
+    if (cu_di_screen.settings.selected >= 0)
+        cr_di_slot_select(&cr, cu_di_screen.settings.selected);
+    cu_di_in.latch.on = cu_di_screen.settings.latch;
+    cu_di_screen.latch = cu_di_in.latch.on;
+    cu_di_muted[0] = cu_di_screen.settings.layer[0].mute;
+    cu_di_muted[1] = cu_di_screen.settings.layer[1].mute;
+    cr_di_settings_pack(&cu_di_screen.settings, cu_di_saved);
+    cu_di_changed = 0;
     cu_di_enabled = 1;
     cr_di_layer_defaults(&cr_di_layers);
     for (uint32_t l = 0; l < 2; l++) {

@@ -104,3 +104,72 @@ off = Path('build/host/cr_di_off.log').read_text()
 assert 'desert-island:' not in off, 'default build unexpectedly includes DI path'
 print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, switch, panic and audio passed')
 PY
+# UI wiring persistence: cr_ui_init load + baseline, cr_ui_frame debounced save + key-held guard,
+# cu_di_press -> cr_di_screen_handle, cr_ui_draw -> cr_di_screen_draw.
+rm -f build/host/cr_di_persist_flash.bin build/host/cr_di_r1_init.ppm build/host/cr_di_r1_saved.ppm build/host/cr_di_r2_loaded.ppm
+cat > build/host/cr_di_persist_r1.txt <<'SCRIPT'
+wait 2100
+dump
+shot build/host/cr_di_r1_init.ppm
+btn F#3 down
+wait 650
+dump
+btn F#3 up
+wait 1000
+dump
+btn B3
+wait 200
+dump
+wait 450
+dump
+shot build/host/cr_di_r1_saved.ppm
+quit
+SCRIPT
+build/host/emu_di_on --headless --flash build/host/cr_di_persist_flash.bin --script build/host/cr_di_persist_r1.txt > build/host/cr_di_persist_r1.log
+cat > build/host/cr_di_persist_r2.txt <<'SCRIPT'
+wait 2100
+dump
+shot build/host/cr_di_r2_loaded.ppm
+btn D4 down
+wait 80
+btn D4 up
+wait 80
+btn F3 down
+wait 80
+btn F3 up
+wait 80
+quit
+SCRIPT
+build/host/emu_di_on --headless --flash build/host/cr_di_persist_flash.bin --script build/host/cr_di_persist_r2.txt > build/host/cr_di_persist_r2.log
+python3 - <<'PY'
+from pathlib import Path
+import re
+r1 = Path('build/host/cr_di_persist_r1.log').read_text()
+r2 = Path('build/host/cr_di_persist_r2.log').read_text()
+w1 = [int(x) for x in re.findall(r'flash: [^,]+, (\d+) writes,', r1)]
+assert len(w1) == 5, f'expected 5 flash dumps in run 1, got {w1}'
+assert w1[0] == 0, f'baseline mismatch caused boot save: {w1}'
+assert w1[1] == 0, f'save fired while key held: {w1}'
+assert w1[2] > 0, f'save did not retry after key release: {w1}'
+assert w1[3] == w1[2], f'save fired before 500ms debounce: {w1}'
+assert w1[4] > w1[3], f'debounced save did not fire after 500ms: {w1}'
+
+w2 = [int(x) for x in re.findall(r'flash: [^,]+, (\d+) writes,', r2)]
+assert w2 == [0], f'baseline mismatch on reload caused idle save: {w2}'
+assert 'record: current' in r2, 'run 2 did not load saved settings record'
+
+rows = re.findall(r'^desert-island: part ([01]) notes(.*)$', r2, re.M)
+assert len(rows) % 2 == 0 and rows, 'no DI part diagnostics in run 2'
+states = [tuple(tuple(map(int, row[1].split())) for row in rows[i:i+2]) for i in range(0, len(rows), 2)]
+# Restored slot 1 (Dm): lead D4 plays 65 (F4), not C-major 64 (E4).
+# Restored latch ON: F3 release keeps C-major (60, 64, 67) held on part 0.
+expected_r2 = [((), (65,)), ((), ()), ((60, 64, 67), ()), ((60, 64, 67), ())]
+assert states == expected_r2, f'wrong restored state in run 2: {states}'
+
+s_init = Path('build/host/cr_di_r1_init.ppm').read_bytes()
+s_saved = Path('build/host/cr_di_r1_saved.ppm').read_bytes()
+s_loaded = Path('build/host/cr_di_r2_loaded.ppm').read_bytes()
+assert len(s_init) == 172815 and s_init != s_saved, 'DI screen did not update after slot/latch change'
+assert s_saved == s_loaded, 'reloaded DI screen does not match saved screen'
+print('cr_di_emu_check: UI wiring (init load, baseline, key-held guard, 500ms debounce, screen draw) passed')
+PY

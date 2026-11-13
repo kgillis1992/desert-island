@@ -11,6 +11,7 @@ enum { CR_DI_SCALE, CR_DI_ARPEGGIO, CR_DI_PENTATONIC };
 typedef struct {
     int32_t value[2][CR_DI_FIELD_COUNT];
     uint8_t lead[CR_DI_LEAD_PARAM_COUNT]; /* session controls; fixed song wire stays unchanged */
+    uint8_t fx_mix[2]; /* HOME dry/wet balance, 0..127; separate from the song wire fields */
     uint8_t tremolo_rate[2]; /* 0..127: (value + 2) / 8 Hz; default 30 = 4 Hz */
 } cr_di_layer_t;
 /* Shared session object: a settings lane can copy/restore this plain data. */

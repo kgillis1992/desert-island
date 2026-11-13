@@ -22,6 +22,7 @@ void cr_di_layer_clamp(cr_di_layer_t *s)
     for (l = 0; l < 2; l++) for (f = 0; f < CR_DI_FIELD_COUNT; f++)
         cr_di_layer_set(s, l, f, cr_di_layer_get(s, l, f));
     for (f = 0; f < CR_DI_LEAD_PARAM_COUNT; f++) cr_di_lead_set(s, f, s->lead[f]);
+    for (l = 0; l < 2; l++) if (s->fx_mix[l] > 127) s->fx_mix[l] = 127;
 }
 void cr_di_layer_defaults(cr_di_layer_t *s)
 {
@@ -35,6 +36,7 @@ void cr_di_layer_defaults(cr_di_layer_t *s)
     s->lead[CR_DI_SCALE_MODE] = CR_DI_SCALE;
     s->lead[CR_DI_TONE] = 127;
     s->lead[CR_DI_DRIVE] = 0;
+    s->fx_mix[0] = s->fx_mix[1] = 127; /* retain the existing chain on fresh sessions */
     s->tremolo_rate[0] = s->tremolo_rate[1] = 30; /* 4 Hz; (value + 2) / 8 Hz */
     for (l = 0; l < 2; l++) for (f = 0; f < CR_DI_FIELD_COUNT; f++)
         cr_di_layer_set(s, l, f, f == CR_DI_LEVEL ? 100 : f == CR_DI_GLIDE_TIME ? 40 : 0);

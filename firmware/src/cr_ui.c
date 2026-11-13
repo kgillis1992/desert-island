@@ -44,7 +44,8 @@ static uint32_t cu_di_changed;
 #include "cr_di_input.c"
 #include "cr_di_layer.c"
 #include "chord_edit_types.c"
-static uint8_t cu_di_loading, cu_di_page[2], cu_di_used[2];
+static uint8_t cu_di_loading;
+static uint32_t cu_di_hold_t0[2];
 static cr_di_input_t cu_di_in;
 static uint8_t cu_di_enabled;
 static int8_t cu_di_edit = -1;
@@ -5492,62 +5493,77 @@ static void cu_di_mute(uint32_t l)
                  : (muted ? "chord muted" : "chord on"), CR_COL_WHITE);
 }
 
-/* Hold ARP for chord sound controls. PRESET / ALGO select each layer sound.
- * SELECT chooses one of two chord knob pages.
- * Same-engine pool loads are live edits: no panic and no voice restart. */
+/* PRESET / ALGO retain their direct layer sound selection. */
 static int cu_di_instrument_knob(uint32_t role, int32_t step)
 {
-    if (cu_layer() == L_FX) return 0; /* The FX picker and its controls own these knobs. */
-    static const uint8_t fields[2][4] = {
-        {CR_DI_SOUND, CR_DI_LEVEL, CR_DI_MUTE, CR_DI_GLIDE_ON},
-        {CR_DI_GLIDE_TIME, CR_DI_DELAY, CR_DI_REVERB, CR_DI_MUTE}
-    };
-    static const char *names[CR_DI_FIELD_COUNT] = {
-        "sound", "level", "mute", "glide on", "glide time", "delay", "reverb"
-    };
-    uint32_t l, f;
-    int selector = role == EN_PRESET || role == EN_ALGO;
+    uint32_t l, e, n;
     int32_t v;
-    char msg[32], num[16];
-    if (!cu_di_enabled) return 0;
+    int mode;
+    if (!cu_di_enabled || cu_layer() == L_FX) return 0;
     if (role == EN_PRESET) l = 0;
     else if (role == EN_ALGO) l = 1;
-    else if (cu.bheld & CU_BIT(BT_PERF)) l = 0;
     else return 0;
-    if (!selector && role != EN_SELECT && (role < EN_K1 || role > EN_K4)) return 0;
-    cu_di_used[l] = 1;
     cu_di_last_layer = (uint8_t)l;
-    cu.combo = 1;
-    if (role == EN_SELECT) {
-        cu_di_page[l] = step > 0 ? 1 : 0;
-        cu_message(cu_di_page[l] ? "time / delay / rev / mute" : "sound / level / mute / glide", CR_COL_WHITE);
-        return 1;
+    e = trk[l].eng_req; n = pool_count(e);
+    mode = trk[l].p[P_VOICE];
+    v = clamp(cr_di_layer_get(&cr_di_layers, l, CR_DI_SOUND) + step, 0, (int32_t)n - 1);
+    if (v != cr_di_layer_get(&cr_di_layers, l, CR_DI_SOUND)) {
+        cu_di_loading = 1;
+        cu_pool_load(l, e, (uint32_t)v);
+        cu_di_loading = 0;
+        trk[l].p[P_VOICE] = mode;
     }
-    f = selector ? CR_DI_SOUND : fields[cu_di_page[l]][role - EN_K1];
-    v = cr_di_layer_get(&cr_di_layers, l, f) + step;
-    if (f == CR_DI_SOUND) {
-        uint32_t e = trk[l].eng_req, n = pool_count(e);
-        int mode = trk[l].p[P_VOICE];
-        v = clamp(v, 0, (int32_t)n - 1);
-        if (v != cr_di_layer_get(&cr_di_layers, l, f)) {
-            cu_di_loading = 1;
-            cu_pool_load(l, e, (uint32_t)v);
-            cu_di_loading = 0;
-            trk[l].p[P_VOICE] = mode;
-        }
-    }
-    cr_di_layer_set(&cr_di_layers, l, f, v);
+    cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, v);
     cu_di_apply(l);
-    cu_cpy(msg, l ? "lead " : "chord ", sizeof msg);
-    cu_cat(msg, names[f], sizeof msg);
-    cu_cat(msg, " ", sizeof msg);
-    if (f == CR_DI_SOUND) cu_cpy(num, psnd[l].name, sizeof num);
-    else cu_int(num, cr_di_layer_get(&cr_di_layers, l, f), 0, sizeof num);
-    cu_cat(msg, num, sizeof msg);
-    cu_message(msg, CR_COL_WHITE);
-    cu_trace("desert-island: instrument %u sound %s level %d glide %d delay %d reverb %d\n",
-             (unsigned)l, psnd[l].name, trk[l].p[P_LEVEL], trk[l].p[P_GLIDE], trk[l].p[P_DLY], trk[l].p[P_REV]);
+    cu_message(psnd[l].name, CR_COL_WHITE);
     return 1;
+}
+
+/* HOME has four direct controls; submenus retain their own dispatch. */
+static int cu_di_home_knob(uint32_t role, int32_t step)
+{
+    unsigned k, l;
+    int32_t value;
+    if (!cu_di_enabled || cu_layer() || cu.opt_open || cu.page != PG_NONE ||
+        cu_di_edit_mode || cu_di_info || cu_di_env >= 0 || cu_di_song_mode ||
+        role < EN_K1 || role > EN_K4) return 0;
+    cu.last_input = cu.last_local = cu_now();
+    cu.home_hold = 0;
+    k = role - EN_K1; l = k / 2;
+    value = k & 1 ? cr_di_layers.fx_mix[l] : cr_di_layer_get(&cr_di_layers, l, CR_DI_LEVEL);
+    value = clamp(value + step, 0, 127);
+    if (k & 1) cr_di_layers.fx_mix[l] = (uint8_t)value;
+    else {
+        cr_di_layer_set(&cr_di_layers, l, CR_DI_LEVEL, value);
+        cu_di_apply(l);
+    }
+    cu_di_last_layer = (uint8_t)l;
+    cu_trace("desert-island: home knob %u %s %s %d\n", k + 1,
+             l ? "lead" : "chord", k & 1 ? "fx mix" : "volume", (int)value);
+    return 1;
+}
+
+/* Feed the existing home cards directly from the controls' current state.
+ * Each card shows its layer volume, then FX MIX and the sound name. */
+static void cu_di_home_state(cr_di_screen_t *s)
+{
+    *s = cu_di_screen;
+    for (unsigned l = 0; l < 2; l++) {
+        char num[12];
+        s->settings.layer[l].level = cr_di_layer_get(&cr_di_layers, l, CR_DI_LEVEL);
+        s->settings.layer[l].mute = cr_di_layer_get(&cr_di_layers, l, CR_DI_MUTE);
+        cu_cpy(s->sound_name[l], "FX MIX ", sizeof s->sound_name[l]);
+        cu_int(num, cr_di_layers.fx_mix[l], 0, sizeof num);
+        cu_cat(s->sound_name[l], num, sizeof s->sound_name[l]);
+        cu_cat(s->sound_name[l], "  ", sizeof s->sound_name[l]);
+        cu_cat(s->sound_name[l], cu_di_screen.sound_name[l], sizeof s->sound_name[l]);
+    }
+}
+static void cu_di_home_draw(void)
+{
+    cr_di_screen_t s;
+    cu_di_home_state(&s);
+    cr_di_screen_draw(&s);
 }
 
 static void cu_di_stop(void)
@@ -6314,6 +6330,8 @@ static void cu_btn_press(uint32_t b)
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld |= CU_BIT(b);
 #if CR_DESERT_ISLAND
+    if (cu_di_enabled && (b == BT_PERF || b == BT_BASS))
+        cu_di_hold_t0[b == BT_BASS] = cu_now();
     if (cu_di_enabled && b == BT_FX) {
         cu.armed = NB; cu.open = 0;
         if (cu.lock == L_FX) {
@@ -6354,9 +6372,7 @@ static void cu_btn_press(uint32_t b)
         return;
     }
     if (cu_di_enabled && (b == BT_PERF)) {
-        uint32_t l = b == BT_BASS;
-        cu_di_used[l] = 0;
-        cu_message(l ? "lead: turn knobs; SELECT page" : "chord: knobs; SELECT page", CR_COL_WHITE);
+        cu.combo = 0;
         return;
     }
     if (cu_di_enabled && b == BT_LOOP) {
@@ -6460,8 +6476,7 @@ static void cu_btn_release(uint32_t b)
     cu.bheld &= ~CU_BIT(b);
 #if CR_DESERT_ISLAND
     if (cu_di_enabled && (b == BT_PERF)) {
-        uint32_t l = b == BT_BASS;
-        if (!cu_di_used[l]) cu_di_mute(l);
+        if (!cu.combo) cu_di_mute(0);
         cu.combo = 0;
         return;
     }
@@ -6639,7 +6654,16 @@ static void cu_knob(uint32_t role, int32_t s)
     uint32_t l;
     int32_t v;
 #if CR_DESERT_ISLAND
-    if (cu_di_lead_knob(role, s) || cu_di_env_knob(role, s) || cu_di_knob(role, s) || cu_di_instrument_knob(role, s))
+    /* A tap opens ENV normally. Once held, neither button is a knob modifier. */
+    if (cu_di_enabled) for (unsigned h = 0; h < 2; h++) {
+        if ((cu.bheld & CU_BIT(h ? BT_BASS : BT_PERF)) &&
+            cu_now() - cu_di_hold_t0[h] >= (uint32_t)HOLD_MS[settings_hold % 4u]) {
+            cu.combo = 1;
+            return;
+        }
+    }
+    if (cu_di_lead_knob(role, s) || cu_di_env_knob(role, s) || cu_di_knob(role, s) ||
+        cu_di_home_knob(role, s) || cu_di_instrument_knob(role, s))
         return;
 #endif
     kn_turn(role, s, cu_now(), (uint32_t)cu_shift());   /* (the knob's speed, OPT held: cr_pages.c kn_*) */
@@ -10170,7 +10194,7 @@ static void cr_ui_draw(void)
         cu_cpy(cu_di_screen.sound_name[0], psnd[0].name, sizeof cu_di_screen.sound_name[0]);
         cu_cpy(cu_di_screen.sound_name[1], psnd[1].name, sizeof cu_di_screen.sound_name[1]);
         if (cu_di_song_mode || cu_di_edit_mode || cu_di_env >= 0 || cu_di_info) cu_di_editor_draw();
-        else cr_di_screen_draw(&cu_di_screen);
+        else cu_di_home_draw();
         cr_draw_invalidate(); /* the standard view must repaint after leaving DI */
     } else
 #endif
@@ -10321,7 +10345,6 @@ static void cr_ui_init(void)
     cr_di_layer_set(&cr_di_layers, 1, CR_DI_MUTE, cu_di_screen.settings.layer[1].mute);
     for (uint32_t l = 0; l < 2; l++) {
         cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, cu_part_pos(l));
-        cu_di_page[l] = cu_di_used[l] = 0;
         cu_di_apply(l);
     }
     cu_di_edit = -1;

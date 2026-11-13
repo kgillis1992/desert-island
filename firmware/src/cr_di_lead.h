@@ -2,16 +2,16 @@
  * Copyright (C) 2026 ChoralRoot FM-1 contributors
  *
  * Desert Island ordered lower-key lead mapping primitive.
- * Maps the 20 existing lower keys on the FM-1 surface upwards from a selected chord
+ * Maps the 16 existing lower keys on the FM-1 surface upwards from a selected chord
  * root MIDI note, constrained to a 12-bit scale pitch-class mask.
  *
  * Architectural constraints & requirements:
  * - Position 0 is always the selected chord root MIDI note.
- * - Each succeeding position (1..19) is the next ascending note in that harmony scale,
+ * - Each succeeding position (1..15) is the next ascending note in that harmony scale,
  *   with no out-of-scale notes.
  * - Safely stops at MIDI 127 when ascending scale pitches exceed the valid MIDI range.
  * - Validates 12-bit scale pitch-class mask, chord root MIDI bounds [0..127], and
- *   key positions [0..19].
+ *   key positions [0..15].
  * - Standalone: no touch-strip assumptions, event ownership, UI, or audio dependencies.
  * - Portable integer-only C99, allocation-free, suitable for direct integration alongside
  *   cr_di_engine harmony APIs.
@@ -25,7 +25,7 @@
 /* ------------------------------------------------------------- constants --- */
 
 /* Number of existing lower keys on the FM-1 keyboard surface */
-#define CR_DI_LEAD_KEY_COUNT      20
+#define CR_DI_LEAD_KEY_COUNT      16
 
 /* Standard MIDI note bounds */
 #define CR_DI_LEAD_NOTE_MIN       0
@@ -56,7 +56,7 @@ static inline int cr_di_lead_root_is_valid(int root_midi)
     return (root_midi >= CR_DI_LEAD_NOTE_MIN) && (root_midi <= CR_DI_LEAD_NOTE_MAX);
 }
 
-/* Validates that a key position is within the 20 lower keys [0, CR_DI_LEAD_KEY_COUNT - 1].
+/* Validates that a key position is within the 16 lower keys [0, CR_DI_LEAD_KEY_COUNT - 1].
  * Returns 1 if valid, 0 otherwise. */
 static inline int cr_di_lead_pos_is_valid(int pos)
 {
@@ -105,10 +105,10 @@ static inline uint16_t cr_di_lead_rotate_mask(uint16_t mask, uint8_t shift)
 
 /* ---------------------------------------------------- lead note mapping --- */
 
-/* Maps a lower-key position (0..19) to an ascending MIDI note.
+/* Maps a lower-key position (0..15) to an ascending MIDI note.
  *
  * Position 0 returns the selected chord root MIDI note.
- * Succeeding positions (1..19) return the next ascending note in scale_mask strictly
+ * Succeeding positions (1..15) return the next ascending note in scale_mask strictly
  * above root_midi, with no out-of-scale notes.
  *
  * Safely stops at MIDI 127: returns CR_DI_LEAD_NOTE_NONE (-1) if the requested
@@ -146,7 +146,7 @@ static inline int cr_di_lead_note_at(uint16_t scale_mask, int root_midi, int pos
     return cr_di_lead_note(scale_mask, root_midi, pos);
 }
 
-/* Maps an arbitrary non-negative position without the 20-key bound.
+/* Maps an arbitrary non-negative position without the 16-key bound.
  * Safely stops at MIDI 127. Returns CR_DI_LEAD_NOTE_NONE (-1) on invalid input
  * or when the pitch exceeds MIDI 127. */
 static inline int cr_di_lead_note_unbounded(uint16_t scale_mask, int root_midi, int pos)
@@ -179,15 +179,15 @@ static inline int cr_di_lead_note_unbounded(uint16_t scale_mask, int root_midi, 
 
 /* ------------------------------------------------- bulk mapping structs --- */
 
-/* Data structure capturing the 20 lower-key mapped notes */
+/* Data structure capturing the 16 lower-key mapped notes */
 typedef struct {
     uint8_t notes[CR_DI_LEAD_KEY_COUNT]; /* mapped MIDI notes (0..127) or 0xFF if stopped */
-    uint8_t count;                       /* number of valid mapped keys (0..20) */
+    uint8_t count;                       /* number of valid mapped keys (0..16) */
     uint8_t root_midi;                   /* chord root MIDI note */
     uint16_t scale_mask;                 /* 12-bit scale pitch-class mask used */
 } cr_di_lead_map_t;
 
-/* Populates a cr_di_lead_map_t for the 20 lower keys.
+/* Populates a cr_di_lead_map_t for the 16 lower keys.
  * Returns 1 on success, 0 on invalid mask or root note. */
 static inline int cr_di_lead_map(uint16_t scale_mask, int root_midi, cr_di_lead_map_t *out_map)
 {

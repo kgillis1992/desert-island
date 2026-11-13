@@ -7,13 +7,38 @@ static void di_screen_text(int x, int y, int top, const char *s, int width, uint
 {
     cv_text_fit(x, y - top, &AF_S, s, fg, 0, width);
 }
+/* Device-safe text helpers (no libc on the device: snprintf fails to link there). Bounded; always NUL-terminated. */
+static void di_cat(char *out, unsigned n, const char *s)
+{
+    unsigned i = 0;
+    if (!n) return;
+    while (out[i] && i + 1 < n) i++;
+    while (s && *s && i + 1 < n) out[i++] = *s++;
+    out[i] = 0;
+}
+static void di_uint(char *out, unsigned n, unsigned v)
+{
+    char t[12], r[12];
+    unsigned k = 0, j;
+    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < sizeof t);
+    for (j = 0; j < k; j++) r[j] = t[k - 1 - j];
+    r[k] = 0;
+    di_cat(out, n, r);
+}
+static void di_chr(char *out, unsigned n, char c)
+{
+    char b[2] = {c, 0};
+    di_cat(out, n, b);
+}
 static void di_screen_chord(const cr_di_slot_t *p, char *out, unsigned n)
 {
     static const char *const root[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
     static const char *const q[CR_Q_COUNT] = {"", "dim", "m", "", "sus", "+", "5", "m4", "6/3", "6/5", "m6/3", "m6/5", "7b9"};
     /* Extension numbers are explicit and deterministic, including unusual masks. */
-    snprintf(out, n, "%s%s%s%s%s%s", root[p->root_pc], q[p->quality],
-             p->ext & 1 ? "6" : "", p->ext & 2 ? "7" : "", p->ext & 4 ? "M7" : "", p->ext & 8 ? "9" : "");
+    if (n) out[0] = 0;
+    di_cat(out, n, root[p->root_pc]); di_cat(out, n, q[p->quality]);
+    di_cat(out, n, p->ext & 1 ? "6" : ""); di_cat(out, n, p->ext & 2 ? "7" : "");
+    di_cat(out, n, p->ext & 4 ? "M7" : ""); di_cat(out, n, p->ext & 8 ? "9" : "");
 }
 int cr_di_screen_handle(cr_di_screen_t *s, unsigned key)
 {
@@ -44,14 +69,20 @@ void cr_di_screen_draw(const cr_di_screen_t *state)
             const cr_di_slot_t *p = &s->settings.slots[i];
             int x = 12 + (i % 2) * 114, y = 44 + (i / 2) * 30;
             if (p->assigned) di_screen_chord(p, chord, sizeof chord);
-            else snprintf(chord, sizeof chord, "--");
-            snprintf(line, sizeof line, "%c%u %s", s->settings.selected == (int)i ? '>' : ' ', i + 1, chord);
+            else { chord[0] = 0; di_cat(chord, sizeof chord, "--"); }
+            line[0] = 0;
+            di_chr(line, sizeof line, s->settings.selected == (int)i ? '>' : ' ');
+            di_uint(line, sizeof line, i + 1);
+            di_cat(line, sizeof line, " "); di_cat(line, sizeof line, chord);
             di_screen_text(x, y, top, line, 106, s->settings.selected == (int)i ? 0xff20 : 0xffff);
         }
         for (i = 0; i < 2; i++) {
             char line[32]; int y = 144 + i * 46;
             const cr_di_settings_layer_t *p = &s->settings.layer[i];
-            snprintf(line, sizeof line, "%s  %u  %s", i ? "LEAD" : "CHORD", p->level, p->mute ? "MUTE" : "ON");
+            line[0] = 0;
+            di_cat(line, sizeof line, i ? "LEAD" : "CHORD"); di_cat(line, sizeof line, "  ");
+            di_uint(line, sizeof line, p->level); di_cat(line, sizeof line, "  ");
+            di_cat(line, sizeof line, p->mute ? "MUTE" : "ON");
             di_screen_text(12, y, top, line, 216, p->mute ? 0x8410 : 0xffff);
             di_screen_text(12, y + 16, top, s->sound_name[i], 216, 0x9df3);
         }

@@ -266,3 +266,6 @@ PY_OPTIONS
 
 # The eleven-song journal and complete patch switching use the same firmware.
 sh tests/cr_di_songs_check.sh
+
+# DI five-block audio routing and layer-specific controls.
+sh tests/cr_di_fx_chain_check.sh

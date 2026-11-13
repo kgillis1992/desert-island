@@ -2005,6 +2005,9 @@ static uint16_t crx_di_scale_for_chord(uint8_t root_pc, uint8_t quality, uint8_t
 
 int cr_di_slot_validate(uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion)
 {
+#if CR_DESERT_ISLAND
+    return root_pc < 12 && quality < CR_Q_COUNT && ext < 16 && inversion <= CR_DI_MAX_INVERSION;
+#else
     uint8_t base[CR_CHORD_MAX];
     int n;
     if (root_pc >= 12) return 0;
@@ -2013,6 +2016,7 @@ int cr_di_slot_validate(uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t i
     n = cr_chord_base((int)root_pc, quality, ext, base);
     if (n <= 0 || inversion >= n) return 0;
     return 1;
+#endif
 }
 
 int cr_di_slot_set(cr_t *c, int slot, uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion)
@@ -2090,6 +2094,32 @@ int cr_di_harmony_contains_note(const cr_t *c, uint8_t note)
 
 int cr_di_notes_generate(int root_note, uint8_t quality, uint8_t ext, uint8_t inversion, uint8_t out[CR_CHORD_MAX])
 {
+#if CR_DESERT_ISLAND
+    uint8_t base[CR_CHORD_MAX], voiced[CR_CHORD_MAX];
+    int n, i, count = 0, steps;
+
+    if (!out || root_note < 0 || root_note > 127 || quality >= CR_Q_COUNT ||
+        ext >= 16 || inversion > CR_DI_MAX_INVERSION) return 0;
+
+    /* Build before the MIDI range filter can discard the quality's defining
+     * intervals. Fold overflowing notes down by octaves to retain their pitch
+     * classes, including the root, even at the top of the MIDI range. */
+    n = cr_chord_base(root_note % 12, quality, ext, base);
+    for (i = 0; i < n; i++) {
+        int note = base[i] + root_note - root_note % 12;
+        while (note > 127) note -= 12;
+        base[i] = (uint8_t)note;
+    }
+    steps = inversion < n ? inversion : n - 1;
+    /* Rotation stops at the range boundary; it must not silence a chord. */
+    cr_voice_apply(base, n, steps, voiced);
+    for (i = 0; i < n; i++) {
+        /* Power 5 includes an octave root: rotation can land on that same
+         * note. Emit it once instead of rejecting the entire voicing. */
+        if (!count || voiced[i] != out[count - 1]) out[count++] = voiced[i];
+    }
+    return count;
+#else
     uint8_t base[CR_CHORD_MAX];
     int expected_n, n, step, i;
 
@@ -2117,6 +2147,7 @@ int cr_di_notes_generate(int root_note, uint8_t quality, uint8_t ext, uint8_t in
 
     for (i = 0; i < n; i++) out[i] = base[i];
     return n;
+#endif
 }
 
 int cr_di_slot_notes(const cr_t *c, int slot, int root_note, uint8_t out[CR_CHORD_MAX])

@@ -5779,25 +5779,27 @@ static int cu_di_env_knob(uint32_t role, int32_t step)
     l = (uint32_t)cu_di_env;
     cu_di_last_layer = (uint8_t)l;
     if (role == EN_SELECT) {
-        cu_di_env_field = (uint8_t)clamp((int)cu_di_env_field + step, 0, 2);
+        cu_di_env_field = (uint8_t)clamp((int)cu_di_env_field + step, 0, 3);
         return 1;
     }
     if (role < EN_K1 || role > EN_K4) return 0;
-    field = role == EN_K4 ? cu_di_env_field : role - EN_K1;
+    field = role - EN_K1;
+    cu_di_env_field = (uint8_t)field;
     if (!field) {
         v = clamp(trk[l].p[P_GLIDE] + step, 0, 127);
         cr_di_layer_set(&cr_di_layers, l, CR_DI_GLIDE_TIME, v);
         cr_di_layer_set(&cr_di_layers, l, CR_DI_GLIDE_ON, v != 0);
         cu_di_apply(l);
     } else {
-        param = field == 1 ? P_ATK : P_REL;
+        static const uint8_t params[3] = {P_ATK, P_REL, P_DEC};
+        param = params[field - 1u];
         d = cp_desc(&trk[l], param);
         v = clamp(trk[l].p[param] + step, d->min, d->max);
         fm1_irq_off(); trk[l].p[param] = (int16_t)v; fm1_irq_on();
         cu_edited(l);
     }
-    cu_trace("desert-island: envelope %u glide %d attack %d release %d\n", (unsigned)l,
-             trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL]);
+    cu_trace("desert-island: envelope %u glide %d attack %d release %d decay %d\n", (unsigned)l,
+             trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL], trk[l].p[P_DEC]);
     return 1;
 }
 
@@ -5899,16 +5901,16 @@ static void cu_di_editor_draw(void)
         cu_cpy(line[5], "SEQUENCE: exit song mode", sizeof line[0]);
     } else if (cu_di_env >= 0) {
         uint32_t l = (uint32_t)cu_di_env;
-        const char *names[3] = {"Glide", "Attack", "Release"};
-        int values[3] = {trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL]};
+        const char *names[4] = {"K1 Glide", "K2 Attack", "K3 Release", "K4 Decay"};
+        int values[4] = {trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL], trk[l].p[P_DEC]};
         cu_cpy(line[0], l ? "LEAD ENVELOPE" : "CHORD ENVELOPE", sizeof line[0]);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             cu_cpy(line[i+1], i == cu_di_env_field ? "> " : "  ", sizeof line[0]);
             cu_cat(line[i+1], names[i], sizeof line[0]);
             cu_int(num, values[i], 0, sizeof num);
             cu_cat(line[i+1], "  ", sizeof line[0]); cu_cat(line[i+1], num, sizeof line[0]);
         }
-        cu_cpy(line[5], "SELECT: row; K1-3: values", sizeof line[0]);
+        cu_cpy(line[5], "K1-4: Glide Atk Rel Dec", sizeof line[0]);
     } else {
         static const char *const klabels[5] = {
             "SELECT  Root", "Knob 1  Voicing", "Knob 2  Inversion",

@@ -61,5 +61,12 @@ int main(void)
     cr_di_screen_draw(&s); assert(blits==42);
     s=keep; s.settings.layer[0].level=1; cr_di_screen_draw(&s); assert(memcmp(reference+144*240,pixels+144*240,16*240*2));
     s=keep; s.settings.slots[0].assigned=0; cr_di_screen_draw(&s); assert(memcmp(reference+40*240,pixels+40*240,30*240*2));
+    s=keep;
+    assert(cr_di_screen_handle(&s,5) && s.settings.selected==5);
+    s.settings.slots[2].assigned=0;
+    assert(!cr_di_screen_handle(&s,2) && s.settings.selected==5);
+    assert(cr_di_screen_handle(&s,6) && !s.latch && !s.settings.latch);
+    assert(cr_di_screen_handle(&s,6) && s.latch && s.settings.latch);
+    keep=s; assert(!cr_di_screen_handle(&s,7) && !memcmp(&s,&keep,sizeof s));
     puts("Desert Island screen: draw calls and framebuffer states passed"); return 0;
 }

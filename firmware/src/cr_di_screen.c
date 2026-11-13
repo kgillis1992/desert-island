@@ -15,6 +15,18 @@ static void di_screen_chord(const cr_di_slot_t *p, char *out, unsigned n)
     snprintf(out, n, "%s%s%s%s%s%s", root[p->root_pc], q[p->quality],
              p->ext & 1 ? "6" : "", p->ext & 2 ? "7" : "", p->ext & 4 ? "M7" : "", p->ext & 8 ? "9" : "");
 }
+int cr_di_screen_handle(cr_di_screen_t *s, unsigned key)
+{
+    if (key < CR_DI_SLOT_COUNT && s->settings.slots[key].assigned) {
+        s->settings.selected = (int8_t)key;
+        return 1;
+    }
+    if (key == CR_DI_SLOT_COUNT) {
+        s->latch = s->settings.latch = !s->latch;
+        return 1;
+    }
+    return 0;
+}
 void cr_di_screen_draw(const cr_di_screen_t *state)
 {
     int top; unsigned i;

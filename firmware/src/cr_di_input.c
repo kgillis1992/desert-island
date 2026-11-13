@@ -297,6 +297,7 @@ int cr_di_input_slot_set(cr_di_input_t *in, int slot,
     if (ext & (uint8_t)~(CR_EXT_6 | CR_EXT_M7 | CR_EXT_MAJ7 | CR_EXT_9)) {
         return 0;
     }
+#if !CR_DESERT_ISLAND
     if (quality != CR_Q_NONE) {
         uint8_t base[CR_CHORD_MAX];
         int n = cr_chord_base((int)root_pc, quality, ext, base);
@@ -306,6 +307,7 @@ int cr_di_input_slot_set(cr_di_input_t *in, int slot,
     } else if (inversion != 0u) {
         return 0; /* a single note has nothing to invert */
     }
+#endif
     if (inversion > CR_DI_MAX_INVERSION) {
         return 0;
     }

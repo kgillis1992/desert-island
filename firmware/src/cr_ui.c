@@ -1776,37 +1776,15 @@ static struct {
     uint8_t fsc_was[2];                   /* .. each switch's state before its press (a long press goes back to it) */
     uint32_t fsc_t0[2];                   /* .. its press (0: up) */
 } cu;
-/* Options' groups (3y290, the owner: "the settings get organized into Groups. So Enter Settings, select a group,
- * OCT+ to enter the group, OCT- To exit the group"; their grouping, with Play first and Reset Settings at the end of
- * the group list). Only the menu: every entry keeps its O_* and where it is stored. O_ORD: the entries in the order
- * shown, CU_G_END closing each group, in CU_G_* order; Reset Settings is no group's (the group list's last item) */
-enum { CU_G_PLAY, CU_G_CHORDS, CU_G_KEYS, CU_G_MIDI, CU_G_SCREEN, CU_G_AUDIO, CU_G_SYSTEM, CU_G_SAFE, CU_G_N };
-#define CU_G_RESET CU_G_N                         /* (the group list's last item) */
+/* Options lists only Keys, Audio, and (in Safe Mode) Safe Mode. Option IDs and saved settings stay
+ * unchanged. O_ORD closes each group with CU_G_END, in CU_G_* order. Reset's sentinel remains for its handlers. */
+enum { CU_G_KEYS, CU_G_AUDIO, CU_G_SAFE, CU_G_N };
+#define CU_G_RESET CU_G_N
 #define CU_G_END 0xFFu
-static const char *const CU_G_NAME[CU_G_N + 1] = {"Play", "Chords", "Keys", "MIDI", "Screen", "Audio", "System",
-                                                  "Safe Mode", "Reset Settings"};
+static const char *const CU_G_NAME[CU_G_N + 1] = {"Keys", "Audio", "Safe Mode", "Reset Settings"};
 static const uint8_t O_ORD[] = {
-    O_STYLE, O_EXTADD, O_SECRET, CU_G_END,
-    O_LAYOUT, O_SUSWIN, O_FULLSHORT, O_SIXTH, O_BASSMODE, O_SINGLE, O_SPLIT, CU_G_END,
-    O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS, O_HOLD,
-#if BOARD_SMK37
-    O_PEDAL,
-#endif
-    CU_G_END,
-    O_CH_MAIN, O_CH_BASS, O_CH_RAW, O_RAW_SOUND, O_MIDI_KEYS, O_MIDI_ROOTS, O_CLOCK, O_MIDI_CC,
-#if CR_BLE
-    O_BLE, O_BLE_FORGET,
-#endif
-#if CR_USB_HOST
-    O_USB_HOST,
-#endif
-#if BOARD_SMK37
-    O_TRS,
-#endif
-    CU_G_END,
-    O_VIEW, O_MOTION, O_NAMES, O_LEDS, CU_G_END,
+    O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS, O_HOLD, CU_G_END,
     O_OUTPUT, O_USB_IN, O_USB_LEVEL, O_USB_RATE, CU_G_END,
-    O_DUALCORE, O_VERSION, O_CALIB, CU_G_END,
     O_SAFE, O_ERASE, CU_G_END};
 static __attribute__((noinline)) uint32_t cu_g_at(uint32_t g)               /* group g's first place in O_ORD */
 {
@@ -1818,7 +1796,7 @@ static __attribute__((noinline)) uint32_t cu_g_at(uint32_t g)               /* g
 }
 static __attribute__((noinline)) int cu_g_vis(uint32_t g)                   /* an item of the group list (Safe Mode: in SAFE MODE only) */
 {
-    return g == CU_G_SAFE ? cr_safe : g <= CU_G_RESET;
+    return g == CU_G_SAFE ? cr_safe : g < CU_G_N;
 }
 static __attribute__((noinline)) uint32_t cu_g_of(uint32_t o)               /* the group of entry o (Reset Settings: CU_G_RESET) */
 {
@@ -3478,6 +3456,24 @@ static void cu_fx_toggle(void)
     cu_trace("fx: %s\n", cs.fx_on ? "on" : "off");
 }
 
+static void cu_options_toggle(void)
+{
+    cu.page = PG_NONE;
+    cu.lock = L_NONE;
+    cu.opt_open ^= 1u;
+    if (cu.opt_open) {                        /* (3y290) where it was closed (3y291: inside a group, on the
+                                               * same entry; RAM only), else the group list on the group last
+                                               * used; SAFE MODE's first opening: inside Safe Mode, on its entry */
+        if (cr_safe && cu_g_of(cu.opt_sel) == CU_G_SAFE) {
+            cu.opt_in = 1;
+            cu.opt_g = CU_G_SAFE;
+        } else if (!cu.opt_in)
+            cu_opt_root(cu.opt_g);
+        else if (!cu_opt_vis(cu.opt_sel))     /* (an entry hidden since: the group's first) */
+            cu_opt_enter();
+    }
+}
+
 static void cu_tap(uint32_t b)                    /* a button tapped (released before HOLD with nothing touched) */
 {
 #if CR_DESERT_ISLAND
@@ -3540,20 +3536,9 @@ static void cu_tap(uint32_t b)                    /* a button tapped (released b
             cu_trace("key: keys %s\n", cs.key_play ? "play" : "pick");
             break;
         }
-        cu.page = PG_NONE;
-        cu.lock = L_NONE;
-        cu.opt_open ^= 1u;
-        if (cu.opt_open) {                        /* (3y290) where it was closed (3y291: inside a group, on the
-                                                   * same entry; RAM only), else the group list on the group last
-                                                   * used; SAFE MODE's first opening: inside Safe Mode, on its entry */
-            if (cr_safe && cu_g_of(cu.opt_sel) == CU_G_SAFE) {
-                cu.opt_in = 1;
-                cu.opt_g = CU_G_SAFE;
-            } else if (!cu.opt_in)
-                cu_opt_root(cu.opt_g);
-            else if (!cu_opt_vis(cu.opt_sel))     /* (an entry hidden since: the group's first) */
-                cu_opt_enter();
-        }
+#if !CR_DESERT_ISLAND
+        cu_options_toggle();
+#endif
         break;
     case BT_EDIT:                                 /* the chord sound's editor (BASS held + EDIT: cu_btn_press) */
         if (cu.lock == L_LOOP) {                  /* the PLAY menu: the loop editor, and out of it */
@@ -3694,7 +3679,7 @@ static void cu_reset(void)
 #if CR_HAVE_SETTINGS
     cr_settings_reset();
 #endif
-    cu_opt_root(CU_G_PLAY);                       /* (the group list, on its first group) */
+    cu_opt_root(CU_G_KEYS);                       /* (the group list, on its first group) */
     cu_message(cr_c1_off && cs.dualcore && !CR_SINGLE_CORE ? "settings reset \267 restart" : "settings reset", CR_COL_GREEN);   /* (Dual Core
                                                    * was Off at this power-on: On, the default since 0.22, is saved,
                                                    * the core starts at the next; but not in a power-on that kept
@@ -5822,13 +5807,21 @@ static void cu_btn_press(uint32_t b)
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld |= CU_BIT(b);
 #if CR_DESERT_ISLAND
+    /* REC is a direct Options button: no hold, recording, or undo gesture. */
+    if (b == BT_REC) {
+        cu.last_input = cu.last_local = cu_now();
+        cu.home_hold = 0;
+        cu_options_toggle();
+        cu.swallow |= CU_BIT(b);
+        return;
+    }
     if (cu_di_enabled && (b == BT_PERF || b == BT_BASS)) {
         uint32_t l = b == BT_BASS;
         cu_di_used[l] = 0;
         cu_message(l ? "lead: turn knobs; SELECT page" : "chord: knobs; SELECT page", CR_COL_WHITE);
         return;
     }
-    if (cu_di_enabled && (b == BT_METRO || b == BT_LOOP || b == BT_REC)) {
+    if (cu_di_enabled && (b == BT_METRO || b == BT_LOOP)) {
         cu.swallow |= CU_BIT(b);
         return;
     }
@@ -9670,7 +9663,7 @@ static void cr_ui_init(void)
     cs.fx_page = CU_FXPG_SENDS;                   /* the FX layer opens on its first page, the Sends */
     cs.view = V_CHORD;
     cu.armed = NB;
-    cu.opt_sel = O_STYLE;
+    cu_opt_root(CU_G_KEYS);
     /* the parts' default levels (LEVEL steps 0.5 dB; Felucca's 104 is -4 dB): the chord -6 dB, the bass -6 dB, so a
      * 6-note chord with the bass stays under the master limiter (INTEGRATION Performance, Defaults); a sound's load
      * keeps the part's level (cu_kept), the bank's loud sounds carry a trim after it (cr_bank.c), MASTER makes up the

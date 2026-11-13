@@ -3,6 +3,22 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build/host
+# Visibility alone is insufficient: removed options must leave the navigation table.
+python3 - <<'PY_MENU'
+from pathlib import Path
+import re
+src = Path('firmware/src/cr_ui.c').read_text()
+table = re.search(r'static const uint8_t O_ORD\[\] = \{(.*?)\};', src, re.S).group(1)
+entries = re.findall(r'\b(?:O_\w+|CU_G_END)\b', table)
+assert entries == [
+    'O_VEL', 'O_TOUCH', 'O_VSENS', 'O_VCURVE', 'O_ATSENS', 'O_HOLD', 'CU_G_END',
+    'O_OUTPUT', 'O_USB_IN', 'O_USB_LEVEL', 'O_USB_RATE', 'CU_G_END',
+    'O_SAFE', 'O_ERASE', 'CU_G_END',
+], entries
+groups = re.search(r'enum \{ (CU_G_KEYS.*?) \};', src).group(1).split(', ')
+assert groups == ['CU_G_KEYS', 'CU_G_AUDIO', 'CU_G_SAFE', 'CU_G_N'], groups
+print('cr_di_emu_check: O_ORD contains only Keys, Audio and Safe, with matching group count and terminators')
+PY_MENU
 DESERT_ISLAND=0 sh tools/emu/build.sh
 cp build/host/emu build/host/emu_di_off
 # The default image must not retain the layer routing or ownership tables.

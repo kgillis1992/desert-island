@@ -1776,37 +1776,15 @@ static struct {
     uint8_t fsc_was[2];                   /* .. each switch's state before its press (a long press goes back to it) */
     uint32_t fsc_t0[2];                   /* .. its press (0: up) */
 } cu;
-/* Options' groups (3y290, the owner: "the settings get organized into Groups. So Enter Settings, select a group,
- * OCT+ to enter the group, OCT- To exit the group"; their grouping, with Play first and Reset Settings at the end of
- * the group list). Only the menu: every entry keeps its O_* and where it is stored. O_ORD: the entries in the order
- * shown, CU_G_END closing each group, in CU_G_* order; Reset Settings is no group's (the group list's last item) */
-enum { CU_G_PLAY, CU_G_CHORDS, CU_G_KEYS, CU_G_MIDI, CU_G_SCREEN, CU_G_AUDIO, CU_G_SYSTEM, CU_G_SAFE, CU_G_N };
-#define CU_G_RESET CU_G_N                         /* (the group list's last item) */
+/* Options lists only Keys, Audio, and (in Safe Mode) Safe Mode. Option IDs and saved settings stay
+ * unchanged. O_ORD closes each group with CU_G_END, in CU_G_* order. Reset's sentinel remains for its handlers. */
+enum { CU_G_KEYS, CU_G_AUDIO, CU_G_SAFE, CU_G_N };
+#define CU_G_RESET CU_G_N
 #define CU_G_END 0xFFu
-static const char *const CU_G_NAME[CU_G_N + 1] = {"Play", "Chords", "Keys", "MIDI", "Screen", "Audio", "System",
-                                                  "Safe Mode", "Reset Settings"};
+static const char *const CU_G_NAME[CU_G_N + 1] = {"Keys", "Audio", "Safe Mode", "Reset Settings"};
 static const uint8_t O_ORD[] = {
-    O_STYLE, O_EXTADD, O_SECRET, CU_G_END,
-    O_LAYOUT, O_SUSWIN, O_FULLSHORT, O_SIXTH, O_BASSMODE, O_SINGLE, O_SPLIT, CU_G_END,
-    O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS, O_HOLD,
-#if BOARD_SMK37
-    O_PEDAL,
-#endif
-    CU_G_END,
-    O_CH_MAIN, O_CH_BASS, O_CH_RAW, O_RAW_SOUND, O_MIDI_KEYS, O_MIDI_ROOTS, O_CLOCK, O_MIDI_CC,
-#if CR_BLE
-    O_BLE, O_BLE_FORGET,
-#endif
-#if CR_USB_HOST
-    O_USB_HOST,
-#endif
-#if BOARD_SMK37
-    O_TRS,
-#endif
-    CU_G_END,
-    O_VIEW, O_MOTION, O_NAMES, O_LEDS, CU_G_END,
+    O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS, O_HOLD, CU_G_END,
     O_OUTPUT, O_USB_IN, O_USB_LEVEL, O_USB_RATE, CU_G_END,
-    O_DUALCORE, O_VERSION, O_CALIB, CU_G_END,
     O_SAFE, O_ERASE, CU_G_END};
 static __attribute__((noinline)) uint32_t cu_g_at(uint32_t g)               /* group g's first place in O_ORD */
 {
@@ -1818,12 +1796,7 @@ static __attribute__((noinline)) uint32_t cu_g_at(uint32_t g)               /* g
 }
 static __attribute__((noinline)) int cu_g_vis(uint32_t g)                   /* an item of the group list (Safe Mode: in SAFE MODE only) */
 {
-#if CR_DESERT_ISLAND
-    /* Keep the stable group/option IDs, but expose only the DI settings. */
-    return g == CU_G_SAFE ? cr_safe : g == CU_G_KEYS || g == CU_G_AUDIO;
-#else
-    return g == CU_G_SAFE ? cr_safe : g <= CU_G_RESET;
-#endif
+    return g == CU_G_SAFE ? cr_safe : g < CU_G_N;
 }
 static __attribute__((noinline)) uint32_t cu_g_of(uint32_t o)               /* the group of entry o (Reset Settings: CU_G_RESET) */
 {
@@ -3706,7 +3679,7 @@ static void cu_reset(void)
 #if CR_HAVE_SETTINGS
     cr_settings_reset();
 #endif
-    cu_opt_root(CU_G_PLAY);                       /* (the group list, on its first group) */
+    cu_opt_root(CU_G_KEYS);                       /* (the group list, on its first group) */
     cu_message(cr_c1_off && cs.dualcore && !CR_SINGLE_CORE ? "settings reset \267 restart" : "settings reset", CR_COL_GREEN);   /* (Dual Core
                                                    * was Off at this power-on: On, the default since 0.22, is saved,
                                                    * the core starts at the next; but not in a power-on that kept
@@ -9690,11 +9663,7 @@ static void cr_ui_init(void)
     cs.fx_page = CU_FXPG_SENDS;                   /* the FX layer opens on its first page, the Sends */
     cs.view = V_CHORD;
     cu.armed = NB;
-#if CR_DESERT_ISLAND
     cu_opt_root(CU_G_KEYS);
-#else
-    cu.opt_sel = O_STYLE;
-#endif
     /* the parts' default levels (LEVEL steps 0.5 dB; Felucca's 104 is -4 dB): the chord -6 dB, the bass -6 dB, so a
      * 6-note chord with the bass stays under the master limiter (INTEGRATION Performance, Defaults); a sound's load
      * keeps the part's level (cu_kept), the bank's loud sounds carry a trim after it (cr_bank.c), MASTER makes up the

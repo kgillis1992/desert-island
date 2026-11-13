@@ -91,6 +91,27 @@ static inline void *xf_far(void *p) { void *volatile q = p; return q; }
 #define XF_CALL(fn) fn
 #endif
 
+#ifndef CR_DESERT_ISLAND
+#define CR_DESERT_ISLAND 0
+#endif
+#if CR_DESERT_ISLAND
+#include "di_tremolo.c"
+#include "di_songs_tremolo.h"
+#include "cr_di_layer.h"
+/* DI has a fixed five-block chain. The standard permutation table below is
+ * retained for standard sessions and its four-entry screen ABI. */
+enum { DI_X_CHORUS, DI_X_TREMOLO, DI_X_DELAY, DI_X_REVERB, DI_X_FILTER, DI_X_N };
+static const char *const DI_X_NAME[DI_X_N] = {"Chorus", "Tremolo", "Delay", "Reverb", "Filter"};
+static struct {
+    int32_t part[2][2][CTL];       /* independently levelled/panned layer dry */
+    int32_t gain[2][3];           /* layer chorus/delay/reverb send ramps */
+    int32_t delay[CTL];           /* previous delay wet, feeding reverb */
+    di_tremolo_t trem[2];
+    uint8_t ready;
+} di_x __attribute__((section(".pool")));
+static void di_x_in(int32_t *, int32_t *, int32_t *, int32_t *, int32_t *, uint32_t);
+#endif
+
 /* ------------------------------------------------------------- the parameters --- */
 /* global (the session's FX block, cr_settings.h CSS_FXP_*), as the sends are (cr_ui.c): no sound load touches them */
 enum { XP_DTIME,                 /* the delay's time, free: 0..127 = 16 ms .. XD_MS_MAX (xf_ms) */
@@ -147,7 +168,7 @@ static const struct { int16_t min, max, def; } XFP[XP_N] = {
     [XP_RPRE] = {0, 127, 16}, [XP_RMOD] = {0, 127, 56}, [XP_RLOW] = {0, 127, 60}, [XP_RWIDTH] = {0, 127, 127},
     [XP_CWIDTH] = {0, 127, 127},
     [XP_FLOW] = {0, 127, 0}, [XP_FHIGH] = {0, 127, 127}, [XP_FSLOPE] = {0, 1, 1}, [XP_FON] = {0, 3, 0},
-    [XP_ORDER] = {0, 23, 0}, [XP_RMODE] = {0, 1, 0}};
+    [XP_ORDER] = {0, 23, 0}, [XP_RMODE] = {0, 1, CR_DESERT_ISLAND ? 1 : 0}};
 static int16_t xfp[XP_N];                 /* the values (xf_defaults at power-on, then the session's) */
 static uint16_t xf_bpm = 120;             /* the tempo the synced delay follows (cr_ui.c: the engine's, 20..300) */
 
@@ -924,9 +945,14 @@ static uint32_t xg_ord(void) { return (uint32_t)xfp[XP_ORDER] < 24u ? (uint32_t)
 /* the chain's inputs (core 0, after the parts, before the effects): into sc, sd, sr (the sends' buffers, whatever the
  * parts put there replaced), from ml / mr (the dry mix, this block's) and the snapshots. amt: the three amounts' targets,
  * Q15 (fx.c: the chord part's sends, 0 with FX off). Also clears the wets */
-static __attribute__((noinline)) void xg_in(int32_t *sc, int32_t *sd, int32_t *sr, const int32_t *ml, const int32_t *mr,
+static __attribute__((noinline)) void xg_in(int32_t *sc, int32_t *sd, int32_t *sr, int32_t *ml, int32_t *mr,
                                             const int32_t *amt, uint32_t n)
 {
+#if CR_DESERT_ISLAND
+    (void)amt;
+    di_x_in(sc, sd, sr, ml, mr, n);
+    return;
+#endif
     uint32_t o = xg_ord(), k, i;
     if (xg.key != o + 1u) {                             /* a new chain (or Chain just chosen): from rest */
         xg.key = o + 1u;
@@ -1026,40 +1052,42 @@ static uint32_t xc_live;
 #ifndef XC_GL
 #define XC_GL 6                           /* the glide: 2^6 blocks of 32, 46 ms (docs/FX.md has the measurements) */
 #endif
-static struct { int32_t dc, oc, ra, rb; } xc;
+typedef struct { int32_t dc, oc, ra, rb; } xc_state_t;
+static xc_state_t xc;
 #define XC_POS(ph, d) ((400 << 8) + (((osc_sine(ph) + 32768) * (d)) >> 12))   /* Q8 samples back (fx_buses's own; d: x16) */
 #define XC_GLIDE(c, t) ((c) + (((t) - (c) + ((t) > (c) ? (1 << XC_GL) - 1 : 0)) >> XC_GL))
-CR_HOT_FX static __attribute__((noinline)) void xc_block(const int32_t *in, int32_t *ml, int32_t *mr, uint32_t n)
+CR_HOT_FX static __attribute__((noinline)) void xc_process(const int32_t *in, int32_t *ml, int32_t *mr, uint32_t n,
+    int16_t *buf, uint32_t *wp, uint32_t *php, uint32_t *live, xc_state_t *state)
 {
     int32_t dt = song.g[G_CDEPTH] * (6 << 4), ot = xfp[XP_CWIDTH] * (int32_t)(XC_TURN / 127u);
     int32_t any = 0, dc, oc, ra, rb, da, db, ea, eb;
-    uint32_t i, w = fx.cho_w, ph0 = fx.cho_ph, ph1 = ph0 + (LFO_INC[song.g[G_CRATE] & 127] / CTL) * n;
-    fx.cho_ph = ph1;                                    /* (the LFO runs on while nothing is sent, as it always did) */
-    fx.cho_w = w + n;
-    if (!xc_live) {
+    uint32_t i, w = (*wp), ph0 = (*php), ph1 = ph0 + (LFO_INC[song.g[G_CRATE] & 127] / CTL) * n;
+    (*php) = ph1;                                    /* (the LFO runs on while nothing is sent, as it always did) */
+    (*wp) = w + n;
+    if (!(*live)) {
         for (i = 0; i < n; i++)
             any |= in[i];
         if (!any)
             return;                                     /* nothing sent and the line empty: zeros in, zeros out */
-        xc.dc = dt;                                     /* the first block after rest (and after power-on, a load): */
-        xc.oc = ot;                                     /* in place, no glide */
-        xc.ra = XC_POS(ph0, dt);
-        xc.rb = XC_POS(ph0 + (uint32_t)ot, dt);
+        state->dc = dt;                                     /* the first block after rest (and after power-on, a load): */
+        state->oc = ot;                                     /* in place, no glide */
+        state->ra = XC_POS(ph0, dt);
+        state->rb = XC_POS(ph0 + (uint32_t)ot, dt);
     }
-    dc = xc.dc;
-    oc = xc.oc;
+    dc = state->dc;
+    oc = state->oc;
     if (dc != dt)
-        xc.dc = dc = XC_GLIDE(dc, dt);
+        state->dc = dc = XC_GLIDE(dc, dt);
     if (oc != ot)
-        xc.oc = oc = XC_GLIDE(oc, ot);
+        state->oc = oc = XC_GLIDE(oc, ot);
     ea = XC_POS(ph1, dc);                               /* the read points, a 32nd of Q8: a line from where the last */
     eb = XC_POS(ph1 + (uint32_t)oc, dc);                /* block's ended to this block's end, where the next begins */
-    da = ea - xc.ra;
-    db = eb - xc.rb;
-    ra = xc.ra << 5;
-    rb = xc.rb << 5;
-    xc.ra = ea;
-    xc.rb = eb;
+    da = ea - state->ra;
+    db = eb - state->rb;
+    ra = state->ra << 5;
+    rb = state->rb << 5;
+    state->ra = ea;
+    state->rb = eb;
     if (n != CTL) {                                     /* (the ISR's block is CTL: the step is the difference) */
         da = da * (int32_t)CTL / (int32_t)n;
         db = db * (int32_t)CTL / (int32_t)n;
@@ -1068,22 +1096,100 @@ CR_HOT_FX static __attribute__((noinline)) void xc_block(const int32_t *in, int3
         int32_t x = in[i], r, c0, c1;
         uint32_t k;
         any |= x;
-        cho_buf[w & (CHO_LEN - 1u)] = (int16_t)clamp(x >> 1, -32768, 32767);
+        buf[w & (CHO_LEN - 1u)] = (int16_t)clamp(x >> 1, -32768, 32767);
         ra += da;
         r = ra >> 5;
         k = w - ((uint32_t)r >> 8);
-        c0 = cho_buf[k & (CHO_LEN - 1u)];
-        c1 = cho_buf[(k - 1u) & (CHO_LEN - 1u)];
+        c0 = buf[k & (CHO_LEN - 1u)];
+        c1 = buf[(k - 1u) & (CHO_LEN - 1u)];
         ml[i] += (c0 + (((c1 - c0) * (r & 255)) >> 8)) * 2;
         rb += db;
         r = rb >> 5;
         k = w - ((uint32_t)r >> 8);
-        c0 = cho_buf[k & (CHO_LEN - 1u)];
-        c1 = cho_buf[(k - 1u) & (CHO_LEN - 1u)];
+        c0 = buf[k & (CHO_LEN - 1u)];
+        c1 = buf[(k - 1u) & (CHO_LEN - 1u)];
         mr[i] += (c0 + (((c1 - c0) * (r & 255)) >> 8)) * 2;
     }
-    xc_live = any ? CHO_LEN : xc_live > n ? xc_live - n : 0u;
+    (*live) = any ? CHO_LEN : (*live) > n ? (*live) - n : 0u;
 }
+
+CR_HOT_FX static __attribute__((noinline)) void xc_block(const int32_t *in, int32_t *ml, int32_t *mr, uint32_t n)
+{
+    xc_process(in, ml, mr, n, cho_buf, &fx.cho_w, &fx.cho_ph, &xc_live, &xc);
+}
+#if CR_DESERT_ISLAND
+static struct {
+    int16_t buf[CHO_LEN];
+    uint32_t w, ph, live;
+    xc_state_t state;
+} di_x_chorus[2] __attribute__((section(".pool")));
+/* Split the Q15 product to preserve the mixer's 32-bit headroom. */
+static int32_t di_x_scale(int32_t x, int32_t g)
+{
+    return (x >> 15) * g + (((x & 32767) * g) >> 15);
+}
+static void di_x_in(int32_t *sc, int32_t *sd, int32_t *sr,
+                    int32_t *ml, int32_t *mr, uint32_t n)
+{
+    int32_t in[CTL], wet[2][CTL];
+    int16_t gain[CTL];
+    uint32_t p, i, e;
+    int32_t dsum = 0, rsum = 0;
+    if (!di_x.ready) {
+        for (p = 0; p < 2; p++) di_tremolo_init(&di_x.trem[p], FS);
+        di_x.ready = 1;
+    }
+    for (i = 0; i < n; i++) {
+        sc[i] = sd[i] = sr[i] = 0;
+        for (e = 0; e < XFE_NFX; e++) xg.w[e][0][i] = xg.w[e][1][i] = 0;
+        /* Keep any other engine parts in the dry mix. */
+        for (p = 0; p < 2; p++) {
+            ml[i] -= di_x.part[p][0][i]; mr[i] -= di_x.part[p][1][i];
+        }
+    }
+    for (p = 0; p < 2; p++) {
+        int32_t target[3] = {trk[p].p[P_CHOR] * 258, trk[p].p[P_DLY] * 258, trk[p].p[P_REV] * 258};
+        int32_t step[3], g[3];
+        for (e = 0; e < 3; e++) {
+            if (fx_off) target[e] = 0;
+            g[e] = di_x.gain[p][e]; step[e] = (target[e] - g[e]) / (int32_t)n;
+            di_x.gain[p][e] = target[e];
+        }
+        /* Chorus: separate lines so one layer's tremolo cannot modulate the other. */
+        for (i = 0; i < n; i++) {
+            g[0] += step[0];
+            in[i] = di_x_scale((di_x.part[p][0][i] + di_x.part[p][1][i]) >> 1, g[0]);
+            wet[0][i] = wet[1][i] = 0;
+            gain[i] = 32767;
+        }
+        xc_process(in, wet[0], wet[1], n, di_x_chorus[p].buf, &di_x_chorus[p].w,
+                   &di_x_chorus[p].ph, &di_x_chorus[p].live, &di_x_chorus[p].state);
+        /* Tremolo: one LFO per layer, shared by its two stereo channels.
+         * Processing unity obtains its envelope without narrowing the audio. */
+        di_tremolo_set_depth(&di_x.trem[p], fx_off ? 0 : di_songs_tremolo_get(p));
+        float rate = (cr_di_layers.tremolo_rate[p] + 2) * 0.125f;
+        if (di_x.trem[p].rate_hz != rate) di_tremolo_set_rate(&di_x.trem[p], rate);
+        di_tremolo_process(&di_x.trem[p], gain, n);
+        for (i = 0; i < n; i++) {
+            int32_t l = di_x.part[p][0][i] + wet[0][i], r = di_x.part[p][1][i] + wet[1][i], m;
+            if (di_x.trem[p].depth) {
+                l = di_x_scale(l, gain[i] + 1); r = di_x_scale(r, gain[i] + 1);
+            }
+            ml[i] += l; mr[i] += r;
+            m = (l + r) >> 1;
+            g[1] += step[1]; g[2] += step[2];
+            sd[i] += di_x_scale(m, g[1]); sr[i] += di_x_scale(m, g[2]);
+        }
+        dsum += target[1];
+        rsum += (target[1] * target[2]) >> 15;
+    }
+    /* Delay and Reverb retain the existing shared tail engines. The delay
+     * return feeds Reverb one block later, as in the standard snapshot chain.
+     * Its reverb amount is weighted by each layer's delay contribution. */
+    for (i = 0; i < n; i++)
+        sr[i] += di_x_scale(di_x.delay[i], dsum ? (rsum * 32768) / dsum : 0);
+}
+#endif
 
 /* a block of the two sends (the mono buses of fx.c) -> the stereo wet added to ml, mr. n: CTL.
  * 3y50, THE REVERB ON EITHER CORE (fx.c mix_fx_split, docs/DUALCORE.md "What each core runs"): the block is three
@@ -1316,6 +1422,10 @@ static __attribute__((noinline)) void xb_begin(uint32_t n)
 {
     int32_t f = xfp[XP_FON], live = xq.pl[0].w[0] | xq.pl[0].w[1] | xq.pl[1].w[0] | xq.pl[1].w[1], any = 0;
     uint32_t p, i;
+#if CR_DESERT_ISLAND
+    for (p = 0; p < 2; p++) for (i = 0; i < n; i++)
+        di_x.part[p][0][i] = di_x.part[p][1][i] = 0;
+#endif
     xq_upd();                                           /* (after live: power-on's xq_upd puts a cut in at once) */
     xb.has = 0;
     for (p = 0; p < 2u; p++) {
@@ -1335,12 +1445,18 @@ static __attribute__((noinline)) void xb_begin(uint32_t n)
             xb.l[i] = xb.r[i] = 0;
 }
 /* part p's share is taken this block (fx.c mix_part_out: around the part's mix loop) */
-XF_AI int xb_want(uint32_t p) { return p < 2u && (xb.g0[p] | xb.g1[p]); }
+XF_AI int xb_want(uint32_t p) { return p < 2u && (CR_DESERT_ISLAND || (xb.g0[p] | xb.g1[p])); }
 /* .. the mix ml / mr before part p's loop (s -1) and after it (s 1): B += its share of the difference (n == CTL) */
 XF_AI void xb_cap(uint32_t p, const int32_t *ml, const int32_t *mr, uint32_t n, int32_t s)
 {
     int32_t g0 = xb.g0[p], g1 = xb.g1[p];
     uint32_t i;
+#if CR_DESERT_ISLAND
+    for (i = 0; i < n; i++) {
+        di_x.part[p][0][i] += s * ml[i]; di_x.part[p][1][i] += s * mr[i];
+    }
+    if (!(g0 | g1)) return;
+#endif
     xb.has = 1;
     if (g0 == 4096 && g1 == 4096) {                     /* (all of it: no product) */
         if (s < 0)
@@ -1555,6 +1671,17 @@ CR_HOT_FX static __attribute__((noinline)) void xq_pre(int32_t *ml, int32_t *mr,
 static __attribute__((noinline)) void xg_join(int32_t *ml, int32_t *mr, uint32_t n)
 {
     uint32_t o = xg_ord(), k, i;
+#if CR_DESERT_ISLAND
+    /* Chorus -> Tremolo were assembled per layer in di_x_in; now Delay,
+     * Reverb, and finally Filter. No tremolo touches delay/reverb tails. */
+    for (i = 0; i < n; i++) {
+        di_x.delay[i] = (xg.w[XFE_DELAY][0][i] + xg.w[XFE_DELAY][1][i]) >> 1;
+        ml[i] += xg.w[XFE_DELAY][0][i] + xg.w[XFE_REVERB][0][i];
+        mr[i] += xg.w[XFE_DELAY][1][i] + xg.w[XFE_REVERB][1][i];
+    }
+    xq_block(ml, mr, n);
+    return;
+#endif
     for (k = 0; k < XFE_N; k++) {
         uint32_t e = XF_ORD[o][k];
         if (e == XFE_FILTER) {

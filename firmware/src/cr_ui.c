@@ -590,11 +590,20 @@ enum { FC_NONE = -1, FC_SEND = -2, FC_TIME = -3, FC_SPREAD = -4, FC_G = 64,     
                                                                                  * the synced parameter */
        FC_SND0 = -8 };                    /* FC_SND0 - e: the chord part's send into effect e (CU_FX), the Sends page's */
 static const struct { const char *name; uint8_t send; } CU_FX[CU_NFX] = {
-    {"Reverb", P_REV}, {"Chorus", P_CHOR}, {"Delay", P_DLY}, {"Drive", P_DIST}};
+    {"Reverb", P_REV}, {"Chorus", P_CHOR}, {"Delay", P_DLY},
+#if CR_DESERT_ISLAND
+    {"Tremolo", P_DIST}}; /* legacy slot ID only; DI never applies distortion */
+#else
+    {"Drive", P_DIST}};
+#endif
 static const struct { uint8_t fx, page, of; int8_t c[4]; const char *label[4]; } CU_FXP[CU_NFXP] = {
     /* the Sends page (0.18, the owner 2026-10-12): the four of the sound editor's FX group, in its order, under its
      * names, on its knobs (cr_pages.c CP_PAGES[CP_FX]: Drive, Chorus, Delay, Reverb) */
+#if CR_DESERT_ISLAND
+    {0, CU_FXPG_SENDS, 1, {FC_SND0 - 1, FC_SND0 - 3, FC_SND0 - 2, FC_SND0 - 0}, {"Chorus", "Tremolo", "Delay", "Reverb"}},
+#else
     {0, CU_FXPG_SENDS, 1, {FC_SND0 - 3, FC_SND0 - 1, FC_SND0 - 2, FC_SND0 - 0}, {"Drive", "Chorus", "Delay", "Reverb"}},
+#endif
     {0, 0, 2, {XP_RSIZE, XP_RDAMP, XP_RDECAY, FC_SEND}, {"Size", "Damp", "Decay", "Send"}},
     {0, 1, 2, {XP_RPRE, XP_RMOD, XP_RLOW, XP_RWIDTH}, {"Pre-delay", "Mod", "Low cut", "Width"}},
     {1, 0, 1, {FC_G + G_CRATE, FC_G + G_CDEPTH, XP_CWIDTH, FC_SEND}, {"Rate", "Depth", "Width", "Send"}},
@@ -795,10 +804,12 @@ static int16_t *cu_bdrive_p(void)                 /* the bass part's drive send,
 }
 static void cu_fx_apply(void)                     /* the sends of part 0: the amounts, or 0 with FX off */
 {
+#if !CR_DESERT_ISLAND
     uint32_t i;
     for (i = 0; i < CU_NFX; i++)
         if (CU_FX[i].send != P_DIST || !cu_quad_part(0))         /* (FM TONE's Drive: the sound's, not gated) */
             trk[CR_PART_CHORD].p[CU_FX[i].send] = (int16_t)(cs.fx_on ? cs.fx_amt[i] : 0u);
+#endif
     fx_off = !cs.fx_on;                           /* (fx.c: FX off closes every part's sends: the bass part's too, which
                                                    * keeps its values) */
 }
@@ -904,10 +915,14 @@ static int32_t cu_send_ix(uint32_t id)            /* the effect (CU_FX) a send p
             return (int32_t)i;
     return -1;
 }
-static int cu_send_quad(uint32_t part, uint32_t id) { return id == P_DIST && cu_quad_part(part); }   /* FM TONE's
+static int cu_send_quad(uint32_t part, uint32_t id) { return !CR_DESERT_ISLAND && id == P_DIST && cu_quad_part(part); }   /* FM TONE's
                                                    * Drive: the sound's, in the part's track (above, at cu_fx_apply) */
 static int32_t cu_send(uint32_t part, uint32_t id)
 {
+#if CR_DESERT_ISLAND
+    if (id == P_DIST) return di_songs_tremolo_get(part);
+    return trk[part].p[id];
+#endif
     int32_t i = cu_send_ix(id);
     return !part && i >= 0 && !cu_send_quad(0, id) ? (int32_t)cs.fx_amt[i]
                                                    : trk[part ? CR_PART_BASS : CR_PART_CHORD].p[id];
@@ -916,6 +931,19 @@ static void cu_send_set(uint32_t part, uint32_t id, int32_t v)   /* (the chord p
 {
     int32_t i = cu_send_ix(id);
     v = v < 0 ? 0 : v > 127 ? 127 : v;
+#if CR_DESERT_ISLAND
+    if (id == P_DIST) {
+        di_songs_tremolo_set(part, v);
+        cs.fx_on = 1; fx_off = 0;
+        return;
+    }
+    if (id == P_DLY || id == P_REV)
+        cr_di_layer_set(&cr_di_layers, part, id == P_DLY ? CR_DI_DELAY : CR_DI_REVERB, v);
+    trk[part].p[id] = (int16_t)v;
+    if (!part && i >= 0) cs.fx_amt[i] = (uint8_t)v;
+    cs.fx_on = 1; fx_off = 0;
+    return;
+#endif
     if (!part && i >= 0 && !cu_send_quad(0, id)) {
         cs.fx_amt[i] = (uint8_t)v;
         cs.fx_on = 1;
@@ -1011,6 +1039,10 @@ static int cu_rt_key(uint32_t l, uint32_t k)      /* key k is one of the Routing
  * (position 0: left) and after them (position 3: right); the effects keep their order (Chain's, not heard here) */
 static int cu_fx_move(uint32_t b, int32_t s)
 {
+#if CR_DESERT_ISLAND
+    (void)b; (void)s;
+    return 0; /* DI's five-block order is fixed. */
+#endif
     uint8_t o[XFE_N];
     uint32_t i, j;
     int32_t p = 0, q;
@@ -1224,8 +1256,14 @@ static void cu_fx_cells(cr_screen_t *s)
         cu_cpy(c->label, CU_FXP[pg].label[k], sizeof c->label);
         if (e >= 0) {
             uint32_t id = CU_FX[e].send;
-            int32_t v = cu_send(0, id);
-            c->glyph = id == P_DIST ? CR_G_CLIP : CR_G_MIX;
+            int32_t v = cu_send(
+#if CR_DESERT_ISLAND
+                cu_di_last_layer,
+#else
+                0,
+#endif
+                id);
+            c->glyph = !CR_DESERT_ISLAND && id == P_DIST ? CR_G_CLIP : CR_G_MIX;
             if (!cs.fx_on && !cu_send_quad(0, id)) {  /* (FM TONE's Drive sounds with FX off: its cell stays live) */
                 cu_cpy(c->value, "off", sizeof c->value);
             } else {
@@ -1937,8 +1975,12 @@ static struct {
 #endif
 static void cu_fx_route_trace(void)               /* the routing as it is (the emulator's tests) */
 {
+#if CR_DESERT_ISLAND
+    cu_trace("fx: routing %s Chorus > Tremolo > Delay > Reverb > Filter\n", xfp[XP_RMODE] == 1 ? "chain" : "parallel");
+#else
     cu_trace("fx: routing %s %s > %s > %s > %s\n", xfp[XP_RMODE] == 1 ? "chain" : "parallel", cu_fx_posname(0),
              cu_fx_posname(1), cu_fx_posname(2), cu_fx_posname(3));
+#endif
 }
 static void cu_rt_mode(int32_t m)                 /* the mode: 0 Parallel, 1 Chain (a routing setting: FX is not
                                                    * switched on) */
@@ -4574,6 +4616,15 @@ static void cu_layer_knob(uint32_t l, uint32_t knob, int32_t s)   /* KNOB 1..4 (
         cu_cpy(lb, CU_FXP[pg].label[knob & 3u], sizeof lb);
         lb[0] = (char)(lb[0] | 0x20);
         if (cs.fx_page == CU_FXPG_ROUTE) {        /* the Routing page: KNOB 1 moves the held block, KNOB 2 the mode */
+#if CR_DESERT_ISLAND
+            uint32_t layer = knob / 2;
+            if (knob & 1u)
+                cr_di_layers.tremolo_rate[layer] = (uint8_t)clamp(cr_di_layers.tremolo_rate[layer] + s, 0, 127);
+            else
+                di_songs_tremolo_set(layer, clamp((int)di_songs_tremolo_get(layer) + s, 0, 127));
+            cs.fx_on = 1; fx_off = 0;
+            break;
+#endif
             if (knob == 1u && ((s > 0) != (xfp[XP_RMODE] == 1)))
                 cu_rt_mode(s > 0);
             else if (knob == 0u && cu_rt.held && cu_fx_move(cu_rt.held - 1u, s))
@@ -4585,12 +4636,16 @@ static void cu_layer_knob(uint32_t l, uint32_t knob, int32_t s)   /* KNOB 1..4 (
         if (e >= 0) {                             /* a send: an effect's "Send" cell, a cell of the Sends page: the
                                                    * one step (cu_send_step, the sound editor's for the same knob) */
             uint32_t sid = CU_FX[e].send;
-            v = cu_send(0, sid);
-            cu_send_set(0, sid, cu_send_step(v, s, kn.snap));
-            if (cu_send(0, sid) != v)
-                cu_cc_send_trk(0, sid);           /* (MIDI CC Out: CC 91 92 93 94 on MIDI Perform's channel) */
+            uint32_t layer = 0;
+#if CR_DESERT_ISLAND
+            layer = cu_di_last_layer;
+#endif
+            v = cu_send(layer, sid);
+            cu_send_set(layer, sid, cu_send_step(v, s, kn.snap));
+            if (cu_send(layer, sid) != v)
+                cu_cc_send_trk(layer, sid);           /* (MIDI CC Out: CC 91 92 93 94 on MIDI Perform's channel) */
             cu_hot_set(L_FX, knob);               /* (no popup: the knob row is the readout, its cell turns hot) */
-            cu_trace("fx: knob %u %s send %u\n", (unsigned)knob + 1u, CU_FX[e].name, (unsigned)cu_send(0, sid));
+            cu_trace("fx: knob %u %s send %u\n", (unsigned)knob + 1u, CU_FX[e].name, (unsigned)cu_send(layer, sid));
             break;
         }
         id = cu_fx_id(c0);
@@ -5373,6 +5428,7 @@ static void cu_di_apply(uint32_t l)
                       : cr_di_layer_get(&cr_di_layers, l, CR_DI_LEVEL);
     t->p[P_GLIDE] = cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_ON)
                       ? cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_TIME) : 0;
+    t->p[P_DIST] = 0; /* DI replaces the drive send with tremolo depth. */
     t->p[P_DLY] = cr_di_layer_get(&cr_di_layers, l, CR_DI_DELAY);
     t->p[P_REV] = cr_di_layer_get(&cr_di_layers, l, CR_DI_REVERB);
     for (uint32_t i = 0; i < NVOICE; i++) {
@@ -5408,6 +5464,7 @@ static void cu_di_mute(uint32_t l)
  * Same-engine pool loads are live edits: no panic and no voice restart. */
 static int cu_di_instrument_knob(uint32_t role, int32_t step)
 {
+    if (cu_layer() == L_FX) return 0; /* The FX picker and its controls own these knobs. */
     static const uint8_t fields[2][4] = {
         {CR_DI_SOUND, CR_DI_LEVEL, CR_DI_MUTE, CR_DI_GLIDE_ON},
         {CR_DI_GLIDE_TIME, CR_DI_DELAY, CR_DI_REVERB, CR_DI_MUTE}
@@ -5492,6 +5549,8 @@ static void cu_di_song_capture(di_song_t *dst)
             dst->layer[l][f] = cr_di_layer_get(&cr_di_layers, l, f);
         dst->octave[l] = cu_di_oct[l];
         dst->tremolo_depth[l] = di_songs_tremolo_get(l);
+        /* Existing reserved bytes: zero remains a legacy 4 Hz default. */
+        dst->reserved[l] = cr_di_layers.tremolo_rate[l] + 1;
     }
     cr_di_settings_pack(s, dst->di);
     css_capture(&session);
@@ -5525,6 +5584,7 @@ static void cu_di_song_apply(const di_song_t *src)
             cr_di_layer_set(&cr_di_layers, l, f, src->layer[l][f]);
         cu_di_oct[l] = (int8_t)clamp(src->octave[l], -2, 2);
         di_songs_tremolo_set(l, src->tremolo_depth[l]);
+        cr_di_layers.tremolo_rate[l] = src->reserved[l] ? clamp(src->reserved[l] - 1, 0, 127) : 30;
         cu_di_apply(l);
     }
     cu_di_edit = cu_di_in.selected;
@@ -5625,6 +5685,7 @@ static int cu_di_release(uint32_t k)
 /* The basic voicing chart precedes the advanced quality and added-note edits. */
 static int cu_di_knob(uint32_t role, int32_t step)
 {
+    if (cu_layer() == L_FX) return 0; /* The FX picker and its controls own these knobs. */
     cr_di_slot_t s;
     int v, count, type = 0;
     uint8_t notes[CR_CHORD_MAX];
@@ -5676,6 +5737,7 @@ static int cu_di_knob(uint32_t role, int32_t step)
 
 static int cu_di_env_knob(uint32_t role, int32_t step)
 {
+    if (cu_layer() == L_FX) return 0; /* The FX picker and its controls own these knobs. */
     uint32_t l, field, param;
     int v;
     const param_desc_t *d;
@@ -5711,6 +5773,43 @@ static void cu_di_octave(uint32_t b)
     cu_di_oct[l] = (int8_t)clamp(cu_di_oct[l] + (b == B_OCTUP ? 1 : -1), -2, 2);
     cu_di_output(100);
     cu_trace("desert-island: octave %u %d\n", (unsigned)l, cu_di_oct[l]);
+}
+
+/* DI's fifth block exceeds the standard Routing screen's four-entry ABI.
+ * Render its fixed chain directly, using the same native strip primitives. */
+static void cu_di_route_draw(void)
+{
+    char chord[48], lead[48];
+    char *line[2] = {chord, lead}, num[16];
+    for (unsigned p = 0; p < 2; p++) {
+        unsigned mhz = (cr_di_layers.tremolo_rate[p] + 2) * 125;
+        cu_cpy(line[p], p ? "Lead depth " : "Chord depth ", sizeof chord);
+        cu_int(num, di_songs_tremolo_get(p), 0, sizeof num); cu_cat(line[p], num, sizeof chord);
+        cu_cat(line[p], "  ", sizeof chord);
+        cu_int(num, mhz / 1000, 0, sizeof num); cu_cat(line[p], num, sizeof chord);
+        cu_cat(line[p], ".", sizeof chord);
+        if (mhz % 1000 < 100) cu_cat(line[p], "0", sizeof chord);
+        if (mhz % 1000 < 10) cu_cat(line[p], "0", sizeof chord);
+        cu_int(num, mhz % 1000, 0, sizeof num); cu_cat(line[p], num, sizeof chord);
+        cu_cat(line[p], " Hz", sizeof chord);
+    }
+    cv_oy = 0; cv_scroll = 0;
+    for (int top = 0; top < 240; top += 40) {
+        cv_begin(240, 40, 0);
+        di_screen_text(8, 6, top, cs.fx_on ? "Routing - Chain" : "Routing - Chain (FX off)", 224, DI_COL_CYAN);
+        for (unsigned i = 0; i < DI_X_N; i++) {
+            char name[32];
+            cu_int(name, i + 1, 0, sizeof name);
+            cu_cat(name, " > ", sizeof name); cu_cat(name, DI_X_NAME[i], sizeof name);
+            di_draw_card(10, 28 + i * 28, 220, 25, top, DI_COL_CARD, DI_COL_BORDER);
+            di_screen_text_bg(18, 33 + i * 28, top, name, 204, DI_COL_WHITE, DI_COL_CARD);
+        }
+        di_screen_text(8, 175, top, chord, 224, DI_COL_WHITE);
+        di_screen_text(8, 192, top, lead, 224, DI_COL_WHITE);
+        di_screen_text(8, 211, top, "K1/2: chord depth/rate", 224, DI_COL_CYAN);
+        di_screen_text(8, 225, top, "K3/4: lead depth/rate", 224, DI_COL_CYAN);
+        cv_blit(0, top);
+    }
 }
 
 /* Compact persistent screens use the same native strip renderer as DI home. */
@@ -8647,7 +8746,13 @@ static void cu_layer_screen(cr_screen_t *s, uint32_t l)
                                               "Pattern", "Harp"};   /* (CU_PERF's after Off) */
     static const char *const BPERF_ITEMS[9] = {"Off", "Follow", "Strum", "Strum 2 Octaves", "Slop", "Arpeggiate",
                                                "Arp 2 Octaves", "Pattern", "Harp"};   /* (the bass's: Follow second) */
-    static const char *const FX_ITEMS[CU_NFX + 3u] = {"Sends", "Reverb", "Chorus", "Delay", "Drive", "Filter",
+    static const char *const FX_ITEMS[CU_NFX + 3u] = {"Sends", "Reverb", "Chorus", "Delay",
+#if CR_DESERT_ISLAND
+                                                      "Tremolo",
+#else
+                                                      "Drive",
+#endif
+                                                      "Filter",
                                                       "Routing"};
     const char *eng[NENGINES];
     uint32_t k, n;
@@ -9878,7 +9983,10 @@ static void cr_ui_draw(void)
     cu_animate(&cu_scr, now);
     cr_draw_idle = cr_ui_pump;                    /* the keys are read between its strips (cr_ui_pump) */
 #if CR_DESERT_ISLAND
-    if (cu_di_enabled && cu.armed == NB && !cu_layer() && !cu.opt_open && cu.page == PG_NONE) {
+    if (cu_layer() == L_FX && cs.fx_page == CU_FXPG_ROUTE && xfp[XP_RMODE] == 1) {
+        cu_di_route_draw();
+        cr_draw_invalidate();
+    } else if (cu_di_enabled && cu.armed == NB && !cu_layer() && !cu.opt_open && cu.page == PG_NONE) {
         cu_di_screen.latch = cu_di_in.latch.on;
         cu_cpy(cu_di_screen.sound_name[0], psnd[0].name, sizeof cu_di_screen.sound_name[0]);
         cu_cpy(cu_di_screen.sound_name[1], psnd[1].name, sizeof cu_di_screen.sound_name[1]);

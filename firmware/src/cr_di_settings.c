@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "cr_di_settings.h"
 #if CR_DESERT_ISLAND
+#ifdef CR_DI_NLAYER
+#include "cr_di_sound.c"
+#endif
 static unsigned di_limit(unsigned v, unsigned hi) { return v > hi ? hi : v; }
 void cr_di_settings_defaults(cr_di_settings_t *s)
 {

@@ -49,8 +49,8 @@ static cr_di_input_t cu_di_in;
 static uint8_t cu_di_enabled;
 static int8_t cu_di_edit = -1;
 static uint8_t cu_di_edit_mode, cu_di_info, cu_di_last_layer;
-static int8_t cu_di_env = -1, cu_di_oct[2];
-static uint8_t cu_di_env_field;
+static int8_t cu_di_env = -1, cu_di_oct[2], cu_di_edit_hi = -1;
+static uint8_t cu_di_env_field, cu_di_fx_lane;
 static const char *const cu_di_roots[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static void cu_di_octave(uint32_t b);
 static uint32_t cu_di_keys;
@@ -3474,6 +3474,13 @@ static void cu_close_all(void)                    /* back to the view */
     cu.lock = L_NONE;
     cu.opt_open = 0;
     cu.page = PG_NONE;
+#if CR_DESERT_ISLAND
+    cu_di_song_mode = 0;
+    cu_di_edit_mode = 0;
+    cu_di_env = -1;
+    cu_di_info = 0;
+    cu_di_edit_hi = -1;
+#endif
 }
 static void cu_layer_close(void)                  /* OCT- in a layer: back (the engine picker: to the editor) */
 {
@@ -3543,6 +3550,14 @@ static void cu_perf_toggle(void)
 }
 static void cu_fx_toggle(void)
 {
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled) {
+        cs.fx_on = 1;
+        fx_off = 0;
+        cu_fx_apply();
+        return;
+    }
+#endif
     cs.fx_on ^= 1u;
     cu_fx_apply();
     cu_trace("fx: %s\n", cs.fx_on ? "on" : "off");
@@ -3717,6 +3732,18 @@ static void cu_opened(uint32_t b)                 /* a button held past HOLD (or
 
 static void cu_home_tap(void)
 {
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled) {
+        if (cu.lock == L_EDIT)
+            cu_pick_end(0);
+        if (cu.ledit)
+            cu_ledit_close();
+        if (cu.page == PG_SAVE)
+            cu_save_close();
+        cu_close_all();
+        return;
+    }
+#endif
     if (cu.lock == L_EDIT)                        /* the engine picker: cancelled, the sound as it was */
         cu_pick_end(0);
     if (cu.lock && cu.page == PG_EDIT) {          /* a layer over the editor: back to the editor */
@@ -4639,6 +4666,7 @@ static void cu_layer_knob(uint32_t l, uint32_t knob, int32_t s)   /* KNOB 1..4 (
             uint32_t layer = 0;
 #if CR_DESERT_ISLAND
             layer = cu_di_last_layer;
+            if (cs.fx_page == CU_FXPG_SENDS) cu_di_fx_lane = (uint8_t)(knob & 3u);
 #endif
             v = cu_send(layer, sid);
             cu_send_set(layer, sid, cu_send_step(v, s, kn.snap));
@@ -5628,11 +5656,12 @@ static int cu_di_press(uint32_t k)
     }
     if (cu_di_edit_mode && slot >= 0) {
         cu_di_edit = (int8_t)slot;
+        cu_di_edit_hi = -1;
         cu.armed = NB; cu.open = 0; cu_layer_close();
         cr_di_input_slot_select(&cu_di_in, slot);
         cu_di_screen.settings.selected = (int8_t)slot;
         cu_di_last_layer = 0;
-        cu_message("SELECT root; 1 voicing; 2 inv", CR_COL_WHITE);
+        cu_message("Root, Voicing, Inv, Quality, Added", CR_COL_WHITE);
         cu.combo = 1;
         cu_di_keys |= 1u << k;
         return 1;
@@ -5699,6 +5728,7 @@ static int cu_di_knob(uint32_t role, int32_t step)
     case EN_SELECT:
         v = (s.root_pc + step) % 12;
         s.root_pc = (uint8_t)(v < 0 ? v + 12 : v);
+        cu_di_edit_hi = 0;
         break;
     case EN_K1:
         for (int i = 0; i < chord_edit_type_count(); i++)
@@ -5707,18 +5737,22 @@ static int cu_di_knob(uint32_t role, int32_t step)
         while (step < 0) { type = chord_edit_type_prev(type); step++; }
         s.quality = chord_edit_type_quality(type);
         s.ext = chord_edit_type_ext(type);
+        cu_di_edit_hi = 1;
         break;
     case EN_K2:
         v = (s.inversion + step) % count;
         s.inversion = (uint8_t)(v < 0 ? v + count : v);
+        cu_di_edit_hi = 2;
         break;
     case EN_K3:
         v = (s.quality + step) % CR_Q_COUNT;
         s.quality = (uint8_t)(v < 0 ? v + CR_Q_COUNT : v);
+        cu_di_edit_hi = 3;
         break;
     case EN_K4:
         v = (s.ext + step) % 16;
         s.ext = (uint8_t)(v < 0 ? v + 16 : v);
+        cu_di_edit_hi = 4;
         break;
     default: return 0;
     }
@@ -5812,6 +5846,46 @@ static void cu_di_route_draw(void)
     }
 }
 
+/* DI FX mix screen: 4 visible lanes for Chorus, Tremolo, Delay and Reverb. */
+static void cu_di_fx_draw(void)
+{
+    static const char *const names[4] = {"K1  Chorus", "K2  Tremolo", "K3  Delay", "K4  Reverb"};
+    static const uint32_t ids[4] = {P_CHOR, P_DIST, P_DLY, P_REV};
+    int32_t vals[4];
+    uint32_t layer = cu_di_last_layer;
+    for (unsigned i = 0; i < 4; i++)
+        vals[i] = cu_send(layer, ids[i]);
+    cv_oy = 0; cv_scroll = 0;
+    for (int top = 0; top < 240; top += 40) {
+        cv_begin(240, 40, 0);
+        di_screen_text(8, 6, top, layer ? "FX MIX - LEAD" : "FX MIX - CHORD", 150, DI_COL_CYAN);
+        di_screen_text(164, 6, top, "Always On", 68, DI_COL_GOLD);
+        for (unsigned i = 0; i < 4; i++) {
+            int y = 28 + (int)i * 44;
+            int sel = (int)i == (int)cu_di_fx_lane;
+            uint16_t bg = sel ? DI_COL_HI_BG : DI_COL_CARD;
+            uint16_t border = sel ? DI_COL_GOLD : DI_COL_BORDER;
+            uint16_t fg = sel ? DI_COL_HI_FG : DI_COL_WHITE;
+            int32_t v = clamp(vals[i], 0, 127);
+            int fill = (int)(v * 208 / 127);
+            char amt[16], num[8];
+            if (v == 0) cu_cpy(amt, "0 (off)", sizeof amt);
+            else {
+                cu_int(num, (v * 100 + 63) / 127, 0, sizeof num);
+                cu_cpy(amt, num, sizeof amt);
+                cu_cat(amt, "%", sizeof amt);
+            }
+            di_draw_card(8, y, 224, 38, top, bg, border);
+            di_screen_text_bg(16, y + 4, top, names[i], 130, fg, bg);
+            di_screen_text_bg(150, y + 4, top, amt, 74, v == 0 ? DI_COL_MUTED : DI_COL_GOLD, bg);
+            cv_rect(16, y + 23 - top, 208, 8, DI_COL_HDR);
+            if (fill > 0) cv_rect(16, y + 23 - top, fill, 8, sel ? DI_COL_GOLD : DI_COL_CYAN);
+        }
+        di_screen_text(8, 212, top, "K1-4: mix (0=off)   HOME: home", 224, DI_COL_CYAN);
+        cv_blit(0, top);
+    }
+}
+
 /* Compact persistent screens use the same native strip renderer as DI home. */
 static void cu_di_editor_draw(void)
 {
@@ -5836,25 +5910,75 @@ static void cu_di_editor_draw(void)
         }
         cu_cpy(line[5], "SELECT: row; K1-3: values", sizeof line[0]);
     } else {
+        static const char *const klabels[5] = {
+            "SELECT  Root", "Knob 1  Voicing", "Knob 2  Inversion",
+            "Knob 3  Quality", "Knob 4  Added notes"
+        };
+        static const char *const qnames[CR_Q_COUNT] = {
+            "None", "Dim", "Minor", "Major", "Sus", "Aug", "Power 5",
+            "Min 4", "6/3", "6/5", "m6/3", "m6/5", "7b9"
+        };
         int slot = cu_di_edit_mode ? cu_di_edit : cu_di_in.selected;
-        cu_cpy(line[0], cu_di_edit_mode ? "CHORD-EDIT" : "CHORD KEY", sizeof line[0]);
+        char hdr_r[32] = {0}, vals[5][32];
+        for (int i = 0; i < 5; i++) cu_cpy(vals[i], "--", sizeof vals[0]);
         if (slot >= 0) {
             const cr_di_slot_t *s = &cu_di_screen.settings.slots[slot];
-            cu_cpy(line[1], "Slot ", sizeof line[0]); cu_int(num, slot + 1, 0, sizeof num); cu_cat(line[1], num, sizeof line[0]);
-            cu_cat(line[1], "  Root ", sizeof line[0]); cu_cat(line[1], cu_di_roots[s->root_pc], sizeof line[0]);
+            char root[3], quality[5], sup[CR_SUP_MAX];
+            cr_chord_name(s->root_pc, s->quality, s->ext, root, quality, sup);
+            cu_cpy(hdr_r, "Slot ", sizeof hdr_r);
+            cu_int(num, slot + 1, 0, sizeof num);
+            cu_cat(hdr_r, num, sizeof hdr_r);
+            cu_cat(hdr_r, "  ", sizeof hdr_r);
+            cu_cat(hdr_r, cu_di_roots[s->root_pc % 12u], sizeof hdr_r);
+            cu_cat(hdr_r, quality, sizeof hdr_r);
+            cu_cat(hdr_r, sup, sizeof hdr_r);
+
+            cu_cpy(vals[0], cu_di_roots[s->root_pc % 12u], sizeof vals[0]);
+            vals[1][0] = 0;
             for (int i = 0; i < chord_edit_type_count(); i++)
-                if (s->quality == chord_edit_type_quality(i) && s->ext == chord_edit_type_ext(i))
-                    cu_cpy(line[2], chord_edit_type_name(i), sizeof line[0]);
-            if (!line[2][0]) {
-                char root[3], quality[5], sup[CR_SUP_MAX];
-                cr_chord_name(s->root_pc, s->quality, s->ext, root, quality, sup);
-                cu_cpy(line[2], cu_di_roots[s->root_pc], sizeof line[0]);
-                cu_cat(line[2], quality, sizeof line[0]); cu_cat(line[2], sup, sizeof line[0]);
+                if (s->quality == chord_edit_type_quality(i) && s->ext == chord_edit_type_ext(i)) {
+                    cu_cpy(vals[1], chord_edit_type_name(i), sizeof vals[1]);
+                    break;
+                }
+            if (!vals[1][0]) cu_cpy(vals[1], "Custom", sizeof vals[1]);
+            if (s->inversion == 0) cu_cpy(vals[2], "0 (Root)", sizeof vals[2]);
+            else if (s->inversion == 1) cu_cpy(vals[2], "1 (1st)", sizeof vals[2]);
+            else if (s->inversion == 2) cu_cpy(vals[2], "2 (2nd)", sizeof vals[2]);
+            else if (s->inversion == 3) cu_cpy(vals[2], "3 (3rd)", sizeof vals[2]);
+            else cu_int(vals[2], s->inversion, 0, sizeof vals[2]);
+            cu_cpy(vals[3], s->quality < CR_Q_COUNT ? qnames[s->quality] : "Custom", sizeof vals[3]);
+            vals[4][0] = 0;
+            if (!(s->ext & 15u)) cu_cpy(vals[4], "None", sizeof vals[4]);
+            else {
+                if (s->ext & 1u) cu_cat(vals[4], "6", sizeof vals[4]);
+                if (s->ext & 2u) { if (vals[4][0]) cu_cat(vals[4], " ", sizeof vals[4]); cu_cat(vals[4], "7", sizeof vals[4]); }
+                if (s->ext & 4u) { if (vals[4][0]) cu_cat(vals[4], " ", sizeof vals[4]); cu_cat(vals[4], "M7", sizeof vals[4]); }
+                if (s->ext & 8u) { if (vals[4][0]) cu_cat(vals[4], " ", sizeof vals[4]); cu_cat(vals[4], "9", sizeof vals[4]); }
             }
-            cu_cpy(line[3], "Inversion ", sizeof line[0]); cu_int(num, s->inversion, 0, sizeof num); cu_cat(line[3], num, sizeof line[0]);
-        } else cu_cpy(line[1], "Choose a top-row chord", sizeof line[0]);
-        cu_cpy(line[4], "SELECT root; K1 voicing; K2 inv", sizeof line[0]);
-        cu_cpy(line[5], "K3 quality; K4 added; GLO exit", sizeof line[0]);
+        } else {
+            cu_cpy(hdr_r, "No slot", sizeof hdr_r);
+        }
+        cv_oy = 0; cv_scroll = 0;
+        for (int top = 0; top < 240; top += 40) {
+            cv_begin(240, 40, 0);
+            di_screen_text(8, 6, top, cu_di_edit_mode ? "CHORD EDIT" : "CHORD INFO", 112, DI_COL_CYAN);
+            di_screen_text(122, 6, top, hdr_r, 110, DI_COL_GOLD);
+            for (int i = 0; i < 5; i++) {
+                int y = 28 + i * 33;
+                int hi = (i == cu_di_edit_hi);
+                uint16_t bg = hi ? DI_COL_HI_BG : DI_COL_CARD;
+                uint16_t border = hi ? DI_COL_GOLD : DI_COL_BORDER;
+                uint16_t lfg = hi ? DI_COL_HI_FG : DI_COL_CYAN;
+                uint16_t vfg = hi ? DI_COL_GOLD : DI_COL_WHITE;
+                di_draw_card(8, y, 224, 30, top, bg, border);
+                di_screen_text_bg(14, y + 8, top, klabels[i], 124, lfg, bg);
+                di_screen_text_bg(140, y + 8, top, vals[i], 86, vfg, bg);
+            }
+            di_screen_text(8, 202, top, slot >= 0 ? "Top row: pick chord slot" : "Press a top-row key to pick chord", 224, DI_COL_MUTED);
+            di_screen_text(8, 218, top, cu_di_edit_mode ? "GLO: done   HOME: home" : "KEY: done   HOME: home", 224, DI_COL_CYAN);
+            cv_blit(0, top);
+        }
+        return;
     }
     cv_oy = 0; cv_scroll = 0;
     for (int top = 0; top < 240; top += 40) {
@@ -6153,13 +6277,28 @@ static void cu_btn_press(uint32_t b)
     uint32_t octs = CU_BIT(B_OCTDN) | CU_BIT(B_OCTUP);
     cu.bheld |= CU_BIT(b);
 #if CR_DESERT_ISLAND
+    if (cu_di_enabled && b == BT_FX) {
+        cu.armed = NB; cu.open = 0;
+        if (cu.lock == L_FX) {
+            cu_layer_close();
+        } else {
+            cu_close_all();
+            cu.lock = L_FX;
+            cs.fx_page = CU_FXPG_SENDS;
+            cs.fx_on = 1;
+            fx_off = 0;
+            cu_fx_apply();
+        }
+        cu.swallow |= CU_BIT(b);
+        return;
+    }
     if (cu_di_enabled && (b == BT_OPT || b == BT_KEY || b == BT_BASS || b == BT_LATCH)) {
         cu.armed = NB; cu.open = 0; cu_layer_close();
         if (b == BT_OPT) {
-            cu_di_edit_mode ^= 1u; cu_di_env = -1; cu_di_info = 0;
+            cu_di_edit_mode ^= 1u; cu_di_env = -1; cu_di_info = 0; cu_di_edit_hi = -1;
             if (cu_di_edit_mode) cu_di_edit = cu_di_in.selected >= 0 ? cu_di_in.selected : 0;
         } else if (b == BT_KEY) {
-            cu_di_info ^= 1u; cu_di_env = -1;
+            cu_di_info ^= 1u; cu_di_env = -1; cu_di_edit_hi = -1;
         } else {
             int layer = b == BT_LATCH;
             cu_di_env = cu_di_env == layer ? -1 : layer;
@@ -9986,6 +10125,9 @@ static void cr_ui_draw(void)
     if (cu_layer() == L_FX && cs.fx_page == CU_FXPG_ROUTE && xfp[XP_RMODE] == 1) {
         cu_di_route_draw();
         cr_draw_invalidate();
+    } else if (cu_di_enabled && cu_layer() == L_FX && cs.fx_page == CU_FXPG_SENDS) {
+        cu_di_fx_draw();
+        cr_draw_invalidate();
     } else if (cu_di_enabled && cu.armed == NB && !cu_layer() && !cu.opt_open && cu.page == PG_NONE) {
         cu_di_screen.latch = cu_di_in.latch.on;
         cu_cpy(cu_di_screen.sound_name[0], psnd[0].name, sizeof cu_di_screen.sound_name[0]);
@@ -10147,7 +10289,7 @@ static void cr_ui_init(void)
     }
     cu_di_edit = -1;
     cu_di_edit_mode = cu_di_info = cu_di_last_layer = 0;
-    cu_di_env = -1; cu_di_env_field = 0;
+    cu_di_env = -1; cu_di_edit_hi = -1; cu_di_env_field = 0; cu_di_fx_lane = 0;
     cu_di_oct[0] = cu_di_oct[1] = 0;
     cu_di_keys = 0;
     cu_di_sync();

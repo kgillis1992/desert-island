@@ -5519,6 +5519,25 @@ static int cu_di_instrument_knob(uint32_t role, int32_t step)
     return 1;
 }
 
+static void cu_di_sound_label(uint32_t l, char *out, uint32_t cap)
+{
+    char num[12];
+    uint32_t e = trk[l & 1u].eng_req % NENGINES;
+    uint32_t n = pool_count(e);
+    uint32_t tot = n > 1u ? n - 1u : 1u;
+    uint32_t pos = cu_part_pos(l & 1u);
+    if (!pos) {
+        int32_t sv = cr_di_layer_get(&cr_di_layers, l & 1u, CR_DI_SOUND);
+        pos = sv > 0 ? (uint32_t)sv : 1u;
+    }
+    cu_int(out, (int32_t)pos, 0, cap);
+    cu_cat(out, "/", cap);
+    cu_int(num, (int32_t)tot, 0, sizeof num);
+    cu_cat(out, num, cap);
+    cu_cat(out, " ", cap);
+    cu_cat(out, psnd[l & 1u].name[0] ? psnd[l & 1u].name : (l ? "DEEP SUB" : "TINE EP"), cap);
+}
+
 /* HOME has four direct controls; submenus retain their own dispatch. */
 static int cu_di_home_knob(uint32_t role, int32_t step)
 {
@@ -5544,9 +5563,21 @@ static int cu_di_home_knob(uint32_t role, int32_t step)
 }
 
 /* Feed the existing home cards directly from the controls' current state.
- * Each card shows its layer volume, then FX MIX and the sound name. */
+ * Each card shows its layer volume, then FX MIX and the sound position + name. */
 static void cu_di_home_state(cr_di_screen_t *s)
 {
+    cu_di_screen.active_slot = cu_di_in.selected;
+    cu_di_screen.latch = cu_di_in.latch.on;
+    for (unsigned l = 0; l < 2; l++) {
+        uint32_t e = trk[l].eng_req % NENGINES;
+        uint32_t n = pool_count(e);
+        uint32_t pos = cu_part_pos(l);
+        cu_di_screen.octave[l] = cu_di_oct[l];
+        cu_di_screen.fx_mix[l] = cr_di_layers.fx_mix[l];
+        cu_di_screen.sound_pos[l] = (uint8_t)(pos ? pos : 1u);
+        cu_di_screen.sound_total[l] = (uint8_t)(n > 1u ? n - 1u : 1u);
+        cu_di_sound_label(l, cu_di_screen.sound_name[l], sizeof cu_di_screen.sound_name[l]);
+    }
     *s = cu_di_screen;
     for (unsigned l = 0; l < 2; l++) {
         char num[12];
@@ -5852,7 +5883,7 @@ static void cu_di_octave(uint32_t b)
 }
 
 /* DI's fifth block exceeds the standard Routing screen's four-entry ABI.
- * Render its fixed chain directly, using the same native strip primitives. */
+ * Render its fixed chain directly using the shared Sega menu theme. */
 static void cu_di_route_draw(void)
 {
     char chord[48], lead[48];
@@ -5871,19 +5902,23 @@ static void cu_di_route_draw(void)
     }
     cv_oy = 0; cv_scroll = 0;
     for (int top = 0; top < 240; top += 40) {
-        cv_begin(240, 40, 0);
-        di_screen_text(8, 6, top, cs.fx_on ? "Routing - Chain" : "Routing - Chain (FX off)", 224, DI_COL_CYAN);
+        cv_begin(240, 40, CR_TH_BG_DARK);
+        cr_theme_bg(top);
+        cr_theme_header(top, "FX ROUTING", cs.fx_on ? "CHAIN ON" : "FX OFF");
         for (unsigned i = 0; i < DI_X_N; i++) {
             char name[32];
             cu_int(name, i + 1, 0, sizeof name);
-            cu_cat(name, " > ", sizeof name); cu_cat(name, DI_X_NAME[i], sizeof name);
-            di_draw_card(10, 28 + i * 28, 220, 25, top, DI_COL_CARD, DI_COL_BORDER);
-            di_screen_text_bg(18, 33 + i * 28, top, name, 204, DI_COL_WHITE, DI_COL_CARD);
+            cu_cat(name, " > ", sizeof name);
+            cu_cat(name, DI_X_NAME[i], sizeof name);
+            cr_theme_row(CR_TH_BODY_X, 26 + (int)i * 27, CR_TH_BODY_W, 25, top,
+                         name, "FIXED", 0, -1, 0, 0);
         }
-        di_screen_text(8, 175, top, chord, 224, DI_COL_WHITE);
-        di_screen_text(8, 192, top, lead, 224, DI_COL_WHITE);
-        di_screen_text(8, 211, top, "K1/2: chord depth/rate", 224, DI_COL_CYAN);
-        di_screen_text(8, 225, top, "K3/4: lead depth/rate", 224, DI_COL_CYAN);
+        cr_theme_window(CR_TH_BODY_X, 163, CR_TH_BODY_W, 50, top,
+                        CR_TH_WIN_BG, CR_TH_BORDER, 0);
+        cr_theme_text_bg(CR_TH_BODY_X + 6, 167, top, chord, 224, CR_TH_TEXT, CR_TH_WIN_BG);
+        cr_theme_text_bg(CR_TH_BODY_X + 6, 181, top, lead, 224, CR_TH_TEXT, CR_TH_WIN_BG);
+        cr_theme_text_bg(CR_TH_BODY_X + 6, 195, top, "K1/2 Chord   K3/4 Lead", 224, CR_TH_LABEL, CR_TH_WIN_BG);
+        cr_theme_footer(top, "K1-4 TREMOLO", "SELECT PAGE");
         cv_blit(0, top);
     }
 }
@@ -5894,22 +5929,20 @@ static void cu_di_fx_draw(void)
     static const char *const names[4] = {"K1  Chorus", "K2  Tremolo", "K3  Delay", "K4  Reverb"};
     static const uint32_t ids[4] = {P_CHOR, P_DIST, P_DLY, P_REV};
     int32_t vals[4];
-    uint32_t layer = cu_di_last_layer;
+    char snd[32];
+    uint32_t layer = cu_di_last_layer & 1u;
+    cu_di_sound_label(layer, snd, sizeof snd);
     for (unsigned i = 0; i < 4; i++)
         vals[i] = cu_send(layer, ids[i]);
     cv_oy = 0; cv_scroll = 0;
     for (int top = 0; top < 240; top += 40) {
-        cv_begin(240, 40, 0);
-        di_screen_text(8, 6, top, layer ? "FX MIX - LEAD" : "FX MIX - CHORD", 150, DI_COL_CYAN);
-        di_screen_text(164, 6, top, "Always On", 68, DI_COL_GOLD);
+        cv_begin(240, 40, CR_TH_BG_DARK);
+        cr_theme_bg(top);
+        cr_theme_header(top, layer ? "FX MIX - LEAD" : "FX MIX - CHORD", snd);
         for (unsigned i = 0; i < 4; i++) {
-            int y = 28 + (int)i * 44;
+            int y = 27 + (int)i * 46;
             int sel = (int)i == (int)cu_di_fx_lane;
-            uint16_t bg = sel ? DI_COL_HI_BG : DI_COL_CARD;
-            uint16_t border = sel ? DI_COL_GOLD : DI_COL_BORDER;
-            uint16_t fg = sel ? DI_COL_HI_FG : DI_COL_WHITE;
             int32_t v = clamp(vals[i], 0, 127);
-            int fill = (int)(v * 208 / 127);
             char amt[16], num[8];
             if (v == 0) cu_cpy(amt, "0 (off)", sizeof amt);
             else {
@@ -5917,52 +5950,106 @@ static void cu_di_fx_draw(void)
                 cu_cpy(amt, num, sizeof amt);
                 cu_cat(amt, "%", sizeof amt);
             }
-            di_draw_card(8, y, 224, 38, top, bg, border);
-            di_screen_text_bg(16, y + 4, top, names[i], 130, fg, bg);
-            di_screen_text_bg(150, y + 4, top, amt, 74, v == 0 ? DI_COL_MUTED : DI_COL_GOLD, bg);
-            cv_rect(16, y + 23 - top, 208, 8, DI_COL_HDR);
-            if (fill > 0) cv_rect(16, y + 23 - top, fill, 8, sel ? DI_COL_GOLD : DI_COL_CYAN);
+            cr_theme_row(CR_TH_BODY_X, y, CR_TH_BODY_W, 43, top,
+                         names[i], amt, sel, v, 127,
+                         sel ? CR_TH_TITLE : (layer ? CR_TH_LEAD : CR_TH_ACCENT));
         }
-        di_screen_text(8, 212, top, "K1-4: mix (0=off)   HOME: home", 224, DI_COL_CYAN);
+        cr_theme_footer(top, "K1-4 MIX (0=OFF)", "HOME EXIT");
         cv_blit(0, top);
     }
 }
 
-/* Compact persistent screens use the same native strip renderer as DI home. */
+/* Non-home DI menus: Song Mode, SEL Lead Submenu, ENV/LFO, and Chord Edit.
+ * Drawn with the shared Sega menu theme from cr_theme.h / cr_theme.c. */
 static void cu_di_editor_draw(void)
 {
-    char line[6][64] = {{0}}, num[16];
+    char num[16];
     if (cu_di_song_mode) {
-        cu_cpy(line[0], "SONG MODE", sizeof line[0]);
-        cu_cpy(line[1], "Song ", sizeof line[0]);
+        char slot_str[24], chord_snd[32], lead_snd[32];
+        cu_cpy(slot_str, "Song ", sizeof slot_str);
         cu_int(num, di_song_active + 1u, 0, sizeof num);
-        cu_cat(line[1], num, sizeof line[1]);
-        cu_cpy(line[3], "Top row: choose song 1-11", sizeof line[0]);
-        cu_cpy(line[5], "SEQUENCE: exit song mode", sizeof line[0]);
-    } else if (cu_di_info) {
-        static const char *const modes[] = {"Scale", "Arpeggio", "Pentatonic"};
-        cu_cpy(line[0], "SEL LEAD SUBMENU", sizeof line[0]);
-        cu_cpy(line[1], cr_di_layers.lead[0] ? "K1 POLYPHONY  On" : "K1 POLYPHONY  Off", sizeof line[1]);
-        cu_cpy(line[2], "K2 SCALE MODE  ", sizeof line[2]);
-        cu_cat(line[2], modes[cr_di_layers.lead[1]], sizeof line[2]);
-        cu_cpy(line[3], "K3 TONE  ", sizeof line[3]);
-        cu_int(num, cr_di_layers.lead[2], 0, sizeof num); cu_cat(line[3], num, sizeof line[3]);
-        cu_cpy(line[4], "K4 DRIVE  ", sizeof line[4]);
-        cu_int(num, cr_di_layers.lead[3], 0, sizeof num); cu_cat(line[4], num, sizeof line[4]);
-        cu_cpy(line[5], "SEL: close", sizeof line[5]);
-    } else if (cu_di_env >= 0) {
-        uint32_t l = (uint32_t)cu_di_env;
-        const char *names[4] = {"K1 Glide", "K2 Attack", "K3 Release", "K4 Decay"};
-        int values[4] = {trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL], trk[l].p[P_DEC]};
-        cu_cpy(line[0], l ? "LEAD ENVELOPE" : "CHORD ENVELOPE", sizeof line[0]);
-        for (int i = 0; i < 4; i++) {
-            cu_cpy(line[i+1], i == cu_di_env_field ? "> " : "  ", sizeof line[0]);
-            cu_cat(line[i+1], names[i], sizeof line[0]);
-            cu_int(num, values[i], 0, sizeof num);
-            cu_cat(line[i+1], "  ", sizeof line[0]); cu_cat(line[i+1], num, sizeof line[0]);
+        cu_cat(slot_str, num, sizeof slot_str);
+        cu_cat(slot_str, "/11", sizeof slot_str);
+        cu_di_sound_label(0, chord_snd, sizeof chord_snd);
+        cu_di_sound_label(1, lead_snd, sizeof lead_snd);
+
+        cv_oy = 0; cv_scroll = 0;
+        for (int top = 0; top < 240; top += 40) {
+            cv_begin(240, 40, CR_TH_BG_DARK);
+            cr_theme_bg(top);
+            cr_theme_header(top, "SONG MODE", slot_str);
+            cr_theme_row(CR_TH_BODY_X, 28, CR_TH_BODY_W, 42, top,
+                         "Active Song", slot_str, 1, (int)di_song_active + 1, 11, CR_TH_TITLE);
+            cr_theme_row(CR_TH_BODY_X, 74, CR_TH_BODY_W, 42, top,
+                         "Chord Sound", chord_snd, 0, -1, 0, 0);
+            cr_theme_row(CR_TH_BODY_X, 120, CR_TH_BODY_W, 42, top,
+                         "Lead Sound", lead_snd, 0, -1, 0, 0);
+            cr_theme_window(CR_TH_BODY_X, 166, CR_TH_BODY_W, 46, top,
+                            CR_TH_WIN_BG, CR_TH_BORDER, 0);
+            cr_theme_text_bg(CR_TH_BODY_X + 6, 173, top, "Top row keys 1-11: select song", 224, CR_TH_LABEL, CR_TH_WIN_BG);
+            cr_theme_text_bg(CR_TH_BODY_X + 6, 191, top, "Auto-saves current song on switch", 224, CR_TH_TEXT, CR_TH_WIN_BG);
+            cr_theme_footer(top, "TOP ROW 1-11", "SEQ EXIT");
+            cv_blit(0, top);
         }
-        cu_cpy(line[5], "K1-4: Glide Atk Rel Dec", sizeof line[0]);
-    } else {
+        return;
+    }
+    if (cu_di_info) {
+        static const char *const modes[] = {"Scale", "Arpeggio", "Pentatonic"};
+        char lead_snd[32], v_tone[12], v_drv[12];
+        cu_di_sound_label(1, lead_snd, sizeof lead_snd);
+        cu_int(v_tone, cr_di_layers.lead[2], 0, sizeof v_tone);
+        cu_int(v_drv, cr_di_layers.lead[3], 0, sizeof v_drv);
+
+        cv_oy = 0; cv_scroll = 0;
+        for (int top = 0; top < 240; top += 40) {
+            cv_begin(240, 40, CR_TH_BG_DARK);
+            cr_theme_bg(top);
+            cr_theme_header(top, "SEL LEAD SUBMENU", lead_snd);
+            cr_theme_row(CR_TH_BODY_X, 27, CR_TH_BODY_W, 43, top,
+                         "K1 Polyphony", cr_di_layers.lead[0] ? "On" : "Off",
+                         0, cr_di_layers.lead[0] ? 1 : 0, 1, CR_TH_LEAD);
+            cr_theme_row(CR_TH_BODY_X, 73, CR_TH_BODY_W, 43, top,
+                         "K2 Scale Mode", modes[cr_di_layers.lead[1] % 3u],
+                         0, cr_di_layers.lead[1] % 3u, 2, CR_TH_BORDER);
+            cr_theme_row(CR_TH_BODY_X, 119, CR_TH_BODY_W, 43, top,
+                         "K3 Tone", v_tone,
+                         0, cr_di_layers.lead[2], 127, CR_TH_ACCENT);
+            cr_theme_row(CR_TH_BODY_X, 165, CR_TH_BODY_W, 43, top,
+                         "K4 Drive", v_drv,
+                         0, cr_di_layers.lead[3], 127, CR_TH_LEAD);
+            cr_theme_footer(top, "K1-4 LEAD SETUP", "SEL CLOSE");
+            cv_blit(0, top);
+        }
+        return;
+    }
+    if (cu_di_env >= 0) {
+        uint32_t l = (uint32_t)cu_di_env & 1u;
+        static const char *const names[4] = {"K1 Glide", "K2 Attack", "K3 Release", "K4 Decay"};
+        int values[4] = {trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL], trk[l].p[P_DEC]};
+        char snd[32];
+        cu_di_sound_label(l, snd, sizeof snd);
+
+        cv_oy = 0; cv_scroll = 0;
+        for (int top = 0; top < 240; top += 40) {
+            cv_begin(240, 40, CR_TH_BG_DARK);
+            cr_theme_bg(top);
+            cr_theme_header(top, l ? "LEAD ENVELOPE" : "CHORD ENVELOPE", snd);
+            for (int i = 0; i < 4; i++) {
+                int y = 27 + i * 46;
+                int hi = (i == (int)cu_di_env_field);
+                int v = clamp(values[i], 0, 127);
+                char val_str[12];
+                cu_int(val_str, v, 0, sizeof val_str);
+                cr_theme_row(CR_TH_BODY_X, y, CR_TH_BODY_W, 43, top,
+                             names[i], val_str, hi, v, 127,
+                             hi ? CR_TH_TITLE : (l ? CR_TH_LEAD : CR_TH_ACCENT));
+            }
+            cr_theme_footer(top, "K1-4 GLIDE/ADSR", "ENV/LFO EXIT");
+            cv_blit(0, top);
+        }
+        return;
+    }
+    {
         static const char *const klabels[5] = {
             "SELECT  Root", "Knob 1  Voicing", "Knob 2  Inversion",
             "Knob 3  Quality", "Knob 4  Added notes"
@@ -6013,31 +6100,19 @@ static void cu_di_editor_draw(void)
         }
         cv_oy = 0; cv_scroll = 0;
         for (int top = 0; top < 240; top += 40) {
-            cv_begin(240, 40, 0);
-            di_screen_text(8, 6, top, cu_di_edit_mode ? "CHORD EDIT" : "CHORD INFO", 112, DI_COL_CYAN);
-            di_screen_text(122, 6, top, hdr_r, 110, DI_COL_GOLD);
+            cv_begin(240, 40, CR_TH_BG_DARK);
+            cr_theme_bg(top);
+            cr_theme_header(top, cu_di_edit_mode ? "CHORD EDIT" : "CHORD INFO", hdr_r);
             for (int i = 0; i < 5; i++) {
-                int y = 28 + i * 33;
+                int y = 26 + i * 37;
                 int hi = (i == cu_di_edit_hi);
-                uint16_t bg = hi ? DI_COL_HI_BG : DI_COL_CARD;
-                uint16_t border = hi ? DI_COL_GOLD : DI_COL_BORDER;
-                uint16_t lfg = hi ? DI_COL_HI_FG : DI_COL_CYAN;
-                uint16_t vfg = hi ? DI_COL_GOLD : DI_COL_WHITE;
-                di_draw_card(8, y, 224, 30, top, bg, border);
-                di_screen_text_bg(14, y + 8, top, klabels[i], 124, lfg, bg);
-                di_screen_text_bg(140, y + 8, top, vals[i], 86, vfg, bg);
+                cr_theme_row(CR_TH_BODY_X, y, CR_TH_BODY_W, 34, top,
+                             klabels[i], vals[i], hi, -1, 0, 0);
             }
-            di_screen_text(8, 202, top, slot >= 0 ? "Top row: pick chord slot" : "Press a top-row key to pick chord", 224, DI_COL_MUTED);
-            di_screen_text(8, 218, top, cu_di_edit_mode ? "GLO: done   HOME: home" : "KEY: done   HOME: home", 224, DI_COL_CYAN);
+            cr_theme_footer(top, slot >= 0 ? "TOP ROW: SLOT" : "PICK TOP ROW",
+                            cu_di_edit_mode ? "GLO: DONE" : "HOME: BACK");
             cv_blit(0, top);
         }
-        return;
-    }
-    cv_oy = 0; cv_scroll = 0;
-    for (int top = 0; top < 240; top += 40) {
-        cv_begin(240, 40, 0);
-        for (int i = 0; i < 6; i++) di_screen_text(8, 16 + i * 36, top, line[i], 224, 0xffff);
-        cv_blit(0, top);
     }
 }
 
@@ -8399,7 +8474,11 @@ static void cu_flash_erase(void)
                 cu_cat(es->sub, " %", sizeof es->sub);
                 cu_cpy(es->label, "flash data: do not switch off", sizeof es->label);
                 cr_draw_invalidate();
+#if CR_DESERT_ISLAND
+                cr_theme_loading_draw("ERASING FLASH", "flash data: do not switch off", n * 100u / total);
+#else
                 cr_draw(es, CR_ANIM_SETTLED);
+#endif
             }
             fm1_wdt_feed();
 #if FELUCCA_FLASH
@@ -8425,7 +8504,11 @@ static void cu_stripes(cr_screen_t *s)
     s->n_bands = 3;
     s->band = 18;
     s->gap = 8;
+#if CR_DESERT_ISLAND
+    cu_cpy(s->title, "DESERT ISLAND", sizeof s->title);
+#else
     cu_cpy(s->title, "choralroot", sizeof s->title);
+#endif
     s->title_px = 34;
     s->title_col = CR_COL_WHITE;
     s->period_ms = cr_anim_bar_ms(cs.bpm);
@@ -10156,6 +10239,256 @@ static void cu_screen_sysex(int on)
     cu_trace("screen: sysex %s\n", on ? "on" : "off");
 }
 
+#if CR_DESERT_ISLAND
+/* Render any remaining ChoralRoot screen_t page (SAVE, RECORD/Options, FX params,
+ * Sound Editor, Engine Picker, Safe Mode, Calibration, Loading/Splash) using
+ * cr_theme.h / cr_theme.c so every page shares the exact same Sega theme,
+ * fonts, colours, and window borders without the palm-tree/ocean background. */
+static const char *cu_di_pick_at(const cr_screen_t *s, int idx)
+{
+    int rel = idx - (int)s->item0;
+    if (idx < 0 || idx >= (int)s->n_items || rel < 0 || rel >= (int)CR_PICK_MAX)
+        return "";
+    return s->item[rel];
+}
+
+static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
+{
+    const char *hdr_l = "DESERT ISLAND";
+    const char *hdr_r = "";
+    const char *ftr = "SELECT: move  OCT+: ok  OCT-: back";
+    uint32_t i;
+
+    if (!s) return;
+    if (s->kind == CR_K_STRIPES) {
+        uint32_t pct = anim_ms >= 480u ? 100u : (anim_ms * 100u / 480u);
+        cr_theme_loading_draw(s->title[0] ? s->title : "DESERT ISLAND",
+                              s->foot[0] ? s->foot : "LOADING SOUND BANK...", (int)pct);
+        return;
+    }
+    if (s->kind == CR_K_BIG &&
+        (!strncmp(s->value, "ERASING", 7) || !strncmp(s->value, "LOADING", 7) || !strncmp(s->value, "SAVING", 6))) {
+        uint32_t pct = 0;
+        for (i = 0; s->sub[i] >= '0' && s->sub[i] <= '9'; i++)
+            pct = pct * 10u + (uint32_t)(s->sub[i] - '0');
+        cr_theme_loading_draw(s->value, s->label[0] ? s->label : "FLASH DATA", (int)pct);
+        return;
+    }
+
+    if (s->title[0]) {
+        hdr_l = s->title;
+        hdr_r = s->page[0] ? s->page : (s->right[0] ? s->right : s->mid);
+    } else if (s->mid[0]) {
+        hdr_l = s->mid;
+        hdr_r = s->right;
+    } else if (s->label[0]) {
+        hdr_l = s->label;
+        hdr_r = s->right;
+    }
+    if (s->footer[0]) ftr = s->footer;
+    else if (s->foot[0]) ftr = s->foot;
+
+    cv_oy = 0;
+    cv_scroll = 0;
+    for (int top = 0; top < CR_TH_H; top += CR_TH_STRIP_H) {
+        cv_begin(CR_TH_W, CR_TH_STRIP_H, CR_TH_BG_DARK);
+        cr_theme_bg(top);
+        cr_theme_header(top, hdr_l, hdr_r);
+        cr_theme_window(CR_TH_BODY_X, CR_TH_BODY_Y, CR_TH_BODY_W, CR_TH_BODY_H, top,
+                        CR_TH_WIN_BG, CR_TH_BORDER, 0);
+
+        switch (s->kind) {
+        case CR_K_PICKER: {
+            char idx_b[24], num[8];
+            const char *cur_item = cu_di_pick_at(s, (int)s->sel);
+            idx_b[0] = 0;
+            if (s->n_items > 0) {
+                cr_theme_int(num, (int)s->sel + 1, 0, sizeof num);
+                cr_theme_cpy(idx_b, num, sizeof idx_b);
+                cr_theme_cat(idx_b, "/", sizeof idx_b);
+                cr_theme_int(num, (int)s->n_items, 0, sizeof num);
+                cr_theme_cat(idx_b, num, sizeof idx_b);
+            }
+            cr_theme_panel(8, 28, 224, 22, top, CR_TH_HDR_BG, CR_TH_BORDER);
+            cr_theme_text_bg(14, 33, top, s->label[0] ? s->label : "MENU", 164, CR_TH_LABEL, CR_TH_HDR_BG);
+            if (idx_b[0]) cr_theme_text_bg(184, 33, top, idx_b, 44, CR_TH_ACCENT, CR_TH_HDR_BG);
+
+            for (i = 0; i < 3u; i++) {
+                int y = 54 + (int)i * 28;
+                int idx = (int)s->sel + (int)i - 1;
+                int sel = (i == 1u);
+                const char *txt = cu_di_pick_at(s, idx);
+                if (!txt[0]) txt = "-";
+                cr_theme_row(8, y, 224, 25, top, txt, "", sel, -1, 0, 0);
+            }
+            cr_theme_panel(8, 142, 224, 68, top, CR_TH_WIN_ALT, CR_TH_BORDER);
+            cr_theme_text_bg(14, 148, top, "VALUE / STATUS", 200, CR_TH_LABEL, CR_TH_WIN_ALT);
+            cr_theme_text_m(14, 164, top, s->value[0] ? s->value : (cur_item[0] ? cur_item : "-"),
+                            208, CR_TH_ACCENT, CR_TH_WIN_ALT);
+            if (s->sub[0])
+                cr_theme_text_bg(14, 188, top, s->sub, 208, CR_TH_TEXT, CR_TH_WIN_ALT);
+            else if (s->label[0])
+                cr_theme_text_bg(14, 188, top, s->label, 208, CR_TH_DIM, CR_TH_WIN_ALT);
+            break;
+        }
+        case CR_K_KNOBROW: {
+            const char *p_prev = cu_di_pick_at(s, (int)s->sel - 1);
+            const char *p_cur  = cu_di_pick_at(s, (int)s->sel);
+            const char *p_next = cu_di_pick_at(s, (int)s->sel + 1);
+            cr_theme_panel(8, 28, 224, 26, top, CR_TH_HDR_BG, CR_TH_BORDER_ACT);
+            if (p_prev[0]) cr_theme_text_bg(14, 35, top, p_prev, 64, CR_TH_DIM, CR_TH_HDR_BG);
+            cr_theme_text_m(84, 33, top, p_cur[0] ? p_cur : hdr_l, 84, CR_TH_TITLE, CR_TH_HDR_BG);
+            if (p_next[0]) cr_theme_text_bg(172, 35, top, p_next, 56, CR_TH_DIM, CR_TH_HDR_BG);
+            for (i = 0; i < 4u; i++) {
+                const cr_cell_t *c = &s->cell[0][i];
+                int y = 58 + (int)i * 38;
+                int hot = (s->hot_r == 1u && s->hot_c == i);
+                int on = (c->flags & CR_CF_ON) != 0 && !(c->flags & CR_CF_DIM);
+                int bar = (c->glyph == CR_G_BAR || c->pct > 0) ? (int)c->pct : -1;
+                cr_theme_row(8, y, 224, 35, top,
+                             c->label[0] ? c->label : "-",
+                             on ? (c->value[0] ? c->value : "-") : "Off",
+                             hot, on ? bar : -1, 255, CR_TH_ACCENT);
+            }
+            break;
+        }
+        case CR_K_LOOPMENU: {
+            char b[16];
+            const char *p_cur = cu_di_pick_at(s, (int)s->sel);
+            for (i = 0; i < 8u; i++) {
+                int sx = 8 + (int)i * 28;
+                int sel = (i == s->lm_slot);
+                int used = (s->lm_used >> i) & 1u;
+                uint16_t pbg = sel ? CR_TH_WIN_SEL : (used ? CR_TH_WIN_ALT : CR_TH_BAR_BG);
+                cr_theme_panel(sx, 28, 26, 22, top, pbg, sel ? CR_TH_BORDER_ACT : CR_TH_BORDER);
+                cr_theme_int(b, (int)i + 1, 0, sizeof b);
+                cr_theme_text_bg(sx + 9, 33, top, b, 16,
+                                 sel ? CR_TH_TITLE : (used ? CR_TH_ACCENT : CR_TH_DIM), pbg);
+            }
+            cr_theme_panel(8, 54, 224, 44, top, CR_TH_WIN_ALT, CR_TH_BORDER);
+            cr_theme_text_bg(14, 60, top, "MODE:", 40, CR_TH_LABEL, CR_TH_WIN_ALT);
+            cr_theme_text_bg(56, 60, top, p_cur[0] ? p_cur : "Loop", 76, CR_TH_TITLE, CR_TH_WIN_ALT);
+            cr_theme_text_bg(136, 60, top, s->title[0] ? s->title : s->value, 88, CR_TH_ACCENT, CR_TH_WIN_ALT);
+            cr_theme_text_bg(14, 78, top, s->sub[0] ? s->sub : "REC: record  PLAY: play/stop",
+                             208, CR_TH_TEXT, CR_TH_WIN_ALT);
+            for (i = 0; i < 4u; i++) {
+                const cr_cell_t *c = &s->cell[0][i];
+                int y = 102 + (int)i * 27;
+                int hot = (s->hot_r == 1u && s->hot_c == i);
+                int bar = (c->glyph == CR_G_BAR) ? (int)c->pct : -1;
+                cr_theme_row(8, y, 224, 25, top,
+                             c->label[0] ? c->label : "-",
+                             c->value[0] ? c->value : "-",
+                             hot, bar, 255, CR_TH_ACCENT);
+            }
+            break;
+        }
+        case CR_K_PARAMS:
+        case CR_K_EDIT8: {
+            uint32_t r, c;
+            if (s->n_rows <= 1u) {
+                for (c = 0; c < 4u; c++) {
+                    const cr_cell_t *cl = &s->cell[0][c];
+                    int y = 32 + (int)c * 44;
+                    int hot = (s->hot_r == 1u && s->hot_c == c);
+                    cr_theme_row(8, y, 224, 40, top,
+                                 cl->label[0] ? cl->label : "-",
+                                 cl->value[0] ? cl->value : "-",
+                                 hot, (int)cl->pct, 255, CR_TH_ACCENT);
+                }
+            } else {
+                for (r = 0; r < 2u; r++) {
+                    for (c = 0; c < 4u; c++) {
+                        const cr_cell_t *cl = &s->cell[r][c];
+                        int cx = 8 + (int)c * 56;
+                        int cy = 32 + (int)r * 88;
+                        int act = (r == s->active) || (s->hot_r == r + 1u && s->hot_c == c);
+                        uint16_t pbg = act ? CR_TH_WIN_SEL : CR_TH_WIN_ALT;
+                        cr_theme_panel(cx, cy, 54, 82, top, pbg, act ? CR_TH_BORDER_ACT : CR_TH_BORDER);
+                        cr_theme_text_bg(cx + 4, cy + 6, top, cl->label[0] ? cl->label : "-", 46, CR_TH_LABEL, pbg);
+                        cr_theme_text_bg(cx + 4, cy + 28, top, cl->value[0] ? cl->value : "-", 46, CR_TH_TITLE, pbg);
+                        cr_theme_gauge(cx + 4, cy + 56, 46, 12, top, cl->pct, 255,
+                                       r ? CR_TH_LEAD : CR_TH_ACCENT);
+                    }
+                }
+            }
+            break;
+        }
+        case CR_K_ROUTE: {
+            static const char *const RN[4] = {"Reverb", "Chorus", "Delay", "Drive"};
+            for (i = 0; i < 4u; i++) {
+                uint32_t id = s->rt_order[i] & 3u;
+                int y = 34 + (int)i * 42;
+                int sel = (s->rt_held == i + 1u);
+                cr_theme_row(8, y, 224, 38, top, RN[id],
+                             s->rt_mode ? "CHAIN" : "PARALLEL", sel, -1, 0, 0);
+            }
+            break;
+        }
+        case CR_K_METER:
+        case CR_K_BIG: {
+            cr_theme_panel(12, 36, 216, 168, top, CR_TH_WIN_ALT, CR_TH_BORDER_ACT);
+            if (s->line[0])
+                cr_theme_text_bg(20, 48, top, s->line, 200, CR_TH_LEAD, CR_TH_WIN_ALT);
+            cr_theme_text_m(20, 70, top, s->label[0] ? s->label : hdr_l, 200, CR_TH_LABEL, CR_TH_WIN_ALT);
+            cr_theme_text_l(20, 98, top, s->value[0] ? s->value : "-", 200,
+                            s->block == CR_COL_RED ? CR_TH_ALERT : CR_TH_TITLE, CR_TH_WIN_ALT);
+            if (s->sub[0])
+                cr_theme_text_m(20, 132, top, s->sub, 200, CR_TH_ACCENT, CR_TH_WIN_ALT);
+            if (s->kind == CR_K_METER && s->segments > 0)
+                cr_theme_gauge(20, 158, 200, 22, top, s->pct, 255, CR_TH_ACCENT);
+            break;
+        }
+        default: {
+            uint32_t nl = s->n_lines > 6u ? 6u : s->n_lines;
+            if (!nl && (s->name.root[0] || s->mid[0])) {
+                char ch_b[24];
+                cr_theme_cpy(ch_b, s->name.root[0] ? s->name.root : s->mid, sizeof ch_b);
+                cr_theme_cat(ch_b, s->name.quality, sizeof ch_b);
+                cr_theme_cat(ch_b, s->name.sup, sizeof ch_b);
+                cr_theme_panel(12, 48, 216, 140, top, CR_TH_WIN_ALT, CR_TH_BORDER);
+                cr_theme_text_l(24, 84, top, ch_b, 192, CR_TH_TITLE, CR_TH_WIN_ALT);
+                if (s->line[0])
+                    cr_theme_text_m(24, 124, top, s->line, 192, CR_TH_ACCENT, CR_TH_WIN_ALT);
+            } else {
+                for (i = 0; i < nl; i++) {
+                    int y = 32 + (int)i * 29;
+                    int big = s->lines[i].px >= 18u || s->lines[i].bold;
+                    uint16_t pbg = big ? CR_TH_WIN_SEL : CR_TH_WIN_ALT;
+                    cr_theme_panel(8, y, 224, 26, top, pbg, big ? CR_TH_BORDER_ACT : CR_TH_BORDER);
+                    if (big)
+                        cr_theme_text_m(14, y + 5, top, s->lines[i].t, 208, CR_TH_TITLE, pbg);
+                    else
+                        cr_theme_text_bg(14, y + 7, top, s->lines[i].t, 208, CR_TH_TEXT, pbg);
+                }
+            }
+            break;
+        }
+        }
+
+        cr_theme_footer(top, ftr, "");
+        if (s->message[0])
+            cr_theme_toast(top, s->message);
+        cv_blit(0, top);
+    }
+}
+
+static void cu_di_draw_intercept(const cr_screen_t *s, uint32_t anim_ms)
+{
+    if (s && s->kind == CR_K_STRIPES) {
+        cu_di_generic_draw(s, anim_ms);
+        cr_draw_invalidate();
+        return;
+    }
+    if (cu_di_enabled) {
+        cu_di_generic_draw(s, anim_ms);
+        cr_draw_invalidate();
+        return;
+    }
+    cr_draw(s, anim_ms);
+}
+#endif
+
 static void cr_ui_draw(void)
 {
     uint32_t now = cu_now();
@@ -10183,19 +10516,30 @@ static void cr_ui_draw(void)
     cu_animate(&cu_scr, now);
     cr_draw_idle = cr_ui_pump;                    /* the keys are read between its strips (cr_ui_pump) */
 #if CR_DESERT_ISLAND
-    if (cu_layer() == L_FX && cs.fx_page == CU_FXPG_ROUTE && xfp[XP_RMODE] == 1) {
+    if (cu_di_loading ||
+        (!cr_safe && !cc.on &&
+         ((!cr_snap.ci.valid && cu.last_input == cu_boot_ms && now - cu_boot_ms < CR_SPLASH_MS) ||
+          now - cu.last_input >= CR_IDLE_MS))) {
+        uint32_t pct = now - cu_boot_ms < CR_SPLASH_MS ? (now - cu_boot_ms) * 100u / CR_SPLASH_MS : 100u;
+        cr_theme_loading_draw("DESERT ISLAND", cu_scr.foot[0] ? cu_scr.foot : "LOADING SOUND BANK...", (int)pct);
+        cr_draw_invalidate();
+    } else if (cu_layer() == L_FX && cs.fx_page == CU_FXPG_ROUTE && xfp[XP_RMODE] == 1) {
         cu_di_route_draw();
         cr_draw_invalidate();
     } else if (cu_di_enabled && cu_layer() == L_FX && cs.fx_page == CU_FXPG_SENDS) {
         cu_di_fx_draw();
         cr_draw_invalidate();
-    } else if (cu_di_enabled && cu.armed == NB && !cu_layer() && !cu.opt_open && cu.page == PG_NONE) {
+    } else if (cu_di_enabled && !cu_layer() && !cu.opt_open && cu.page == PG_NONE && !cc.on &&
+               !(cr_safe && now - cu_boot_ms < CR_SAFE_MS && !cu.bheld && !cu.kheld)) {
         cu_di_screen.latch = cu_di_in.latch.on;
-        cu_cpy(cu_di_screen.sound_name[0], psnd[0].name, sizeof cu_di_screen.sound_name[0]);
-        cu_cpy(cu_di_screen.sound_name[1], psnd[1].name, sizeof cu_di_screen.sound_name[1]);
+        cu_di_sound_label(0, cu_di_screen.sound_name[0], sizeof cu_di_screen.sound_name[0]);
+        cu_di_sound_label(1, cu_di_screen.sound_name[1], sizeof cu_di_screen.sound_name[1]);
         if (cu_di_song_mode || cu_di_edit_mode || cu_di_env >= 0 || cu_di_info) cu_di_editor_draw();
         else cu_di_home_draw();
         cr_draw_invalidate(); /* the standard view must repaint after leaving DI */
+    } else if (cu_di_enabled) {
+        cu_di_generic_draw(&cu_scr, cr_anim_ms(&cu_anim, now));
+        cr_draw_invalidate();
     } else
 #endif
     cr_draw(&cu_scr, cr_anim_ms(&cu_anim, now));
@@ -10373,3 +10717,6 @@ static void cr_ui_init(void)
 #endif
     cr_draw_invalidate();
 }
+#if CR_DESERT_ISLAND
+#define cr_draw(s, ms) cu_di_draw_intercept((s), (ms))
+#endif

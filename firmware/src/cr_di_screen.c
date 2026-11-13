@@ -1,411 +1,517 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "cr_di_screen.h"
-#if CR_DESERT_ISLAND
-/* gfx.c provides the canvas, colours and native fonts. All text is clipped
- * to its card. No theme, engine, transport or mutable UI state is read. */
+#include "cr_theme.c"
 
-#define DI_COL_CARD      0x0886u
-#define DI_COL_CARD_HI   0x10C9u
-#define DI_COL_BORDER    0x2498u
-#define DI_COL_HDR       0x0865u
-#define DI_COL_WHITE     0xFFFFu
-#define DI_COL_GOLD      0xFF20u
-#define DI_COL_MUTED     0x8410u
-#define DI_COL_CYAN      0x9FF3u
-#define DI_COL_HI_BG     0x5200u
-#define DI_COL_HI_FG     0xFFE0u
+/* Compatibility colour aliases mapped to the shared Sega theme in cr_theme.h */
+#define DI_COL_CARD        CR_TH_WIN_BG
+#define DI_COL_CARD_ACT    CR_TH_WIN_SEL
+#define DI_COL_CARD_EMPTY  CR_TH_WIN_ALT
+#define DI_COL_BORDER      CR_TH_BORDER
+#define DI_COL_BORDER_HI   CR_TH_BORDER_ACT
+#define DI_COL_BORDER_DIM  CR_TH_DIM
+#define DI_COL_WHITE       CR_TH_TEXT
+#define DI_COL_GOLD        CR_TH_TITLE
+#define DI_COL_CYAN        CR_TH_LABEL
+#define DI_COL_GREEN       CR_TH_ACCENT
+#define DI_COL_CORAL       CR_TH_ALERT
+#define DI_COL_MUTED       CR_TH_DIM
+#define DI_COL_HI_BG       CR_TH_WIN_SEL
+#define DI_COL_HI_FG       CR_TH_TITLE
 
-static const char *const di_note_names[12] = {
+static const char *const di_root_names[12] = {
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
 };
 
-static cr_di_slot_t di_prev_slots[11];
-static int8_t di_prev_selected = -2;
-static uint8_t di_changed_mask;
-static uint8_t di_changed_ttl;
+static const char *const di_qual_short[13] = {
+    "1", "dim", "m", "", "sus", "aug", "5", "m4", "6/3", "6/5", "m6/3", "m6/5", "7b9"
+};
 
-static void di_screen_text_bg(int x, int y, int top, const char *s, int width, uint16_t fg, uint16_t bg)
+static const char *const di_qual_full[13] = {
+    "Note", "Dim", "Min", "Maj", "Sus", "Aug", "5th", "mAdd4", "6/3", "6/5", "m6/3", "m6/5", "7b9"
+};
+
+static const char *const di_inv_names[4] = {
+    "Root", "1st", "2nd", "3rd"
+};
+
+static void di_screen_cpy(char *dst, const char *src, int cap)
 {
-    cv_text_fit(x, y - top, &AF_S, s, fg, bg, width);
+    cr_theme_cpy(dst, src, cap);
 }
 
-static void di_screen_text(int x, int y, int top, const char *s, int width, uint16_t fg)
+static void di_screen_cat(char *dst, const char *src, int cap)
 {
-    di_screen_text_bg(x, y, top, s, width, fg, 0);
+    cr_theme_cat(dst, src, cap);
 }
 
-/* Device-safe text helpers (no libc on the device: snprintf fails to link there). Bounded; always NUL-terminated. */
-static void di_cat(char *out, unsigned n, const char *s)
+static void di_screen_int(char *dst, int val, int plus, int cap)
 {
-    unsigned i = 0;
-    if (!n) return;
-    while (out[i] && i + 1 < n) i++;
-    while (s && *s && i + 1 < n) out[i++] = *s++;
-    out[i] = 0;
+    cr_theme_int(dst, val, plus, cap);
 }
 
-static void di_uint(char *out, unsigned n, unsigned v)
+static void di_chord_symbol(const cr_di_slot_t *slot, char *out, int cap)
 {
-    char t[12], r[12];
-    unsigned k = 0, j;
-    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < sizeof t - 1);
-    for (j = 0; j < k; j++) r[j] = t[k - 1 - j];
-    r[k] = 0;
-    di_cat(out, n, r);
-}
-
-static void di_chr(char *out, unsigned n, char c)
-{
-    char b[2] = {c, 0};
-    di_cat(out, n, b);
-}
-
-static void di_screen_chord(const cr_di_slot_t *p, char *out, unsigned n)
-{
-    static const char *const q[CR_Q_COUNT] = {
-        "", "dim", "m", "", "sus", "+", "5", "m4", "6/3", "6/5", "m6/3", "m6/5", "7b9"
-    };
-    /* Extension numbers are explicit and deterministic, including unusual masks. */
-    if (n) out[0] = 0;
-    di_cat(out, n, di_note_names[p->root_pc % 12u]);
-    di_cat(out, n, q[p->quality < CR_Q_COUNT ? p->quality : 0]);
-    di_cat(out, n, p->ext & 1 ? "6" : "");
-    di_cat(out, n, p->ext & 2 ? "7" : "");
-    di_cat(out, n, p->ext & 4 ? "M7" : "");
-    di_cat(out, n, p->ext & 8 ? "9" : "");
-}
-
-static const char *di_quality_label(uint8_t q)
-{
-    static const char *const ql[CR_Q_COUNT] = {
-        "-", "dim", "min", "maj", "sus", "aug", "5", "m4", "6/3", "6/5", "m6/3", "m6/5", "7b9"
-    };
-    return q < CR_Q_COUNT ? ql[q] : "-";
-}
-
-static const char *di_key_mode(uint8_t q)
-{
-    switch (q) {
-    case CR_Q_MIN:
-    case CR_Q_MIN4:
-    case CR_Q_M6_3:
-    case CR_Q_M6_5:
-        return "minor";
-    case CR_Q_DIM:
-        return "dim";
-    case CR_Q_AUG:
-        return "aug";
-    case CR_Q_SUS:
-        return "sus";
-    case CR_Q_POW:
-        return "5";
-    default:
-        return "major";
-    }
-}
-
-static void di_format_ext(uint8_t ext, char *out, unsigned n)
-{
-    if (!n) return;
-    out[0] = 0;
-    if (!(ext & 15u)) {
-        di_cat(out, n, "-");
+    uint8_t q;
+    uint8_t ext;
+    if (!slot || !slot->assigned) {
+        di_screen_cpy(out, "-", cap);
         return;
     }
-    if (ext & 1u) di_cat(out, n, "6");
-    if (ext & 2u) { if (out[0]) di_chr(out, n, ' '); di_cat(out, n, "7"); }
-    if (ext & 4u) { if (out[0]) di_chr(out, n, ' '); di_cat(out, n, "M7"); }
-    if (ext & 8u) { if (out[0]) di_chr(out, n, ' '); di_cat(out, n, "9"); }
-}
-
-static void di_format_voicing(const cr_di_slot_t *p, char *out, unsigned n)
-{
-    uint8_t notes[CR_CHORD_MAX];
-    int count = cr_di_notes_generate(60 + p->root_pc, p->quality, p->ext, p->inversion, notes);
-    int i;
-    if (!n) return;
-    out[0] = 0;
-    for (i = 0; i < count; i++) {
-        if (i > 0) di_chr(out, n, ' ');
-        di_cat(out, n, di_note_names[notes[i] % 12u]);
-        if (notes[i] >= 12u) di_uint(out, n, (unsigned)(notes[i] / 12u - 1u));
+    q = slot->quality < 13u ? slot->quality : 3u;
+    ext = slot->ext;
+    di_screen_cpy(out, di_root_names[slot->root_pc % 12u], cap);
+    di_screen_cat(out, di_qual_short[q], cap);
+    if (ext & CR_EXT_MAJ7)
+        di_screen_cat(out, "M7", cap);
+    else if (ext & CR_EXT_M7)
+        di_screen_cat(out, "7", cap);
+    if (ext & CR_EXT_6)
+        di_screen_cat(out, "6", cap);
+    if (ext & CR_EXT_9)
+        di_screen_cat(out, "9", cap);
+    if (slot->inversion > 0 && slot->inversion <= 3) {
+        char inv[4];
+        inv[0] = '/';
+        inv[1] = (char)('0' + slot->inversion);
+        inv[2] = '\0';
+        di_screen_cat(out, inv, cap);
     }
-    if (!out[0]) di_cat(out, n, "--");
 }
 
-/* 4x4 pixel-art block helper on a 60x60 logical grid (0 extra RAM). */
-static void di_px4(int gx, int gy, int gw, int gh, int top, uint16_t c)
+static void di_voicing_label(const cr_di_slot_t *slot, char *out, int cap)
 {
-    cv_rect(gx * 4, gy * 4 - top, gw * 4, gh * 4, c);
+    uint8_t q;
+    uint8_t ext;
+    if (!slot || !slot->assigned) {
+        di_screen_cpy(out, "-", cap);
+        return;
+    }
+    q = slot->quality < 13u ? slot->quality : 3u;
+    ext = slot->ext;
+    di_screen_cpy(out, di_qual_full[q], cap);
+    if (ext & CR_EXT_MAJ7)
+        di_screen_cat(out, "+M7", cap);
+    else if (ext & CR_EXT_M7)
+        di_screen_cat(out, "+7", cap);
+    if (ext & CR_EXT_6)
+        di_screen_cat(out, "+6", cap);
+    if (ext & CR_EXT_9)
+        di_screen_cat(out, "+9", cap);
+}
+
+static void di_draw_disc(int cx, int cy, int r, int top, uint16_t col)
+{
+    int r2 = r * r;
+    if (cy + r < top || cy - r >= top + CR_TH_STRIP_H)
+        return;
+    for (int dy = -r; dy <= r; dy++) {
+        int y = cy + dy;
+        if (y < top || y >= top + CR_TH_STRIP_H)
+            continue;
+        for (int dx = -r; dx <= r; dx++) {
+            if (dx * dx + dy * dy <= r2)
+                cv_pset(cx + dx, y - top, col);
+        }
+    }
+}
+
+/*
+ * Home background:
+ * - Sky: clean gradient with sun, clouds removed.
+ * - Water: simpler two-tone sea with two calm sun-shimmer lines, less clutter.
+ * - Island & palm tree: bigger, filling the space freed by the condensed 1..11
+ *   chord list and the compact key-info bar above the bottom boxes.
+ */
+static void di_draw_island_bg(int top)
+{
+    /* 1. Cloud-free sky gradient (y = 0..95) */
+    cv_rect(0, 0 - top, 240, 22, CR_TH_SKY_TOP);
+    cv_rect(0, 22 - top, 240, 22, CR_TH_SKY_UPPER);
+    cv_rect(0, 44 - top, 240, 20, CR_TH_SKY_MID);
+    cv_rect(0, 64 - top, 240, 18, CR_TH_SKY_WARM);
+    cv_rect(0, 82 - top, 240, 14, CR_TH_SKY_HORIZON);
+
+    /* Warm sun disc in upper-right sky */
+    di_draw_disc(206, 26, 15, top, CR_TH_SUN_GLOW);
+    di_draw_disc(206, 26, 11, top, CR_TH_SUN_CORE);
+
+    /* 2. Simpler water (y = 96..162): clean horizon + 2 simple sun reflection lines */
+    cv_rect(0, 96 - top, 240, 1, CR_TH_SEA_HORIZON);
+    cv_rect(0, 97 - top, 240, 22, CR_TH_SEA_TOP);
+    cv_rect(0, 119 - top, 240, 44, CR_TH_SEA_DEEP);
+    cv_rect(194, 103 - top, 24, 2, CR_TH_SEA_SHIMMER);
+    cv_rect(198, 111 - top, 16, 2, CR_TH_SEA_SHIMMER);
+
+    /* 3. Bigger sandy island mound (cx = 152, y = 100..131, width up to 132px) */
+    if (133 >= top && 98 < top + CR_TH_STRIP_H) {
+        int base_y = 130;
+        int cx = 152;
+        int ih = 28;
+        for (int dy = 0; dy < ih; dy++) {
+            int y = base_y - dy;
+            int t = ih - dy;
+            int half = (t * t * 66) / (ih * ih) + 18;
+            uint16_t sc = dy > 16 ? CR_TH_SAND_HI : dy > 6 ? CR_TH_SAND_MID : CR_TH_SAND_SHAD;
+            cv_rect(cx - half, y - top, half * 2, 1, sc);
+            if (dy > 4)
+                cv_rect(cx - half + 4, y - top, half - 2, 1, CR_TH_SAND_HI);
+        }
+        /* Simple shoreline foam rim */
+        cv_rect(cx - 84, base_y + 1 - top, 168, 2, CR_TH_FOAM);
+    }
+
+    /* 4. Bigger curved palm tree trunk (base at (146, 108) up to crown at (158, 34)) */
+    if (110 >= top && 30 < top + CR_TH_STRIP_H) {
+        int ty0 = 108;
+        int th = 74;
+        for (int i = 0; i <= th; i++) {
+            int y = ty0 - i;
+            int x = 146 + (i * i * 12) / (th * th);
+            int w = 11 - (i * 5) / th;
+            uint16_t tc = (i % 6 == 0) ? CR_TH_TRUNK_DARK : CR_TH_TRUNK_MID;
+            cv_rect(x, y - top, w, 1, tc);
+            if (w > 3)
+                cv_rect(x + 1, y - top, 3, 1, CR_TH_TRUNK_LIGHT);
+        }
+        /* Larger coconuts cluster at the crown (158, 34) */
+        di_draw_disc(153, 38, 4, top, CR_TH_COCONUT);
+        di_draw_disc(162, 39, 4, top, CR_TH_COCONUT);
+        di_draw_disc(158, 43, 4, top, CR_TH_COCONUT);
+    }
+
+    /* 5. Bigger lush palm fronds radiating from crown (158, 34), spanning x=94..222 */
+    if (76 >= top && 6 < top + CR_TH_STRIP_H) {
+        static const int8_t fronds[7][2] = {
+            {-60,  10},
+            {-50, -14},
+            {-26, -24},
+            {  2, -26},
+            { 30, -22},
+            { 52, -10},
+            { 60,  14}
+        };
+        int cx = 158;
+        int cy = 34;
+        for (int f = 0; f < 7; f++) {
+            int dx = fronds[f][0];
+            int dy = fronds[f][1];
+            int steps = 36;
+            for (int s = 0; s <= steps; s++) {
+                int droop = (s * s * 18) / (steps * steps);
+                int px = cx + (dx * s) / steps;
+                int py = cy + (dy * s) / steps + droop;
+                int thick = 6 - (s * 4) / steps;
+                if (thick < 2)
+                    thick = 2;
+                cv_rect(px - 1, py - top, 3, thick + 2, CR_TH_LEAF_DARK);
+                cv_rect(px - 1, py - 1 - top, 3, thick, CR_TH_LEAF_MID);
+                cv_rect(px, py - 2 - top, 2, 2, CR_TH_LEAF_HI);
+                if ((s & 3) == 2 && s > 4 && s < steps - 2) {
+                    int hang = 4 + (s < 20 ? 3 : 1);
+                    cv_rect(px, py + thick - top, 1, hang, CR_TH_LEAF_DARK);
+                }
+            }
+        }
+    }
 }
 
 static void di_draw_card(int x, int y, int w, int h, int top, uint16_t bg, uint16_t border)
 {
-    cv_rect(x, y - top, w, h, bg);
-    cv_rect(x, y - top, w, 1, border);
-    cv_rect(x, y + h - 1 - top, w, 1, border);
-    cv_rect(x, y - top, 1, h, border);
-    cv_rect(x + w - 1, y - top, 1, h, border);
+    cr_theme_window(x, y, w, h, top, bg, border, border == CR_TH_BORDER_ACT);
 }
 
-static void di_draw_island_bg(int top)
+static void di_screen_text(int x, int y, int top, const char *s, int maxw, uint16_t fg)
 {
-    /* Vibrant tropical sky bands */
-    di_px4(0,  0, 60, 8, top, 0x1C9Fu);
-    di_px4(0,  8, 60, 6, top, 0x2D5Fu);
-    di_px4(0, 14, 60, 5, top, 0x4E5Fu);
-    di_px4(0, 19, 60, 4, top, 0x7EFFu);
-    di_px4(0, 23, 60, 2, top, 0xFED2u);
-
-    /* Pixel-art sun in upper-right sky */
-    di_px4(53, 7, 4, 6, top, 0xFD60u);
-    di_px4(52, 8, 6, 4, top, 0xFD60u);
-    di_px4(53, 8, 4, 4, top, 0xFFE0u);
-    di_px4(54, 9, 2, 2, top, 0xFFF4u);
-
-    /* Puffy pixel-art clouds (clear of the palm fronds) */
-    di_px4(34,  7, 5, 1, top, 0xBDF7u);
-    di_px4(35,  6, 3, 1, top, 0xFFFFu);
-    di_px4(33,  7, 1, 1, top, 0xFFFFu);
-    di_px4(50, 18, 5, 1, top, 0xBDF7u);
-    di_px4(51, 17, 3, 1, top, 0xFFFFu);
-
-    /* Tropical sea bands */
-    di_px4(0, 25, 60,  4, top, 0x067Cu);
-    di_px4(0, 29, 60,  8, top, 0x0539u);
-    di_px4(0, 37, 60, 11, top, 0x0415u);
-    di_px4(0, 48, 60, 12, top, 0x02F0u);
-
-    /* Sun shimmer on horizon water */
-    di_px4(53, 25, 4, 1, top, 0xFFE8u);
-    di_px4(54, 26, 2, 1, top, 0xFFE8u);
-    di_px4(55, 27, 1, 1, top, 0x9FF8u);
-
-    /* Sparkling ocean waves */
-    di_px4( 4, 27, 3, 1, top, 0x5FBFu);
-    di_px4(20, 28, 4, 1, top, 0xFFFFu);
-    di_px4(33, 31, 3, 1, top, 0x5FBFu);
-    di_px4(50, 33, 4, 1, top, 0x5FBFu);
-    di_px4( 8, 35, 3, 1, top, 0xFFFFu);
-    di_px4(26, 40, 4, 1, top, 0x5FBFu);
-    di_px4(45, 44, 3, 1, top, 0x5FBFu);
-    di_px4(14, 52, 4, 1, top, 0x2559u);
-    di_px4(38, 56, 5, 1, top, 0x2559u);
-    di_px4(10, 58, 3, 1, top, 0x5FBFu);
-    di_px4(48, 58, 4, 1, top, 0x5FBFu);
-
-    /* Small sandy island + shallow lagoon foam */
-    di_px4(36, 27, 19, 1, top, 0x5FBFu);
-    di_px4(38, 26, 15, 1, top, 0xDC84u);
-    di_px4(39, 25, 13, 1, top, 0xFE68u);
-    di_px4(41, 24,  9, 1, top, 0xFF2Bu);
-    di_px4(43, 23,  4, 1, top, 0x2665u); /* island grass tuft */
-
-    /* ONE palm tree: curved trunk */
-    di_px4(45, 22, 1, 2, top, 0x8A22u);
-    di_px4(45, 20, 1, 2, top, 0xA2A3u);
-    di_px4(44, 18, 1, 2, top, 0x8A22u);
-    di_px4(44, 16, 1, 2, top, 0xA2A3u);
-    di_px4(43, 14, 1, 2, top, 0x8A22u);
-    di_px4(43, 13, 1, 1, top, 0xA2A3u);
-    /* Bark highlight on sun-facing side */
-    cv_rect(45 * 4 + 2, 20 * 4 - top, 2, 16, 0xC444u);
-    cv_rect(44 * 4 + 2, 16 * 4 - top, 2, 16, 0xC444u);
-    cv_rect(43 * 4 + 2, 13 * 4 - top, 2, 12, 0xC444u);
-
-    /* Coconuts under crown */
-    di_px4(42, 13, 1, 1, top, 0x6180u);
-    di_px4(44, 13, 1, 1, top, 0x6180u);
-
-    /* Vibrant palm fronds (deep emerald, leaf green, sunlit lime) */
-    di_px4(41, 11, 5, 2, top, 0x14C3u);
-    di_px4(42, 11, 3, 1, top, 0x2EC6u);
-    /* Upper-left frond */
-    di_px4(39, 10, 3, 1, top, 0x2EC6u);
-    di_px4(38,  9, 3, 1, top, 0x7FE8u);
-    di_px4(37, 10, 1, 1, top, 0x2EC6u);
-    /* Mid-left frond */
-    di_px4(38, 11, 3, 1, top, 0x2EC6u);
-    di_px4(36, 12, 3, 1, top, 0x14C3u);
-    di_px4(35, 13, 2, 1, top, 0x2EC6u);
-    /* Lower-left frond */
-    di_px4(39, 13, 3, 1, top, 0x14C3u);
-    di_px4(37, 14, 2, 1, top, 0x14C3u);
-    di_px4(36, 15, 1, 1, top, 0x2EC6u);
-    /* Upper-right frond */
-    di_px4(44, 10, 3, 1, top, 0x7FE8u);
-    di_px4(46,  9, 3, 1, top, 0x7FE8u);
-    di_px4(49, 10, 1, 1, top, 0x2EC6u);
-    /* Mid-right frond */
-    di_px4(46, 11, 3, 1, top, 0x7FE8u);
-    di_px4(48, 12, 3, 1, top, 0x2EC6u);
-    di_px4(50, 13, 2, 1, top, 0x2EC6u);
-    /* Lower-right frond */
-    di_px4(45, 13, 3, 1, top, 0x14C3u);
-    di_px4(48, 14, 2, 1, top, 0x14C3u);
-    di_px4(50, 15, 1, 1, top, 0x2EC6u);
+    cr_theme_text(x, y, top, s, maxw, fg);
 }
 
-static void di_update_changed(const cr_di_screen_t *s)
+static void di_screen_text_bg(int x, int y, int top, const char *s, int maxw, uint16_t fg, uint16_t bg)
 {
-    unsigned i;
-    if (di_prev_selected == -2) {
-        for (i = 0; i < 11; i++) di_prev_slots[i] = s->settings.slots[i];
-        di_prev_selected = s->settings.selected;
-        di_changed_mask = 0;
-        di_changed_ttl = 0;
-        return;
+    cr_theme_text_bg(x, y, top, s, maxw, fg, bg);
+}
+
+/*
+ * Condensed 1..11 chord list on the left (x=2, w=68, y=2..133, 12px pitch)
+ * to free horizontal and vertical room for the bigger island/palm tree and
+ * the Key Info bar above the side-by-side Chord/Lead boxes.
+ */
+#define DI_SLOT_COUNT 11
+
+static void di_draw_chord_slots(const cr_di_screen_t *s, int top)
+{
+    for (int i = 0; i < DI_SLOT_COUNT; i++) {
+        int y = CR_TH_SLOTS_Y + i * CR_TH_SLOT_STEP;
+        const cr_di_slot_t *slot = &s->settings.slots[i];
+        int active = (s->active_slot == i);
+        uint16_t bg = active ? CR_TH_WIN_SEL : (slot->assigned ? CR_TH_WIN_BG : CR_TH_WIN_ALT);
+        uint16_t border = active ? CR_TH_BORDER_ACT : (slot->assigned ? CR_TH_BORDER : CR_TH_DIM);
+        uint16_t num_fg = active ? CR_TH_TITLE : (slot->assigned ? CR_TH_LABEL : CR_TH_DIM);
+        uint16_t sym_fg = active ? CR_TH_TITLE : (slot->assigned ? CR_TH_TEXT : CR_TH_DIM);
+        char num[4];
+        char sym[16];
+
+        if (y + CR_TH_SLOT_H < top || y >= top + CR_TH_STRIP_H)
+            continue;
+
+        cr_theme_panel(CR_TH_SLOTS_X, y, CR_TH_SLOTS_W, CR_TH_SLOT_H, top, bg, border);
+        di_screen_int(num, i + 1, 0, sizeof(num));
+        di_chord_symbol(slot, sym, sizeof(sym));
+        di_screen_text_bg(CR_TH_SLOTS_X + 3, y - 2, top, num, 15, num_fg, bg);
+        di_screen_text_bg(CR_TH_SLOTS_X + 18, y - 2, top, sym, CR_TH_SLOTS_W - 20, sym_fg, bg);
     }
-    if (s->settings.selected != di_prev_selected) {
-        for (i = 0; i < 11; i++) di_prev_slots[i] = s->settings.slots[i];
-        di_prev_selected = s->settings.selected;
-        di_changed_mask = 0;
-        di_changed_ttl = 0;
+}
+
+/*
+ * Key info moved directly ABOVE the Chord and Lead boxes:
+ * Full width (x=2, w=236), compact height (y=136, h=26), no wasted space
+ * and no decorative divider lines that do nothing.
+ * Shows: Key: C major, Rt, Ql, Ad, In, Vc.
+ */
+static void di_draw_key_box(const cr_di_screen_t *s, int top)
+{
+    const cr_di_slot_t *slot = 0;
+    int slot_idx = -1;
+    char rt_val[8];
+    char ql_val[12];
+    char ad_val[12];
+    char in_val[12];
+    char vc_val[16];
+    char badge[20];
+    int y1 = CR_TH_KEY_Y + 1;
+    int y2 = CR_TH_KEY_Y + 11;
+
+    if (CR_TH_KEY_Y + CR_TH_KEY_H < top || CR_TH_KEY_Y >= top + CR_TH_STRIP_H)
         return;
-    }
-    if (s->settings.selected >= 0) {
-        const cr_di_slot_t *cur = &s->settings.slots[(unsigned)s->settings.selected];
-        cr_di_slot_t *prv = &di_prev_slots[(unsigned)s->settings.selected];
-        uint8_t mask = 0;
-        if (cur->root_pc != prv->root_pc) mask |= 1u;
-        if (cur->quality != prv->quality) mask |= 2u;
-        if (cur->ext != prv->ext) mask |= 4u;
-        if (cur->inversion != prv->inversion) mask |= 8u;
-        if (mask) {
-            di_changed_mask = mask;
-            di_changed_ttl = 90;
-            *prv = *cur;
-        } else if (di_changed_ttl > 0) {
-            di_changed_ttl--;
-            if (di_changed_ttl == 0) di_changed_mask = 0;
+
+    cr_theme_window(CR_TH_KEY_X, CR_TH_KEY_Y, CR_TH_KEY_W, CR_TH_KEY_H, top,
+                    CR_TH_WIN_BG, CR_TH_BORDER, 0);
+
+    if (s->active_slot >= 0 && s->active_slot < DI_SLOT_COUNT &&
+        s->settings.slots[(int)s->active_slot].assigned) {
+        slot_idx = (int)s->active_slot;
+        slot = &s->settings.slots[slot_idx];
+    } else {
+        for (int i = 0; i < DI_SLOT_COUNT; i++) {
+            if (s->settings.slots[i].assigned) {
+                slot_idx = i;
+                slot = &s->settings.slots[i];
+                break;
+            }
         }
     }
-    for (i = 0; i < 11; i++) di_prev_slots[i] = s->settings.slots[i];
+
+    if (slot && slot->assigned) {
+        uint8_t q = slot->quality < 13u ? slot->quality : 3u;
+        uint8_t ext = slot->ext;
+        di_screen_cpy(rt_val, di_root_names[slot->root_pc % 12u], sizeof(rt_val));
+        di_screen_cpy(ql_val, di_qual_full[q], sizeof(ql_val));
+
+        ad_val[0] = '\0';
+        if (ext & CR_EXT_6)
+            di_screen_cat(ad_val, "6", sizeof(ad_val));
+        if (ext & CR_EXT_M7)
+            di_screen_cat(ad_val, "7", sizeof(ad_val));
+        if (ext & CR_EXT_MAJ7)
+            di_screen_cat(ad_val, "M7", sizeof(ad_val));
+        if (ext & CR_EXT_9)
+            di_screen_cat(ad_val, "9", sizeof(ad_val));
+        if (!ad_val[0])
+            di_screen_cpy(ad_val, "-", sizeof(ad_val));
+
+        di_screen_cpy(in_val, di_inv_names[slot->inversion & 3u], sizeof(in_val));
+        di_voicing_label(slot, vc_val, sizeof(vc_val));
+    } else {
+        di_screen_cpy(rt_val, "-", sizeof(rt_val));
+        di_screen_cpy(ql_val, "-", sizeof(ql_val));
+        di_screen_cpy(ad_val, "-", sizeof(ad_val));
+        di_screen_cpy(in_val, "-", sizeof(in_val));
+        di_screen_cpy(vc_val, "-", sizeof(vc_val));
+    }
+
+    /* Line 1: Key: C major   Rt <rt>   Ql <ql>   Ad <ad> */
+    di_screen_text_bg(CR_TH_KEY_X + 4, y1, top, "Key: C major", 96, CR_TH_TITLE, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 100, y1, top, "Rt", 18, CR_TH_LABEL, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 118, y1, top, rt_val, 22, CR_TH_TEXT, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 142, y1, top, "Ql", 18, CR_TH_LABEL, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 160, y1, top, ql_val, 30, CR_TH_TEXT, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 192, y1, top, "Ad", 18, CR_TH_LABEL, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 210, y1, top, ad_val, 24, CR_TH_TEXT, CR_TH_WIN_BG);
+
+    /* Line 2: In <in>   Vc <vc>   [Latch / Active slot] */
+    di_screen_text_bg(CR_TH_KEY_X + 4, y2, top, "In", 18, CR_TH_LABEL, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 22, y2, top, in_val, 44, CR_TH_TEXT, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 70, y2, top, "Vc", 18, CR_TH_LABEL, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 88, y2, top, vc_val, 76, CR_TH_TEXT, CR_TH_WIN_BG);
+
+    badge[0] = '\0';
+    if (s->latch) {
+        di_screen_cpy(badge, "LATCH", sizeof(badge));
+        di_screen_text_bg(CR_TH_KEY_X + 176, y2, top, badge, 56, CR_TH_ACCENT, CR_TH_WIN_BG);
+    } else if (slot_idx >= 0) {
+        char sym[12];
+        di_screen_cpy(badge, "#", sizeof(badge));
+        di_screen_int(sym, slot_idx + 1, 0, sizeof(sym));
+        di_screen_cat(badge, sym, sizeof(badge));
+        di_screen_cat(badge, " ", sizeof(badge));
+        di_chord_symbol(slot, sym, sizeof(sym));
+        di_screen_cat(badge, sym, sizeof(badge));
+        di_screen_text_bg(CR_TH_KEY_X + 168, y2, top, badge, 64, CR_TH_TITLE, CR_TH_WIN_BG);
+    }
 }
 
-int cr_di_screen_handle(cr_di_screen_t *s, unsigned key)
+static int di_has_pos_prefix(const char *s)
 {
-    if (key < CR_DI_SLOT_COUNT && s->settings.slots[key].assigned) {
-        s->settings.selected = (int8_t)key;
-        return 1;
-    }
-    if (key == CR_DI_SLOT_COUNT) {
-        s->latch = s->settings.latch = !s->latch;
-        return 1;
-    }
-    return 0;
+    int i = 0;
+    if (!s || s[0] < '0' || s[0] > '9')
+        return 0;
+    while (s[i] >= '0' && s[i] <= '9')
+        i++;
+    if (s[i] != '/')
+        return 0;
+    i++;
+    if (s[i] < '0' || s[i] > '9')
+        return 0;
+    return 1;
 }
 
-void cr_di_screen_draw(const cr_di_screen_t *state)
+static void di_parse_layer_sound(const cr_di_screen_t *s, int l, int *fx_out, char *snd_out, int cap)
 {
-    int top;
-    unsigned i;
-    cr_di_screen_t copy = *state;
-    const cr_di_screen_t *s = &copy;
-    cr_di_settings_clamp(&copy.settings);
-    copy.sound_name[0][31] = copy.sound_name[1][31] = 0;
-    di_update_changed(s);
+    const char *raw = s->sound_name[l];
+    const char *name_part = raw;
+    int fx_val = (int)s->fx_mix[l];
 
+    /* Parse optional "FX MIX <n>  <sound>" encoded by cu_di_home_state */
+    if (raw[0] == 'F' && raw[1] == 'X' && raw[2] == ' ' &&
+        raw[3] == 'M' && raw[4] == 'I' && raw[5] == 'X' && raw[6] == ' ') {
+        int i = 7;
+        int v = 0;
+        while (raw[i] >= '0' && raw[i] <= '9') {
+            v = v * 10 + (raw[i] - '0');
+            i++;
+        }
+        fx_val = v;
+        while (raw[i] == ' ')
+            i++;
+        name_part = raw + i;
+    }
+
+    if (!name_part || !name_part[0])
+        name_part = l == 0 ? "TINE EP" : "DEEP SUB";
+
+    if (di_has_pos_prefix(name_part)) {
+        di_screen_cpy(snd_out, name_part, cap);
+    } else {
+        char num[12];
+        int pos = s->sound_pos[l] ? (int)s->sound_pos[l] : ((int)s->settings.layer[l].sound + 1);
+        int tot = s->sound_total[l] ? (int)s->sound_total[l] : (l == 0 ? 24 : 25);
+        if (pos < 1)
+            pos = 1;
+        if (tot < pos)
+            tot = pos;
+        di_screen_int(snd_out, pos, 0, cap);
+        di_screen_cat(snd_out, "/", cap);
+        di_screen_int(num, tot, 0, sizeof(num));
+        di_screen_cat(snd_out, num, cap);
+        di_screen_cat(snd_out, " ", cap);
+        di_screen_cat(snd_out, name_part, cap);
+    }
+
+    if (fx_val < 0)
+        fx_val = 0;
+    if (fx_val > 127)
+        fx_val = 127;
+    *fx_out = fx_val;
+}
+
+/*
+ * Chord and Lead as TWO BOXES SIDE BY SIDE on one line, each half the width:
+ * - Left box:  x=2,   y=163, w=117, h=75 (Chord)
+ * - Right box: x=121, y=163, w=117, h=75 (Lead)
+ * Shows each sound's position in the list before its name (e.g. 7/24 DRAWBARS)
+ * and the layer volume & FX mix with the four home knobs labelled:
+ *   Chord volume, Chord FX/clean mix, Lead volume, Lead FX mix.
+ */
+static void di_draw_layer_boxes(const cr_di_screen_t *s, int top)
+{
+    static const int box_x[2] = {CR_TH_CHORD_X, CR_TH_LEAD_X};
+    static const char *const hdr_title[2] = {"CHORD", "LEAD"};
+    static const char *const vol_label[2] = {CR_TH_KNOB_CHORD_VOL, CR_TH_KNOB_LEAD_VOL};
+    static const char *const fx_label[2] = {CR_TH_KNOB_CHORD_FX, CR_TH_KNOB_LEAD_FX};
+
+    if (CR_TH_BOX_Y + CR_TH_BOX_H < top || CR_TH_BOX_Y >= top + CR_TH_STRIP_H)
+        return;
+
+    for (int l = 0; l < 2; l++) {
+        int bx = box_x[l];
+        int by = CR_TH_BOX_Y;
+        const cr_di_settings_layer_t *ly = &s->settings.layer[l];
+        int fx_val = 0;
+        char snd_line[36];
+        char hdr[16];
+        char v_str[12];
+        char fx_str[12];
+        uint16_t bar_col = l == 0 ? CR_TH_ACCENT : CR_TH_LEAD;
+
+        di_parse_layer_sound(s, l, &fx_val, snd_line, sizeof(snd_line));
+
+        cr_theme_window(bx, by, CR_TH_BOX_W, CR_TH_BOX_H, top,
+                        CR_TH_WIN_BG, CR_TH_BORDER, 0);
+
+        /* Row 1 (by + 1): Layer title + octave on left, MUTE / ON status on right */
+        di_screen_cpy(hdr, hdr_title[l], sizeof(hdr));
+        if (s->octave[l] != 0) {
+            char oct[8];
+            di_screen_cat(hdr, " ", sizeof(hdr));
+            di_screen_int(oct, s->octave[l], 1, sizeof(oct));
+            di_screen_cat(hdr, oct, sizeof(hdr));
+        }
+        di_screen_text_bg(bx + 4, by + 1, top, hdr, 74, CR_TH_TITLE, CR_TH_WIN_BG);
+        if (ly->mute)
+            di_screen_text_bg(bx + 80, by + 1, top, "MUTE", 34, CR_TH_ALERT, CR_TH_WIN_BG);
+        else
+            di_screen_text_bg(bx + 92, by + 1, top, "ON", 22, bar_col, CR_TH_WIN_BG);
+
+        /* Row 2 (by + 13): Sound position + sound name (e.g. "7/24 DRAWBARS") */
+        di_screen_text_bg(bx + 4, by + 13, top, snd_line, CR_TH_BOX_W - 8, CR_TH_TEXT, CR_TH_WIN_BG);
+
+        /* Row 3 (by + 25): Volume knob label ("Chord volume" / "Lead volume") */
+        di_screen_text_bg(bx + 4, by + 25, top, vol_label[l], CR_TH_BOX_W - 8, CR_TH_LABEL, CR_TH_WIN_BG);
+
+        /* Row 4 (by + 36): Layer volume value + segmented level gauge */
+        di_screen_int(v_str, ly->level, 0, sizeof(v_str));
+        di_screen_text_bg(bx + 4, by + 36, top, v_str, 26,
+                          ly->mute ? CR_TH_ALERT : CR_TH_TEXT, CR_TH_WIN_BG);
+        cr_theme_gauge(bx + 30, by + 39, CR_TH_BOX_W - 34, 7, top,
+                       ly->mute ? 0 : (int)ly->level, 127, bar_col);
+
+        /* Row 5 (by + 47): FX mix knob label ("Chord FX/clean mix" / "Lead FX mix") */
+        di_screen_text_bg(bx + 4, by + 47, top, fx_label[l], CR_TH_BOX_W - 8, CR_TH_LABEL, CR_TH_WIN_BG);
+
+        /* Row 6 (by + 58): FX mix value + segmented FX gauge */
+        di_screen_int(fx_str, fx_val, 0, sizeof(fx_str));
+        di_screen_text_bg(bx + 4, by + 58, top, fx_str, 26, CR_TH_TEXT, CR_TH_WIN_BG);
+        cr_theme_gauge(bx + 30, by + 61, CR_TH_BOX_W - 34, 7, top,
+                       fx_val, 127, CR_TH_BORDER);
+    }
+}
+
+void cr_di_loading_draw(const char *status)
+{
+    cr_theme_loading_draw("DESERT ISLAND", status && status[0] ? status : "LOADING...", 100);
+}
+
+void cr_di_screen_draw(const cr_di_screen_t *s)
+{
+    if (!s)
+        return;
     cv_oy = 0;
     cv_scroll = 0;
-    for (top = 0; top < 240; top += 40) {
-        cv_begin(240, 40, 0x1C9Fu);
+    for (int top = 0; top < CR_TH_H; top += CR_TH_STRIP_H) {
+        cv_begin(CR_TH_W, CR_TH_STRIP_H, CR_TH_BG_DARK);
         di_draw_island_bg(top);
-
-        /* Header bar */
-        cv_rect(0, 0 - top, 240, 22, DI_COL_HDR);
-        cv_rect(0, 21 - top, 240, 1, DI_COL_BORDER);
-        di_screen_text_bg(8, 4, top, "DESERT ISLAND", 142, DI_COL_WHITE, DI_COL_HDR);
-        di_screen_text_bg(162, 4, top, s->latch ? "LATCH ON" : "LATCH OFF", 72,
-                          s->latch ? DI_COL_GOLD : DI_COL_MUTED, DI_COL_HDR);
-
-        /* All 11 chord slots in a compact 2-column card on the left */
-        di_draw_card(6, 25, 124, 85, top, DI_COL_CARD, DI_COL_BORDER);
-        for (i = 0; i < 11; i++) {
-            char chord[24], line[36];
-            const cr_di_slot_t *p = &s->settings.slots[i];
-            int col = (int)(i / 6u), row = (int)(i % 6u);
-            int x = 10 + col * 59, y = 27 + row * 13;
-            int sel = (s->settings.selected == (int)i);
-            if (p->assigned) di_screen_chord(p, chord, sizeof chord);
-            else { chord[0] = 0; di_cat(chord, sizeof chord, "--"); }
-            line[0] = 0;
-            di_chr(line, sizeof line, sel ? '>' : ' ');
-            di_uint(line, sizeof line, i + 1);
-            di_chr(line, sizeof line, ' ');
-            di_cat(line, sizeof line, chord);
-            di_screen_text_bg(x, y, top, line, 57, sel ? DI_COL_GOLD : DI_COL_WHITE, DI_COL_CARD);
-        }
-
-        /* Active chord detail + dynamic Key (shown when a chord is selected/playing) */
-        if (s->settings.selected >= 0) {
-            const cr_di_slot_t *p = &s->settings.slots[(unsigned)s->settings.selected];
-            char key_str[32], chord_str[24];
-            char rt[16], ql[20], ad[24], inv[16], vc[48];
-            uint16_t fg, bg;
-
-            di_draw_card(6, 112, 228, 52, top, DI_COL_CARD_HI, DI_COL_BORDER);
-
-            /* Row 1: Key from selected chord + full chord symbol */
-            key_str[0] = 0;
-            di_cat(key_str, sizeof key_str, "Key: ");
-            di_cat(key_str, sizeof key_str, di_note_names[p->root_pc % 12u]);
-            di_chr(key_str, sizeof key_str, ' ');
-            di_cat(key_str, sizeof key_str, di_key_mode(p->quality));
-            di_screen_text_bg(10, 115, top, key_str, 136, DI_COL_CYAN, DI_COL_CARD_HI);
-
-            di_screen_chord(p, chord_str, sizeof chord_str);
-            di_screen_text_bg(152, 115, top, chord_str, 76, DI_COL_GOLD, DI_COL_CARD_HI);
-
-            /* Row 2: Root, Quality, Added notes, Inversion (each highlights on knob change) */
-            rt[0] = 0; di_cat(rt, sizeof rt, "Rt:"); di_cat(rt, sizeof rt, di_note_names[p->root_pc % 12u]);
-            fg = (di_changed_mask & 1u) ? DI_COL_HI_FG : DI_COL_WHITE;
-            bg = (di_changed_mask & 1u) ? DI_COL_HI_BG : DI_COL_CARD_HI;
-            if (di_changed_mask & 1u) cv_rect(9, 130 - top, 42, 14, bg);
-            di_screen_text_bg(10, 130, top, rt, 40, fg, bg);
-
-            ql[0] = 0; di_cat(ql, sizeof ql, "Ql:"); di_cat(ql, sizeof ql, di_quality_label(p->quality));
-            fg = (di_changed_mask & 2u) ? DI_COL_HI_FG : DI_COL_WHITE;
-            bg = (di_changed_mask & 2u) ? DI_COL_HI_BG : DI_COL_CARD_HI;
-            if (di_changed_mask & 2u) cv_rect(53, 130 - top, 56, 14, bg);
-            di_screen_text_bg(54, 130, top, ql, 54, fg, bg);
-
-            ad[0] = 0; di_cat(ad, sizeof ad, "Ad:"); di_format_ext(p->ext, ad + 3, sizeof ad - 3);
-            fg = (di_changed_mask & 4u) ? DI_COL_HI_FG : DI_COL_WHITE;
-            bg = (di_changed_mask & 4u) ? DI_COL_HI_BG : DI_COL_CARD_HI;
-            if (di_changed_mask & 4u) cv_rect(111, 130 - top, 76, 14, bg);
-            di_screen_text_bg(112, 130, top, ad, 74, fg, bg);
-
-            inv[0] = 0; di_cat(inv, sizeof inv, "In:"); di_uint(inv, sizeof inv, p->inversion);
-            fg = (di_changed_mask & 8u) ? DI_COL_HI_FG : DI_COL_WHITE;
-            bg = (di_changed_mask & 8u) ? DI_COL_HI_BG : DI_COL_CARD_HI;
-            if (di_changed_mask & 8u) cv_rect(189, 130 - top, 40, 14, bg);
-            di_screen_text_bg(190, 130, top, inv, 38, fg, bg);
-
-            /* Row 3: Voicing notes */
-            vc[0] = 0; di_cat(vc, sizeof vc, "Vc: ");
-            di_format_voicing(p, vc + 4, sizeof vc - 4);
-            fg = di_changed_mask ? DI_COL_HI_FG : DI_COL_CYAN;
-            di_screen_text_bg(10, 146, top, vc, 220, fg, DI_COL_CARD_HI);
-        }
-
-        /* Chord and Lead layer readouts with sound names */
-        for (i = 0; i < 2; i++) {
-            char line[32];
-            int y = 168 + (int)i * 34;
-            const cr_di_settings_layer_t *p = &s->settings.layer[i];
-            di_draw_card(6, y, 228, 30, top, DI_COL_CARD, DI_COL_BORDER);
-            line[0] = 0;
-            di_cat(line, sizeof line, i ? "LEAD" : "CHORD");
-            di_cat(line, sizeof line, "  ");
-            di_uint(line, sizeof line, p->level);
-            di_cat(line, sizeof line, "  ");
-            di_cat(line, sizeof line, p->mute ? "MUTE" : "ON");
-            di_screen_text_bg(12, y + 2, top, line, 216, p->mute ? DI_COL_MUTED : DI_COL_WHITE, DI_COL_CARD);
-            di_screen_text_bg(12, y + 15, top, s->sound_name[i], 216, DI_COL_CYAN, DI_COL_CARD);
-        }
-
+        di_draw_chord_slots(s, top);
+        di_draw_key_box(s, top);
+        di_draw_layer_boxes(s, top);
         cv_blit(0, top);
     }
 }
-#endif

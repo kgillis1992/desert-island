@@ -1,0 +1,7 @@
+90bdb6b5ae4727e92543dcab26d64446c9a2335f4a13e46019e02183a158e11b  mflasher/M-Flasher-0.11.0-macos.dmg
+a43639ff59795e527bd45168c3007a518a54e64aab0f809caa8fe0972d0b3d09  mflasher/M-Flasher-0.11.0-windows.zip
+401022380ad41be561097d88ea72ab9df67da35378659a8b43d1452308c8a653  mflasher/m-flasher-0.11.0-linux-x86_64.tar.gz
+1a4ba056f98f9837720ee2353d8b541b08016a20389e32740d0c9e14d966f8a9  bootloader/fm1-uboot.boot
+0299c41368f6d5d8f39776b3cad597a1c95677c27f3ca855c29368daf3d1d4e0  bootloader/fm1-uboot.fwsc
+ae0cdf4965cc2438a362e933ccf11d41159322d67f2dc630a61ab84cc58e04d7  bootloader/mflr-loader-a.bin
+6f9d97fcd3b16a74dd2b056ebca5e516c56a1c789a4b46b5afdd824d42fd684f  bootloader/mflr-loader-b.bin

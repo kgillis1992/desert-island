@@ -192,6 +192,7 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t p, uint32
 }
 
 #if CR_DESERT_ISLAND
+#include "cr_di_sound.h"
 static void cr_di_forget_part(uint32_t p);       /* (the Desert Island layers, below: a part released under them) */
 #endif
 
@@ -516,6 +517,11 @@ static void cr_di_play(uint32_t p, uint32_t note, uint32_t vel)
     track_t *t = &trk[p];
     int32_t origin = 0, distance = 0x7fffffff;
     uint32_t i;
+    /* The second part is a lead here, not ChoralRoot's mono bass. Use the
+     * allocator's effective cap, including runtime engine limits (P5), and
+     * the engine's default NPOLY when its static cap is zero. Re-evaluate on
+     * every attack so preset/session loads cannot force it back to mono. */
+    t->p[P_VOICE] = cr_di_sound_voice_mode(t);
     if (t->p[P_GLIDE] && t->p[P_VOICE] == V_POLY && ENGINES[t->engine]->alloc) {
         for (i = 0; i < NVOICE; i++) {
             voice_t *v = &t->v[i];

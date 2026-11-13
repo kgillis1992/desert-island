@@ -36,6 +36,9 @@ for slot, key in enumerate(upper):
         for low, note in zip(lower, mapping):
             event(low, True, notes if held else (), (note,))
             event(low, False, notes if held else (), ())
+            # Polyphonic LUSH PAD tails occupy voices after gate-off. Let
+            # them settle before the next immediate-gate mapping snapshot.
+            steps += ['wait 10000']
 # Latch on while sounding, release holds, next chord replaces even if old key
 # remains down; its stale release cannot stop or restore the previous chord.
 event('Q', True, (60,64,67), ())

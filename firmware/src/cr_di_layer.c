@@ -20,6 +20,11 @@ void cr_di_layer_clamp(cr_di_layer_t *s)
 void cr_di_layer_defaults(cr_di_layer_t *s)
 {
     unsigned l, f;
+#ifdef CR_DI_NLAYER
+    /* The firmware initializes its shared layers after the boot engine picks.
+     * Local/plain-data layer objects have no audio side effects. */
+    if (s == &cr_di_layers) cr_di_sound_defaults();
+#endif
     s->tremolo_rate[0] = s->tremolo_rate[1] = 30; /* 4 Hz; (value + 2) / 8 Hz */
     for (l = 0; l < 2; l++) for (f = 0; f < CR_DI_FIELD_COUNT; f++)
         cr_di_layer_set(s, l, f, f == CR_DI_LEVEL ? 100 : f == CR_DI_GLIDE_TIME ? 40 : 0);

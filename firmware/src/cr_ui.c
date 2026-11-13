@@ -33,7 +33,12 @@
 #include "cr_di_input.h"
 #include "cr_di_screen.c"
 static cr_di_screen_t cu_di_screen;
-static uint8_t cu_di_saved[CR_DI_SETTINGS_SIZE];
+#include "di_songs_storage.h"
+static di_song_t cu_di_song;
+static uint32_t cu_di_song_baseline;
+static uint8_t cu_di_song_mode;
+static void css_capture(cr_session_t *x);
+static void css_apply(const cr_session_t *x);
 static uint32_t cu_di_changed;
 /* The firmware is one translation unit, including the standalone input module. */
 #include "cr_di_input.c"
@@ -5310,6 +5315,8 @@ static int cu_di_lead(uint32_t k)
         if (cu_di_slot(i) < 0) pos++;
     return pos;
 }
+#include "di_songs_storage.c"
+
 static void cu_di_sync(void)
 {
     for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
@@ -5463,12 +5470,102 @@ static void cu_di_stop(void)
     cu_di_output(100);
 }
 
+/* Snapshot the existing complete session sound/FX records, not references to
+ * mutable sound-pool entries. Song switching runs in the UI lane with notes
+ * stopped before any flash operation or engine restore. */
+static void cu_di_song_capture(di_song_t *dst)
+{
+    cr_session_t session;
+    cr_di_settings_t *s = &cu_di_screen.settings;
+    memset(dst, 0, sizeof *dst);
+    s->selected = cu_di_in.selected;
+    s->latch = cu_di_in.latch.on;
+    for (unsigned l = 0; l < 2; l++) {
+        s->layer[l].sound = (trk[l].eng_req << 8) | cu_part_pos(l);
+        s->layer[l].level = cr_di_layer_get(&cr_di_layers, l, CR_DI_LEVEL);
+        s->layer[l].mute = cr_di_layer_get(&cr_di_layers, l, CR_DI_MUTE);
+        s->layer[l].glide_on = cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_ON);
+        s->layer[l].glide_ms = cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_TIME);
+        s->layer[l].fx[0] = cr_di_layer_get(&cr_di_layers, l, CR_DI_DELAY);
+        s->layer[l].fx[1] = cr_di_layer_get(&cr_di_layers, l, CR_DI_REVERB);
+        for (unsigned f = 0; f < CR_DI_FIELD_COUNT; f++)
+            dst->layer[l][f] = cr_di_layer_get(&cr_di_layers, l, f);
+        dst->octave[l] = cu_di_oct[l];
+        dst->tremolo_depth[l] = di_songs_tremolo_get(l);
+    }
+    cr_di_settings_pack(s, dst->di);
+    css_capture(&session);
+    memcpy(dst->part, session.part, sizeof dst->part);
+    dst->fx = session.fx;
+    dst->fx_on = cs.fx_on;
+}
+static void cu_di_song_apply(const di_song_t *src)
+{
+    cr_session_t session;
+    css_capture(&session);
+    memcpy(session.part, src->part, sizeof src->part);
+    session.fx = src->fx;
+    /* Start optional FX tags from defaults so an omitted value cannot leak
+     * from the song being left. css_apply restores the stored tagged values. */
+    xf_defaults();
+    song.g[G_CRATE] = GP[G_CRATE].def;
+    song.g[G_CDEPTH] = GP[G_CDEPTH].def;
+    css_apply(&session);
+    cs.fx_on = src->fx_on;
+    fx_off = !cs.fx_on;
+    cr_di_settings_import(&cu_di_screen.settings, src->di, sizeof src->di);
+    cr_di_input_init(&cu_di_in);
+    cu_di_sync();
+    if (cu_di_screen.settings.selected >= 0)
+        cr_di_input_slot_select(&cu_di_in, cu_di_screen.settings.selected);
+    cu_di_in.latch.on = cu_di_screen.settings.latch;
+    cu_di_screen.latch = cu_di_in.latch.on;
+    for (unsigned l = 0; l < 2; l++) {
+        for (unsigned f = 0; f < CR_DI_FIELD_COUNT; f++)
+            cr_di_layer_set(&cr_di_layers, l, f, src->layer[l][f]);
+        cu_di_oct[l] = (int8_t)clamp(src->octave[l], -2, 2);
+        di_songs_tremolo_set(l, src->tremolo_depth[l]);
+        cu_di_apply(l);
+    }
+    cu_di_edit = cu_di_in.selected;
+    cu_di_song_capture(&cu_di_song);
+    cu_di_song_baseline = st_crc32(&cu_di_song, sizeof cu_di_song);
+    cu_di_changed = 0;
+}
+static void cu_di_song_select(unsigned next)
+{
+    if (next >= DI_SONG_COUNT || next == di_song_active) return;
+    cu_di_song_capture(&cu_di_song);
+    /* Do not change the active patch if the outgoing edit cannot be kept. */
+    {
+        uint8_t latch = cu_di_in.latch.on;
+        cu_di_stop();
+        cu_di_in.latch.on = latch;
+    }
+    if (di_song_save(di_song_active, &cu_di_song, next)) {
+        cu_message("Song save unavailable", CR_COL_WHITE);
+        return;
+    }
+    if (di_song_load(next, &cu_di_song)) {
+        cu_message("Song read failed", CR_COL_WHITE);
+        return;
+    }
+    di_song_active = next;
+    cu_di_song_apply(&cu_di_song);
+    cu_trace("desert-island: song %u loaded sounds %s / %s\n", next + 1u, psnd[0].name, psnd[1].name);
+}
+
 static int cu_di_press(uint32_t k)
 {
     uint8_t vel = (uint8_t)cu_key_vel(k);
     if (k >= CU_NKEY)
         return 0;
     int slot = cu_di_slot(k);
+    if (cu_di_song_mode && slot >= 0) {
+        cu_di_song_select((unsigned)slot);
+        cu_di_keys |= 1u << k;
+        return 1;
+    }
     if (cu_di_edit_mode && slot >= 0) {
         cu_di_edit = (int8_t)slot;
         cu.armed = NB; cu.open = 0; cu_layer_close();
@@ -5516,6 +5613,7 @@ static int cu_di_release(uint32_t k)
         return 0;
     cu_di_keys &= ~(1u << k);
     int slot = cu_di_slot(k);
+    if (slot >= 0 && cu_di_song_mode) return 1;
     if (slot >= 0)
         cr_di_input_key_up(&cu_di_in, slot);
     else
@@ -5619,7 +5717,14 @@ static void cu_di_octave(uint32_t b)
 static void cu_di_editor_draw(void)
 {
     char line[6][64] = {{0}}, num[16];
-    if (cu_di_env >= 0) {
+    if (cu_di_song_mode) {
+        cu_cpy(line[0], "SONG MODE", sizeof line[0]);
+        cu_cpy(line[1], "Song ", sizeof line[0]);
+        cu_int(num, di_song_active + 1u, 0, sizeof num);
+        cu_cat(line[1], num, sizeof line[1]);
+        cu_cpy(line[3], "Top row: choose song 1-11", sizeof line[0]);
+        cu_cpy(line[5], "SEQUENCE: exit song mode", sizeof line[0]);
+    } else if (cu_di_env >= 0) {
         uint32_t l = (uint32_t)cu_di_env;
         const char *names[3] = {"Glide", "Attack", "Release"};
         int values[3] = {trk[l].p[P_GLIDE], trk[l].p[P_ATK], trk[l].p[P_REL]};
@@ -5989,6 +6094,15 @@ static void cu_btn_press(uint32_t b)
         return;
     }
     if (cu_di_enabled && b == BT_METRO) {
+        cu_di_song_mode ^= 1u;
+        if (cu_di_song_mode) {
+            uint8_t latch = cu_di_in.latch.on;
+            cu_di_stop();
+            cu_di_in.latch.on = latch;
+        }
+        cu_di_edit_mode = cu_di_info = 0; cu_di_env = -1;
+        cu.armed = NB; cu.open = 0; cu_layer_close();
+        cu_trace("desert-island: song mode %u song %u\n", cu_di_song_mode, di_song_active + 1u);
         cu.swallow |= CU_BIT(b);
         return;
     }
@@ -7616,12 +7730,14 @@ static void cr_leds(void)
         int slot = cu_di_slot(k);
         int active = slot >= 0 ? cu_di_in.chord_nnotes[slot] != 0
                               : cu_di_in.lead_down[cu_di_lead(k)];
+        if (cu_di_song_mode && slot >= 0) active = (unsigned)slot == di_song_active;
         cu_led(nl, CU_LK(k), active);
         cu_led(nd, CU_LK(k), slot >= 0 || cu_di_in.harmony.valid);
         cu_led(nm, CU_LK(k), 0); cu_led(nf, CU_LK(k), 0);
         cu_led(own, CU_LK(k), active); cu_led(ld, CU_LK(k), 0);
     }
     cu_led(nl, panel.btn[BT_LOOP], cu_di_in.latch.on);
+    cu_led(nl, panel.btn[BT_METRO], cu_di_song_mode);
 #endif
     for (k = 0; k < FM1_NCOL; k++) {
         if (cs.leds) {                                   /* STOCK: the idle ones lit, the active ones dark (two
@@ -9658,22 +9774,17 @@ static void cr_ui_frame(void)                      /* after the scan: the engine
 {
 #if CR_DESERT_ISLAND
     if (cu_di_enabled) {
-        uint8_t packed[CR_DI_SETTINGS_SIZE];
-        cr_di_settings_t *s = &cu_di_screen.settings;
+        uint32_t hash;
         cu_di_sync();
-        /* Capture in the UI lane; never call the flash-side capture/apply
-         * helpers, which would introduce flash -> RAM engine relocations. */
-        s->selected = cu_di_in.selected;
-        s->latch = cu_di_in.latch.on;
-        s->layer[0].mute = cr_di_layer_get(&cr_di_layers, 0, CR_DI_MUTE);
-        s->layer[1].mute = cr_di_layer_get(&cr_di_layers, 1, CR_DI_MUTE);
-        cr_di_settings_pack(s, packed);
-        if (memcmp(packed, cu_di_saved, sizeof packed)) {
+        cu_di_song_capture(&cu_di_song);
+        hash = st_crc32(&cu_di_song, sizeof cu_di_song);
+        if (hash != cu_di_song_baseline) {
             if (!cu_di_changed) cu_di_changed = cu_now();
-            /* Retry blocked saves, outside key handling and draw pumping. */
             if (!cu.kheld && !cu.bheld && !cr_erase_near() &&
-                cu_now() - cu_di_changed >= 500u && !cr_di_settings_save(s)) {
-                memcpy(cu_di_saved, packed, sizeof packed);
+                cu_now() - cu_di_changed >= 500u &&
+                !di_song_save(di_song_active, &cu_di_song, di_song_active) &&
+                !cr_di_settings_save(&cu_di_screen.settings)) {
+                cu_di_song_baseline = hash;
                 cu_di_changed = 0;
             }
         } else cu_di_changed = 0;
@@ -9771,7 +9882,7 @@ static void cr_ui_draw(void)
         cu_di_screen.latch = cu_di_in.latch.on;
         cu_cpy(cu_di_screen.sound_name[0], psnd[0].name, sizeof cu_di_screen.sound_name[0]);
         cu_cpy(cu_di_screen.sound_name[1], psnd[1].name, sizeof cu_di_screen.sound_name[1]);
-        if (cu_di_edit_mode || cu_di_env >= 0 || cu_di_info) cu_di_editor_draw();
+        if (cu_di_song_mode || cu_di_edit_mode || cu_di_env >= 0 || cu_di_info) cu_di_editor_draw();
         else cr_di_screen_draw(&cu_di_screen);
         cr_draw_invalidate(); /* the standard view must repaint after leaving DI */
     } else
@@ -9916,7 +10027,6 @@ static void cr_ui_init(void)
         cr_di_input_slot_select(&cu_di_in, cu_di_screen.settings.selected);
     cu_di_in.latch.on = cu_di_screen.settings.latch;
     cu_di_screen.latch = cu_di_in.latch.on;
-    cr_di_settings_pack(&cu_di_screen.settings, cu_di_saved);
     cu_di_changed = 0;
     cu_di_enabled = 1;
     cr_di_layer_defaults(&cr_di_layers);
@@ -9933,6 +10043,23 @@ static void cr_ui_init(void)
     cu_di_oct[0] = cu_di_oct[1] = 0;
     cu_di_keys = 0;
     cu_di_sync();
+    cu_di_song_mode = 0;
+    di_songs_tremolo_set(0, 0); di_songs_tremolo_set(1, 0);
+    cu_di_song_capture(&di_song_default);
+    /* New songs use the boot sounds and default chords, independent of the
+     * legacy single-patch chord edits migrated into song 1. */
+    {
+        cr_di_settings_t defaults;
+        cr_di_settings_defaults(&defaults);
+        cr_di_settings_pack(&defaults, di_song_default.di);
+    }
+    di_song_boot();
+    if (di_song_copy >= 0 && !di_song_load(di_song_active, &cu_di_song))
+        cu_di_song_apply(&cu_di_song);
+    else {
+        cu_di_song_capture(&cu_di_song);
+        cu_di_song_baseline = st_crc32(&cu_di_song, sizeof cu_di_song);
+    }
 #endif
     cr_draw_invalidate();
 }

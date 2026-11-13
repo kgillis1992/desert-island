@@ -263,3 +263,6 @@ assert rows == [(1, 0, 2, 'Safe Mode'), (1, 1, 2, 'Flash Data'),
                 (1, 1, 3, 'Audio'), (1, 2, 3, 'Safe Mode')], rows
 print('cr_di_emu_check: Safe Mode-only entries and group order passed')
 PY_OPTIONS
+
+# The eleven-song journal and complete patch switching use the same firmware.
+sh tests/cr_di_songs_check.sh

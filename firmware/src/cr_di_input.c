@@ -13,6 +13,9 @@
 
 /* No <string.h>: the device build is freestanding (firmware/src/libc.c), so nothing here may need a libc header. */
 #include "cr_di_input.h"
+#if CR_DESERT_ISLAND && defined(CR_DI_NLAYER)
+#include "cr_di_layer.h"
+#endif
 
 /* ------------------------------------------------------------- helpers --- */
 
@@ -495,7 +498,19 @@ int cr_di_input_lead_note(const cr_di_input_t *in, int pos)
     if (!cr_di_input_root_is_valid((int)in->harmony.root_midi)) {
         return CR_DI_INPUT_NOTE_NONE;
     }
-    return cr_di_lead_note(in->harmony.scale_mask, (int)in->harmony.root_midi, pos);
+    uint16_t mask = in->harmony.scale_mask;
+#if CR_DESERT_ISLAND && defined(CR_DI_NLAYER)
+    if (cr_di_layers.lead[CR_DI_SCALE_MODE] == CR_DI_ARPEGGIO)
+        mask = in->harmony.chord_mask;
+    else if (cr_di_layers.lead[CR_DI_SCALE_MODE] == CR_DI_PENTATONIC) {
+        /* Major 1 2 3 5 6, minor 1 b3 4 5 b7; infer the third
+         * from the retained harmony, including suspended chord scales. */
+        unsigned root = in->harmony.root_pc;
+        int minor = !(mask & (1u << ((root + 4u) % 12u)));
+        mask = cr_di_lead_rotate_mask(minor ? 0x4a9u : 0x295u, root);
+    }
+#endif
+    return cr_di_lead_note_unbounded(mask, (int)in->harmony.root_midi, pos);
 }
 
 int cr_di_input_lead_down(cr_di_input_t *in, int pos, uint8_t vel)

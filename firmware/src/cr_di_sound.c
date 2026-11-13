@@ -53,6 +53,7 @@ static void cr_di_sound_load(uint32_t layer, uint32_t bank, uint32_t preset)
     /* Use the factory program itself; a user binding in the legacy pool may
      * replace a permitted program with a bass patch. */
     cu_load(&trk[layer], e, pool_f0(e) + pos - 1u, (int)layer);
+    trk[layer].p[P_DIST] = 0; /* Dedicated DI lead insert owns Drive; chord stays clean. */
     trk[layer].trim = cb_trim(e, pool_f0(e) + pos - 1u);
     cu_pos_sync();
     /* eng_req may still be fading toward this engine. Note dispatch chooses

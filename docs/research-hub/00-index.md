@@ -311,3 +311,62 @@ provenance block and VSCO-2 CC0 sample source (`vesper-fm1` `README.md:9–12`);
 Everything else in the catalogue was reachable. No repository required authentication, and nothing was
 cloned or downloaded: all reading was through `gh api` and `raw.githubusercontent.com`, per the standing
 rules for this lane.
+
+## Skimmed: high interest
+
+Second pass over the rows that had no verdict. For each I read the README and the top-level file
+list, and where the README was unclear (or the claim was worth checking) I read the specific source
+file named in the note. Each note says VERIFIED (I read the file) or INFERRED (README only).
+
+**Counts.** **174** of the 174 unstudied rows were skimmed — every one resolved through the GitHub
+API, README and tree both. **22** judged high interest. One could not be opened (below).
+
+| # | Firmware | Why it is high interest | Study |
+|---|---|---|---|
+| 009 | SLOOP | The RAM budget as a measured ledger: one shared `main_scratch` for never-co-resident buffers, user banks read in place through XIP, and a per-kit test that a kick is never stolen. | [009-sloop.md](skim/009-sloop.md) |
+| 098 | Caravel | Per-track voice reservations packed in one aligned word, published to the audio ISR in a single store, with a normaliser that rejects a bad record. Our chord/lead starvation problem, solved in 25 lines. | [098-caravel.md](skim/098-caravel.md) |
+| 139 | fm1-dock | A checked module ABI: descriptor table, header/ABI/CRC verified before any call, one shared RAM region, ownership negotiated by flags. | [139-fm1-dock.md](skim/139-fm1-dock.md) |
+| 188 | PLAYA | Flash erase split into interruptible windows using the part's suspend/resume commands, with a documented datasheet basis and a fake-part host test. Saving without glitching the audio. | [188-playa.md](skim/188-playa.md) |
+| 096 | SIDOU | A screen-readability test in CI: a declared table of which text is read while playing, real contrast ratios and glyph sizes, failing runs become findings. | [096-sidou.md](skim/096-sidou.md) |
+| 008 | Melodee | Scale degrees as the note address, with 26 Scala tunings and the "never reorder existing IDs" storage rule. Also a generated voice-slot contract table. | [008-melodee.md](skim/008-melodee.md) |
+| 038 | DUELL | One shared voice pool across two parts spread over both cores, degrading to one core without a break; and TRIM (per-sound) vs LEVEL (per-part) gain. | [038-duell.md](skim/038-duell.md) |
+| 109 | Monohull | A load-estimating scheduler: TIMER4-measured load, a priority ladder with two-threshold hysteresis, extras shed only between notes or under a crossfade. | [109-monohull.md](skim/109-monohull.md) |
+| 086 | LOOM-8 | A design review that records what was rejected and why, row by row against named UI rules, with features costed in bytes before they are built. | [086-loom8.md](skim/086-loom8.md) |
+| 164 | Sardine | The two-colour rule: a layer's sound acts at once, its pattern and modifiers wait visibly until dropped in on the one. Plus phrase-level (A A' B) generation. | [164-sardine.md](skim/164-sardine.md) |
+| 155 | Veffbox | A sound stores its own recipe as a generation tree, so it rebuilds bit-exactly; per-track focus gets the expensive path, the rest 5 voices. | [155-veffbox.md](skim/155-veffbox.md) |
+| 011 | Bubba Machine | Flash store behind an injected `{read, erase, program}` ops struct, circular log with commit at the end, unknown objects ignored at mount. | [011-bubba-machine.md](skim/011-bubba-machine.md) |
+| 097 | MONO2K | The screen grid written down as a contract (4 px grid, exact band rows, a two-font ladder) and enforced by a host text audit. | [097-mono2k.md](skim/097-mono2k.md) |
+| 144 | Wanderer | Accessibility as a feature list: adaptive vs steady numeric zoom, display hold, audio cues with range landmarks. | [144-wanderer.md](skim/144-wanderer.md) |
+| 102 | FIZZ | The only other project treating ChoralRoot's FM voice as a component, with bit-exact conformance tests against ChoralRoot and a documented GPL→MPL rewrite. | [102-fizz.md](skim/102-fizz.md) |
+| 196 | SPLITMILK | A split keyboard where each half is a full instrument with its own sound, octave, volume, playing mode, latch and effects. | [196-splitmilk.md](skim/196-splitmilk.md) |
+| 034 | Polly | A chord table carrying its own implied scale per chord type, indexed by harmonic degree (R, 9, 3, 11, 5, 13, 7) rather than by semitone. | [034-polly.md](skim/034-polly.md) |
+| 177 | FM-FAM | A backup with a declared contents list in one header and a distinct magic (`FAMB`), round-tripped by a Python tool, tested against a fake device. | [177-fm-fam.md](skim/177-fm-fam.md) |
+| 170 | RemoteFM1 | Runs a firmware on a host with the real FM-1 as its panel — no flashing. Plus a screen protocol built for a slow link. | [170-remotefm1.md](skim/170-remotefm1.md) |
+| 075 | FMini-1 | A dual-core test that proves the split render is bit-identical to single-core, under ThreadSanitizer, across every split. | [075-fmini1.md](skim/075-fmini1.md) |
+| 031 | CTL-1 | Publishes the screen as semantic text over USB for an external screen reader, so the reader can improve independently. | [031-ctl1.md](skim/031-ctl1.md) |
+| 115 | MNM-1 | A measured host-instruction to device-microsecond calibration (6.86 ns/instr) with a per-case error bar and a `late` column to gate on. | [115-mnm1.md](skim/115-mnm1.md) |
+
+**What the skim changed.** Three things I would not have got from the 24 deep studies:
+
+1. **The CPU question has a measured answer already.** `115-mnm1.md` gives the conversion factor
+   between host instructions and device time, with the cases where the host model is optimistic
+   named. That turns `060-frodhes.md`'s budget model from a host-only gate into something that can
+   be calibrated against the device.
+2. **Two firmwares independently guarantee that a drum row never cuts itself off** (`009-sloop.md`
+   tests it, `164-sardine.md` states it as a rule). For our independent chord and lead layers the
+   equivalent guarantee is the one Caravel encodes (`098-caravel.md`).
+3. **The settings-collision finding has a better answer than the one I ranked first.** A distinct
+   magic per product is necessary but not sufficient; `177-fm-fam.md` shows the rest of it — a
+   declared contents list in one header, and a host tool that round-trips the same format the
+   firmware writes.
+
+**Corrections to this index.** The scope line above says 173 unstudied rows; the table has **174**
+(198 − 24). The skim covered all 174. `042 echoe/Felucca_8_patterns` now resolves and its README is
+readable — it is a duplicate of `197 echoe/argo_fm1` (same README, same project, Argo), so it is not
+high interest, but the "could not open" entry below is out of date.
+
+**Could not open.** `025 juanjiant-bit/JIANT` — the repository resolves and its tree lists 1000
+entries, but there is no README (404) and every top-level name is either a `.`-file or a directory
+whose name is a hex byte and padding (`00 17`, `00 1b`, …), which looks like a dumped filesystem
+rather than a source tree. I did not read a README or a source file, so I have no verdict for it
+rather than a guess.

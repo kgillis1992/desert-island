@@ -20,7 +20,7 @@ static void di_uint(char *out, unsigned n, unsigned v)
 {
     char t[12], r[12];
     unsigned k = 0, j;
-    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < sizeof t);
+    do { t[k++] = (char)('0' + v % 10); v /= 10; } while (v && k < sizeof t - 1);
     for (j = 0; j < k; j++) r[j] = t[k - 1 - j];
     r[k] = 0;
     di_cat(out, n, r);

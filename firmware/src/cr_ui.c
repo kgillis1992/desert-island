@@ -9736,12 +9736,12 @@ static void cr_ui_init(void)
         cr_di_slot_select(&cr, cu_di_screen.settings.selected);
     cu_di_in.latch.on = cu_di_screen.settings.latch;
     cu_di_screen.latch = cu_di_in.latch.on;
-    cr_di_layer_set(&cr_di_layers, 0, CR_DI_MUTE, cu_di_screen.settings.layer[0].mute);
-    cr_di_layer_set(&cr_di_layers, 1, CR_DI_MUTE, cu_di_screen.settings.layer[1].mute);
     cr_di_settings_pack(&cu_di_screen.settings, cu_di_saved);
     cu_di_changed = 0;
     cu_di_enabled = 1;
     cr_di_layer_defaults(&cr_di_layers);
+    cr_di_layer_set(&cr_di_layers, 0, CR_DI_MUTE, cu_di_screen.settings.layer[0].mute);
+    cr_di_layer_set(&cr_di_layers, 1, CR_DI_MUTE, cu_di_screen.settings.layer[1].mute);
     for (uint32_t l = 0; l < 2; l++) {
         cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, cu_part_pos(l));
         cu_di_page[l] = cu_di_used[l] = 0;

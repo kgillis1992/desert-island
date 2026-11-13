@@ -33,39 +33,35 @@ printf 'wait 100\nquit\n' > build/host/cr_di_off.txt
 build/host/emu_di_off --headless --no-flash --script build/host/cr_di_off.txt > build/host/cr_di_off.log
 cat > build/host/cr_di_scenario.txt <<'SCRIPT'
 wait 1200
-btn F3 down
+btn F#3 down
 wait 80
-btn C4 down
+btn F3 down
 wait 80
 expect sound
 dump
+btn F#3 up
+wait 80
 btn F3 up
 wait 80
-btn C4 up
+# Released C chord remains the lead harmony: third lower key is E4.
+btn A3 down
 wait 80
-# Released C chord remains the lead harmony: key 9 is E4.
-btn D4 down
-wait 80
-btn D4 up
+btn A3 up
 wait 80
 # Latch on, hold after release, then switch off.
-btn B3
-btn F3
+btn PLAY
+btn F#3
 wait 80
-btn B3
+btn PLAY
 wait 80
-# Runtime off, then on: neither toggle plays a latch note.
+# Former SEL + B3 shortcut must stay in DI (B3 is a lead key).
 btn SEL down
 btn B3
 btn SEL up
 wait 80
-btn SEL down
-btn B3
-btn SEL up
+btn F#3 down
 wait 80
 btn F3 down
-wait 80
-btn C4 down
 wait 80
 # Two different actual part sounds. Mute chord while both keys stay held;
 # lead must still render audio, then chord alone must render audio.
@@ -83,8 +79,8 @@ btn OCT+ down
 wait 80
 btn OCT+ up
 btn OCT- up
+btn F#3 up
 btn F3 up
-btn C4 up
 wait 80
 quit
 SCRIPT
@@ -103,12 +99,12 @@ for i in range(0, len(rows), 2):
 # retained harmony, latch holds on key release, then stops on toggle.
 expected = [
     ((60,64,67), ()), ((60,64,67), (60,)), ((), (60,)), ((), ()),
-    ((), (64,)), ((), ()), ((), ()), ((), ()),
+    ((), (64,)), ((), ()), ((), ()),
     ((60,64,67), ()), ((60,64,67), ()), ((), ()),
 ]
 assert states[:len(expected)] == expected, f'wrong pitches/parts/latch: {states}'
 assert states[-5:] == [((60,64,67), ()), ((60,64,67), (60,)), ((), ()), ((), ()), ((), ())], f'panic failed before releases: {states[-5:]}'
-assert 'desert-island: off' in log and 'desert-island: on' in log, 'runtime switch failed'
+assert 'desert-island: off' not in log, 'DI layout can be disabled'
 assert re.search(r'part 0: .*voices 3,', log), 'chord did not reach synth part 0'
 assert re.search(r'part 1: .*voices 1,', log), 'lead did not reach synth part 1'
 assert re.search(r'expect: [1-9]\d* ok, 0 failed', log), 'no audible samples'
@@ -118,22 +114,22 @@ assert any(int(a) == 0 and int(b) > 0 and c != d and e != f for a,b,c,d,e,f in g
 assert any(int(a) > 0 and int(b) == 0 and c != d and e != f for a,b,c,d,e,f in gains), gains
 off = Path('build/host/cr_di_off.log').read_text()
 assert 'desert-island:' not in off, 'default build unexpectedly includes DI path'
-print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, switch, panic and audio passed')
+print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, fixed layout, panic and audio passed')
 PY
 # UI wiring persistence: cr_ui_init load + baseline, cr_ui_frame debounced save + key-held guard,
-# cu_di_press -> cr_di_screen_handle, cr_ui_draw -> cr_di_screen_draw.
+# cu_di_press retains selection; cr_ui_draw -> cr_di_screen_draw.
 rm -f build/host/cr_di_persist_flash.bin build/host/cr_di_r1_init.ppm build/host/cr_di_r1_saved.ppm build/host/cr_di_r2_loaded.ppm
 cat > build/host/cr_di_persist_r1.txt <<'SCRIPT'
 wait 2100
 dump
 shot build/host/cr_di_r1_init.ppm
-btn F#3 down
+btn G#3 down
 wait 650
 dump
-btn F#3 up
+btn G#3 up
 wait 1000
 dump
-btn B3
+btn PLAY
 wait 200
 dump
 wait 450
@@ -146,13 +142,13 @@ cat > build/host/cr_di_persist_r2.txt <<'SCRIPT'
 wait 2100
 dump
 shot build/host/cr_di_r2_loaded.ppm
-btn D4 down
+btn A3 down
 wait 80
-btn D4 up
+btn A3 up
 wait 80
-btn F3 down
+btn F#3 down
 wait 80
-btn F3 up
+btn F#3 up
 wait 80
 quit
 SCRIPT
@@ -177,8 +173,8 @@ assert 'record: current' in r2, 'run 2 did not load saved settings record'
 rows = re.findall(r'^desert-island: part ([01]) notes(.*)$', r2, re.M)
 assert len(rows) % 2 == 0 and rows, 'no DI part diagnostics in run 2'
 states = [tuple(tuple(map(int, row[1].split())) for row in rows[i:i+2]) for i in range(0, len(rows), 2)]
-# Restored slot 1 (Dm): lead D4 plays 65 (F4), not C-major 64 (E4).
-# Restored latch ON: F3 release keeps C-major (60, 64, 67) held on part 0.
+# Restored slot 1 (Dm): third lead key plays F4 (65).
+# Restored latch ON: F#3 release keeps C-major (60, 64, 67) held on part 0.
 expected_r2 = [((), (65,)), ((), ()), ((60, 64, 67), ()), ((60, 64, 67), ())]
 assert states == expected_r2, f'wrong restored state in run 2: {states}'
 

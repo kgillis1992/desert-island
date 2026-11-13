@@ -3,7 +3,7 @@
 #define CR_DI_SETTINGS_H
 #include "cr_engine.h"
 #if CR_DESERT_ISLAND
-#define CR_DI_SETTINGS_VERSION 1u
+#define CR_DI_SETTINGS_VERSION 2u
 #define CR_DI_SETTINGS_SIZE 64u
 #define CR_DI_SOUND_MAX 8191u
 #define CR_DI_SOUND_DEFAULT 65535u
@@ -16,8 +16,8 @@ typedef struct {
     uint8_t fx[2];                  /* each 0..100 (0), send 1 and send 2 */
 } cr_di_settings_layer_t;
 typedef struct {
-    cr_di_slot_t slots[CR_DI_SLOT_COUNT];
-    int8_t selected;                /* -1..5 (-1); unassigned selection becomes -1 */
+    cr_di_slot_t slots[11];
+    int8_t selected;                /* -1..10 (-1); unassigned selection becomes -1 */
     uint8_t latch;                  /* 0..1 (0): saved boot default */
     cr_di_settings_layer_t layer[2]; /* chord, lead */
 } cr_di_settings_t;

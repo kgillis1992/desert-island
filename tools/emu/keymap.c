@@ -5,16 +5,9 @@
  * Physical key positions (SDL scancodes: the US-layout names, whatever the system layout is).
  * Firmware note keys: index = MIDI note - 53 (0 = F3 .. 26 = G5).
  *
- *   note keys, white   A  S  D  F  G  H  J  K  L  ;  '  ]   = C4 D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 (keys 7 ..)
- *   note keys, black   W  E  T  Y  U  O  P                   = C#4 D#4 F#4 G#4 A#4 C#5 D#5   (Ableton Live's;
- *                      R and I, in the gaps, are unmapped; F#5 has no key: the mouse)
- *   chord block        F1 F2 F3 F4                       = F#3 G#3 A#3 C#4 (keys 1 3 5 8)
- *                      2  3  4  5                        = F3  G3  A3  C4  (keys 0 2 4 7)
- *                      Tab                               = B3 (key 6: ChoralRoot's LOCK, the chord mod key)
- *                      (the keys are the firmware's: Options > Chord Keys says what they do. Classic: F1..F4 DIM MIN
- *                      MAJ SUS, 2..5 6 m7 M7 9, Tab LOCK. FM-1, docs/CHORD-LAYOUT.md: F1 F2 F3 DIM MIN MAJ, F2 + F3
- *                      SUS, 2 3 4 Tab 6 m7 M7 9, F4 / W and 5 / A the roots C#4 / C4, F8 (LFO) LOCK, F10 (GLO) held +
- *                      F8 LATCH)
+ *   upper chord row    Q W E R T Y U I O P [ = F#3 G#3 A#3 C#4 D#4 F#4 G#4 A#4 C#5 D#5 F#5
+ *   lower lead row     A S D F G H J K L ; ' ] 2 3 4 5 (scale degrees ascending)
+ *   PLAY (-) toggles latch; ARP (9) mutes the chord layer.
  *   octave             Z X (and Esc Return)              = OCT- OCT+;  End = both = panic
  *   buttons, top row   F5 F6 F7 F8 F9 F10                = FX SEL ENV LFO EDIT GLO
  *            bottom    7  8  9  0  -  =                  = HOME SAVE ARP SEQ PLAY REC
@@ -35,37 +28,34 @@
 #include "emu_hooks.h"
 
 const keymap_t KEYMAP[] = {
-    /* the chord block (first: the panel hint of keys 7 and 8 stays "5" / "F4") */
-    {SDL_SCANCODE_F1, KM_KEY, 1, "F1"},
-    {SDL_SCANCODE_F2, KM_KEY, 3, "F2"},
-    {SDL_SCANCODE_F3, KM_KEY, 5, "F3"},
-    {SDL_SCANCODE_F4, KM_KEY, 8, "F4"},
-    {SDL_SCANCODE_2, KM_KEY, 0, "2"},
-    {SDL_SCANCODE_3, KM_KEY, 2, "3"},
-    {SDL_SCANCODE_4, KM_KEY, 4, "4"},
-    {SDL_SCANCODE_5, KM_KEY, 7, "5"},
-    {SDL_SCANCODE_TAB, KM_KEY, 6, "TAB"},         /* B3: LOCK (the chord mod key) */
-    /* note keys, Ableton Live's layout: white C4 = key 7 upward */
-    {SDL_SCANCODE_A, KM_KEY, 7, "A"},
-    {SDL_SCANCODE_S, KM_KEY, 9, "S"},
-    {SDL_SCANCODE_D, KM_KEY, 11, "D"},
-    {SDL_SCANCODE_F, KM_KEY, 12, "F"},
-    {SDL_SCANCODE_G, KM_KEY, 14, "G"},
-    {SDL_SCANCODE_H, KM_KEY, 16, "H"},
-    {SDL_SCANCODE_J, KM_KEY, 18, "J"},
-    {SDL_SCANCODE_K, KM_KEY, 19, "K"},
-    {SDL_SCANCODE_L, KM_KEY, 21, "L"},
-    {SDL_SCANCODE_SEMICOLON, KM_KEY, 23, ";"},
-    {SDL_SCANCODE_APOSTROPHE, KM_KEY, 24, "'"},
-    {SDL_SCANCODE_RIGHTBRACKET, KM_KEY, 26, "]"},
-    /* note keys, black */
-    {SDL_SCANCODE_W, KM_KEY, 8, "W"},
-    {SDL_SCANCODE_E, KM_KEY, 10, "E"},
-    {SDL_SCANCODE_T, KM_KEY, 13, "T"},
-    {SDL_SCANCODE_Y, KM_KEY, 15, "Y"},
-    {SDL_SCANCODE_U, KM_KEY, 17, "U"},
+    /* All eleven upper keys, followed by all sixteen lower keys. */
+    {SDL_SCANCODE_Q, KM_KEY, 1, "Q"},
+    {SDL_SCANCODE_W, KM_KEY, 3, "W"},
+    {SDL_SCANCODE_E, KM_KEY, 5, "E"},
+    {SDL_SCANCODE_R, KM_KEY, 8, "R"},
+    {SDL_SCANCODE_T, KM_KEY, 10, "T"},
+    {SDL_SCANCODE_Y, KM_KEY, 13, "Y"},
+    {SDL_SCANCODE_U, KM_KEY, 15, "U"},
+    {SDL_SCANCODE_I, KM_KEY, 17, "I"},
     {SDL_SCANCODE_O, KM_KEY, 20, "O"},
     {SDL_SCANCODE_P, KM_KEY, 22, "P"},
+    {SDL_SCANCODE_LEFTBRACKET, KM_KEY, 25, "["},
+    {SDL_SCANCODE_A, KM_KEY, 0, "A"},
+    {SDL_SCANCODE_S, KM_KEY, 2, "S"},
+    {SDL_SCANCODE_D, KM_KEY, 4, "D"},
+    {SDL_SCANCODE_F, KM_KEY, 6, "F"},
+    {SDL_SCANCODE_G, KM_KEY, 7, "G"},
+    {SDL_SCANCODE_H, KM_KEY, 9, "H"},
+    {SDL_SCANCODE_J, KM_KEY, 11, "J"},
+    {SDL_SCANCODE_K, KM_KEY, 12, "K"},
+    {SDL_SCANCODE_L, KM_KEY, 14, "L"},
+    {SDL_SCANCODE_SEMICOLON, KM_KEY, 16, ";"},
+    {SDL_SCANCODE_APOSTROPHE, KM_KEY, 18, "'"},
+    {SDL_SCANCODE_RIGHTBRACKET, KM_KEY, 19, "]"},
+    {SDL_SCANCODE_2, KM_KEY, 21, "2"},
+    {SDL_SCANCODE_3, KM_KEY, 23, "3"},
+    {SDL_SCANCODE_4, KM_KEY, 24, "4"},
+    {SDL_SCANCODE_5, KM_KEY, 26, "5"},
     /* octave: Z / X (first: the panel hint), Esc / Return too; End = both = panic */
     {SDL_SCANCODE_Z, KM_BTN, EMU_B_OCTDN, "Z"},
     {SDL_SCANCODE_X, KM_BTN, EMU_B_OCTUP, "X"},

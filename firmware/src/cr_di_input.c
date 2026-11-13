@@ -379,6 +379,12 @@ int cr_di_input_key_down(cr_di_input_t *in, int slot, uint8_t vel)
 
     /* A press always begins a new gesture: end whatever the latch was holding. */
     (void)cr_di_input_latch_release(in);
+    /* Chord gestures replace one another even when the old key is still held.
+     * Its later release must not relatch or stop the new chord. */
+    for (i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
+        crx_input_stop_key_notes(in, i);
+        in->key_down[i] = 0;
+    }
 
     root_midi = crx_input_default_root(s);
 

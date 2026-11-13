@@ -1776,6 +1776,7 @@ static struct {
     uint8_t fsc_was[2];                   /* .. each switch's state before its press (a long press goes back to it) */
     uint32_t fsc_t0[2];                   /* .. its press (0: up) */
 } cu;
+#if CR_DESERT_ISLAND
 /* Options lists only Keys, Audio, and (in Safe Mode) Safe Mode. Option IDs and saved settings stay
  * unchanged. O_ORD closes each group with CU_G_END, in CU_G_* order. Reset's sentinel remains for its handlers. */
 enum { CU_G_KEYS, CU_G_AUDIO, CU_G_SAFE, CU_G_N };
@@ -1786,6 +1787,40 @@ static const uint8_t O_ORD[] = {
     O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS, O_HOLD, CU_G_END,
     O_OUTPUT, O_USB_IN, O_USB_LEVEL, O_USB_RATE, CU_G_END,
     O_SAFE, O_ERASE, CU_G_END};
+#else
+/* Options' groups (3y290, the owner: "the settings get organized into Groups. So Enter Settings, select a group,
+ * OCT+ to enter the group, OCT- To exit the group"; their grouping, with Play first and Reset Settings at the end of
+ * the group list). Only the menu: every entry keeps its O_* and where it is stored. O_ORD: the entries in the order
+ * shown, CU_G_END closing each group, in CU_G_* order; Reset Settings is no group's (the group list's last item) */
+enum { CU_G_PLAY, CU_G_CHORDS, CU_G_KEYS, CU_G_MIDI, CU_G_SCREEN, CU_G_AUDIO, CU_G_SYSTEM, CU_G_SAFE, CU_G_N };
+#define CU_G_RESET CU_G_N                         /* (the group list's last item) */
+#define CU_G_END 0xFFu
+static const char *const CU_G_NAME[CU_G_N + 1] = {"Play", "Chords", "Keys", "MIDI", "Screen", "Audio", "System",
+                                                  "Safe Mode", "Reset Settings"};
+static const uint8_t O_ORD[] = {
+    O_STYLE, O_EXTADD, O_SECRET, CU_G_END,
+    O_LAYOUT, O_SUSWIN, O_FULLSHORT, O_SIXTH, O_BASSMODE, O_SINGLE, O_SPLIT, CU_G_END,
+    O_VEL, O_TOUCH, O_VSENS, O_VCURVE, O_ATSENS, O_HOLD,
+#if BOARD_SMK37
+    O_PEDAL,
+#endif
+    CU_G_END,
+    O_CH_MAIN, O_CH_BASS, O_CH_RAW, O_RAW_SOUND, O_MIDI_KEYS, O_MIDI_ROOTS, O_CLOCK, O_MIDI_CC,
+#if CR_BLE
+    O_BLE, O_BLE_FORGET,
+#endif
+#if CR_USB_HOST
+    O_USB_HOST,
+#endif
+#if BOARD_SMK37
+    O_TRS,
+#endif
+    CU_G_END,
+    O_VIEW, O_MOTION, O_NAMES, O_LEDS, CU_G_END,
+    O_OUTPUT, O_USB_IN, O_USB_LEVEL, O_USB_RATE, CU_G_END,
+    O_DUALCORE, O_VERSION, O_CALIB, CU_G_END,
+    O_SAFE, O_ERASE, CU_G_END};
+#endif
 static __attribute__((noinline)) uint32_t cu_g_at(uint32_t g)               /* group g's first place in O_ORD */
 {
     uint32_t i = 0;
@@ -1796,7 +1831,11 @@ static __attribute__((noinline)) uint32_t cu_g_at(uint32_t g)               /* g
 }
 static __attribute__((noinline)) int cu_g_vis(uint32_t g)                   /* an item of the group list (Safe Mode: in SAFE MODE only) */
 {
+#if CR_DESERT_ISLAND
     return g == CU_G_SAFE ? cr_safe : g < CU_G_N;
+#else
+    return g == CU_G_SAFE ? cr_safe : g <= CU_G_RESET;
+#endif
 }
 static __attribute__((noinline)) uint32_t cu_g_of(uint32_t o)               /* the group of entry o (Reset Settings: CU_G_RESET) */
 {
@@ -3679,7 +3718,11 @@ static void cu_reset(void)
 #if CR_HAVE_SETTINGS
     cr_settings_reset();
 #endif
+#if CR_DESERT_ISLAND
     cu_opt_root(CU_G_KEYS);                       /* (the group list, on its first group) */
+#else
+    cu_opt_root(CU_G_PLAY);                       /* (the group list, on its first group) */
+#endif
     cu_message(cr_c1_off && cs.dualcore && !CR_SINGLE_CORE ? "settings reset \267 restart" : "settings reset", CR_COL_GREEN);   /* (Dual Core
                                                    * was Off at this power-on: On, the default since 0.22, is saved,
                                                    * the core starts at the next; but not in a power-on that kept
@@ -5249,21 +5292,28 @@ static void cu_fsc_press(uint32_t i);              /* Full K Shorts: F#5, G5 (be
 static void cu_fsc_release(uint32_t i);
 static uint32_t cu_cb_end(void) { return cu_fm1() ? CU_ROOT0_FM1 : CU_ROOT0; }   /* the chord block: the keys below */
 #if CR_DESERT_ISLAND
-/* Refresh assignments and the retained selection before every gesture and frame.
- * Key Mode supplies the lead scale when enabled; otherwise use the selected
- * chord's scale. Held keys keep their original pitches until released. */
+/* Physical upper row F#3..F#5; all remaining keys form the lower row. */
+static int cu_di_slot(uint32_t k)
+{
+    static const uint8_t upper[CR_DI_INPUT_KEY_COUNT] = {1,3,5,8,10,13,15,17,20,22,25};
+    for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++)
+        if (upper[i] == k) return i;
+    return -1;
+}
+static int cu_di_lead(uint32_t k)
+{
+    int pos = 0;
+    for (uint32_t i = 0; i < k; i++)
+        if (cu_di_slot(i) < 0) pos++;
+    return pos;
+}
 static void cu_di_sync(void)
 {
-    int i;
-    for (i = 0; i < CR_DI_SLOT_COUNT; i++) {
-        const cr_di_slot_t *s = &cr.di_slots[i];
+    for (int i = 0; i < CR_DI_INPUT_KEY_COUNT; i++) {
+        const cr_di_slot_t *s = &cu_di_screen.settings.slots[i];
         if (s->assigned)
             cr_di_input_slot_set(&cu_di_in, i, s->root_pc, s->quality, s->ext, s->inversion);
     }
-    if (cr.di_selected >= 0)
-        cr_di_input_slot_select(&cu_di_in, cr.di_selected);
-    if (cu_di_in.harmony.valid && cr.key_on)
-        cu_di_in.harmony.scale_mask = cr_scale_mask(&cr);
 }
 
 /* Reconcile each source separately. The input module's aggregate callbacks
@@ -5273,7 +5323,7 @@ static void cu_di_output(uint8_t vel)
 {
     uint8_t want[CR_DI_NLAYER][128] = {{0}};
     uint32_t k, j, l, n;
-    for (k = 0; k < CR_DI_SLOT_COUNT; k++)
+    for (k = 0; k < CR_DI_INPUT_KEY_COUNT; k++)
         for (j = 0; j < cu_di_in.chord_nnotes[k]; j++)
             want[CR_DI_LAYER_CHORD][cu_di_in.chord_notes[k][j]] = 1;
     for (k = 0; k < CR_DI_LEAD_KEY_COUNT; k++)
@@ -5412,28 +5462,13 @@ static int cu_di_press(uint32_t k)
     uint8_t vel = (uint8_t)cu_key_vel(k);
     if (k >= CU_NKEY)
         return 0;
-    /* SEL + rightmost upper key switches back to standard ChoralRoot safely.
-     * This shortcut also remains available while DI is disabled. */
-    if ((cu.bheld & CU_BIT(BT_KEY)) && k == 6u) {
-        cu_quiet();
-        cu_di_enabled ^= 1u;
-        cu_di_edit = -1;
-        cu.armed = NB; cu.open = 0; cu_layer_close();
-        cu_message(cu_di_enabled ? "Desert Island on" : "Desert Island off", CR_COL_WHITE);
-        cu.combo = 1;
-        cu_di_keys |= 1u << k;
-        cu_trace("desert-island: %s\n", cu_di_enabled ? "on" : "off");
-        return 1;
-    }
-    if (!cu_di_enabled)
-        return 0;
-    if ((cu.bheld & CU_BIT(BT_KEY)) && k < 6u) {
-        cu_di_edit = (int8_t)k;
+    int slot = cu_di_slot(k);
+    if ((cu.bheld & CU_BIT(BT_KEY)) && slot >= 0) {
+        cu_di_edit = (int8_t)slot;
         cu.armed = NB; cu.open = 0; cu_layer_close();
         cu_message("slot: root/type/ext/inv", CR_COL_WHITE);
         cu.combo = 1;
         cu_di_keys |= 1u << k;
-        cu_trace("desert-island: edit slot %u (knobs: root quality ext inversion)\n", (unsigned)k + 1);
         return 1;
     }
     /* Consume settings shortcuts before the playable map, without sending
@@ -5451,21 +5486,14 @@ static int cu_di_press(uint32_t k)
         cu_di_keys |= 1u << k;
         return 1;
     }
-    cu_di_screen.latch = cu_di_in.latch.on;
-    cr_di_screen_handle(&cu_di_screen, k);
     cu_di_sync();
     cu_di_keys |= 1u << k;
     cu.last_vel = vel;
-    if (k < 6u) {
-        cr_di_slot_select(&cr, (int)k);
-        cr_di_input_key_down(&cu_di_in, (int)k, vel);
-        cu_di_sync();
-    } else if (k == 6u) {
-        cu_di_in.latch.on ^= 1u;
-        if (!cu_di_in.latch.on)
-            cr_di_input_latch_release(&cu_di_in);
+    if (slot >= 0) {
+        cr_di_input_key_down(&cu_di_in, slot, vel);
+        cu_di_screen.settings.selected = cu_di_in.selected;
     } else {
-        cr_di_input_lead_down(&cu_di_in, (int)k - 7, vel);
+        cr_di_input_lead_down(&cu_di_in, cu_di_lead(k), vel);
     }
     cu_di_output(vel);
     return 1;
@@ -5476,10 +5504,11 @@ static int cu_di_release(uint32_t k)
     if (!(cu_di_keys & (1u << k)))
         return 0;
     cu_di_keys &= ~(1u << k);
-    if (k < 6u)
-        cr_di_input_key_up(&cu_di_in, (int)k);
-    else if (k >= 7u)
-        cr_di_input_lead_up(&cu_di_in, (int)k - 7);
+    int slot = cu_di_slot(k);
+    if (slot >= 0)
+        cr_di_input_key_up(&cu_di_in, slot);
+    else
+        cr_di_input_lead_up(&cu_di_in, cu_di_lead(k));
     cu_di_output(100);
     return 1;
 }
@@ -5489,22 +5518,22 @@ static int cu_di_release(uint32_t k)
 static int cu_di_knob(uint32_t role, int32_t step)
 {
     cr_di_slot_t s;
-    int v, limit;
+    int v, limit, first = 0;
     uint8_t *field;
     if (!cu_di_enabled || !(cu.bheld & CU_BIT(BT_KEY)) || cu_di_edit < 0 || role < EN_K1)
         return 0;
-    s = cr.di_slots[cu_di_edit];
+    s = cu_di_screen.settings.slots[cu_di_edit];
     switch (role) {
     case EN_K1: field = &s.root_pc; limit = 12; break;
-    case EN_K2: field = &s.quality; limit = CR_Q_COUNT; break;
+    case EN_K2: field = &s.quality; first = CR_Q_DIM; limit = CR_Q_COUNT - first; break;
     case EN_K3: field = &s.ext; limit = 16; break;
     case EN_K4: field = &s.inversion; limit = CR_DI_MAX_INVERSION + 1; break;
     default: return 0;
     }
-    v = ((int)*field + step) % limit;
-    *field = (uint8_t)(v < 0 ? v + limit : v);
+    v = ((int)*field - first + step) % limit;
+    *field = (uint8_t)(first + (v < 0 ? v + limit : v));
     fm1_irq_off();
-    cr_di_slot_set(&cr, cu_di_edit, s.root_pc, s.quality, s.ext, s.inversion);
+    cu_di_screen.settings.slots[cu_di_edit] = s;
     cu_di_sync();
     fm1_irq_on();
     cu.combo = 1;
@@ -5821,7 +5850,16 @@ static void cu_btn_press(uint32_t b)
         cu_message(l ? "lead: turn knobs; SELECT page" : "chord: knobs; SELECT page", CR_COL_WHITE);
         return;
     }
-    if (cu_di_enabled && (b == BT_METRO || b == BT_LOOP)) {
+    if (cu_di_enabled && b == BT_LOOP) {
+        cu_di_in.latch.on ^= 1u;
+        if (!cu_di_in.latch.on) cr_di_input_latch_release(&cu_di_in);
+        cu_di_screen.latch = cu_di_in.latch.on;
+        cu_di_output(100);
+        cu_message(cu_di_in.latch.on ? "Latch on" : "Latch off", CR_COL_WHITE);
+        cu.swallow |= CU_BIT(b);
+        return;
+    }
+    if (cu_di_enabled && b == BT_METRO) {
         cu.swallow |= CU_BIT(b);
         return;
     }
@@ -7438,6 +7476,19 @@ static void cr_leds(void)
                                                           * every key of their names too */
             cu_led(ld, CU_LK(k), (int)((lpcs & ~pcs) >> CU_KEY_PC(k)) & 1);
     }
+#if CR_DESERT_ISLAND
+    /* The panel follows DI ownership, including the sounding latched chord. */
+    for (k = 0; k < CU_NKEY; k++) {
+        int slot = cu_di_slot(k);
+        int active = slot >= 0 ? cu_di_in.chord_nnotes[slot] != 0
+                              : cu_di_in.lead_down[cu_di_lead(k)];
+        cu_led(nl, CU_LK(k), active);
+        cu_led(nd, CU_LK(k), slot >= 0 || cu_di_in.harmony.valid);
+        cu_led(nm, CU_LK(k), 0); cu_led(nf, CU_LK(k), 0);
+        cu_led(own, CU_LK(k), active); cu_led(ld, CU_LK(k), 0);
+    }
+    cu_led(nl, panel.btn[BT_LOOP], cu_di_in.latch.on);
+#endif
     for (k = 0; k < FM1_NCOL; k++) {
         if (cs.leds) {                                   /* STOCK: the idle ones lit, the active ones dark (two
                                                           * levels: the middle and the faint one are "idle" too) */
@@ -9478,8 +9529,7 @@ static void cr_ui_frame(void)                      /* after the scan: the engine
         cu_di_sync();
         /* Capture in the UI lane; never call the flash-side capture/apply
          * helpers, which would introduce flash -> RAM engine relocations. */
-        memcpy(s->slots, cr.di_slots, sizeof s->slots);
-        s->selected = cr.di_selected;
+        s->selected = cu_di_in.selected;
         s->latch = cu_di_in.latch.on;
         s->layer[0].mute = cr_di_layer_get(&cr_di_layers, 0, CR_DI_MUTE);
         s->layer[1].mute = cr_di_layer_get(&cr_di_layers, 1, CR_DI_MUTE);
@@ -9663,7 +9713,11 @@ static void cr_ui_init(void)
     cs.fx_page = CU_FXPG_SENDS;                   /* the FX layer opens on its first page, the Sends */
     cs.view = V_CHORD;
     cu.armed = NB;
+#if CR_DESERT_ISLAND
     cu_opt_root(CU_G_KEYS);
+#else
+    cu.opt_sel = O_STYLE;
+#endif
     /* the parts' default levels (LEVEL steps 0.5 dB; Felucca's 104 is -4 dB): the chord -6 dB, the bass -6 dB, so a
      * 6-note chord with the bass stays under the master limiter (INTEGRATION Performance, Defaults); a sound's load
      * keeps the part's level (cu_kept), the bank's loud sounds carry a trim after it (cr_bank.c), MASTER makes up the
@@ -9722,11 +9776,9 @@ static void cr_ui_init(void)
 #if CR_DESERT_ISLAND
     cr_di_input_init(&cu_di_in);
     cr_di_settings_load(&cu_di_screen.settings);
-    memcpy(cr.di_slots, cu_di_screen.settings.slots, sizeof cr.di_slots);
-    cr.di_selected = -1;
-    cr.di_harmony.valid = 0;
+    cu_di_sync();
     if (cu_di_screen.settings.selected >= 0)
-        cr_di_slot_select(&cr, cu_di_screen.settings.selected);
+        cr_di_input_slot_select(&cu_di_in, cu_di_screen.settings.selected);
     cu_di_in.latch.on = cu_di_screen.settings.latch;
     cu_di_screen.latch = cu_di_in.latch.on;
     cr_di_settings_pack(&cu_di_screen.settings, cu_di_saved);

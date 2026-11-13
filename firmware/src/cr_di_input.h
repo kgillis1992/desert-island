@@ -3,16 +3,16 @@
  *
  * Desert Island input state module.
  *
- * Owns the play state behind the six Desert Island chord keys and the 20
+ * Owns the play state behind the eleven Desert Island chord keys and the 16
  * lower-key lead mapping: which chord is sounding, which slot is selected,
  * which notes are owned by which key, the latch, and the harmony context that
  * survives a release.
  *
  * Architectural constraints:
- * - 6 chord keys (slots 0..5), latch off by default
+ * - 11 chord keys (slots 0..10), latch off by default
  * - Releasing a chord key retains the harmony context (root + scale mask), so
- *   the 20 lead keys keep mapping to the same scale with no chord held
- * - Ordered 20-key lead mapping via cr_di_lead_note
+ *   the 16 lead keys keep mapping to the same scale with no chord held
+ * - Ordered 16-key lead mapping via cr_di_lead_note
  * - Note ownership is refcounted: a note sounds while at least one key holds it
  * - Panic stops every note and clears the latch, and keeps the harmony context
  *   and the slot assignments
@@ -33,8 +33,8 @@
 
 /* ------------------------------------------------------------- constants */
 
-/* Number of Desert Island chord keys (slots): the engine's six slots */
-#define CR_DI_INPUT_KEY_COUNT CR_DI_SLOT_COUNT
+/* Number of physical upper-row chord slots (independent of the legacy engine map) */
+#define CR_DI_INPUT_KEY_COUNT 11
 
 /* Sentinel return value for unmapped, out-of-bounds, or invalid positions */
 #define CR_DI_INPUT_NOTE_NONE (-1)
@@ -45,8 +45,7 @@
 /* Sentinel slot / position index meaning "none" */
 #define CR_DI_INPUT_NO_SLOT 0xFFu
 
-/* Capacity of the note-ownership table: 6 chord keys x CR_CHORD_MAX notes plus
- * the 20 lead keys is 68 distinct notes at most; 96 leaves headroom. */
+/* One sounding chord plus sixteen lead notes; 96 leaves headroom. */
 #define CR_DI_INPUT_OWNER_MAX 96
 
 /* The MIDI note a slot's root_pc is voiced from when no explicit root is given:
@@ -55,7 +54,7 @@
 
 /* ------------------------------------------------------------- typedefs */
 
-/* Descriptor for one of the 6 Desert Island chord slots.
+/* Descriptor for one of the 11 Desert Island chord slots.
  * Mirrors the firmware cr_di_slot_t layout plus the derived masks the input
  * module needs for voicing and lead mapping. */
 typedef struct {
@@ -72,7 +71,7 @@ typedef struct {
  * Retained across chord-key release so the lead keys keep their scale. */
 typedef struct {
     uint8_t valid;       /* 1 if a harmony context is active */
-    uint8_t slot;        /* slot the context came from (0..5) */
+    uint8_t slot;        /* slot the context came from (0..10) */
     uint8_t root_pc;     /* root pitch class (0..11) */
     uint8_t quality;     /* CR_Q_* */
     uint8_t ext;         /* CR_EXT_* bitmask */
@@ -87,7 +86,7 @@ typedef struct {
  * ended by the next chord key, by cr_di_input_latch_release, or by panic. */
 typedef struct {
     uint8_t on;   /* 1 if latch is enabled, 0 if disabled (default off) */
-    uint8_t slot; /* currently latched slot index (0..5), or CR_DI_INPUT_NO_SLOT */
+    uint8_t slot; /* currently latched slot index (0..10), or CR_DI_INPUT_NO_SLOT */
 } cr_di_input_latch_t;
 
 /* One entry of the note-ownership table: a sounding note and how many keys hold it. */
@@ -111,7 +110,7 @@ typedef struct {
 
 /* The whole Desert Island input state. The caller allocates one. */
 typedef struct {
-    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT]; /* the six chord slots */
+    cr_di_input_slot_t slots[CR_DI_INPUT_KEY_COUNT]; /* the eleven chord slots */
     int8_t selected;                                 /* selected slot, or -1 */
     cr_di_input_harmony_t harmony;                   /* retained harmony context */
     cr_di_input_latch_t latch;                       /* latch state */
@@ -160,7 +159,7 @@ int cr_di_input_mask_is_valid(uint16_t scale_mask);
 /* Validates a chord root MIDI note within [0, 127]. */
 int cr_di_input_root_is_valid(int root_midi);
 
-/* Validates a key position within the 20 lower keys [0, 19]. */
+/* Validates a key position within the 16 lower keys [0, 15]. */
 int cr_di_input_pos_is_valid(int pos);
 
 /* Validates scale mask, chord root MIDI note, and key position together. */
@@ -176,11 +175,11 @@ int cr_di_input_validate(uint16_t scale_mask, int root_midi, int pos);
 int cr_di_input_slot_set(cr_di_input_t *in, int slot,
                          uint8_t root_pc, uint8_t quality, uint8_t ext, uint8_t inversion);
 
-/* Selects a slot (0..5), updating the harmony context.
+/* Selects a slot (0..10), updating the harmony context.
  * Returns 1 on success, 0 on invalid or unassigned slot. */
 int cr_di_input_slot_select(cr_di_input_t *in, int slot);
 
-/* Returns the selected slot index (0..5), or -1 if none is selected. */
+/* Returns the selected slot index (0..10), or -1 if none is selected. */
 int cr_di_input_selected_slot(const cr_di_input_t *in);
 
 /* Copies the active harmony context out.
@@ -209,12 +208,12 @@ int cr_di_input_key_is_down(const cr_di_input_t *in, int slot);
  * Returns 1 if a latched chord was ended, 0 if nothing was latched. */
 int cr_di_input_latch_release(cr_di_input_t *in);
 
-/* Returns the latched slot index (0..5), or -1 if nothing is latched. */
+/* Returns the latched slot index (0..10), or -1 if nothing is latched. */
 int cr_di_input_latched_slot(const cr_di_input_t *in);
 
 /* ----------------------------------------------------------- lead keys */
 
-/* Maps a lower-key position (0..19) to an ascending MIDI note in the active
+/* Maps a lower-key position (0..15) to an ascending MIDI note in the active
  * harmony. Position 0 is the harmony root. Returns the MIDI note, or
  * CR_DI_INPUT_NOTE_NONE when there is no harmony or the pitch passes 127. */
 int cr_di_input_lead_note(const cr_di_input_t *in, int pos);
@@ -229,8 +228,8 @@ int cr_di_input_lead_up(cr_di_input_t *in, int pos);
 /* Returns 1 while lead key `pos` is physically held. */
 int cr_di_input_lead_is_down(const cr_di_input_t *in, int pos);
 
-/* Fills out_notes[0..19] with the current lead mapping, CR_DI_INPUT_UNMAPPED_NOTE
- * where nothing maps. Returns the number of mapped keys (0..20). */
+/* Fills out_notes[0..15] with the current lead mapping, CR_DI_INPUT_UNMAPPED_NOTE
+ * where nothing maps. Returns the number of mapped keys (0..16). */
 int cr_di_input_fill_notes(const cr_di_input_t *in,
                            uint8_t out_notes[CR_DI_LEAD_KEY_COUNT]);
 

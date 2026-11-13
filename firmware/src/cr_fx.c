@@ -1128,6 +1128,61 @@ static int32_t di_x_scale(int32_t x, int32_t g)
 {
     return (x >> 15) * g + (((x & 32767) * g) >> 15);
 }
+/* Dedicated stereo lead inserts, after capture subtraction and before all
+ * lead effects. No track distortion (including FM TONE's pre route) is used.
+ * The master filter and the chord signal have no dependency on this state. */
+static struct {
+    int32_t lp[2][2], hp[2], drive_lp[2][2];
+    int32_t k, kt, tone_w, drive_w, drive;
+    unsigned tone_seen;
+} di_lead_insert;
+static void di_lead_shape(uint32_t n)
+{
+    unsigned c, i, tone = cr_di_layers.lead[CR_DI_TONE];
+    int32_t drive = cr_di_layers.lead[CR_DI_DRIVE];
+    int32_t tw = tone < 127 ? 32768 : 0, dw = drive ? 32768 : 0;
+    int32_t ts = (tw - di_lead_insert.tone_w) / 16;
+    int32_t ds = (dw - di_lead_insert.drive_w) / 16;
+    if (tone + 1 != di_lead_insert.tone_seen) {
+        uint32_t hz = xq_high_hz(tone) * 1554u / 1000u;
+        di_lead_insert.kt = (xf_k(hz, FS) + 4) >> 3;
+        di_lead_insert.kt = xf_clamp(di_lead_insert.kt, 1, 4095);
+        di_lead_insert.tone_seen = tone + 1;
+        if (!di_lead_insert.k) di_lead_insert.k = di_lead_insert.kt;
+    }
+    di_lead_insert.k += (di_lead_insert.kt - di_lead_insert.k) / 8;
+    if (!ts && tw != di_lead_insert.tone_w) ts = tw > di_lead_insert.tone_w ? 1 : -1;
+    if (!ds && dw != di_lead_insert.drive_w) ds = dw > di_lead_insert.drive_w ? 1 : -1;
+    /* Ease the amount as well as its bypass, avoiding an abrupt clipper jump. */
+    if (drive > di_lead_insert.drive) di_lead_insert.drive++;
+    if (drive < di_lead_insert.drive) di_lead_insert.drive--;
+    for (c = 0; c < 2; c++) {
+        int32_t *b = di_x.part[1][c], shaped[CTL];
+        int32_t w = di_lead_insert.tone_w, v = di_lead_insert.drive_w;
+        for (i = 0; i < n; i++) {
+            int32_t x = xf_clamp(b[i], -98304, 98304), k = di_lead_insert.k;
+            if (!w && !tw) {
+                di_lead_insert.lp[c][0] = di_lead_insert.lp[c][1] = x;
+            } else {
+                di_lead_insert.lp[c][0] += ((x - di_lead_insert.lp[c][0]) * k) >> 12;
+                di_lead_insert.lp[c][1] += ((di_lead_insert.lp[c][0] - di_lead_insert.lp[c][1]) * k) >> 12;
+                b[i] += di_x_scale(di_lead_insert.lp[c][1] - b[i], w);
+            }
+            shaped[i] = b[i];
+            w = di_lead_insert.tone_w + ts * (int32_t)(i + 1) / (int32_t)n;
+        }
+        if (v || dw) {
+            dsp_dist(&di_lead_insert.hp[c], &di_lead_insert.drive_lp[c][0],
+                     &di_lead_insert.drive_lp[c][1], di_lead_insert.drive, shaped, n);
+            for (i = 0; i < n; i++) {
+                b[i] += di_x_scale(shaped[i] - b[i], v);
+                v = di_lead_insert.drive_w + ds * (int32_t)(i + 1) / (int32_t)n;
+            }
+        }
+    }
+    di_lead_insert.tone_w += ts;
+    di_lead_insert.drive_w += ds;
+}
 static void di_x_in(int32_t *sc, int32_t *sd, int32_t *sr,
                     int32_t *ml, int32_t *mr, uint32_t n)
 {
@@ -1147,6 +1202,7 @@ static void di_x_in(int32_t *sc, int32_t *sd, int32_t *sr,
             ml[i] -= di_x.part[p][0][i]; mr[i] -= di_x.part[p][1][i];
         }
     }
+    di_lead_shape(n);
     for (p = 0; p < 2; p++) {
         int32_t target[3] = {trk[p].p[P_CHOR] * 258, trk[p].p[P_DLY] * 258, trk[p].p[P_REV] * 258};
         int32_t step[3], g[3];

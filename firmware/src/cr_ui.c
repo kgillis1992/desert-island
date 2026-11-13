@@ -815,6 +815,11 @@ static void cu_fx_apply(void)                     /* the sends of part 0: the am
 }
 static void cu_drive_load(track_t *t, uint32_t e, int32_t d)     /* (declared at cu_load; the IRQ may be off) */
 {
+#if CR_DESERT_ISLAND
+    (void)e; (void)d;
+    t->p[P_DIST] = 0;
+    return;
+#endif
 #if FELUCCA_QUAD
     int was = eng_idx(t->eng_req) == ENGI_QUAD, is = eng_idx(e) == ENGI_QUAD;
     if (t == &trk[CR_PART_BASS]) {
@@ -5456,7 +5461,7 @@ static void cu_di_apply(uint32_t l)
                       : cr_di_layer_get(&cr_di_layers, l, CR_DI_LEVEL);
     t->p[P_GLIDE] = cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_ON)
                       ? cr_di_layer_get(&cr_di_layers, l, CR_DI_GLIDE_TIME) : 0;
-    t->p[P_DIST] = 0; /* DI replaces the drive send with tremolo depth. */
+    t->p[P_DIST] = 0; /* DI Drive is a separate lead insert; this slot stays clean. */
     t->p[P_DLY] = cr_di_layer_get(&cr_di_layers, l, CR_DI_DELAY);
     t->p[P_REV] = cr_di_layer_get(&cr_di_layers, l, CR_DI_REVERB);
     for (uint32_t i = 0; i < NVOICE; i++) {
@@ -5769,6 +5774,25 @@ static int cu_di_knob(uint32_t role, int32_t step)
     return 1;
 }
 
+static int cu_di_lead_knob(uint32_t role, int32_t step)
+{
+    if (!cu_di_info || cu.opt_open || cu.page != PG_NONE || cu_layer() == L_FX) return 0;
+    if (role < EN_K1 || role > EN_K4) return role == EN_SELECT;
+    unsigned f = role - EN_K1;
+    fm1_irq_off();
+    int old = cr_di_layers.lead[f];
+    cr_di_lead_set(&cr_di_layers, f, old + step);
+    int revoice = f == CR_DI_POLYPHONY && old != cr_di_layers.lead[f];
+    if (revoice) cr_di_all_off(CR_DI_LAYER_LEAD);
+    trk[1].p[P_VOICE] = cr_di_sound_voice_mode(&trk[1]);
+    fm1_irq_on();
+    if (revoice) cu_di_output(100);
+    cu_di_last_layer = 1;
+    cu_trace("desert-island: lead poly %u scale %u tone %u drive %u\n",
+             cr_di_layers.lead[0], cr_di_layers.lead[1], cr_di_layers.lead[2], cr_di_layers.lead[3]);
+    return 1;
+}
+
 static int cu_di_env_knob(uint32_t role, int32_t step)
 {
     if (cu_layer() == L_FX) return 0; /* The FX picker and its controls own these knobs. */
@@ -5899,6 +5923,17 @@ static void cu_di_editor_draw(void)
         cu_cat(line[1], num, sizeof line[1]);
         cu_cpy(line[3], "Top row: choose song 1-11", sizeof line[0]);
         cu_cpy(line[5], "SEQUENCE: exit song mode", sizeof line[0]);
+    } else if (cu_di_info) {
+        static const char *const modes[] = {"Scale", "Arpeggio", "Pentatonic"};
+        cu_cpy(line[0], "SEL LEAD SUBMENU", sizeof line[0]);
+        cu_cpy(line[1], cr_di_layers.lead[0] ? "K1 POLYPHONY  On" : "K1 POLYPHONY  Off", sizeof line[1]);
+        cu_cpy(line[2], "K2 SCALE MODE  ", sizeof line[2]);
+        cu_cat(line[2], modes[cr_di_layers.lead[1]], sizeof line[2]);
+        cu_cpy(line[3], "K3 TONE  ", sizeof line[3]);
+        cu_int(num, cr_di_layers.lead[2], 0, sizeof num); cu_cat(line[3], num, sizeof line[3]);
+        cu_cpy(line[4], "K4 DRIVE  ", sizeof line[4]);
+        cu_int(num, cr_di_layers.lead[3], 0, sizeof num); cu_cat(line[4], num, sizeof line[4]);
+        cu_cpy(line[5], "SEL: close", sizeof line[5]);
     } else if (cu_di_env >= 0) {
         uint32_t l = (uint32_t)cu_di_env;
         const char *names[4] = {"K1 Glide", "K2 Attack", "K3 Release", "K4 Decay"};
@@ -6300,7 +6335,7 @@ static void cu_btn_press(uint32_t b)
             cu_di_edit_mode ^= 1u; cu_di_env = -1; cu_di_info = 0; cu_di_edit_hi = -1;
             if (cu_di_edit_mode) cu_di_edit = cu_di_in.selected >= 0 ? cu_di_in.selected : 0;
         } else if (b == BT_KEY) {
-            cu_di_info ^= 1u; cu_di_env = -1; cu_di_edit_hi = -1;
+            cu_di_info ^= 1u; cu_di_edit_mode = 0; cu_di_last_layer = 1; cu_di_env = -1; cu_di_edit_hi = -1;
         } else {
             int layer = b == BT_LATCH;
             cu_di_env = cu_di_env == layer ? -1 : layer;
@@ -6604,7 +6639,7 @@ static void cu_knob(uint32_t role, int32_t s)
     uint32_t l;
     int32_t v;
 #if CR_DESERT_ISLAND
-    if (cu_di_env_knob(role, s) || cu_di_knob(role, s) || cu_di_instrument_knob(role, s))
+    if (cu_di_lead_knob(role, s) || cu_di_env_knob(role, s) || cu_di_knob(role, s) || cu_di_instrument_knob(role, s))
         return;
 #endif
     kn_turn(role, s, cu_now(), (uint32_t)cu_shift());   /* (the knob's speed, OPT held: cr_pages.c kn_*) */

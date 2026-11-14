@@ -94,6 +94,7 @@ int main(void)
      * must support polyphony; count sounding gated synth voices. */
     cr_di_panic();
     cr_di_layers.lead[0] = 1;
+    trk[1].engine = trk[1].eng_req;   /* complete the engine fade: this harness has no audio clock */
     assert(cr_di_sound_voice_mode(&trk[1]) == V_POLY);
     cr_di_note_on(1, 60, 100); cr_di_note_on(1, 64, 100); cr_di_note_on(1, 67, 100);
     assert(gates(1) == 3);

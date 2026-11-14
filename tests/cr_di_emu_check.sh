@@ -115,7 +115,7 @@ assert re.search(r'part 1: .*voices 1,', log), 'lead did not reach synth part 1'
 assert re.search(r'expect: [1-9]\d* ok, 0 failed', log), 'no audible samples'
 gains = re.findall(r'^desert-island: gains (\d+) (\d+) engines (\d+) (\d+) sounds (.*?) / (.*?)$', log, re.M)
 assert gains, 'no actual part gain/sound diagnostics'
-assert any(int(a) == 0 and int(b) > 0 and c != d and e != f for a,b,c,d,e,f in gains), gains
+assert any(int(a) == 0 and int(b) > 0 and c == d and e == f for a,b,c,d,e,f in gains), gains  # both layers start on the same shared sound
 assert all(int(b) > 0 for a,b,c,d,e,f in gains), 'ENV muted lead'
 assert 'desert-island: envelope 0' in log and 'desert-island: envelope 1' in log
 off = Path('build/host/cr_di_off.log').read_text()

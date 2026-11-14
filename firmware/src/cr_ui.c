@@ -5563,9 +5563,8 @@ static int cu_di_instrument_knob(uint32_t role, int32_t step)
 static void cu_di_sound_label(uint32_t l, char *out, uint32_t cap)
 {
     char num[12];
-    uint32_t b = cr_di_sound_bank_of(trk[l & 1u].eng_req);
-    uint32_t tot = cr_di_sound_count(b);
-    uint32_t pos = cr_di_sound_pos(l & 1u);
+    uint32_t tot = cr_di_sound_total();
+    uint32_t pos = cr_di_sound_index_of(l & 1u) + 1u;
     if (!tot) tot = 1u;
     if (!pos) pos = 1u;
     if (pos > tot) pos = tot;
@@ -5608,9 +5607,8 @@ static void cu_di_home_state(cr_di_screen_t *s)
     cu_di_screen.active_slot = cu_di_in.selected;
     cu_di_screen.latch = cu_di_in.latch.on;
     for (unsigned l = 0; l < 2; l++) {
-        uint32_t b = cr_di_sound_bank_of(trk[l].eng_req);
-        uint32_t tot = cr_di_sound_count(b);
-        uint32_t pos = cr_di_sound_pos(l);
+        uint32_t tot = cr_di_sound_total();
+        uint32_t pos = cr_di_sound_index_of(l) + 1u;
         if (!tot) tot = 1u;
         if (!pos) pos = 1u;
         if (pos > tot) pos = tot;
@@ -10741,7 +10739,7 @@ static void cr_ui_init(void)
     cr_di_layer_set(&cr_di_layers, 1, CR_DI_MUTE, cu_di_screen.settings.layer[1].mute);
     for (uint32_t l = 0; l < 2; l++) {
         if (cr_di_sound_is_bass(psnd[l].name) || !cu_engine_melodic(trk[l].eng_req) || !cu_part_pos(l))
-            cr_di_sound_load(l, cr_di_sound_bank_of(trk[l].eng_req), 0);
+            cr_di_sound_select(l, 0);
         cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, (int32_t)cr_di_sound_pos(l));
         cu_di_apply(l);
     }

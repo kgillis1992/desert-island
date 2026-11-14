@@ -300,7 +300,7 @@ static void same(const cr_di_settings_t *a, const cr_di_settings_t *b)
 {
     unsigned i;
     assert(a->selected==b->selected && a->latch==b->latch);
-    for(i=0;i<6;i++) {
+    for(i=0;i<11;i++) {
         const cr_di_slot_t *x=&a->slots[i], *y=&b->slots[i];
         assert(x->root_pc==y->root_pc && x->quality==y->quality && x->ext==y->ext && x->inversion==y->inversion && x->assigned==y->assigned);
     }
@@ -337,35 +337,40 @@ int main(void)
     }
     cr_di_settings_defaults(&s); def = s;
     assert(s.selected == -1 && s.latch == 0);
-    for (i = 0; i < 6; i++) {
-        static const uint8_t roots[6] = {0,2,4,5,7,9};
+    /* Version 2: all 11 top-row keys own a chord slot. */
+    for (i = 0; i < 11; i++) {
+        static const uint8_t roots[11] = {0,2,4,5,7,9,11,0,2,5,7};
         assert(s.slots[i].root_pc == roots[i] && s.slots[i].assigned == 1);
         assert(s.slots[i].quality == (i == 1 || i == 2 || i == 5 ? CR_Q_MIN : CR_Q_MAJ));
         assert(!s.slots[i].ext && !s.slots[i].inversion);
     }
     for (i = 0; i < 2; i++) assert(s.layer[i].sound == 65535 && s.layer[i].level == 100 && !s.layer[i].mute && !s.layer[i].glide_on && !s.layer[i].glide_ms && !s.layer[i].fx[0] && !s.layer[i].fx[1]);
-    for (i = 0; i < 6; i++) s.slots[i] = (cr_di_slot_t){11-i, CR_Q_DIM+i, i+1, i, i != 4};
+    for (i = 0; i < 11; i++) s.slots[i] = (cr_di_slot_t){11-i, CR_Q_DIM+i, i+1, i % 4, 1};
     s.selected = 3; s.latch = 1;
     for (i = 0; i < 2; i++) s.layer[i] = (cr_di_settings_layer_t){1234+i, 42+i, i, 1, 1800+i, {31+i, 73+i}};
     cr_di_settings_pack(&s, good);
-    assert(good[0]=='D' && good[4]==1 && good[5]==64 && good[6]==3 && good[7]==1);
-    assert(good[8]==11 && good[9]==CR_Q_DIM && good[10]==1 && good[11]==0 && good[12]==1);
-    assert(good[38]==(1234&255) && good[39]==(1234>>8) && good[40]==42 && good[41]==0 && good[42]==1 && good[43]==(1800&255) && good[44]==(1800>>8) && good[45]==31 && good[46]==73);
+    /* Version 2 wire: three bytes per slot (root|quality<<4, ext|inversion<<4, assigned). */
+    assert(good[0]=='D' && good[4]==CR_DI_SETTINGS_VERSION && good[5]==64 && good[6]==3 && good[7]==1);
+    assert(good[8]==(11|CR_Q_DIM<<4) && good[9]==1 && good[10]==1);
+    assert(good[41]==(1234&255) && good[42]==(1234>>8) && good[43]==42 && good[44]==0 && good[45]==1 && good[46]==(1800&255) && good[47]==(1800>>8) && good[48]==31 && good[49]==73);
     assert(cr_di_settings_import(&t, good, 64)); same(&s, &t);
     cr_init(&engine, 0); cr_di_settings_apply(&s, &engine);
     assert(engine.di_selected == 3 && engine.di_harmony.valid && engine.sticky);
     t = def; cr_di_settings_capture(&t, &engine);
-    assert(!memcmp(t.slots, s.slots, sizeof s.slots) && t.selected == 3 && t.latch == 1);
+    /* The engine mirrors the first CR_DI_SLOT_COUNT slots; the UI owns all 11. */
+    assert(!memcmp(t.slots, s.slots, CR_DI_SLOT_COUNT * sizeof s.slots[0]) && t.selected == 3 && t.latch == 1);
     /* Forged but correctly checksummed records exercise each load clamp independently. */
-    for (i = 0; i < 6; i++) for (j = 0; j < 5; j++) {
-        static const unsigned max[5] = {11, CR_Q_COUNT-1,15,CR_DI_MAX_INVERSION,1};
-        memcpy(b, good, 64); b[8+5*i+j] = 255; reseal(b);
+    for (i = 0; i < 11; i++) for (j = 0; j < 3; j++) {
+        memcpy(b, good, 64); b[8+3*i+j] = 255; reseal(b);
         assert(cr_di_settings_import(&t,b,64));
-        { const cr_di_slot_t *p = &t.slots[i]; unsigned actual[5] = {p->root_pc,p->quality,p->ext,p->inversion,p->assigned}; assert(actual[j] == max[j]); }
+        { const cr_di_slot_t *p = &t.slots[i];
+          if (j == 0) assert(p->root_pc == 11 && p->quality == CR_Q_COUNT-1);
+          else if (j == 1) assert(p->ext == 15 && p->inversion == CR_DI_MAX_INVERSION);
+          else assert(p->assigned == 1); }
     }
-    memcpy(b,good,64); b[9] = 0; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.slots[0].quality == CR_Q_DIM);
+    memcpy(b,good,64); b[8] = 0; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.slots[0].quality == CR_Q_DIM);
     for (i = 0; i < 2; i++) {
-        unsigned k = 38+9*i;
+        unsigned k = 41+9*i;
         memcpy(b,good,64); memset(b+k,255,9); reseal(b);
         assert(cr_di_settings_import(&t,b,64));
         assert(t.layer[i].sound == 65535 && t.layer[i].level == 100 && t.layer[i].mute == 1 && t.layer[i].glide_on == 1 && t.layer[i].glide_ms == 2000 && t.layer[i].fx[0] == 100 && t.layer[i].fx[1] == 100);
@@ -374,17 +379,17 @@ int main(void)
         assert(!t.layer[i].sound && !t.layer[i].level && !t.layer[i].mute && !t.layer[i].glide_on && !t.layer[i].glide_ms && !t.layer[i].fx[0] && !t.layer[i].fx[1]);
     }
     for (i=0;i<2;i++) {
-        unsigned k=38+9*i;
+        unsigned k=41+9*i;
         memcpy(b,good,64); b[k]=0; b[k+1]=32; reseal(b);
         assert(cr_di_settings_import(&t,b,64) && t.layer[i].sound==CR_DI_SOUND_DEFAULT);
         b[k]=255; b[k+1]=31; reseal(b);
         assert(cr_di_settings_import(&t,b,64) && t.layer[i].sound==CR_DI_SOUND_MAX);
     }
-    memcpy(b,good,64); b[6]=127; b[7]=255; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.selected == 5 && t.latch == 1);
+    memcpy(b,good,64); b[6]=127; b[7]=255; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.selected == 10 && t.latch == 1);
     b[6]=128; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.selected == -1);
-    b[6]=4; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.selected == -1);
+    b[6]=4; reseal(b); assert(cr_di_settings_import(&t,b,64) && t.selected == 4);
     for (i = 0; i < 64; i++) { memcpy(b,good,64); b[i]^=1; assert(!cr_di_settings_import(&t,b,64)); same(&t,&def); }
-    memcpy(b,good,64); b[4]=2; reseal(b); assert(!cr_di_settings_import(&t,b,64)); same(&t,&def);
+    memcpy(b,good,64); b[4]=CR_DI_SETTINGS_VERSION+1; reseal(b); assert(!cr_di_settings_import(&t,b,64)); same(&t,&def);
     memcpy(b,good,64); b[0]='X'; reseal(b); assert(!cr_di_settings_import(&t,b,64)); same(&t,&def);
     for (i=0;i<64;i++) { assert(!cr_di_settings_import(&t,good,i)); same(&t,&def); }
     assert(!cr_di_settings_import(&t,good,65));
@@ -413,7 +418,7 @@ int main(void)
     old=backup; old.di[8]^=1;
     assert(t_put(1,(uint8_t *)&old,sizeof old)==0);
     power_on(); cr_di_settings_load(&t); same(&def,&t);
-    old=backup; old.di[4]=2; reseal(old.di);
+    old=backup; old.di[4]=CR_DI_SETTINGS_VERSION+1; reseal(old.di);
     assert(t_put(1,(uint8_t *)&old,sizeof old)==0);
     power_on(); cr_di_settings_load(&t); same(&def,&t);
     assert(t_put(1,(uint8_t *)&backup,sizeof backup-1)!=0);

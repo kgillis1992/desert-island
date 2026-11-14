@@ -43,7 +43,7 @@
 #define CR_TH_LEAD         0xFD20u /* Arcade warm amber-gold for Lead */
 #define CR_TH_ALERT        0xF986u /* Arcade crimson-coral for MUTE / alert */
 #define CR_TH_DIM          0x5B51u /* Muted steel blue-grey for inactive slots */
-#define CR_TH_BAR_BG       0x0422u /* Dark gauge trough fill */
+#define CR_TH_BAR_BG       0x0825u /* Dark navy gauge trough (an empty gauge must read as empty) */
 
 /* Home screen Desert Island art palette (cloud-free sky, simpler water, bigger island) */
 #define CR_TH_SKY_TOP      0x1086u

@@ -206,13 +206,21 @@ void cr_theme_gauge(int x, int y, int w, int h, int top, int val, int max, uint1
     }
 }
 
-/* Shared Sega top header bar for non-home menus. */
+/* Shared Sega top header bar for non-home menus. Titles are always shown in
+ * capitals, as on every Desert Island page, including the shared ChoralRoot
+ * pages (SAVE, Options) whose titles arrive in lower case. */
 void cr_theme_header(int top, const char *title, const char *right)
 {
     cr_theme_window(CR_TH_HDR_X, CR_TH_HDR_Y, CR_TH_HDR_W, CR_TH_HDR_H, top,
                     CR_TH_HDR_BG, CR_TH_BORDER, 0);
-    if (title && title[0])
-        cr_theme_text_bg(CR_TH_HDR_X + 6, CR_TH_HDR_Y + 5, top, title, 146, CR_TH_TITLE, CR_TH_HDR_BG);
+    if (title && title[0]) {
+        char up[48];
+        int i;
+        for (i = 0; title[i] && i + 1 < (int)sizeof up; i++)
+            up[i] = title[i] >= 'a' && title[i] <= 'z' ? (char)(title[i] - 32) : title[i];
+        up[i] = '\0';
+        cr_theme_text_bg(CR_TH_HDR_X + 6, CR_TH_HDR_Y + 5, top, up, 146, CR_TH_TITLE, CR_TH_HDR_BG);
+    }
     if (right && right[0]) {
         int rw = (int)text_w(CR_TH_FONT_S, right);
         int rx = CR_TH_HDR_X + CR_TH_HDR_W - 6 - rw;
@@ -250,7 +258,8 @@ void cr_theme_row(int x, int y, int w, int h, int top, const char *label, const 
     uint16_t bdr = hi ? CR_TH_BORDER_ACT : CR_TH_BORDER;
     uint16_t lfg = hi ? CR_TH_TITLE : CR_TH_LABEL;
     uint16_t vfg = hi ? CR_TH_TEXT : CR_TH_TEXT;
-    int ty = y + (bar_val >= 0 && h >= 28 ? 4 : (h - 12) / 2);
+    /* Centre the text in the space above the gauge (or in the whole row). */
+    int ty = y + (bar_val >= 0 && h >= 28 ? (h - 21) / 2 : (h - 12) / 2);
     int lx = x + (hi ? 14 : 6);
 
     cr_theme_window(x, y, w, h, top, bg, bdr, hi);
@@ -279,51 +288,122 @@ void cr_theme_toast(int top, const char *msg)
     cr_theme_text_bg(20, 196, top, msg, 200, CR_TH_TITLE, CR_TH_WIN_SEL);
 }
 
-/* Desert Island themed loading screen strip (replaces ChoralRoot stripes/splash). */
+/* Filled disc clipped to the strip (loading-screen sun). */
+static void cr_theme_disc(int cx, int cy, int r, int top, uint16_t col)
+{
+    for (int dy = -r; dy <= r; dy++) {
+        int y = cy + dy, dx = 0;
+        if (y < top || y >= top + CR_TH_STRIP_H)
+            continue;
+        while ((dx + 1) * (dx + 1) + dy * dy <= r * r)
+            dx++;
+        cv_rect(cx - dx, y - top, dx * 2 + 1, 1, col);
+    }
+}
+
+/* Desert Island themed loading screen strip (replaces ChoralRoot stripes/splash).
+ * The medallion is a small version of the home-screen island: sunset bands,
+ * a round sun, quiet water, a rounded sandbank and a curved palm. */
 void cr_theme_loading_strip(int top, const char *title, const char *sub, int pct)
 {
     const char *hdr = (title && title[0]) ? title : "DESERT ISLAND";
     const char *st = (sub && sub[0]) ? sub : "LOADING...";
+    const char *banner = "DESERT ISLAND";
+    int dup = 1;
+    int tw = (int)text_w(CR_TH_FONT_M, banner);
+    for (int i = 0; dup && (hdr[i] || banner[i]); i++)
+        dup = hdr[i] == banner[i];
+
+    if (pct < 0)
+        pct = 0;
+    if (pct > 100)
+        pct = 100;
 
     cr_theme_bg(top);
 
     /* Outer Sega arcade frame */
     cr_theme_window(6, 6, 228, 228, top, CR_TH_WIN_BG, CR_TH_BORDER_ACT, 1);
 
-    /* Top Sega title banner */
+    /* Top Sega title banner, title centred */
     cr_theme_window(14, 14, 212, 28, top, CR_TH_HDR_BG, CR_TH_BORDER, 0);
-    cr_theme_text_m(26, 21, top, "DESERT ISLAND", 188, CR_TH_TITLE, CR_TH_HDR_BG);
+    cr_theme_text_m(14 + (212 - tw) / 2, 20, top, banner, 200, CR_TH_TITLE, CR_TH_HDR_BG);
 
     /* Framed island medallion in the centre (x=24..216, y=48..154) */
     cr_theme_window(24, 48, 192, 106, top, CR_TH_SKY_MID, CR_TH_BORDER, 0);
-    /* Sky bands inside medallion (no clouds) */
-    cv_rect(26, 50 - top, 188, 22, CR_TH_SKY_UPPER);
-    cv_rect(26, 72 - top, 188, 20, CR_TH_SKY_MID);
-    cv_rect(26, 92 - top, 188, 18, CR_TH_SKY_WARM);
-    cv_rect(26, 110 - top, 188, 10, CR_TH_SKY_HORIZON);
-    /* Setting sun */
-    cv_rect(164, 62 - top, 18, 14, CR_TH_SUN_GLOW);
-    cv_rect(166, 64 - top, 14, 10, CR_TH_SUN_CORE);
-    /* Simpler water */
-    cv_rect(26, 120 - top, 188, 16, CR_TH_SEA_TOP);
-    cv_rect(26, 136 - top, 188, 16, CR_TH_SEA_DEEP);
-    cv_rect(162, 125 - top, 22, 2, CR_TH_SEA_SHIMMER);
-    /* Island mound */
-    cv_rect(72, 118 - top, 86, 14, CR_TH_SAND_MID);
-    cv_rect(82, 112 - top, 66, 8, CR_TH_SAND_HI);
-    cv_rect(68, 131 - top, 94, 2, CR_TH_FOAM);
-    /* Palm trunk & canopy */
-    cv_rect(110, 74 - top, 6, 40, CR_TH_TRUNK_DARK);
-    cv_rect(112, 74 - top, 3, 38, CR_TH_TRUNK_LIGHT);
-    cv_rect(90, 66 - top, 46, 8, CR_TH_LEAF_DARK);
-    cv_rect(94, 62 - top, 38, 6, CR_TH_LEAF_MID);
-    cv_rect(100, 58 - top, 26, 4, CR_TH_LEAF_HI);
+    if (152 >= top && 50 < top + CR_TH_STRIP_H) {
+        static const uint8_t shore[] = {16, 30, 38, 43, 46, 47, 47, 45, 41, 34, 22};
+        /* Sky bands inside medallion (no clouds) */
+        cv_rect(26, 50 - top, 188, 22, CR_TH_SKY_UPPER);
+        cv_rect(26, 72 - top, 188, 20, CR_TH_SKY_MID);
+        cv_rect(26, 92 - top, 188, 18, CR_TH_SKY_WARM);
+        cv_rect(26, 110 - top, 188, 10, CR_TH_SKY_HORIZON);
+        /* Setting sun with a warm rim */
+        cr_theme_disc(176, 70, 10, top, CR_TH_SUN_GLOW);
+        cr_theme_disc(175, 69, 8, top, CR_TH_SUN_CORE);
+        /* Simpler water */
+        cv_rect(26, 120 - top, 188, 1, CR_TH_SEA_HORIZON);
+        cv_rect(26, 121 - top, 188, 15, CR_TH_SEA_TOP);
+        cv_rect(26, 136 - top, 188, 16, CR_TH_SEA_DEEP);
+        cv_rect(168, 126 - top, 18, 1, CR_TH_SEA_SHIMMER);
+        cv_rect(176, 131 - top, 14, 1, CR_TH_SEA_SHIMMER);
+        cv_rect(44, 140 - top, 12, 1, CR_TH_SEA_SHIMMER);
+        /* Rounded sandbank with a foam edge on its lower shore */
+        for (int row = 0; row < (int)sizeof shore; row++) {
+            int y = 117 + row, half = shore[row];
+            if (y < top || y >= top + CR_TH_STRIP_H)
+                continue;
+            cv_rect(112 - half, y - top, half * 2, 1, row >= 9 ? CR_TH_FOAM : CR_TH_SAND_SHAD);
+            if (row < 9) {
+                cv_rect(112 - half + 2, y - top, half * 2 - 4, 1, CR_TH_SAND_MID);
+                if (row < 7 && half > 6)
+                    cv_rect(112 - half + 3, y - top, half * 2 - 9, 1, CR_TH_SAND_HI);
+            }
+        }
+        /* Gently curved trunk */
+        for (int i = 0; i <= 44; i++) {
+            int y = 120 - i, x = 108 + (i * i * 7) / (44 * 44), w = 5 - (i * 2) / 44;
+            if (y < top || y >= top + CR_TH_STRIP_H)
+                continue;
+            cv_rect(x, y - top, w, 1, CR_TH_TRUNK_DARK);
+            cv_rect(x + 1, y - top, w - 2, 1, CR_TH_TRUNK_MID);
+            cv_rect(x + 1, y - top, 1, 1, CR_TH_TRUNK_LIGHT);
+        }
+        /* Five arcing fronds from the crown at (117, 76) */
+        {
+            static const int8_t fr[5][3] = {
+                {-34, -6, 24}, {-22, -26, 26}, {4, -30, 22}, {28, -22, 24}, {36, -2, 22}
+            };
+            for (int f = 0; f < 5; f++)
+                for (int s = 0; s <= 32; s++) {
+                    int x = 117 + (fr[f][0] * s) / 32;
+                    int y = 76 + (fr[f][1] * s) / 32 + (fr[f][2] * s * s) / (32 * 32);
+                    int blade = 1 + (3 * (32 - s)) / 32;
+                    if (y + blade < top || y >= top + CR_TH_STRIP_H)
+                        continue;
+                    cv_rect(x, y - top, 1, blade + 1, CR_TH_LEAF_DARK);
+                    cv_rect(x, y - top, 1, blade, CR_TH_LEAF_MID);
+                    if (s > 3 && s < 24)
+                        cv_rect(x, y - top, 1, 1, CR_TH_LEAF_HI);
+                }
+            cr_theme_disc(115, 79, 2, top, CR_TH_COCONUT);
+            cr_theme_disc(120, 80, 2, top, CR_TH_COCONUT);
+        }
+    }
 
-    /* Loading status window at bottom of frame */
+    /* Loading status window at bottom of frame. The banner already names the
+     * instrument, so a plain load shows its status and percentage instead. */
     cr_theme_window(14, 160, 212, 64, top, CR_TH_HDR_BG, CR_TH_BORDER, 0);
-    cr_theme_text_bg(24, 168, top, hdr, 192, CR_TH_TITLE, CR_TH_HDR_BG);
-    cr_theme_text_bg(24, 184, top, st, 192, CR_TH_LABEL, CR_TH_HDR_BG);
-    cr_theme_gauge(24, 204, 192, 10, top, pct < 0 ? 0 : pct > 100 ? 100 : pct, 100, CR_TH_ACCENT);
+    if (dup) {
+        char pc[8];
+        cr_theme_int(pc, pct, 0, sizeof pc);
+        cr_theme_cat(pc, "%", sizeof pc);
+        cr_theme_text_bg(24, 168, top, st, 192, CR_TH_TITLE, CR_TH_HDR_BG);
+        cr_theme_text_bg(24, 184, top, pc, 192, CR_TH_LABEL, CR_TH_HDR_BG);
+    } else {
+        cr_theme_text_bg(24, 168, top, hdr, 192, CR_TH_TITLE, CR_TH_HDR_BG);
+        cr_theme_text_bg(24, 184, top, st, 192, CR_TH_LABEL, CR_TH_HDR_BG);
+    }
+    cr_theme_gauge(24, 204, 192, 10, top, pct, 100, CR_TH_ACCENT);
 }
 
 void cr_theme_loading_draw(const char *title, const char *sub, int pct)

@@ -110,7 +110,7 @@ export function classifyFirmware(identity, info, port) {
   if (num >= 1 && num < 100) return { verdict: "allow", kind: "stock", name: `the official M-VAVE firmware (${identity})` };
   if (num === 0) return { verdict: "refuse", kind: "sloop", name: "Sloop's rescue mode (FM-1_000)" };
   if (num < 900) return { verdict: "refuse", kind: "unknown", name: `an unknown firmware (${identity})` };
-  if (/^choralroot\b/i.test(v)) return { verdict: "allow", kind: "choralroot", name: v };
+  if (/^(choralroot|desert island)\b/i.test(v)) return { verdict: "allow", kind: "choralroot", name: v };
   if (/^melodee\b/i.test(v)) return { verdict: "allow", kind: "melodee", name: `Melodee (${v.slice(8)})` };
   if (/sloop/i.test(v)) return { verdict: "refuse", kind: "sloop", name: "Sloop" };
   const f = /^felucca\s+(v)?(\d+)\.(\d+)(\S*)$/i.exec(v);
@@ -127,7 +127,7 @@ function classifySmk(identity, model, num, v) {
   if (model.toUpperCase() === "SMK-37" && num >= 900 && num < 1000)
     return { verdict: "refuse", kind: "other", name: `a firmware with its own updater (${identity})` };
   if (num >= 1 && num < 100) return { verdict: "allow", kind: "stock", name: `the official M-VAVE firmware (${identity})` };
-  if (/^choralroot\b/i.test(v)) return { verdict: "allow", kind: "choralroot", name: v };
+  if (/^(choralroot|desert island)\b/i.test(v)) return { verdict: "allow", kind: "choralroot", name: v };
   if (num >= 700 && num < 1000) return { verdict: "allow", kind: "smk", name: `an SMK-37 port (${identity}${v ? ", " + v : ""})` };
   return { verdict: "refuse", kind: "unknown", name: `an unknown firmware (${identity})` };
 }

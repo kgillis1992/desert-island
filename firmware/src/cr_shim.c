@@ -157,7 +157,7 @@ static void cr_splash(void)
         uint32_t w;
         lcd_fill(0, 196, 240, 44, T_BG);
         draw_text_box(0, 200, 240, &AF_S, "FONTS MISSING", T_THEME, 1);
-        draw_text_box(0, 218, 240, &AF_S, "INSTALL CHORALROOT AGAIN", T_TEXT, 1);
+        draw_text_box(0, 218, 240, &AF_S, "INSTALL DESERT ISLAND AGAIN", T_TEXT, 1);
         for (w = 0; w < 3000u; w += 10u) {
             fm1_wdt_feed();
             fm1_delay_ms(10);

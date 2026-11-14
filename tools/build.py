@@ -617,7 +617,7 @@ def main():
             raise SystemExit(f"--release {a.release}: an FM-1 release never names the SMK (BOARD=smk37 for that)")
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix")
-        VERSION = "ChoralRoot " + a.release.lower()      # e.g. ChoralRoot 1.0, ChoralRoot 1.1-rc1
+        VERSION = "Desert Island " + a.release.lower()      # e.g. ChoralRoot 1.0, ChoralRoot 1.1-rc1
         name = f"{stem}-{a.release}.fwsc"
         name1 = f"{stem}-{a.release}-1core.fwsc"     # the single-core package (docs/DUALCORE.md "Two packages")
         if BOARD != "fm1":          # choralroot-X.Y-smk37[-elite|-mke][-1core].fwsc

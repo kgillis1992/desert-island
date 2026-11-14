@@ -160,7 +160,7 @@ static void fm1_fault(const fm1_crash_t *c)
     uint32_t t0;
     fm1_audio_stop();
     lcd_fill(0, 0, 240, 240, UI_CRASH_BG);            /* fixed, outside the palettes */
-    draw_text_line(0, 8, 240, CR_FONT_M, "CHORALROOT CRASH", UI_CRASH_INK, UI_CRASH_BG, 1);
+    draw_text_line(0, 8, 240, CR_FONT_M, "DESERT ISLAND CRASH", UI_CRASH_INK, UI_CRASH_BG, 1);
     hexs(b, c->vec);
     draw_text_line(10, 40, 220, CR_FONT_M, b, UI_CRASH_INK, UI_CRASH_BG, 0);
     hexs(b, c->pc);
@@ -213,7 +213,7 @@ static void splash(void)
     cr_splash();
 #else
     lcd_fill(0, 0, 240, 240, T_BG);
-    draw_text_box(0, 94, 240, &AF_L, "CHORALROOT", T_THEME, 1);
+    draw_text_box(0, 94, 240, &AF_L, "DESERT ISLAND", T_THEME, 1);
     draw_text_box(0, 134, 240, &AF_S, FELUCCA_VERSION, T_MID, 1);
 #endif
 }

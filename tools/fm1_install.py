@@ -356,7 +356,7 @@ def classify_firmware(identity, info, port=None):
         return "refuse", "sloop", "Sloop's rescue mode (FM-1_000)"
     if num < 900:
         return "refuse", "unknown", f"an unknown firmware ({identity})"
-    if re.match(r"choralroot\b", v, re.I):
+    if re.match(r"(choralroot|desert island)\b", v, re.I):
         return "allow", "choralroot", v
     if re.match(r"melodee\b", v, re.I):
         return "allow", "melodee", f"Melodee ({v[8:]})"
@@ -381,7 +381,7 @@ def classify_smk(identity, model, num, v):
         return "refuse", "other", f"a firmware with its own updater ({identity})"
     if 1 <= num < 100:
         return "allow", "stock", f"the official M-VAVE firmware ({identity})"
-    if re.match(r"choralroot\b", v, re.I):
+    if re.match(r"(choralroot|desert island)\b", v, re.I):
         return "allow", "choralroot", v
     if 700 <= num < 1000:
         return "allow", "smk", f"an SMK-37 port ({identity}{', ' + v if v else ''})"
@@ -399,7 +399,7 @@ BUBBA_PORT = re.compile(r"bubba", re.I)
 # RemoteFM1's prefix: other fm1-base firmwares' update paths are not known here (docs/INSTALL-COMPAT.md "RemoteFM1")
 REMOTEFM1_ID = re.compile(r"52(?:00|(\d\d)(\d\d)(\d\d))")
 MFLASHER_URL = "https://github.com/jvitkauskas/m-flasher"   # the owner's advice for switching firmwares (3y237)
-BUBBA_TEXT = ("Bubba Machine's updater takes only M-VAVE's official package, so ChoralRoot cannot be installed over it "
+BUBBA_TEXT = ("Bubba Machine's updater takes only M-VAVE's official package, so Desert Island cannot be installed over it "
               "directly. Switch firmwares with M-Flasher and the M-Bootloader instead (" + MFLASHER_URL + "): it "
               "installs ChoralRoot's package (choralroot-X.Y.fwsc) through the chip's download mode.")
 
@@ -894,7 +894,7 @@ def id_text(p):
         return "none in update mode"
     if not p.info:
         return "none (no INFO answer: the stock firmware, or another without the backup protocol)"
-    return "none (not ChoralRoot: ChoralRoot from 0.22 has one)" if p.info[1] != "choralroot" else \
+    return "none (not Desert Island: a ChoralRoot from 0.22 has one)" if p.info[1] != "choralroot" else \
         "none (a ChoralRoot from before the unit ID: an update brings it)"
 
 
@@ -3141,8 +3141,8 @@ def info_lines(p, out):
     print(f"unit ID: {id_text(p)}", file=out)
     if not p.ident.loader:
         verdict, kind, name = classify_firmware(p.ident.text, p.version, p.name)
-        print(f"ChoralRoot can be installed over {name}" if verdict == "allow" else
-              f"ChoralRoot is not installed over {name} (docs/INSTALL-COMPAT.md)", file=out)
+        print(f"Desert Island can be installed over {name}" if verdict == "allow" else
+              f"Desert Island is not installed over {name} (docs/INSTALL-COMPAT.md)", file=out)
         if kind == "bubba":
             print(BUBBA_TEXT, file=out)
 
@@ -3282,7 +3282,7 @@ def run(a, backend, out, ask):
                                               "change that. " + BUBBA_TEXT)
         if kind == "other":                       # (its own updater and package format: never, not with --force)
             dev.link.close()
-            raise InstallError("unsupported", f"the keyboard runs {name}: ChoralRoot is not installed over it from "
+            raise InstallError("unsupported", f"the keyboard runs {name}: Desert Island is not installed over it from "
                                               "here, nothing was written. Return to the official firmware with that "
                                               "firmware's own updater first")
         if verdict == "refuse" and not a.force:

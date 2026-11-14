@@ -108,7 +108,7 @@ static int32_t fx_sg[NPART][3];       /* each part's send gains as the last bloc
 #endif
 /* each part's LEVEL gain (LEVEL_Q12 units) as the last block ended: a block's level is ramped from this to its target
  * sample by sample, not held as one step per block (the note-off cut: a level that falls to 0 in one step) */
-static int32_t fx_lvq[NPART];
+static int32_t fx_lvq[NPART];                    /* Q16: LEVEL_Q12 << 16, so the ramp lands on its target */
 static int32_t lim_g = 32768;
 /* Options > USB Level = Fixed (Felucca 1.0.5's MENU > USB LEVEL FIXED, #42: record over USB with the speaker turned
  * down): the mix goes to master_out at the full MASTER level, USB audio's master pair takes that (desert-island.c's
@@ -956,7 +956,7 @@ static inline __attribute__((always_inline)) int32_t mix_part_loop(const int32_t
     uint32_t i;
     for (i = 0; i < n; i++) {
         int32_t x, y = 0, a, l, rr;
-        int32_t lvl = lq;                               /* the level ramps a sample at a time (LEVEL_Q12 units in lq) */
+        int32_t lvl = lq >> 16;                         /* the level ramps a sample at a time (Q16 in lq) */
         lq += dl;
         if (side) {
             x = ((b[i] >> 2) * lvl) >> 10;
@@ -1043,6 +1043,7 @@ CR_HOT_CORE static void mix_part_out(track_t *t, int32_t *b, int32_t *side, uint
         slicer_track(t, 0, n);                          /* (the SLICER's step clock runs on) */
         if (MODP(t).on)
             mod_end(t);
+        fx_lvq[t - trk] = 0;                            /* idle: no level is held, so a note after it ramps up from silence */
         return;
     }
     {
@@ -1097,9 +1098,12 @@ CR_HOT_CORE static void mix_part_out(track_t *t, int32_t *b, int32_t *side, uint
         slicer_track(t, b, n);                          /* slicer.c: before the level, pan and sends */
         {
             /* the level ramps from the last block's (fx_lvq) to this block's target over the block's samples */
-            int32_t tgt = lvl;
+            int32_t tgt = lvl << 16;
             k[MX_LVL] = fx_lvq[t - trk];
-            k[MX_LDL] = (tgt - k[MX_LVL]) >> CTL_LOG2;
+            {
+                int32_t dd = tgt - k[MX_LVL];           /* a shift that rounds toward 0 (not down): the ramp never passes its target */
+                k[MX_LDL] = (dd + (dd < 0 ? 31 : 0)) >> CTL_LOG2;
+            }
             fx_lvq[t - trk] = tgt;
         }
         k[MX_GL] = gl;

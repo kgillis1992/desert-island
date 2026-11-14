@@ -115,103 +115,112 @@ static void di_draw_disc(int cx, int cy, int r, int top, uint16_t col)
     }
 }
 
-/*
- * Home background:
- * - Sky: clean gradient with sun, clouds removed.
- * - Water: simpler two-tone sea with two calm sun-shimmer lines, less clutter.
- * - Island & palm tree: bigger, filling the space freed by the condensed 1..11
- *   chord list and the compact key-info bar above the bottom boxes.
- */
+/* Home art stays inside the open space beside the chord list. All shapes are
+ * scanlines or short curves: no framebuffer, heap allocation or bitmap assets. */
 static void di_draw_island_bg(int top)
 {
-    /* 1. Cloud-free sky gradient (y = 0..95) */
+    /* Preserve the broad sunset stripes and the quiet, straight horizon. */
     cv_rect(0, 0 - top, 240, 22, CR_TH_SKY_TOP);
     cv_rect(0, 22 - top, 240, 22, CR_TH_SKY_UPPER);
     cv_rect(0, 44 - top, 240, 20, CR_TH_SKY_MID);
     cv_rect(0, 64 - top, 240, 18, CR_TH_SKY_WARM);
     cv_rect(0, 82 - top, 240, 14, CR_TH_SKY_HORIZON);
 
-    /* Warm sun disc in upper-right sky */
-    di_draw_disc(206, 26, 15, top, CR_TH_SUN_GLOW);
-    di_draw_disc(206, 26, 11, top, CR_TH_SUN_CORE);
+    /* A thin warm rim, with the light falling on the upper-left of the sun. */
+    di_draw_disc(211, 25, 14, top, CR_TH_SUN_GLOW);
+    di_draw_disc(210, 24, 12, top, CR_TH_SUN_CORE);
 
-    /* 2. Simpler water (y = 96..162): clean horizon + 2 simple sun reflection lines */
     cv_rect(0, 96 - top, 240, 1, CR_TH_SEA_HORIZON);
     cv_rect(0, 97 - top, 240, 22, CR_TH_SEA_TOP);
     cv_rect(0, 119 - top, 240, 44, CR_TH_SEA_DEEP);
-    cv_rect(194, 103 - top, 24, 2, CR_TH_SEA_SHIMMER);
-    cv_rect(198, 111 - top, 16, 2, CR_TH_SEA_SHIMMER);
+    cv_rect(202, 101 - top, 18, 1, CR_TH_SEA_SHIMMER);
+    cv_rect(199, 107 - top, 24, 1, CR_TH_SEA_SHIMMER);
+    cv_rect(210, 115 - top, 17, 1, CR_TH_SEA_SHIMMER);
 
-    /* 3. Bigger sandy island mound (cx = 152, y = 100..131, width up to 132px) */
-    if (133 >= top && 98 < top + CR_TH_STRIP_H) {
-        int base_y = 130;
-        int cx = 152;
-        int ih = 28;
-        for (int dy = 0; dy < ih; dy++) {
-            int y = base_y - dy;
-            int t = ih - dy;
-            int half = (t * t * 66) / (ih * ih) + 18;
-            uint16_t sc = dy > 16 ? CR_TH_SAND_HI : dy > 6 ? CR_TH_SAND_MID : CR_TH_SAND_SHAD;
-            cv_rect(cx - half, y - top, half * 2, 1, sc);
-            if (dy > 4)
-                cv_rect(cx - half + 4, y - top, half - 2, 1, CR_TH_SAND_HI);
-        }
-        /* Simple shoreline foam rim */
-        cv_rect(cx - 84, base_y + 1 - top, 168, 2, CR_TH_FOAM);
-    }
-
-    /* 4. Bigger curved palm tree trunk (base at (146, 108) up to crown at (158, 34)) */
-    if (110 >= top && 30 < top + CR_TH_STRIP_H) {
-        int ty0 = 108;
-        int th = 74;
-        for (int i = 0; i <= th; i++) {
-            int y = ty0 - i;
-            int x = 146 + (i * i * 12) / (th * th);
-            int w = 11 - (i * 5) / th;
-            uint16_t tc = (i % 6 == 0) ? CR_TH_TRUNK_DARK : CR_TH_TRUNK_MID;
-            cv_rect(x, y - top, w, 1, tc);
-            if (w > 3)
-                cv_rect(x + 1, y - top, 3, 1, CR_TH_TRUNK_LIGHT);
-        }
-        /* Larger coconuts cluster at the crown (158, 34) */
-        di_draw_disc(153, 38, 4, top, CR_TH_COCONUT);
-        di_draw_disc(162, 39, 4, top, CR_TH_COCONUT);
-        di_draw_disc(158, 43, 4, top, CR_TH_COCONUT);
-    }
-
-    /* 5. Bigger lush palm fronds radiating from crown (158, 34), spanning x=94..222 */
-    if (76 >= top && 6 < top + CR_TH_STRIP_H) {
-        static const int8_t fronds[7][2] = {
-            {-60,  10},
-            {-50, -14},
-            {-26, -24},
-            {  2, -26},
-            { 30, -22},
-            { 52, -10},
-            { 60,  14}
+    /* Rounded, low sandbank. The 29-byte profile gives deliberate pixel steps
+     * at the tips and an uninterrupted curve instead of a flat foam platform. */
+    if (133 >= top && 103 < top + CR_TH_STRIP_H) {
+        static const uint8_t shore[] = {
+            12, 24, 32, 38, 43, 47, 51, 54, 57, 59,
+            61, 62, 63, 64, 64, 64, 63, 62, 60, 58,
+            55, 52, 48, 43, 37, 30, 21, 11, 4
         };
-        int cx = 158;
-        int cy = 34;
+        for (int row = 0; row < (int)sizeof shore; row++) {
+            int y = 103 + row;
+            int half = shore[row];
+            if (y < top || y >= top + CR_TH_STRIP_H)
+                continue;
+            /* Foam follows only the lower shore; warm shadow sits above it. */
+            cv_rect(153 - half, y - top, half * 2, 1,
+                    row >= 25 ? CR_TH_FOAM : CR_TH_SAND_SHAD);
+            if (row < 25) {
+                int inset = row > 20 ? 5 : 2;
+                cv_rect(153 - half + inset, y - top, (half - inset) * 2, 1,
+                        CR_TH_SAND_MID);
+                if (row < 19 && half > 8)
+                    cv_rect(153 - half + 3, y - top, half * 2 - 11, 1,
+                            CR_TH_SAND_HI);
+            }
+        }
+        /* Small cast shadow anchors the trunk to the sand. */
+        cv_rect(143, 113 - top, 20, 1, CR_TH_SAND_MID);
+        cv_rect(139, 114 - top, 27, 2, CR_TH_SAND_MID);
+        cv_rect(143, 116 - top, 19, 1, CR_TH_SAND_MID);
+    }
+
+    /* One gently bent trunk, tapered from ten pixels to five. The shaded edge
+     * is continuous; sparse short growth rings leave the lit edge intact. */
+    if (115 >= top && 34 < top + CR_TH_STRIP_H) {
+        for (int i = 0; i <= 80; i++) {
+            int y = 114 - i;
+            int x = 144 + (i * i * 12) / (80 * 80);
+            int w = 10 - (i * 5) / 80;
+            if (y < top || y >= top + CR_TH_STRIP_H)
+                continue;
+            cv_rect(x, y - top, w, 1, CR_TH_TRUNK_DARK);
+            cv_rect(x + 1, y - top, w - 3, 1, CR_TH_TRUNK_MID);
+            cv_rect(x + 1, y - top, 2, 1, CR_TH_TRUNK_LIGHT);
+            if (i > 5 && i % 12 == 0)
+                cv_rect(x + 3, y - top, w - 4, 1, CR_TH_TRUNK_DARK);
+        }
+    }
+
+    /* Seven arcing, pointed fronds. Each quadratic spine carries a tapered
+     * blade, a dark underside and a fine upper highlight. No hanging combs.
+     * Values are tip dx, initial rise, and downward bend (relative to crown). */
+    if (77 >= top && 7 < top + CR_TH_STRIP_H) {
+        static const int8_t fronds[7][3] = {
+            {-61, -24, 50}, {-52, -62, 58}, {-29, -75, 54},
+            {  5, -76, 51}, { 36, -68, 52}, { 58, -43, 49},
+            { 62, -10, 49}
+        };
         for (int f = 0; f < 7; f++) {
-            int dx = fronds[f][0];
-            int dy = fronds[f][1];
-            int steps = 36;
-            for (int s = 0; s <= steps; s++) {
-                int droop = (s * s * 18) / (steps * steps);
-                int px = cx + (dx * s) / steps;
-                int py = cy + (dy * s) / steps + droop;
-                int thick = 6 - (s * 4) / steps;
-                if (thick < 2)
-                    thick = 2;
-                cv_rect(px - 1, py - top, 3, thick + 2, CR_TH_LEAF_DARK);
-                cv_rect(px - 1, py - 1 - top, 3, thick, CR_TH_LEAF_MID);
-                cv_rect(px, py - 2 - top, 2, 2, CR_TH_LEAF_HI);
-                if ((s & 3) == 2 && s > 4 && s < steps - 2) {
-                    int hang = 4 + (s < 20 ? 3 : 1);
-                    cv_rect(px, py + thick - top, 1, hang, CR_TH_LEAF_DARK);
+            for (int t = 0; t <= 64; t++) {
+                int x = 158 + (fronds[f][0] * t) / 64;
+                int y = 34 + (fronds[f][1] * t) / 64 +
+                        (fronds[f][2] * t * t) / (64 * 64);
+                /* Broad near the crown, narrowing to a single pixel tip. */
+                int blade = 1 + (5 * (64 - t) * (t + 16)) / (40 * 40);
+                if (f == 2 || f == 3) {
+                    /* Upright blades need width across their steep spine. */
+                    cv_rect(x - blade / 2, y - top, blade + (t < 60), 1,
+                            CR_TH_LEAF_DARK);
+                    cv_rect(x - blade / 2, y - top, blade, 1, CR_TH_LEAF_MID);
+                    if (t > 5 && t < 48)
+                        cv_rect(x - blade / 2, y - top, 1, 1, CR_TH_LEAF_HI);
+                } else {
+                    cv_rect(x, y - top, 1, blade + (t < 60), CR_TH_LEAF_DARK);
+                    cv_rect(x, y - top, 1, blade, CR_TH_LEAF_MID);
+                    if (t > 5 && t < 48)
+                        cv_rect(x, y - top, 1, 1, CR_TH_LEAF_HI);
                 }
             }
         }
+        /* Coconuts sit below the canopy, rather than being painted over. */
+        di_draw_disc(154, 39, 3, top, CR_TH_COCONUT);
+        di_draw_disc(161, 40, 3, top, CR_TH_COCONUT);
+        cv_rect(153, 37 - top, 2, 1, CR_TH_TRUNK_LIGHT);
+        cv_rect(160, 38 - top, 2, 1, CR_TH_TRUNK_MID);
     }
 }
 

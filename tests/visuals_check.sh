@@ -121,6 +121,23 @@ int main(void)
                            count_color(90, 14, 136, 95, CR_TH_TRUNK_MID) +
                            count_color(90, 14, 136, 95, CR_TH_TRUNK_DARK);
         assert(sand_px > 800 && palm_px > 800);
+        /* A curved shore must leave breathing room above the key panel, and
+         * must not regress to a wide, straight foam platform. */
+        unsigned foam_px = count_color(72, 98, 168, 38, CR_TH_FOAM);
+        assert(foam_px > 20 && foam_px < 150);
+        assert(count_color(72, 132, 168, 4, CR_TH_SEA_DEEP) == 168 * 4);
+        /* One continuous, slender trunk below the crown; no broken scanlines
+         * or extra stems in the open sky above the sand. */
+        for (int y = 70; y < 103; y++) {
+            unsigned trunk_px = count_color(72, y, 168, 1, CR_TH_TRUNK_LIGHT) +
+                                count_color(72, y, 168, 1, CR_TH_TRUNK_MID) +
+                                count_color(72, y, 168, 1, CR_TH_TRUNK_DARK);
+            assert(trunk_px >= 5 && trunk_px <= 10);
+        }
+        /* The water stays quiet: only a few short, single-pixel glints. */
+        unsigned shimmer_px = count_color(72, 97, 168, 39, CR_TH_SEA_SHIMMER);
+        assert(shimmer_px >= 30 && shimmer_px <= 80);
+
         /* Key info box (y=136..161) and side-by-side Chord/Lead boxes (y=163..237) */
         unsigned key_box_border = count_color(2, 136, 236, 26, CR_TH_BORDER_HI) +
                                   count_color(2, 136, 236, 26, CR_TH_BORDER);

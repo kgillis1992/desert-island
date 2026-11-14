@@ -126,7 +126,7 @@ int main(void)
          * must not regress to a wide, straight foam platform. */
         unsigned foam_px = count_color(72, 126, 168, 38, CR_TH_FOAM);
         assert(foam_px > 20 && foam_px < 400);  /* band moved down 28 px with the key-bar layout */
-        assert(count_color(72, 160, 168, 4, CR_TH_SEA_DEEP) == 168 * 4);
+        assert(count_color(72, 160, 168, 3, CR_TH_SEA_DEEP) == 168 * 3);  /* rows above the chord cards (y 163) */
         /* One continuous, slender trunk below the crown; no broken scanlines
          * or extra stems in the open sky above the sand. */
         for (int y = 98; y < 131; y++) {

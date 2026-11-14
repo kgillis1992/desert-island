@@ -1238,8 +1238,8 @@ static void di_x_in(int32_t *sc, int32_t *sd, int32_t *sr,
         /* Tremolo: one LFO per layer, shared by its two stereo channels.
          * Processing unity obtains its envelope without narrowing the audio. */
         di_tremolo_set_depth(&di_x.trem[p], fx_off ? 0 : di_songs_tremolo_get(p));
-        float rate = (cr_di_layers.tremolo_rate[p] + 2) * 0.125f;
-        if (di_x.trem[p].rate_hz != rate) di_tremolo_set_rate(&di_x.trem[p], rate);
+        uint32_t rate8 = (uint32_t)cr_di_layers.tremolo_rate[p] + 2u;   /* eighths of a Hz */
+        if (di_x.trem[p].rate_8ths != rate8) di_tremolo_set_rate(&di_x.trem[p], rate8);
         di_tremolo_process(&di_x.trem[p], gain, n);
         for (i = 0; i < n; i++) {
             int32_t l = di_x.part[p][0][i] + wet[0][i], r = di_x.part[p][1][i] + wet[1][i], m;

@@ -22,7 +22,7 @@ static int check_bypass(void)
     uint32_t i;
 
     di_tremolo_init(&st, SR);
-    di_tremolo_set_rate(&st, 6.5f);
+    di_tremolo_set_rate(&st, 52u);
     di_tremolo_set_depth(&st, 0);
 
     for (i = 0; i < 512u; i++) {
@@ -59,7 +59,7 @@ static int check_full_range_and_curve(void)
         uint32_t i;
 
         di_tremolo_init(&st, SR);
-        di_tremolo_set_rate(&st, 5.0f);
+        di_tremolo_set_rate(&st, 40u);
         di_tremolo_set_depth(&st, depths[d_idx]);
 
         for (i = 0; i < SR; i++)
@@ -106,7 +106,7 @@ static int check_rate_accuracy(float rate_hz)
     double measured_hz, rel_err;
 
     di_tremolo_init(&st, SR);
-    di_tremolo_set_rate(&st, rate_hz);
+    di_tremolo_set_rate(&st, (uint32_t)(rate_hz * 8.0f + 0.5f));
     di_tremolo_set_depth(&st, 127);
 
     for (i = 0; i < SR; i++)
@@ -152,7 +152,7 @@ static int check_no_clipping(void)
     for (d_idx = 0; d_idx < sizeof(depths) / sizeof(depths[0]); d_idx++) {
         di_tremolo_t st;
         di_tremolo_init(&st, SR);
-        di_tremolo_set_rate(&st, 11.3f);
+        di_tremolo_set_rate(&st, 90u);
         di_tremolo_set_depth(&st, depths[d_idx]);
 
         for (i = 0; i < 2048u; i++)

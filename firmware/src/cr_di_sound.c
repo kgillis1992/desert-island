@@ -2,14 +2,30 @@
 /* Firmware unity build: included after cr_ui.c, through cr_di_settings.c.
  * Keep the standard engine tables, original preset indices and patch blobs
  * intact. Both layers address this same filtered factory catalog. */
+/* Substring test (the firmware has no strstr): 1 when sub occurs in s. */
+static int cr_di_sound_has(const char *s, const char *sub)
+{
+    const char *a, *b;
+    for (; *s; s++) {
+        a = s;
+        b = sub;
+        while (*b && *a == *b) {
+            a++;
+            b++;
+        }
+        if (!*b)
+            return 1;
+    }
+    return 0;
+}
 static int cr_di_sound_is_bass(const char *name)
 {
     /* Existing factory metadata marks mono leads as well as basses. It cannot
      * classify bass, so filter the factory program names, plus FM TONE's
      * explicitly documented WOBBLE bass. This is unrelated to voice caps. */
-    return strstr(name, "BASS") || strstr(name, "Bass") ||
-           strstr(name, "bass") || !strcmp(name, "DEEP SUB") ||
-           !strcmp(name, "WOBBLE");
+    return cr_di_sound_has(name, "BASS") || cr_di_sound_has(name, "Bass") ||
+           cr_di_sound_has(name, "bass") || str_eq(name, "DEEP SUB") ||
+           str_eq(name, "WOBBLE");
 }
 static uint32_t cr_di_sound_count(uint32_t bank)
 {
@@ -68,8 +84,13 @@ static void cr_di_sound_name(uint32_t bank, uint32_t preset, char *out, uint32_t
     uint32_t pos = cr_di_sound_pool_pos(bank, preset);
     if (!size) return;
     if (e >= NENGINES || !pos) { out[0] = 0; return; }
-    snprintf(out, size, "%02u %s", (unsigned)preset + 1u,
-             ENGINES[e]->presets[pool_f0(e) + pos - 1u].name);
+    /* "%02u %s": two-digit preset number, then the name (no snprintf on the chip) */
+    char num[12];
+    cu_int(num, (int32_t)(preset + 1u), 0, sizeof num);
+    cu_cpy(out, preset + 1u < 10u ? "0" : "", size);
+    cu_cat(out, num, size);
+    cu_cat(out, " ", size);
+    cu_cat(out, ENGINES[e]->presets[pool_f0(e) + pos - 1u].name, size);
 }
 static uint32_t cr_di_sound_total(void)
 {

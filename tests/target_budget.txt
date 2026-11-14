@@ -22,7 +22,7 @@ p5_post 12
 p5_block 40
 fm1_alnk0_irq 13890
 fm1_timer5_irq 4511
-usb_poll 159
+usb_poll 175
 ep1_rx 120
 ua_service_paced 13
 ua_transmit 63

@@ -237,9 +237,19 @@ void cr_theme_footer(int top, const char *left, const char *right)
 {
     cr_theme_window(CR_TH_FTR_X, CR_TH_FTR_Y, CR_TH_FTR_W, CR_TH_FTR_H, top,
                     CR_TH_HDR_BG, CR_TH_BORDER, 0);
-    if (left && left[0])
-        cr_theme_text_bg(CR_TH_FTR_X + 6, CR_TH_FTR_Y + 5, top, left,
-                         right && right[0] ? 136 : 224, CR_TH_LABEL, CR_TH_HDR_BG);
+    if (left && left[0]) {
+        /* Footer hints are shown in capitals like every DI footer, unless the
+         * capitals would no longer fit (then the hint is left as written). */
+        int maxw = right && right[0] ? 136 : 224;
+        char up[48];
+        int i;
+        for (i = 0; left[i] && i + 1 < (int)sizeof up; i++)
+            up[i] = left[i] >= 'a' && left[i] <= 'z' ? (char)(left[i] - 32) : left[i];
+        up[i] = '\0';
+        cr_theme_text_bg(CR_TH_FTR_X + 6, CR_TH_FTR_Y + 5, top,
+                         !left[i] && (int)text_w(CR_TH_FONT_S, up) <= maxw ? up : left,
+                         maxw, CR_TH_LABEL, CR_TH_HDR_BG);
+    }
     if (right && right[0]) {
         int rw = (int)text_w(CR_TH_FONT_S, right);
         int rx = CR_TH_FTR_X + CR_TH_FTR_W - 6 - rw;
@@ -301,6 +311,101 @@ static void cr_theme_disc(int cx, int cy, int r, int top, uint16_t col)
     }
 }
 
+/* A soft disc in 1/16 px (centre and radius), clipped to the strip. */
+static void cr_theme_disc16(int cx16, int cy16, int r16, int top, uint16_t col)
+{
+    int x0 = (cx16 - r16) >> 4, x1 = (cx16 + r16) >> 4;
+    int y0 = (cy16 - r16) >> 4, y1 = (cy16 + r16) >> 4;
+    int rr = r16 * r16;
+    if (y1 < top || y0 >= top + CR_TH_STRIP_H)
+        return;
+    if (y0 < top)
+        y0 = top;
+    if (y1 >= top + CR_TH_STRIP_H)
+        y1 = top + CR_TH_STRIP_H - 1;
+    for (int y = y0; y <= y1; y++) {
+        int dy = y * 16 + 8 - cy16;
+        for (int x = x0; x <= x1; x++) {
+            int dx = x * 16 + 8 - cx16;
+            if (dx * dx + dy * dy <= rr)
+                cv_pset(x, y - top, col);
+        }
+    }
+}
+
+/* A full palm crown shared by the home art and the loading medallion. Eight
+ * fronds arch out of the crown on quadratic spines (control point, tip; in
+ * home-screen pixels, scaled by num/den). Each is a leaf that swells and then
+ * tapers to a point: a shaded underside, a lit upper face and a fine midrib,
+ * so the crown reads as one full, rounded palm top at 240x240. */
+static void cr_theme_palm_crown(int cx, int cy, int num, int den, int top)
+{
+    static const int8_t fr[8][5] = {
+        /* control dx, dy, tip dx, dy, widest radius (1/4 px) */
+        { -8, -28, -30, -20, 10}, {  8, -28,  30, -18, 10},
+        {-24, -26, -50,  -4, 13}, { 22, -26,  44,  -2, 13},
+        {-32, -12, -62,  20, 13}, { 30, -10,  58,  22, 13},
+        {-18,   0, -34,  34, 11}, { 18,   2,  32,  36, 11},
+    };
+    const int n = 56;
+    /* small crowns keep most of their leaf width so they still read as full */
+    int rnum = num * 3 + den, rden = den * 4;
+    int ext = (cy + (36 * num) / den + 6);
+    if (ext < top || cy - (34 * num) / den - 6 >= top + CR_TH_STRIP_H)
+        return;
+    for (int pass = 0; pass < 3; pass++) {
+        for (int f = 0; f < 8; f++) {
+            int c16x = fr[f][0] * 16 * num / den, c16y = fr[f][1] * 16 * num / den;
+            int t16x = fr[f][2] * 16 * num / den, t16y = fr[f][3] * 16 * num / den;
+            int rmax = fr[f][4] * 4 * rnum / rden;         /* 1/16 px */
+            for (int t = 0; t <= n - 2; t++) {
+                int a = 2 * (n - t) * t, b = t * t;
+                int x16 = cx * 16 + 8 + (a * c16x + b * t16x) / (n * n);
+                int y16 = cy * 16 + 8 + (a * c16y + b * t16y) / (n * n);
+                /* leaf profile: 0.64 of full width at the crown, widest at
+                 * 3/8 of the way out, a single pixel at the tip */
+                int r16 = rmax * (n - t) * (4 * t + n) * 16 / (25 * n * n);
+                if (r16 < 9)
+                    r16 = 9;
+                if (pass == 0)
+                    cr_theme_disc16(x16, y16 + 16, r16, top, CR_TH_LEAF_DARK);
+                else if (pass == 1)
+                    cr_theme_disc16(x16, y16 - 4, r16 - 4 > 8 ? r16 - 4 : 8, top, CR_TH_LEAF_MID);
+                else if (t > n / 10 && t < (n * 7) / 10)
+                    cr_theme_disc16(x16, y16 - r16 / 2, 8, top, CR_TH_LEAF_HI);
+            }
+        }
+    }
+    /* The crown's knot and a cluster of three coconuts under it. */
+    cr_theme_disc16(cx * 16 + 8, cy * 16 + 8 + 16, 40 * num / den + 8, top, CR_TH_LEAF_DARK);
+    cr_theme_disc16((cx - 4 * num / den) * 16 + 8, (cy + 5 * num / den) * 16 + 8,
+                    48 * num / den + 4, top, CR_TH_COCONUT);
+    cr_theme_disc16((cx + 3 * num / den) * 16 + 8, (cy + 6 * num / den) * 16 + 8,
+                    48 * num / den + 4, top, CR_TH_COCONUT);
+    cr_theme_disc16(cx * 16 + 8, (cy + 9 * num / den) * 16 + 8,
+                    44 * num / den + 4, top, CR_TH_COCONUT);
+    if (den <= 2 * num) {
+        cr_theme_disc16((cx - 5) * 16 + 8, (cy + 4) * 16 + 8, 13, top, CR_TH_TRUNK_MID);
+        cr_theme_disc16((cx + 2) * 16 + 8, (cy + 5) * 16 + 8, 13, top, CR_TH_TRUNK_MID);
+    }
+}
+
+/* Calm sea: a bright horizon line at y0, then three flat bands that deepen
+ * toward the viewer (h1, h2, h3 rows). Glints are drawn by the caller. */
+static void cr_theme_sea(int x0, int w, int y0, int h1, int h2, int h3, int top)
+{
+    cv_rect(x0, y0 - top, w, 1, CR_TH_SEA_HORIZON);
+    cv_rect(x0, y0 + 1 - top, w, h1, CR_TH_SEA_TOP);
+    cv_rect(x0, y0 + 1 + h1 - top, w, h2, CR_TH_SEA_MID);
+    cv_rect(x0, y0 + 1 + h1 + h2 - top, w, h3, CR_TH_SEA_DEEP);
+}
+
+/* A short, single-pixel glint centred on cx. */
+static void cr_theme_glint(int cx, int y, int w, int top)
+{
+    cv_rect(cx - w / 2, y - top, w, 1, CR_TH_SEA_SHIMMER);
+}
+
 /* Desert Island themed loading screen strip (replaces ChoralRoot stripes/splash).
  * The medallion is a small version of the home-screen island: sunset bands,
  * a round sun, quiet water, a rounded sandbank and a curved palm. */
@@ -340,13 +445,13 @@ void cr_theme_loading_strip(int top, const char *title, const char *sub, int pct
         /* Setting sun with a warm rim */
         cr_theme_disc(176, 70, 10, top, CR_TH_SUN_GLOW);
         cr_theme_disc(175, 69, 8, top, CR_TH_SUN_CORE);
-        /* Simpler water */
-        cv_rect(26, 120 - top, 188, 1, CR_TH_SEA_HORIZON);
-        cv_rect(26, 121 - top, 188, 15, CR_TH_SEA_TOP);
-        cv_rect(26, 136 - top, 188, 16, CR_TH_SEA_DEEP);
-        cv_rect(168, 126 - top, 18, 1, CR_TH_SEA_SHIMMER);
-        cv_rect(176, 131 - top, 14, 1, CR_TH_SEA_SHIMMER);
-        cv_rect(44, 140 - top, 12, 1, CR_TH_SEA_SHIMMER);
+        /* The same calm three-band water as HOME, glints under the sun */
+        cr_theme_sea(26, 188, 120, 8, 9, 14, top);
+        cr_theme_glint(176, 123, 12, top);
+        cr_theme_glint(177, 126, 8, top);
+        cr_theme_glint(178, 129, 4, top);
+        cr_theme_glint(48, 141, 8, top);
+        cr_theme_glint(184, 144, 6, top);
         /* Rounded sandbank with a foam edge on its lower shore */
         for (int row = 0; row < (int)sizeof shore; row++) {
             int y = 117 + row, half = shore[row];
@@ -368,26 +473,8 @@ void cr_theme_loading_strip(int top, const char *title, const char *sub, int pct
             cv_rect(x + 1, y - top, w - 2, 1, CR_TH_TRUNK_MID);
             cv_rect(x + 1, y - top, 1, 1, CR_TH_TRUNK_LIGHT);
         }
-        /* Five arcing fronds from the crown at (117, 76) */
-        {
-            static const int8_t fr[5][3] = {
-                {-34, -6, 24}, {-22, -26, 26}, {4, -30, 22}, {28, -22, 24}, {36, -2, 22}
-            };
-            for (int f = 0; f < 5; f++)
-                for (int s = 0; s <= 32; s++) {
-                    int x = 117 + (fr[f][0] * s) / 32;
-                    int y = 76 + (fr[f][1] * s) / 32 + (fr[f][2] * s * s) / (32 * 32);
-                    int blade = 1 + (3 * (32 - s)) / 32;
-                    if (y + blade < top || y >= top + CR_TH_STRIP_H)
-                        continue;
-                    cv_rect(x, y - top, 1, blade + 1, CR_TH_LEAF_DARK);
-                    cv_rect(x, y - top, 1, blade, CR_TH_LEAF_MID);
-                    if (s > 3 && s < 24)
-                        cv_rect(x, y - top, 1, 1, CR_TH_LEAF_HI);
-                }
-            cr_theme_disc(115, 79, 2, top, CR_TH_COCONUT);
-            cr_theme_disc(120, 80, 2, top, CR_TH_COCONUT);
-        }
+        /* The same full palm crown as HOME, at a little over half size */
+        cr_theme_palm_crown(117, 76, 11, 20, top);
     }
 
     /* Loading status window at bottom of frame. The banner already names the

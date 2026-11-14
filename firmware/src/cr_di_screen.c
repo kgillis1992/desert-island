@@ -130,12 +130,18 @@ static void di_draw_island_bg(int top)
     di_draw_disc(211, 25, 14, top, CR_TH_SUN_GLOW);
     di_draw_disc(210, 24, 12, top, CR_TH_SUN_CORE);
 
-    cv_rect(0, 96 - top, 240, 1, CR_TH_SEA_HORIZON);
-    cv_rect(0, 97 - top, 240, 22, CR_TH_SEA_TOP);
-    cv_rect(0, 119 - top, 240, 44, CR_TH_SEA_DEEP);
-    cv_rect(202, 101 - top, 18, 1, CR_TH_SEA_SHIMMER);
-    cv_rect(199, 107 - top, 24, 1, CR_TH_SEA_SHIMMER);
-    cv_rect(210, 115 - top, 17, 1, CR_TH_SEA_SHIMMER);
+    /* Calm water in three flat bands. The glints are a short column of
+     * narrowing dashes under the sun and one quiet pair low on either side
+     * of the island; nothing else breaks the bands. */
+    cr_theme_sea(0, 240, 96, 11, 12, 43, top);
+    cr_theme_glint(210, 99, 16, top);
+    cr_theme_glint(211, 102, 12, top);
+    cr_theme_glint(212, 105, 8, top);
+    cr_theme_glint(213, 108, 4, top);
+    cr_theme_glint(84, 123, 8, top);
+    cr_theme_glint(92, 127, 6, top);
+    cr_theme_glint(220, 122, 8, top);
+    cr_theme_glint(212, 126, 6, top);
 
     /* Rounded, low sandbank. The 29-byte profile gives deliberate pixel steps
      * at the tips and an uninterrupted curve instead of a flat foam platform. */
@@ -185,55 +191,8 @@ static void di_draw_island_bg(int top)
         }
     }
 
-    /* Seven arcing, pointed fronds. Each quadratic spine carries a tapered
-     * blade, a dark underside and a fine upper highlight. No hanging combs.
-     * Values are tip dx, initial rise, and downward bend (relative to crown). */
-    if (77 >= top && 7 < top + CR_TH_STRIP_H) {
-        static const int8_t fronds[7][3] = {
-            {-61, -24, 50}, {-52, -62, 58}, {-29, -75, 54},
-            {  5, -76, 51}, { 36, -68, 52}, { 58, -43, 49},
-            { 62, -10, 49}
-        };
-        /* Rounded leaf crown: a filled dome that the fronds grow out of. */
-        for (int yy = 20; yy <= 36; yy++) {
-            int dy = yy - 28;
-            int hw = 15 - (dy * dy) / 12;
-            if (hw < 2 || yy < top || yy >= top + CR_TH_STRIP_H)
-                continue;
-            cv_rect(158 - hw, yy - top, hw * 2, 1, CR_TH_LEAF_MID);
-            if (dy >= 3)
-                cv_rect(158 - hw + 1, yy - top, hw * 2 - 2, 1, CR_TH_LEAF_DARK);
-            if (dy <= -4)
-                cv_rect(158 - hw + 3, yy - top, hw * 2 - 6, 1, CR_TH_LEAF_HI);
-        }
-        for (int f = 0; f < 7; f++) {
-            for (int t = 0; t <= 64; t++) {
-                int x = 158 + (fronds[f][0] * t) / 64;
-                int y = 34 + (fronds[f][1] * t) / 64 +
-                        (fronds[f][2] * t * t) / (64 * 64);
-                /* Broad near the crown, narrowing to a single pixel tip. */
-                int blade = 1 + (5 * (64 - t) * (t + 16)) / (40 * 40);
-                if (f == 2 || f == 3) {
-                    /* Upright blades need width across their steep spine. */
-                    cv_rect(x - blade / 2, y - top, blade + (t < 60), 1,
-                            CR_TH_LEAF_DARK);
-                    cv_rect(x - blade / 2, y - top, blade, 1, CR_TH_LEAF_MID);
-                    if (t > 5 && t < 48)
-                        cv_rect(x - blade / 2, y - top, 1, 1, CR_TH_LEAF_HI);
-                } else {
-                    cv_rect(x, y - top, 1, blade + (t < 60), CR_TH_LEAF_DARK);
-                    cv_rect(x, y - top, 1, blade, CR_TH_LEAF_MID);
-                    if (t > 5 && t < 48)
-                        cv_rect(x, y - top, 1, 1, CR_TH_LEAF_HI);
-                }
-            }
-        }
-        /* Coconuts sit below the canopy, rather than being painted over. */
-        di_draw_disc(154, 39, 3, top, CR_TH_COCONUT);
-        di_draw_disc(161, 40, 3, top, CR_TH_COCONUT);
-        cv_rect(153, 37 - top, 2, 1, CR_TH_TRUNK_LIGHT);
-        cv_rect(160, 38 - top, 2, 1, CR_TH_TRUNK_MID);
-    }
+    /* A full palm crown on the trunk's top (shared with the loading art). */
+    cr_theme_palm_crown(158, 33, 1, 1, top);
 }
 
 static void di_draw_card(int x, int y, int w, int h, int top, uint16_t bg, uint16_t border)
@@ -260,6 +219,10 @@ static void di_screen_text_bg(int x, int y, int top, const char *s, int maxw, ui
 
 static void di_draw_chord_slots(const cr_di_screen_t *s, int top)
 {
+    /* A dark backing behind the rows and their 1 px gaps, so the list reads
+     * as one menu column instead of tiles floating over the sky. */
+    if (top < CR_TH_KEY_Y)
+        cv_rect(0, 0 - top, CR_TH_SLOTS_X + CR_TH_SLOTS_W + 2, CR_TH_KEY_Y, CR_TH_BG_DARK);
     for (int i = 0; i < DI_SLOT_COUNT; i++) {
         int y = CR_TH_SLOTS_Y + i * CR_TH_SLOT_STEP;
         const cr_di_slot_t *slot = &s->settings.slots[i];
@@ -406,7 +369,7 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
         if (s->latch) {
             di_screen_cpy(badge, "LATCH", sizeof(badge));
             cv_rect(bx, by - top, bw, bh, CR_TH_ACCENT);
-            di_screen_text_bg(bx + 7, by + 4, top, badge, bw - 8, CR_TH_WIN_BG, CR_TH_ACCENT);
+            di_screen_text_bg(bx + 7, by + 2, top, badge, bw - 8, CR_TH_WIN_BG, CR_TH_ACCENT);
         } else if (slot_idx >= 0) {
             char sym[12];
             di_screen_cpy(badge, "#", sizeof(badge));
@@ -419,7 +382,7 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
             cv_rect(bx, by + bh - 1 - top, bw, 1, CR_TH_TITLE);
             cv_rect(bx, by - top, 1, bh, CR_TH_TITLE);
             cv_rect(bx + bw - 1, by - top, 1, bh, CR_TH_TITLE);
-            di_screen_text_bg(bx + 5, by + 4, top, badge, bw - 8, CR_TH_TITLE, CR_TH_WIN_BG);
+            di_screen_text_bg(bx + 5, by + 2, top, badge, bw - 8, CR_TH_TITLE, CR_TH_WIN_BG);
         }
     }
 }

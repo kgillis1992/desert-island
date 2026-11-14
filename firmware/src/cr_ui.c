@@ -5954,7 +5954,7 @@ static void cu_di_route_draw(void)
             cu_int(name, i + 1, 0, sizeof name);
             cu_cat(name, " > ", sizeof name);
             cu_cat(name, DI_X_NAME[i], sizeof name);
-            cr_theme_row(CR_TH_BODY_X, 26 + (int)i * 27, CR_TH_BODY_W, 25, top,
+            cr_theme_row(CR_TH_BODY_X, 27 + (int)i * 27, CR_TH_BODY_W, 25, top,
                          name, "FIXED", 0, -1, 0, 0);
         }
         cr_theme_window(CR_TH_BODY_X, 163, CR_TH_BODY_W, 50, top,
@@ -6022,16 +6022,16 @@ static void cu_di_editor_draw(void)
             cv_begin(240, 40, CR_TH_BG_DARK);
             cr_theme_bg(top);
             cr_theme_header(top, "SONG MODE", slot_str);
-            cr_theme_row(CR_TH_BODY_X, 28, CR_TH_BODY_W, 42, top,
+            cr_theme_row(CR_TH_BODY_X, 27, CR_TH_BODY_W, 43, top,
                          "Active Song", slot_str, 1, (int)di_song_active + 1, 11, CR_TH_TITLE);
-            cr_theme_row(CR_TH_BODY_X, 74, CR_TH_BODY_W, 42, top,
+            cr_theme_row(CR_TH_BODY_X, 73, CR_TH_BODY_W, 43, top,
                          "Chord Sound", chord_snd, 0, -1, 0, 0);
-            cr_theme_row(CR_TH_BODY_X, 120, CR_TH_BODY_W, 42, top,
+            cr_theme_row(CR_TH_BODY_X, 119, CR_TH_BODY_W, 43, top,
                          "Lead Sound", lead_snd, 0, -1, 0, 0);
-            cr_theme_window(CR_TH_BODY_X, 166, CR_TH_BODY_W, 46, top,
+            cr_theme_window(CR_TH_BODY_X, 165, CR_TH_BODY_W, 43, top,
                             CR_TH_WIN_BG, CR_TH_BORDER, 0);
-            cr_theme_text_bg(CR_TH_BODY_X + 6, 173, top, "Top row keys 1-11: select song", 224, CR_TH_LABEL, CR_TH_WIN_BG);
-            cr_theme_text_bg(CR_TH_BODY_X + 6, 191, top, "Auto-saves current song on switch", 224, CR_TH_TEXT, CR_TH_WIN_BG);
+            cr_theme_text_bg(CR_TH_BODY_X + 6, 170, top, "Top row keys 1-11: select song", 224, CR_TH_LABEL, CR_TH_WIN_BG);
+            cr_theme_text_bg(CR_TH_BODY_X + 6, 186, top, "Auto-saves current song on switch", 224, CR_TH_TEXT, CR_TH_WIN_BG);
             cr_theme_footer(top, "TOP ROW 1-11", "SEQ: EXIT");
             cv_blit(0, top);
         }
@@ -6149,7 +6149,7 @@ static void cu_di_editor_draw(void)
             cr_theme_bg(top);
             cr_theme_header(top, cu_di_edit_mode ? "CHORD EDIT" : "CHORD INFO", hdr_r);
             for (int i = 0; i < 5; i++) {
-                int y = 26 + i * 37;
+                int y = 27 + i * 37;
                 int hi = (i == cu_di_edit_hi);
                 cr_theme_row(CR_TH_BODY_X, y, CR_TH_BODY_W, 34, top,
                              klabels[i], vals[i], hi, -1, 0, 0);
@@ -10361,19 +10361,24 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
                 cr_theme_int(num, (int)s->n_items, 0, sizeof num);
                 cr_theme_cat(idx_b, num, sizeof idx_b);
             }
-            cr_theme_panel(8, 28, 224, 22, top, CR_TH_HDR_BG, CR_TH_BORDER);
+            cr_theme_panel(8, 30, 224, 20, top, CR_TH_HDR_BG, CR_TH_BORDER);
             /* The header already shows a picker's own label: do not repeat it. */
-            cr_theme_text_bg(14, 33, top,
+            cr_theme_text_bg(14, 32, top,
                              s->label[0] && strcmp(s->label, hdr_l) ? s->label : "CHOOSE",
                              164, CR_TH_LABEL, CR_TH_HDR_BG);
-            if (idx_b[0]) cr_theme_text_bg(184, 33, top, idx_b, 44, CR_TH_ACCENT, CR_TH_HDR_BG);
+            if (idx_b[0]) cr_theme_text_bg(226 - (int)text_w(CR_TH_FONT_S, idx_b), 32, top, idx_b, 44, CR_TH_ACCENT, CR_TH_HDR_BG);
 
             for (i = 0; i < 3u; i++) {
                 int y = 54 + (int)i * 28;
                 int idx = (int)s->sel + (int)i - 1;
                 int sel = (i == 1u);
-                /* An empty neighbour (list start or end) is a blank row, not "-". */
-                cr_theme_row(8, y, 224, 25, top, cu_di_pick_at(s, idx), "", sel, -1, 0, 0);
+                /* An empty neighbour (list start or end) is a quiet, recessed
+                 * slot rather than a blank framed row or a "-". */
+                if (!sel && !cu_di_pick_at(s, idx)[0]) {
+                    cv_rect(8, y - top, 224, 25, CR_TH_DIM);
+                    cv_rect(9, y + 1 - top, 222, 23, CR_TH_WIN_ALT);
+                } else
+                    cr_theme_row(8, y, 224, 25, top, cu_di_pick_at(s, idx), "", sel, -1, 0, 0);
             }
             cr_theme_panel(8, 142, 224, 68, top, CR_TH_WIN_ALT, CR_TH_BORDER);
             cr_theme_text_bg(14, 148, top, "VALUE / STATUS", 200, CR_TH_LABEL, CR_TH_WIN_ALT);
@@ -10387,7 +10392,7 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
             const char *p_prev = cu_di_pick_at(s, (int)s->sel - 1);
             const char *p_cur  = cu_di_pick_at(s, (int)s->sel);
             const char *p_next = cu_di_pick_at(s, (int)s->sel + 1);
-            cr_theme_panel(8, 28, 224, 26, top, CR_TH_HDR_BG, CR_TH_BORDER_ACT);
+            cr_theme_panel(8, 30, 224, 25, top, CR_TH_HDR_BG, CR_TH_BORDER_ACT);
             if (p_prev[0]) cr_theme_text_bg(14, 35, top, p_prev, 64, CR_TH_DIM, CR_TH_HDR_BG);
             cr_theme_text_m(84, 33, top, p_cur[0] ? p_cur : hdr_l, 84, CR_TH_TITLE, CR_TH_HDR_BG);
             if (p_next[0]) cr_theme_text_bg(172, 35, top, p_next, 56, CR_TH_DIM, CR_TH_HDR_BG);
@@ -10412,9 +10417,9 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
                 int sel = (i == s->lm_slot);
                 int used = (s->lm_used >> i) & 1u;
                 uint16_t pbg = sel ? CR_TH_WIN_SEL : (used ? CR_TH_WIN_ALT : CR_TH_BAR_BG);
-                cr_theme_panel(sx, 28, 26, 22, top, pbg, sel ? CR_TH_BORDER_ACT : CR_TH_BORDER);
+                cr_theme_panel(sx, 30, 26, 21, top, pbg, sel ? CR_TH_BORDER_ACT : CR_TH_BORDER);
                 cr_theme_int(b, (int)i + 1, 0, sizeof b);
-                cr_theme_text_bg(sx + 9, 33, top, b, 16,
+                cr_theme_text_bg(sx + 13 - (int)text_w(CR_TH_FONT_S, b) / 2, 33, top, b, 16,
                                  sel ? CR_TH_TITLE : (used ? CR_TH_ACCENT : CR_TH_DIM), pbg);
             }
             cr_theme_panel(8, 54, 224, 44, top, CR_TH_WIN_ALT, CR_TH_BORDER);

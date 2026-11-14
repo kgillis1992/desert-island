@@ -143,11 +143,7 @@ static void cr_di_sound_step(uint32_t layer, int32_t step)
 }
 static void cr_di_sound_defaults(void)
 {
-    uint32_t l, b;
+    uint32_t l;
     for (l = 0; l < 2u; l++)
-        for (b = 0; b < cr_di_sound_banks(); b++)
-            if (cr_di_sound_engine(b) == trk[l].eng_req) {
-                cr_di_sound_load(l, b, 0);
-                break;
-            }
+        cr_di_sound_select(l, 0);   /* both layers start on the first shared sound */
 }

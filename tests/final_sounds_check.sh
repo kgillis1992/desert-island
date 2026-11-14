@@ -81,7 +81,7 @@ int main(void)
         assert(cr_di_sound_pos(l) == 1u);
         assert(cr_di_layer_get(&cr_di_layers, l, CR_DI_SOUND) == 1);
         assert(hs.sound_pos[l] == 1u);
-        assert(hs.sound_total[l] == cr_di_sound_count(cr_di_sound_bank_of(trk[l].eng_req)));
+        assert(hs.sound_total[l] == cr_di_sound_total());
         cu_di_sound_label(l, lbl0, sizeof lbl0);
         assert(!strncmp(lbl0, "1/", 2));
         assert(!cr_di_sound_is_bass(psnd[l].name));
@@ -136,12 +136,12 @@ int main(void)
             cu_di_sound_label(0, lbl0, sizeof lbl0);
             cu_di_sound_label(1, lbl1, sizeof lbl1);
             assert(!strcmp(lbl0, lbl1));
-            snprintf(expected_lbl, sizeof expected_lbl, "%u/%u %s", (unsigned)(p + 1u), (unsigned)cnt, psnd[0].name);
+            snprintf(expected_lbl, sizeof expected_lbl, "%u/%u %s", (unsigned)(idx + 1u), (unsigned)total, psnd[0].name);
             assert(!strcmp(lbl0, expected_lbl));
 
             cu_di_home_state(&hs);
-            assert(hs.sound_pos[0] == p + 1u && hs.sound_pos[1] == p + 1u);
-            assert(hs.sound_total[0] == cnt && hs.sound_total[1] == cnt);
+            assert(hs.sound_pos[0] == idx + 1u && hs.sound_pos[1] == idx + 1u);
+            assert(hs.sound_total[0] == total && hs.sound_total[1] == total);
 
             cr_di_sound_name(b, p, cname0, sizeof cname0);
             cr_di_sound_name(b, p, cname1, sizeof cname1);

@@ -194,6 +194,18 @@ static void di_draw_island_bg(int top)
             {  5, -76, 51}, { 36, -68, 52}, { 58, -43, 49},
             { 62, -10, 49}
         };
+        /* Rounded leaf crown: a filled dome that the fronds grow out of. */
+        for (int yy = 20; yy <= 36; yy++) {
+            int dy = yy - 28;
+            int hw = 15 - (dy * dy) / 12;
+            if (hw < 2 || yy < top || yy >= top + CR_TH_STRIP_H)
+                continue;
+            cv_rect(158 - hw, yy - top, hw * 2, 1, CR_TH_LEAF_MID);
+            if (dy >= 3)
+                cv_rect(158 - hw + 1, yy - top, hw * 2 - 2, 1, CR_TH_LEAF_DARK);
+            if (dy <= -4)
+                cv_rect(158 - hw + 3, yy - top, hw * 2 - 6, 1, CR_TH_LEAF_HI);
+        }
         for (int f = 0; f < 7; f++) {
             for (int t = 0; t <= 64; t++) {
                 int x = 158 + (fronds[f][0] * t) / 64;
@@ -355,7 +367,8 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
     badge[0] = '\0';
     if (s->latch) {
         di_screen_cpy(badge, "LATCH", sizeof(badge));
-        di_screen_text_bg(CR_TH_KEY_X + 176, y2, top, badge, 56, CR_TH_ACCENT, CR_TH_WIN_BG);
+        cv_rect(CR_TH_KEY_X + 172, y2 - 1 - top, 58, 13, CR_TH_ACCENT);
+        di_screen_text_bg(CR_TH_KEY_X + 178, y2, top, badge, 50, CR_TH_WIN_BG, CR_TH_ACCENT);
     } else if (slot_idx >= 0) {
         char sym[12];
         di_screen_cpy(badge, "#", sizeof(badge));

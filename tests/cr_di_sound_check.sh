@@ -16,8 +16,8 @@ int main(void)
 {
     uint32_t b, l, k, n, gated;
     emu_flash_open(); cr_bank_boot(); power_on(); cr_ui_init();
-    assert(!strcmp(psnd[0].name, "TINE EP"));
-    assert(!strcmp(psnd[1].name, "LUSH PAD"));
+    assert(cr_di_sound_index_of(0) == 0u && cr_di_sound_index_of(1) == 0u);
+    assert(!strcmp(psnd[0].name, psnd[1].name));
     for (b = 0; b < cr_di_sound_banks(); b++) {
         uint32_t e = cr_di_sound_engine(b);
         char name[32];

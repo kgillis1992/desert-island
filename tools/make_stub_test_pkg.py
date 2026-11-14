@@ -4,7 +4,7 @@
 """Test packages for the boot stub (docs/BOOT-SAFETY.md "As built": the device test plan and the host tests), made
 from a build's outputs:
 
-  tools/make_stub_test_pkg.py MODE [--app build/choralroot.bin] [--ota build/loader/ota.bin] [-o OUT.fwsc]
+  tools/make_stub_test_pkg.py MODE [--app build/desert-island.bin] [--ota build/loader/ota.bin] [-o OUT.fwsc]
 
   bad-marker   FOR THE DEVICE, with the Transporter at hand. The build as it is, but the marker's body CRC is wrong
                (the marker's own CRC and every directory CRC hold, sector 0x4000 is the build's). It installs like
@@ -38,7 +38,7 @@ def bad_marker(body):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mode", choices=("bad-marker", "other-body", "old-stub", "no-stub", "no-stub-other"))
-    ap.add_argument("--app", type=Path, default=SRC / "build" / "choralroot.bin")
+    ap.add_argument("--app", type=Path, default=SRC / "build" / "desert-island.bin")
     ap.add_argument("--ota", type=Path, default=SRC / "build" / "loader" / "ota.bin")
     ap.add_argument("-o", "--out", type=Path)
     ap.add_argument("--product", help="the identity (default: FM-1_920; --board smk37: SMK-37 Pro_920)")

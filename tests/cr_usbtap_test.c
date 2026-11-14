@@ -3,7 +3,7 @@
 /* Does the USB recording change what the instrument itself plays? (the owner, 2026-10-12; docs/USB-AUDIO.md "Does USB
  * recording affect the sound?") The mix on the host as tests/cr_cpu1_test.c builds it (tests/hostsim.c with CR_FX 1,
  * CR_CPU1 1 and FELUCCA_UAC 1: fx.c's capture stage, usb.c's ring and resampler), and around it the lines of
- * choralroot.c's mix_block shim and audio.c's audio_block that touch the capture, copied below (block()).
+ * desert-island.c's mix_block shim and audio.c's audio_block that touch the capture, copied below (block()).
  * One passage (a loud chord with a chord change over a bass note, then the releases: the limiter works) is rendered
  * in five USB states, and the words the DAC is given are hashed, all 24 bits of them (the Q15 sample x 128 plus
  * Output Clean's seven bits under it):
@@ -19,7 +19,7 @@
  * output chain: Fixed and Master differ by design below full MASTER; that is checked to be so, and said.)
  *   cc -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_usbtap_test tests/cr_usbtap_test.c -lm */
 #define CR_CPU1 1
-#define CR_FX 1                         /* as choralroot.c: ChoralRoot's delay and reverb after the parts (cr_fx.c) */
+#define CR_FX 1                         /* as desert-island.c: Desert Island's delay and reverb after the parts (cr_fx.c) */
 #define FELUCCA_UAC 1
 #ifndef FELUCCA_VA
 #define FELUCCA_VA 1
@@ -52,14 +52,14 @@ static const char *const U_NAME[U_N] = {"USB Record Off", "On, the stream closed
 static uint64_t hash;                               /* the DAC's words */
 static uint32_t staged_nz, fed, resampled, cdc;     /* what the capture did meanwhile (the test is not vacuous) */
 
-/* one block as the unit runs it. The lines between the rules are choralroot.c's mix_block shim (the engine's tick and
+/* one block as the unit runs it. The lines between the rules are desert-island.c's mix_block shim (the engine's tick and
  * the click left out: no chord engine and no metronome here) and audio.c's audio_block; fx.c's mix_block, out_master,
  * usb_fixed_dac and usb.c's ua_block48 / ua_feed are the firmware's own */
 static void block(void)
 {
     int32_t out[2 * CTL];
     uint32_t i, n = CTL;
-    /* ---- choralroot.c mix_block (the shim) */
+    /* ---- desert-island.c mix_block (the shim) */
     ua_stage_on = ua.cap_alt && !cdc;               /* (USB_CDC_ON: the console is presented, USB Record Off) */
     mix_block(out, n);                              /* fx.c */
     if (ua_stage_on) {
@@ -114,7 +114,7 @@ static void render(const struct cfg *c, uint64_t r[4])
     static const uint8_t CH1[4] = {48, 60, 64, 67}, CH2[4] = {50, 62, 65, 69};
     uint32_t i, k;
     host_tracks_init();
-    voice_fade_steal = 1;                           /* as ChoralRoot (cr_out.c) */
+    voice_fade_steal = 1;                           /* as Desert Island (cr_out.c) */
     if (c->pair == 0) {                             /* CZ-1 chords with sends over a VA bass (the stereo side) */
         host_preset(&trk[0], ENGI_CZ, 0u);
         host_preset(&trk[1], ENGI_VA, 19u);

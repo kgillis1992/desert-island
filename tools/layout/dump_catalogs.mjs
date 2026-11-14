@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// ChoralRoot FM-1 layout tool: today's built-in layouts as layout files (docs/LAYOUT-TOOL.md, "The file format").
+// Desert Island FM-1 layout tool: today's built-in layouts as layout files (docs/LAYOUT-TOOL.md, "The file format").
 //   node tools/layout/dump_catalogs.mjs            writes design/layouts/<engine>.json for every engine the unit shows
 //   node tools/layout/dump_catalogs.mjs --check    writes nothing: exit 1 when a file is not what the firmware says
 // The text is lay_catalog's answer (build/layout-web/crlayout.wasm: sh tools/layout/build_layout.sh first) through

@@ -77,7 +77,7 @@ expected = json.loads(Path('build/host/cr_di_layout_expected.json').read_text())
 assert len(states) == len(expected), (len(states),len(expected))
 for i,(actual,want) in enumerate(zip(states,expected)):
     assert actual == want, f'gesture {i}: synth {actual}, expected {want}'
-assert 'desert-island: off' not in log, 'hidden ChoralRoot switch survived'
+assert 'desert-island: off' not in log, 'hidden Desert Island switch survived'
 print('cr_di_layout_check: all 11 top-row chords and 16 lower scale keys passed (held and retained harmony)')
 print('cr_di_layout_check: default latch off, PLAY hold/switch/release, overlapping keys and fixed DI layout passed')
 PY

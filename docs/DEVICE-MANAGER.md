@@ -4,10 +4,10 @@
 headless Chromium with `?sim=1`; not yet run against a device). See "As built" at the end. Planned as follows. A page on the site next to the installer: the FM-1's sounds and loops on the left, a library
 on the right, drag or Place between them, audition from the browser. The model is Baud Girl's FM-1+VA device
 manager (https://baudgirl.com/work/FM-1+VA/device-manager: Your FM-1 | Library, Place / Keep, Rename, Swap with,
-Save as a file, Back up everything, Install a backup, Undo, an on-screen keyboard), fitted to ChoralRoot's model
+Save as a file, Back up everything, Install a backup, Undo, an on-screen keyboard), fitted to Desert Island's model
 of presets per engine (docs/PRESETS.md) and of loops in ten slots (docs/LOOPER.md).
 
-## What ChoralRoot already has that the page builds on
+## What Desert Island already has that the page builds on
 
 - The backup protocol over USB MIDI SysEx (web/fm1backup.js, docs/SOUNDS.md): every stored object by id: the
   settings (1), the 32 user sound records (6), the patch stores of VA (7), FM6 (9..13), CZ-1 (14..21), FM TONE
@@ -18,13 +18,13 @@ of presets per engine (docs/PRESETS.md) and of loops in ten slots (docs/LOOPER.m
   preset names per engine (`FACTORY_PRESETS`, pinned to the firmware by `sound_templates --check`); .syx for FM6
   (DX7) and CZ-1 tones.
 - The FM-1 plays MIDI notes in on its channels (CHORD 1, BASS 2 by default; docs/INTEGRATION.md) and sends its
-  audio over USB (ChoralRoot In), so the browser can audition a placed sound through Web MIDI and the user hears it
+  audio over USB (Desert Island In), so the browser can audition a placed sound through Web MIDI and the user hears it
   on the unit.
 - SysEx 73 DEBUG / 74 SCREEN (the device's counters; the screen off for tests).
 
 ## The page: `manager.html` on the site (self-contained like the installer, made by web/make_site.py)
 
-Two panes under a header with the connection state (Web MIDI, "ChoralRoot FM-1"; Chrome / Edge; the installer's
+Two panes under a header with the connection state (Web MIDI, "Desert Island FM-1"; Chrome / Edge; the installer's
 "Device not found?" text reused), the firmware version read from the device, and the Sounds / Loops tabs.
 
 **Left: Your FM-1.** Tabs per engine in the picker's order (FM6, FM TONE, VA, CZ-1, WHEEL: five since 0.18; FM6, FM
@@ -89,15 +89,15 @@ docs/SOUNDS.md.
   change it until the page reloads; it answers busy while `sim.playing`. The keyboard and the audition show what they
   would send.
 - **Connection:** Web MIDI with SysEx, the in and out ports whose name is an FM-1's (`fm1manager.js MANAGER_PORT_RE`:
-  "ChoralRoot FM-1", or the "FM-1" a Mac keeps for a device it first saw with another firmware, GitHub issue 32; the
-  INFO answer then decides: a port that does not answer as ChoralRoot is refused); `onstatechange`
-  re-attaches on hot-plug; INFO must answer ChoralRoot. Nothing is enabled until the objects are read.
+  "Desert Island FM-1", or the "FM-1" a Mac keeps for a device it first saw with another firmware, GitHub issue 32; the
+  INFO answer then decides: a port that does not answer as Desert Island is refused); `onstatechange`
+  re-attaches on hot-plug; INFO must answer Desert Island. Nothing is enabled until the objects are read.
 - **Writes:** `ManagerSession.apply`: the changed objects through `writeSounds` (PUT, no restart), the set before kept
   (20 steps), then a full read-back; busy (rc 3) is not retried: "Stop the loop on the FM-1 first", no undo step. Undo
   writes the previous set's changed objects back and reads again. Install a backup ends with RESTART (it restores the
   settings).
-- **Audition, and what the protocol lacks:** ChoralRoot answers only the backup subset of the editor protocol
-  (EDITOR_PROTOCOL.md "ChoralRoot: backup and restore"): `PRESET` (8) and `UP_LOAD` (20) get no reply and do nothing,
+- **Audition, and what the protocol lacks:** Desert Island answers only the backup subset of the editor protocol
+  (EDITOR_PROTOCOL.md "Desert Island: backup and restore"): `PRESET` (8) and `UP_LOAD` (20) get no reply and do nothing,
   for factory presets and user records alike. What the firmware does take over MIDI is a **program change**: on the
   chord channel the position in the chord part's *current* engine's pool (0 INIT), on the bass channel 0 OFF then the
   position + 1 (`cr_ui.c cu_midi_poll`). So selecting a row sends `C0 pos` (with Bass on: `C1 pos+1`); it plays that
@@ -147,13 +147,13 @@ replaced it for a few hours on 2026-10-12 and was never published; the owner wan
 notes and the older versions within reach.) From the top:
 
 - the lead and the charge / cable warning; a notice only when the browser has no Web MIDI;
-- "ChoralRoot X.Y · date" and the button, **Install ChoralRoot X.Y**: the label is always the version that will be
+- "Desert Island X.Y · date" and the button, **Install Desert Island X.Y**: the label is always the version that will be
   written. Under it the progress bar and the status line;
 - **Other versions**: one button for each older version of `web/releases.json` with its date. One click chooses it:
   the label and the notes change, the package is fetched and checked, and a yellow note above the button gives the
   version's going-back sentence with "Back to X.Y, the newest". When the unit is known to run something older than
   the chosen version the note only says that the version is not the newest;
-- **What is on my FM-1?**: the handshake and INFO, read only (`classifyFirmware`: ChoralRoot and its version,
+- **What is on my FM-1?**: the handshake and INFO, read only (`classifyFirmware`: Desert Island and its version,
   stock, Felucca, Melodee, a refused firmware, update mode). The version found is marked "On your FM-1" in the
   list. After an install the same button is the read-back: it says whether the unit runs the version just written.
   Install does not need it: it identifies the unit itself, as before;
@@ -213,10 +213,10 @@ version's package, sha256, notes and source at its tag).
 
 ## Several FM-1s (2026-10-14, HISTORY 3y66)
 
-Every FM-1's port is "ChoralRoot FM-1"; ChoralRoot gives each unit an ID (8 hex digits, the CRC-32 of its flash's
+Every FM-1's port is "Desert Island FM-1"; Desert Island gives each unit an ID (8 hex digits, the CRC-32 of its flash's
 unique ID; under Options > Version on the unit; docs/INSTALL-COMPAT.md "Several FM-1s"), which INFO now carries.
 
-- **The header** shows the version and `unit ID A1B2C3D4` (a ChoralRoot from before the ID: the version alone).
+- **The header** shows the version and `unit ID A1B2C3D4` (a Desert Island from before the ID: the version alone).
 - **Which FM-1:** the page lists the port pairs whose name is an FM-1's (`fm1manager.js managerPorts`, `MANAGER_PORT_RE`: two
   FM-1s may have ports of one name; the k-th input goes with the k-th output of that name). One, at the first
   connection: opened as before. Several: each is asked INFO and the page asks which one to open, by its number in the

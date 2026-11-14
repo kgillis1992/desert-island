@@ -289,7 +289,7 @@ static void fm1_ble_vco_scan(uint32_t fine0)
     }
 }
 
-/* ChoralRoot 3y245 .. 3y248: the VCO band. The program's group 8 writes stock's captured band and fine code after our
+/* Desert Island 3y245 .. 3y248: the VCO band. The program's group 8 writes stock's captured band and fine code after our
  * scan (above: "its result is reported only"), so the radio runs on the band the emulator's capture found, not one
  * chosen for this chip. On E81CE2F7 the scan finds no band in range (56 low, 57 high) and the captured band is 54; the
  * receiver faded over ~100 s with both cores and ~20 % of receptions failed their CRC with one. With fm1_ble_vco_keep
@@ -540,7 +540,7 @@ static void fm1_ble_rf_exec(uint32_t pc, uint32_t end, const uint8_t *const rec[
                 fm1_rfc_scanned = 1;
             } else {
                 fm1_ble_vco_scan(fm1_rf_u32(p + pc + 1));
-                if (fm1_ble_vco_keep)                       /* (ChoralRoot 3y248: the map, while it answers) */
+                if (fm1_ble_vco_keep)                       /* (Desert Island 3y248: the map, while it answers) */
                     fm1_ble_vco_sweep(fm1_rf_u32(p + pc + 1));
             }
             pc += 5;

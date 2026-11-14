@@ -6,10 +6,10 @@ Paste everything below the line into a Claude session on the Mac.
 
 Help me recover my M-VAVE FM-1 (JieLi WL82 / AC791N) with the FM-1 Transporter
 (https://github.com/kurogedelic/FM-1-transporter). I am the owner; the firmware is my own GPL-3.0 project,
-ChoralRoot FM-1 (https://github.com/Quixotic7/ChoralRootFM1). This continues `docs/UNBRICK-HANDOFF.md`: the Windows
+Desert Island FM-1 (https://github.com/Quixotic7/ChoralRootFM1). This continues `docs/UNBRICK-HANDOFF.md`: the Windows
 session ran every software step and none reached the device.
 
-**State of the unit.** `tools/fm1_install.py build/choralroot.fwsc --yes` stopped on the Mac with "the loader was
+**State of the unit.** `tools/fm1_install.py build/desert-island.fwsc --yes` stopped on the Mac with "the loader was
 disconnected after 274 requests" (of about 1167). Since then: black screen, and no USB device of any kind.
 
 **What the Windows session established (2026-10-07, Windows 11).**
@@ -24,7 +24,7 @@ disconnected after 274 requests" (of about 1167). Since then: black screen, and 
   FM-1 was on that same cable. Try the FM-1 once on a second, known data cable before anything else.
 - `py fm1_unbrick.py setup` ran (jl-uboot-tool at `adb3f18`, wl82 loader sha256 `d41da612...`); `find` exits 1,
   "No WL82 UBOOT1.00 device found". Nothing was written to the FM-1 from Windows.
-- The package on the PC, `build/choralroot.fwsc`, has sha256 `e59c47ee09bdfc7282394ceaa4ed394dd92e5f299dd086a388fd12ec191ec364`
+- The package on the PC, `build/desert-island.fwsc`, has sha256 `e59c47ee09bdfc7282394ceaa4ed394dd92e5f299dd086a388fd12ec191ec364`
   (the 0.14-dev build).
 
 **What the code says about the failure** (read, not measured):
@@ -41,7 +41,7 @@ disconnected after 274 requests" (of about 1167). Since then: black screen, and 
   an emulated NOR (`tests/ldr_test.c`, `tests/ota_test.c`). This unit says it does not work on hardware, or the record
   or the loader area is not what we expect. The dump decides.
 - Felucca issue #61 (https://github.com/hugelton/Felucca/issues/61) is a different case (a complete write, a crash
-  at boot, UBOOT reached by itself); ChoralRoot already has its fix (`firmware/hal/fm1_irq.h`, div0 trap off).
+  at boot, UBOOT reached by itself); Desert Island already has its fix (`firmware/hal/fm1_irq.h`, div0 trap off).
 
 **Parts (ordered, arriving about 2026-10-09).**
 
@@ -83,7 +83,7 @@ against the plug with a multimeter first; swapped D+ / D- damages nothing but no
    `rekey`.
 5. `python3 tools/fm1t.py dump backup.bin`, twice into two files, and compare their sha256. **Keep the dump and
    write nothing until it is analysed.**
-6. Analyse the dump against `build/choralroot.fwsc` and the V15 package, and report:
+6. Analyse the dump against `build/desert-island.fwsc` and the V15 package, and report:
    - 0x0000..0x3FFF: identical to the V15 package's head?
    - 0x4000..0x92FFF, per 4 KiB sector: equal to the new package, to the old firmware, erased, or mixed; the last
      sector written and whether one sector is torn.
@@ -91,14 +91,14 @@ against the plug with a multimeter first; swapped D+ / D- damages nothing but no
    - 0x93000.., 0xDC000.., 0xFC000..: the data areas (the user sounds and settings are already backed up).
    Say what that shows about why the SPL did not start the loader at power-on.
 7. `python3 tools/fm1t.py write --package FM-1.fwsc --ref backup.bin` **without** `--write` first (it only
-   checks), then with `--write`. The official V15 first; ChoralRoot afterwards through the normal installer.
+   checks), then with `--write`. The official V15 first; Desert Island afterwards through the normal installer.
 8. Power-cycle the FM-1 (unplug the Transporter). It should start stock V15. Then
-   `python3 tools/fm1_install.py build/choralroot.fwsc --yes`, on a full battery, with the Mac kept awake
+   `python3 tools/fm1_install.py build/desert-island.fwsc --yes`, on a full battery, with the Mac kept awake
    (`caffeinate -dimsu`), and the Transporter within reach.
 
 **Rules.** The boot head 0x0000..0x3FFF is never written. No chip erase. A double-read backup before any write. The
 user data (user sounds U01 SHIMMER, U02 TINE EP, settings) is backed up on the Mac
-(`choralroot-backup-20261007.json`), so erasing data areas is acceptable if a guide calls for it.
+(`desert-island-backup-20261007.json`), so erasing data areas is acceptable if a guide calls for it.
 
 **Follow-ups for the project, after the unit is back.**
 
@@ -120,7 +120,7 @@ user data (user sounds U01 SHIMMER, U02 TINE EP, settings) is backed up on the M
   plugging it in and copying the .uf2 onto the `RPI-RP2` disk. pyserial 3.5 is installed for `tools/fm1t.py`.
 - **The review gate**: `fm1t.py write` imports `fm1_ota.require_reviewed` and `fm1fw.Firmware` from fm-1-research-lab,
   which is not public. Our stand-in is `tools/transporter/` (README there; `FM1_RESEARCH=$PWD/tools/transporter`):
-  it accepts the official V15 (identity FM-1_015, the Unbricker's region hash) and ChoralRoot packages (FM-1_920 with
+  it accepts the official V15 (identity FM-1_015, the Unbricker's region hash) and Desert Island packages (FM-1_920 with
   the Felucca loader marker; the head compared with a V15 package when `FM1_V15` names one). The flash image is the
   package's type-0 entry at the offset the ciphered UFW entry list gives (0x400 in our packages; `ota.c ota_ufw`).
   Test: `python3 tests/transporter_shim_test.py`.
@@ -137,7 +137,7 @@ user data (user sounds U01 SHIMMER, U02 TINE EP, settings) is backed up on the M
 - **The official V15 is on this Mac**: `../MVaveOfficial/V15-FM-1.fwsc` (file sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a,
   identity FM-1_015, flash.bin at 0x400, flash-region sha256 6edf3c37fb5bbbc33607c89375ee024d5477c17914d72221c8c68e58a8255686:
   both published hashes match). The Unbricker (eca8f0b) and `tools/transporter` accept it; `tools/transporter` accepts
-  `build/choralroot.fwsc` too (its look-alike head differs from V15's in 15031 bytes, which is noted, not refused: the
+  `build/desert-island.fwsc` too (its look-alike head differs from V15's in 15031 bytes, which is noted, not refused: the
   head is never written). Step 3 of the plan is done; step 7's command: `FM1_RESEARCH=$PWD/tools/transporter FM1_V15=../MVaveOfficial/V15-FM-1.fwsc python3 ../FM-1-transporter/tools/fm1t.py write --package ../MVaveOfficial/V15-FM-1.fwsc --ref backup.bin` (dry run first, then `--write`).
 
 ---
@@ -145,7 +145,7 @@ user data (user sounds U01 SHIMMER, U02 TINE EP, settings) is backed up on the M
 ## Result (2026-10-09): the unit is back
 
 Done on the new Mac (arm64, no Rosetta; everything rebuilt there: the Transporter with Arm's 14.2 toolchain tarball,
-since Homebrew's `arm-none-eabi-gcc` has no newlib; ChoralRoot under Docker's amd64 emulation).
+since Homebrew's `arm-none-eabi-gcc` has no newlib; Desert Island under Docker's amd64 emulation).
 
 - **Step 2**: the XIAO (already running its factory sketch, one CDC port) rebooted into `RPI-RP2` on a 1200-baud
   touch of its port; `fm1_transporter.uf2` (210 944 B, loader embedded at 0xF3D8) copied; it came back as
@@ -163,8 +163,8 @@ since Homebrew's `arm-none-eabi-gcc` has no newlib; ChoralRoot under Docker's am
 - **Step 7**: `fm1t.py write` dry run (143 sectors differ, fresh read equals the dump), then `--write`: 143 × `OK`,
   "final full read EQUALS the expected image".
 - **Step 8**: power-cycled to stock V15 (`fm1_install.py --info`: `FM-1_015 [running] port: FM-1`), then
-  `caffeinate -dimsu python3 tools/fm1_install.py build/choralroot.fwsc --yes` on a full battery: "done: the FM-1 runs
-  FM-1_920"; `--info`: `FM-1_920 [running] port: ChoralRoot FM-1 version: ChoralRoot 0.14`.
+  `caffeinate -dimsu python3 tools/fm1_install.py build/desert-island.fwsc --yes` on a full battery: "done: the FM-1 runs
+  FM-1_920"; `--info`: `FM-1_920 [running] port: Desert Island FM-1 version: ChoralRoot 0.14`.
 
 The procedure, parts (with links), wiring and a script that automates it are in MvaveFM1Unbricker:
 `TRANSPORTER-GUIDE.md` and `fm1_transporter_recover.py`.

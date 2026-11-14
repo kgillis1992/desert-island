@@ -1,4 +1,4 @@
-# ChoralRoot: a send's read-out and its step are ONE (docs/FX.md "One read-out, one step"; the owner 2026-10-13: the
+# Desert Island: a send's read-out and its step are ONE (docs/FX.md "One read-out, one step"; the owner 2026-10-13: the
 # same send read "74" on the Reverb page and "75%" on the Sends page: "make the old per effect send parameters also
 # show as 0-100% to match the first send page"). Per cent of the stored 0..127, 6 a detent, in every place.
 # The dump's "screen reads:" line is the last frame's popup (value, sub, label) and its cells.

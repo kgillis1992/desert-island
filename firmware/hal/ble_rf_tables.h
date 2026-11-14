@@ -9,7 +9,7 @@
 #define BLE_RF_NFIELDS 52u
 /* program 10706 bytes as captured (format 2), 5795 packed (tools/ble_rf_pack.py: OP_LUT2, OP_WWG): 522 register writes, 1179 window writes, 18 window reads, 26 direct BBP, 512 LUT words, 101 trim marks, 4 delays, 1 replays, sections 2 3 4 5 6 7 8 10 11 13 (§16.1 groups) */
 #ifndef BLE_RF_RES
-#define BLE_RF_RES  /* ChoralRoot (firmware/src/cr_ble.h): the resource region's section .res.ble (cr_res.h); Melodee
+#define BLE_RF_RES  /* Desert Island (firmware/src/cr_ble.h): the resource region's section .res.ble (cr_res.h); Melodee
                      * placed it in its own resource region the same way (MELODEE_RES, res.c) */
 #endif
 static const uint8_t ble_rf_prog[5795] BLE_RF_RES = {

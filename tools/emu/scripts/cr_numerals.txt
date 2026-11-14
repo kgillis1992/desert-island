@@ -1,4 +1,4 @@
-# ChoralRoot: the KEY layer's Numerals (0.22; GitHub issue 1): page 2, KNOB 4, Off by default. On, with Key Mode on,
+# Desert Island: the KEY layer's Numerals (0.22; GitHub issue 1): page 2, KNOB 4, Off by default. On, with Key Mode on,
 # the Chord view shows the sounding chord's Roman numeral in blue, centred above the chord name (3y34; until then it
 # was on the top line, beside the key); nothing sounding: no numeral, the name where it was; Key Mode off or Numerals
 # Off: every screen as before. The numeral counts from the root as PLAYED: Transpose is taken out, so the tonic chord

@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The FM-1's supply rails, ported from Melodee's PR 21 "fix(dual-core): raise the core supply and survive CPU1
  * misreads, faults and stalls" (Kerem Kilic / Melodee, GPL-3.0, github.com/keremimo/melodee: hal/fm1_power.h), the
- * register layout after JieLi's AC79 SDK p33.h (Apache-2.0). ChoralRoot's use of it: docs/DUALCORE.md "Reliability". */
+ * register layout after JieLi's AC79 SDK p33.h (Apache-2.0). Desert Island's use of it: docs/DUALCORE.md "Reliability". */
 /* The chip runs at ~360 MHz, above JieLi's 320 MHz table, on the boot loader's SYSVDD 1.26 V with the 1.4 V rail on
  * its LDO; JieLi's own settings above 320 MHz are DVDD 1.35 V / DCDC14 1.45 V. With both cores running, some units'
  * SRAM reads go wrong at the boot loader's levels (Melodee's crash reports). VDC14 is the rail that matters
- * (zednaked's table, ChoralRoot#9 / fm1-x0x#21: 11/3 .. 13/3 fault in ~6 s, 11/4 and 14/4 marginal, 11/5 and 15/5 clean
+ * (zednaked's table, Desert Island#9 / fm1-x0x#21: 11/3 .. 13/3 fault in ~6 s, 11/4 and 14/4 marginal, 11/5 and 15/5 clean
  * for 5 and 15 minutes; fc79: 14/4 still crashed after 30+ minutes); fm1-x0x 1.0.7 ships VDC14 5 (1.50 V), the AC791N
  * datasheet allows 1.55 V on this rail and the stock M-VAVE firmware runs it at 1.60 V (7). So with Dual Core On:
  *
@@ -98,12 +98,12 @@ static void fm1_power_init(void)
  * After Melodee 5e66df3 "fix(power): match stock V15 supply startup" (Kerem Kilic, GPL-3.0-only,
  * github.com/keremimo/melodee: hal/fm1_power.h, BUILDING.md "The stock supply setup"): the supply part of stock V15's
  * power_init (FM-1_015, app 0x02004F90..0x0200509A), which runs the 2.4 GHz radio on DCDC13 with VDC14 at 1.60 V. Melodee
- * 1.6.1, whose Bluetooth works on these units with both cores (3y235), applies it at every boot; ChoralRoot's ladder
+ * 1.6.1, whose Bluetooth works on these units with both cores (3y235), applies it at every boot; Desert Island's ladder
  * above leaves the 1.3 V rail on its LDO and VDC14 at 1.50 V, and 3y239's unit crashed when it started the radio with
  * both cores on it. The sequence: LDO13 on, DCDC13 on, LDO13 off (stock's 1,000-pass waits), the analog words 1, 5, 6, 7,
  * 8, SYSVDD drive, VDDIOM 3.2 V, VDC14, VDDIOW 3.2 V, stock's reads 6, 5, 5, RC_250k_EN, analog keep, VDDOK_DIS,
  * register 0x17 bit 5 cleared, SYSVDD last. VDC14 and SYSVDD are stock's 7 / 15 only with FM1_POWER_STOCK_LEVELS 1;
- * by default ChoralRoot's caps hold (FM1_VDC14_MAX 5, FM1_SYSVDD_MAX 14: Charles Vestal's review) and the rest is
+ * by default Desert Island's caps hold (FM1_VDC14_MAX 5, FM1_SYSVDD_MAX 14: Charles Vestal's review) and the rest is
  * stock's. Never lowers a rail below what it found. IRQs off, core 1 not started. 1 = done, 0 = a P33 transfer timed
  * out (the sequence stops there) */
 #ifndef FM1_POWER_STOCK_LEVELS

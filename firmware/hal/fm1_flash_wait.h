@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (c) 2026 Julius Vitkauskas */
 /* From felucca-bsp 2d37ec8 (chip/fm1_flash_wait.h, felucca-bsp #12), unchanged but for this line; the same fix
- * RemoteFM1 0.3.4 took. ChoralRoot: docs/HISTORY.md 3y264, LICENSING.md. */
+ * RemoteFM1 0.3.4 took. Desert Island: docs/HISTORY.md 3y264, LICENSING.md. */
 /* Completion of an issued erase / page program, for fm1_flash.h's RAM driver and its host model
  * (tests/flash_wait_test.c). The includer supplies RAMINL, fl_rdsr(cmd), T4_CNT (24 MHz, free-running) and
  * fl_reset_busy() (does not return: fm1_flash.h resets the part, then the chip).

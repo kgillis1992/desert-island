@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the names main.c (kept unedited) calls of Felucca's dropped UI (ui.c, ui_input.c, ui_draw.c,
- * project.c, editor.c), with ChoralRoot's meaning (docs/INTEGRATION.md section 1). Device unit only (choralroot.c);
+/* Desert Island FM-1: the names main.c (kept unedited) calls of Felucca's dropped UI (ui.c, ui_input.c, ui_draw.c,
+ * project.c, editor.c), with Desert Island's meaning (docs/INTEGRATION.md section 1). Device unit only (desert-island.c);
  * the emulator calls cr_ui_* itself (tools/emu/emu_fw.c).
  *
  *   felucca_init (main.c's power-on) -> track_defaults / set_engine_of / apply_preset_to: the parts get a sound
- *     (Felucca's TRK_DEF; ChoralRoot's own sounds replace them at the first frame); the step / pattern calls: none
+ *     (Felucca's TRK_DEF; Desert Island's own sounds replace them at the first frame); the step / pattern calls: none
  *   the main loop: ui_input -> cr_ui_input (the first call: cr_ui_init, the engine's power-on), ui_leds ->
  *     cr_ui_frame, ui_draw -> cr_ui_draw (the update gesture's countdown, OCT- + OCT+ + HOME held, is a big message
  *     of cr_backup.c cr_update_poll)
@@ -15,7 +15,7 @@
 
 /* ---------------------------------------------------------- ui.c's state --- */
 /* (`ui`, ui_message and load_pat16: cr_bank.c / cr_ui.c, which upreset.c needs in the emulator too) */
-static uint32_t undo_depth;            /* (main.c: no undo copy of the power-on loads; ChoralRoot keeps none) */
+static uint32_t undo_depth;            /* (main.c: no undo copy of the power-on loads; Desert Island keeps none) */
 static uint32_t pat_sig[NTRK];
 static uint8_t pat_last[NTRK];
 static uint8_t cr_booted;
@@ -89,7 +89,7 @@ static void persist_boot(void)         /* before settings_init / panel_init (pro
     cr_bank_boot();                                        /* the 32 user sounds (upreset.c) and the FM6 bank */
 #if CR_HAVE_SETTINGS
     CR_STAGE(BS_SETTINGS);
-    cr_settings_boot();                                    /* the settings record with ChoralRoot's block */
+    cr_settings_boot();                                    /* the settings record with Desert Island's block */
     crs_ahead_boot();                                      /* the quiet writes: the spare copies erased now, before
                                                             * the audio starts (cr_settings.c; SAFE MODE: nothing) */
 #endif
@@ -170,7 +170,7 @@ static void cr_splash(void)
 /* ------------------------------------------------------------ the frame --- */
 static void ui_input(void)
 {
-    if (!cr_booted) {                  /* the first scan: ChoralRoot's power-on (the engine, its sounds) */
+    if (!cr_booted) {                  /* the first scan: Desert Island's power-on (the engine, its sounds) */
         cr_ui_init();
         cr_booted = 1;
     }

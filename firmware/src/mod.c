@@ -38,7 +38,7 @@ _Static_assert(P_M2SRC == P_M1SRC + 3 && P_M4AMT == P_M1SRC + 11 && P_M4AMT + 1 
 #define NMSLOT 4u
 #define MS_VOICE(s) ((s) >= MS_ENV && (s) <= MS_RAND)             /* a value per voice */
 
-/* Options > Key Touch (ChoralRoot, docs/VELOCITY.md; the UI writes these, the ISR reads them): with it Fixed the
+/* Options > Key Touch (Desert Island, docs/VELOCITY.md; the UI writes these, the ISR reads them): with it Fixed the
  * voices play as before (the linear velocity of the engines without their own envelope, the patch's law in FM6, VA,
  * FM TONE, nothing in CZ-1); Dynamic (and Velocity + Aftertouch) puts one velocity law on every engine's level, after
  * the engine, MONK-1's Touch: Velocity: level = (1 - s) + s x 1.6 x (vel / 127)^2, clamped to 1, s = Velocity Sens
@@ -91,7 +91,7 @@ static struct {                  /* a part's matrix in its block (mix_part) */
     int8_t vamt[NMSLOT + 1u];
     uint8_t kid[NMSLOT];         /* per-block: the parameter, its stored value */
     int16_t keep[NMSLOT];
-} mod_tab[NPART];                  /* per part: ChoralRoot's core 1 renders part 1 while core 0 renders part 0
+} mod_tab[NPART];                  /* per part: Desert Island's core 1 renders part 1 while core 0 renders part 0
                                   * (docs/DUALCORE.md); one part at a time otherwise, as before */
 #define MODP(t) mod_tab[(t) - trk]
 

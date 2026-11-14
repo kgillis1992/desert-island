@@ -6,7 +6,7 @@ The host render shows what the engine computes; it cannot show a half that was r
 itself (SysEx 78 PEAK, `fm1_install.py --debug`: worst cases since the last read, cleared by reading). This tool plays
 the heaviest CZ-1 material for a fixed time and judges the counters, or judges them after you played by hand.
 
-  python3 tools/cz_pop_check.py                 print the plan, check that a ChoralRoot answers (--info). Sends no
+  python3 tools/cz_pop_check.py                 print the plan, check that a Desert Island answers (--info). Sends no
                                                 note, reads no counter
   python3 tools/cz_pop_check.py --read          .. then read the counters (which clears them) and judge: after a
                                                 session played by hand on the unit
@@ -35,7 +35,7 @@ The verdict (cause "late audio" against "the engine's arithmetic"):
   flash_holes > 0      a flash erase fell into the sound (a save): a 45 ms hole that is neither
   all of them clean    what you heard in this run, if anything, was not late audio
 
-Exit status: 0 clean, 1 late audio found, 2 could not run (no FM-1, not ChoralRoot, no MIDI). Never run it while
+Exit status: 0 clean, 1 late audio found, 2 could not run (no FM-1, not Desert Island, no MIDI). Never run it while
 another tool talks to the FM-1."""
 import argparse
 import io
@@ -69,7 +69,7 @@ def tool(args, port):
 def plan(a):
     third = a.seconds / 3
     lines = [f"plan ({'--play' if a.play else '--read' if a.read else 'nothing is sent: no --play, no --read'}):",
-             "  1. fm1_install.py --info: go on only if the FM-1 answers as ChoralRoot"]
+             "  1. fm1_install.py --info: go on only if the FM-1 answers as Desert Island"]
     if a.play:
         if a.select:
             lines += [f"  2. fm1_install.py --select 0 {a.engine} {a.tone} and --select 1 {a.engine} {a.bass_tone}: the "
@@ -182,7 +182,7 @@ def judge(text, say):
         if m:
             d[m.group(1)] = int(m.group(2))
     if "stale_halves" not in d or not d.get("pk_halves"):
-        say("no PEAK counters in the answer (a ChoralRoot before 0.18, or no half counted): nothing to judge")
+        say("no PEAK counters in the answer (a Desert Island before 0.18, or no half counted): nothing to judge")
         return 2
     secs = d["pk_halves"] * 128 / 44100
     stage = I.LATE_STAGE[d["pk_late_stage"]] if d.get("pk_late_stage", 0) < len(I.LATE_STAGE) else "?"
@@ -253,10 +253,10 @@ def main(argv=None, out=sys.stdout):
     rc, text = tool(["--info"], a.port)
     say(text.rstrip())
     m = re.search(r"version: (.*)$", text, re.M)
-    if rc or not m or not re.match(r"ChoralRoot\b", m.group(1).strip()):
-        say("REFUSED: --info does not report a ChoralRoot version: nothing sent.")
+    if rc or not m or not re.match(r"(?:ChoralRoot|Desert Island)\b", m.group(1).strip()):
+        say("REFUSED: --info does not report a Desert Island version: nothing sent.")
         return 2
-    say(f"ChoralRoot answers: {m.group(1).strip()}")
+    say(f"Desert Island answers: {m.group(1).strip()}")
     if not a.play and not a.read:
         say("nothing sent, no counter read (no --play, no --read)")
         return 0

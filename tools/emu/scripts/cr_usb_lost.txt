@@ -1,4 +1,4 @@
-# ChoralRoot 3y261: the USB peer goes (usb.c usb_midi_lost: a computer unplugged or asleep, the bus suspended; a device
+# Desert Island 3y261: the USB peer goes (usb.c usb_midi_lost: a computer unplugged or asleep, the bus suspended; a device
 # gone from USB Host) while a note it sent is held: the note is let go; a chord held on the FM-1's own keys keeps
 # sounding. A MIDI note on the Perform channel (ch 1), then a chord held on the keys, then the peer goes.
 keys classic                  # (the Classic chord keys, as the other MIDI scripts)

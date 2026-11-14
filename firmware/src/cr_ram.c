@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* Code in RAM (cr_ram.h, docs/FX.md "Code in RAM"): the veneers. Included by choralroot.c only when a CR_RAM_*
+/* Code in RAM (cr_ram.h, docs/FX.md "Code in RAM"): the veneers. Included by desert-island.c only when a CR_RAM_*
  * switch is 1 (device measurement builds); no other build compiles this file.
  *
  * XIP and RAMTEXT are out of a direct call's reach, so a call between a function a switch moved and one that stays

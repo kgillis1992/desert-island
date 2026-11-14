@@ -57,7 +57,7 @@ static void fm1_irq_on(void) {}
 
 #define SHARE 0.5                /* the main loop's share of the unit's time for the polls */
 #define IPU (205.0 / 1.5)        /* instructions a microsecond, the unit's factor in */
-#define GL_MEASURE 11            /* the measuring pass's high-pass and peak, a sample (build/choralroot.dis grain_poll) */
+#define GL_MEASURE 11            /* the measuring pass's high-pass and peak, a sample (build/desert-island.dis grain_poll) */
 #define GL_APPLY 22              /* the writing pass's high-pass, gain and store (20), the copy into the buffer (2) */
 static const int FAM[GS_NTYPE] = {58, 327, 100, 129, 103, 240, 296, 187};
 

@@ -1,4 +1,4 @@
-# ChoralRoot looper: the loop-length layer, the count-in, undo (120 BPM, 4/4: a bar = 2 s).
+# Desert Island looper: the loop-length layer, the count-in, undo (120 BPM, 4/4: a bar = 2 s).
 # LOOP held: the PLAY menu (its middle the length, "Free"); KNOB 1 +1 moves it (Free -> 1 bar, no meter); the
 # mode Overdub (ALGORITHM +2) for the overdub below; REC: the one-bar count-in, 4 3 2 1 huge in red inside the ring; D recorded (the corner dial), the
 # take commits by itself; REC + G overdubbed; REC held: undo, the layers left huge in red inside the ring.

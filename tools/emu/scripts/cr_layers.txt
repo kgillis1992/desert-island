@@ -1,4 +1,4 @@
-# ChoralRoot: the other screens: Options (OPT = N), FX held (Z), BASS held (C), EDIT held (B), LOOP held (RETURN):
+# Desert Island: the other screens: Options (OPT = N), FX held (Z), BASS held (C), EDIT held (B), LOOP held (RETURN):
 # each locks open, the next hold switches to its layer, OCT- closes the last; SELECT (tempo meter), KNOB 4 (the FX
 # amount), HOME (the views)
 wait 300

@@ -1,4 +1,4 @@
-# ChoralRoot: Options > Version shows the build's version, the string the unit reports over SysEx (the owner,
+# Desert Island: Options > Version shows the build's version, the string the unit reports over SysEx (the owner,
 # 2026-10-12: it read "ChoralRoot 0.1" on every build, a literal of its own). The dump's "version:" line: the Options
 # entry's text, the identity (cr_backup.c's INFO reply), the build's FELUCCA_VERSION.
 wait 300

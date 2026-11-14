@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* VA: a four-oscillator virtual analog with deep editing (ChoralRoot, FELUCCA_VA; docs/VA.md).
+/* VA: a four-oscillator virtual analog with deep editing (Desert Island, FELUCCA_VA; docs/VA.md).
  *
  * Per voice: four oscillators (MODE BASIC: SAW SQR TRI SIN PWM NOIS; MORPH: one continuous wave sine -> triangle
  * -> saw -> ramp -> square -> narrow pulse by SHAPE; NOISE: WHITE BROWN VINYL; LEVEL, COARSE, FINE, SHAPE, KEY
@@ -17,14 +17,14 @@
  * (MIX crossfades the pairs 1+2 / 3+4, DTN spreads the four fine tunings; both are patch fields too). The audio ISR
  * picks a macro change up in va_block (va_mlast); the deep set writes the macro back, so both always agree.
  *
- * State: the patch and the LFOs per part (VA_NPART: the two ChoralRoot parts; a VA sound on a part above them is
+ * State: the patch and the LFOs per part (VA_NPART: the two Desert Island parts; a VA sound on a part above them is
  * silent), per voice voice_t (ph[0..2] OSC 1..3, s[0..1] the filter, s[2] the noise, s[3..6] the oscillators' last
  * phase increments, s[7] the last amplitude) plus a va_voice_t (OSC 4's phase, the envelopes, the ramps' ends). */
 #include "va_common.c"          /* (what GRAIN shares: the filter's weights, the sync list, the amount rule; guarded) */
 #ifndef ENGI_VA
-#define ENGI_VA (13u + FELUCCA_SLICE)   /* engines.c ENGINES[] (append-only): 13 on ChoralRoot */
+#define ENGI_VA (13u + FELUCCA_SLICE)   /* engines.c ENGINES[] (append-only): 13 on Desert Island */
 #endif
-#define VA_NPART 2u              /* parts with a VA patch (ChoralRoot: chord, bass) */
+#define VA_NPART 2u              /* parts with a VA patch (Desert Island: chord, bass) */
 #define VA_POLY 8                /* engine_t.poly (docs/VA.md: CPU) */
 #define VA_VOICE_US 280u         /* a voice at the peak: MORPH PAD, 8 notes, 2293 us on one core (the unit,
                                   * docs/INTEGRATION.md): engine_t.split, fx.c p5x_assign */
@@ -438,7 +438,7 @@ static const uint8_t VAP_WIDESTR[] = {OSC(0, SAW, 54, 0, -10), OSC(1, SAW, 54, 0
     OSC(3, SAW, 48, 0, 4), FLT(LP, 80, 8, 6), VA_FSPREAD, 110, ENV1(86, 90, 120, 94), ENV2(90, 100, 70, 94),
     VA_DETUNE, 30, LFO(0, 60, 0, 60, 0), LFO(1, 66, 1, 60, 0), M_(0, VS_LFO1, VD_PIT1, 2),
     M_(1, VS_LFO1 + 1, VD_PIT1 + 1, -2), 0xFF};
-/* ChoralRoot's all-synth bank (cr_bank.c): the GRAIN engine's CLOUD PAD and SHIMMER as VA sounds of the same
+/* Desert Island's all-synth bank (cr_bank.c): the GRAIN engine's CLOUD PAD and SHIMMER as VA sounds of the same
  * character. CLOUD PAD: two MORPH oscillators whose shapes three slow LFOs (0.1..0.2 Hz, out of step) move apart, the
  * filter's stereo SPREAD breathing with the third, a sine an octave up; slow attack, long release. SHIMMER: four
  * oscillators an octave, a twelfth and two octaves up, detuned against each other (DETUNE, FINE, two LFOs on their

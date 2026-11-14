@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * ChoralRoot FM-1: the chord / performance engine (port of choralroot's d_cr_engine.lua).
+ * Desert Island FM-1: the chord / performance engine (port of choralroot's d_cr_engine.lua).
  * Portable C99, integer only, no allocation, no libc (stdint.h only). Everything lives in one cr_t the
  * caller allocates; two instances can coexist. See CR_ENGINE.md for the timing model and the tables. */
 #ifndef CR_ENGINE_H

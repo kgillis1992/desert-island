@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the FX-layer mock-ups (fm1-panel-design JSON): a layer screen that SHOWS its knobs.
 
-  python3 design/make_fx_mockups.py         # writes design/choralroot-fm1-fx-mockups.json
+  python3 design/make_fx_mockups.py         # writes design/desert-island-fm1-fx-mockups.json
 
 The problem (the user, 2026-10-07): the fx layer shows the effect picker alone (Reverb / Chorus / Delay / Drive, the
 amount under it) while KNOB 1-3 carry parameters that differ per effect (Reverb: size, damp, type; Chorus: rate,
@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_mockups import (state, scr, cell, editor_screen, BUTTON_LABELS, ENCODER_LABELS, LAYER_BTN_NOTE, LAYER_FOOT, LIT, BLINK,  # noqa: E402
                           OFF, ROOT_WHITE, ROOT_BLACK, C_FX, C_BASS)
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-fx-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-fx-mockups.json")
 
 FX = ["Reverb", "Chorus", "Delay", "Drive"]                       # cr_ui.c CU_FX (SELECT steps their six pages)
 FXP = ["Sends"] + FX                                              # .. the picker's items: the Sends page first (state 15)
@@ -291,7 +291,7 @@ S.append(state(
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 fx layer mockups",
+    "name": "Desert Island FM-1 fx layer mockups",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
     "notes": "The fx layer today shows the effect picker alone (state 1); every parameter cell carries a bespoke glyph that changes with its value (room, moon, echoes, lfo, clip, mix: states 2-7); KNOB 1-3's parameters differ per effect and appear only as "

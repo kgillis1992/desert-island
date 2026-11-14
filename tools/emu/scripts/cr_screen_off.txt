@@ -1,4 +1,4 @@
-# ChoralRoot: the screen when idle (docs/INTEGRATION.md section 5). A chord, then no input: the view, the logo after
+# Desert Island: the screen when idle (docs/INTEGRATION.md section 5). A chord, then no input: the view, the logo after
 # 3 min, the screen off after 10 min: one black frame, the backlight on (PA2 stays low: it also feeds the key matrix,
 # hal/fm1_lcd_hw.h), no LCD write for a further minute, the LEDs lit as before.
 # A key wakes it and plays (the view back, the chord sounding, its LEDs); 10 min more: off again, a knob turn wakes it

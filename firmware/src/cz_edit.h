@@ -33,7 +33,7 @@ static const param_desc_t CZ_PD[LCZ_NP]={
     [LCZ_GLOBALS]=CZ_ED_LINE,CZ_ED_LINE,CZ_ED_ENV,CZ_ED_ENV,CZ_ED_ENV,CZ_ED_ENV,CZ_ED_ENV,CZ_ED_ENV,
     [LCZ_WIN(0)]={"LINE1",F_ENUM,0,7,0,CZ_WINDOWS,0},[LCZ_WIN(1)]={"LINE2",F_ENUM,0,7,0,CZ_WINDOWS,0},
 };
-/* (ChoralRoot: Melodee's CZ TOOLS actions are not ported: its editor pages hold values, docs/CZ1.md) */
+/* (Desert Island: Melodee's CZ TOOLS actions are not ported: its editor pages hold values, docs/CZ1.md) */
 
 /* Casio bytes -> panel values (the inverse of lcz_sx_encode), clamped to the
  * panel's ranges. SUS follows the first marked point before END, as the
@@ -93,7 +93,7 @@ static int cz_ed_active(const uint8_t *d, uint32_t id)
     return k < 8u ? k <= end : k < 16u ? k - 8u < end : k == 16u ? end != 0u : 1;
 }
 
-/* (ChoralRoot: Melodee's cz_ed_desc / cz_ed_cell, its page system's copies, are eng_cz.c's deep pages here) */
+/* (Desert Island: Melodee's cz_ed_desc / cz_ed_cell, its page system's copies, are eng_cz.c's deep pages here) */
 
 /* One panel value into track tr's tone, as raw: the new synthesis bytes (0 =
  * no change). Untouched bytes stay verbatim; a byte whose only change is its

@@ -1,31 +1,31 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Build ChoralRoot FM-1: the app, the update loader and an installable .fwsc package.
+"""Build Desert Island FM-1: the app, the update loader and an installable .fwsc package.
 
   tools/build.py [--release X.Y[-suffix]] [--board fm1|smk37] [--model pro|elite|mke]
 
-The unit is firmware/src/choralroot.c (ChoralRoot's single compilation unit, a fork of Felucca's felucca.c).
-Outputs in build/: choralroot.bin (app.bin: the boot stub's 0xEE0 bytes, then the app), choralroot.elf,
-choralroot.dis (the app), stub/stub.{bin,elf,dis} (the boot stub, firmware/stub; docs/BOOT-SAFETY.md),
-loader/ota.bin (update loader), choralroot.fwsc (package, identity FM-1_920). A release build (--release X.Y) keeps the identity, sets the
-version string to "ChoralRoot X.Y" and writes choralroot-X.Y.fwsc and a folder release-X.Y/ with the package,
+The unit is firmware/src/desert-island.c (Desert Island's single compilation unit, a fork of Felucca's felucca.c).
+Outputs in build/: desert-island.bin (app.bin: the boot stub's 0xEE0 bytes, then the app), desert-island.elf,
+desert-island.dis (the app), stub/stub.{bin,elf,dis} (the boot stub, firmware/stub; docs/BOOT-SAFETY.md),
+loader/ota.bin (update loader), desert-island.fwsc (package, identity FM-1_920). A release build (--release X.Y) keeps the identity, sets the
+version string to "Desert Island X.Y" and writes choralroot-X.Y.fwsc and a folder release-X.Y/ with the package,
 the app (choralroot-X.Y-app.bin), the single-core package and its app (choralroot-X.Y-1core.fwsc,
 choralroot-X.Y-1core-app.bin: CR_SINGLE_CORE=1, docs/DUALCORE.md "Two packages"), SHA256SUMS and the licence files
-(ChoralRoot is all-synth, its image holds no samples: no sample attribution). CR_SINGLE_CORE=1 without --release: build/choralroot.fwsc is the single-core package.
+(Desert Island is all-synth, its image holds no samples: no sample attribution). CR_SINGLE_CORE=1 without --release: build/desert-island.fwsc is the single-core package.
 After the checks it prints the section sizes against the XIP slot and the RAM / POOL / NOINIT regions.
 
-BOARD=smk37 (or --board smk37) builds ChoralRoot for the M-Vave SMK-37: -DBOARD_SMK37=1 for the app, the loader and
+BOARD=smk37 (or --board smk37) builds Desert Island for the M-Vave SMK-37: -DBOARD_SMK37=1 for the app, the loader and
 the boot stub, identity SMK-37 Pro_920 (constant, as the FM-1's), the SMK flash layout (fm1pkg_make.py), the SMK
-stub's own lock (firmware/stub/stub_smk37.lock), and the package build/choralroot-smk37.fwsc. The default stays the FM-1.
+stub's own lock (firmware/stub/stub_smk37.lock), and the package build/desert-island-smk37.fwsc. The default stays the FM-1.
 An SMK release names its board in its version, which every reader shows (--release X.Y-smk37, e.g. 0.24-beta2-smk37:
-"ChoralRoot 0.24-beta2-smk37"; one without "smk37" is refused, so that an SMK package never reads as the FM-1 release
+"Desert Island 0.24-beta2-smk37"; one without "smk37" is refused, so that an SMK package never reads as the FM-1 release
 of the same number), and goes to build/release-smk37/ for the three models together: choralroot-X.Y-smk37.fwsc, its
 -app.bin, the -1core pair, the Elite's and the MKE-P37's with -elite / -mke after the version, SHA256SUMS over every
 package and app there, SMK37.md and the licences (another version's files there are dropped).
 MODEL=elite / mke (or --model) with smk37: the same build under the SMK-37 Elite's or the MKE-P37's model name
 (identity SMK-37 Elite_920 / MKE-P37_920, the loader's and the update record's name too; -DSMK_MODEL), so M-Vave's
-updater still takes that unit's factory package; build/choralroot-smk37-elite.fwsc, -mke.fwsc. The boot stub holds
+updater still takes that unit's factory package; build/desert-island-smk37-elite.fwsc, -mke.fwsc. The boot stub holds
 the model's name in its update record: each model has its lock (stub_smk37-elite.lock, stub_smk37-mke.lock).
 See BUILDING.md for the toolchain and the SDK.
 
@@ -72,8 +72,10 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-UNIT = "choralroot"                 # firmware/src/UNIT.c; outputs build/UNIT.{bin,elf,dis,fwsc}
-PRODUCT = "FM-1_920"                # package identity (ChoralRoot: constant, releases too)
+UNIT = "desert-island"              # firmware/src/UNIT.c; outputs build/UNIT.{bin,elf,dis,fwsc}
+RELEASE_UNIT = "choralroot"         # the published release packages' name (choralroot-X.Y.fwsc): every release on
+                                    # GitHub, the site's firmware/, fetch_packages.py and pages.yml use it; kept
+PRODUCT = "FM-1_920"                # package identity (Desert Island: constant, releases too)
 BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
 BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}       # the FM-1 build gets no new flag (byte-identical)
 BOARD_STEM = {"fm1": UNIT, "smk37": f"{UNIT}-smk37"}        # package name: STEM.fwsc, STEM-X.Y.fwsc
@@ -82,7 +84,7 @@ BOARD_LOCK = {"fm1": "stub.lock", "smk37": "stub_smk37.lock"}   # the boot stub 
 MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}
 SMK_DATA_FAMILY = "CHORAL"          # SMK store owner tag (storage.c st_owner_check); FELUCCA_DATA_FAMILY overrides
 SMK_DATA_UNTAGGED_OK = 0            # an untagged SMK store is another firmware's: cleared (FELUCCA_DATA_UNTAGGED_OK)
-VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/choralroot.c)
+VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/desert-island.c)
 RAMTEXT_LEN, RAMTEXT_SPARE = 0x6000, 512            # firmware/app.ld RAMTEXT; what a build must leave of it
 RAM_SWITCHES = ("CR_RAM_FX", "CR_RAM_MASTER", "CR_RAM_CORE", "CR_RAM_CZ", "CR_RAM_VA", "CR_RAM_FM6", "CR_RAM_NOTE")
 # on in a device build unless set to 0: CR_RAM_VA since 3y177 (the unit, the VA chord shared between the cores: the
@@ -155,7 +157,7 @@ def generate():
         (GEN / old).unlink(missing_ok=True)
     tools = SRC / "tools"
     cmds = [[tools / "gen_aa_font.py", GEN / "ui_fonts.h", "--preset", "inter-tight"],
-            [tools / "gen_aa_font.py", GEN / "cr_fonts.h", "--preset", "choralroot"],   # ChoralRoot's big type
+            [tools / "gen_aa_font.py", GEN / "cr_fonts.h", "--preset", "desert-island"],   # Desert Island's big type
             [tools / "gen_aa_icons.py", GEN / "ui_icons.h"],
             [tools / "gen_aa_keycaps.py", GEN / "ui_keycaps.h"],
             [tools / "gen_ui_palettes.py", GEN / "ui_palettes.h"],
@@ -308,7 +310,7 @@ def build_app(stub, single=False):
     if os.environ.get("DESERT_ISLAND") == "1":
         flags.append("-DCR_DESERT_ISLAND=1")
     if single:                      # the single-core package (docs/DUALCORE.md "Two packages"): core 1 never started,
-        flags.append("-DCR_SINGLE_CORE=1")  # the version string "ChoralRoot X.Y 1-core" (firmware/src/cr_ui.h)
+        flags.append("-DCR_SINGLE_CORE=1")  # the version string "Desert Island X.Y 1-core" (firmware/src/cr_ui.h)
     # (Felucca's sequencer and the retired engines' switches, FELUCCA_SEQ, _SLICE, _FM4, _SAMPLE, _DRUM, _ANALOG,
     # _PHASE .. _PHYS, and FELUCCA_ICONS left with their sources in 3y232: core.h keeps them 0; the VA, CZ-1 and
     # FM TONE are in every build)
@@ -318,7 +320,7 @@ def build_app(stub, single=False):
                  "CR_BLE",          # CR_BLE=0: the FM-1 without Bluetooth (cr_ble.h; the radio-off comparison, 3y236)
                  "FM1_POWER_STOCK_LEVELS",    # 1: a radio boot's supplies at stock's VDC14 7 / SYSVDD 15 (3y240)
                  "BLE_DIAG"):       # 1: the BLE driver's counters in 81 BLE (cr_ble.h, 3y241; a debug build)
-        v = os.environ.get(flag)    # unset: the default in firmware/src/choralroot.c
+        v = os.environ.get(flag)    # unset: the default in firmware/src/desert-island.c
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")
     # Code in RAM (docs/FX.md "Code in RAM"). P5_RAM: the P5 engine's sample loop in .ram_text, 1 in a device build
@@ -346,7 +348,7 @@ def build_app(stub, single=False):
         flags.append("-DCLN_MAKEUP=5461")         # knee, in the DAC word's upper 6 dB (firmware/src/fx.c CLN_MAKEUP;
                                                   # docs/AUDIO-QUALITY.md "Proposed": not a default, to be heard first)
     flags.append(f'-DFELUCCA_ID="{PRODUCT}"')
-    if BOARD == "smk37":            # SMK store owner (storage.c): ChoralRoot's own family, never another firmware's data
+    if BOARD == "smk37":            # SMK store owner (storage.c): Desert Island's own family, never another firmware's data
         fam = os.environ.get("FELUCCA_DATA_FAMILY") or SMK_DATA_FAMILY
         if not re.fullmatch(r"[A-Z0-9]{1,7}", fam):
             raise SystemExit("FELUCCA_DATA_FAMILY: 1..7 of A-Z 0-9")
@@ -617,11 +619,12 @@ def main():
             raise SystemExit(f"--release {a.release}: an FM-1 release never names the SMK (BOARD=smk37 for that)")
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix")
-        VERSION = "Desert Island " + a.release.lower()      # e.g. ChoralRoot 1.0, ChoralRoot 1.1-rc1
-        name = f"{stem}-{a.release}.fwsc"
-        name1 = f"{stem}-{a.release}-1core.fwsc"     # the single-core package (docs/DUALCORE.md "Two packages")
+        VERSION = "Desert Island " + a.release.lower()      # e.g. Desert Island 1.0, Desert Island 1.1-rc1
+        rstem = RELEASE_UNIT + stem[len(UNIT):]     # the release packages keep their published name
+        name = f"{rstem}-{a.release}.fwsc"
+        name1 = f"{rstem}-{a.release}-1core.fwsc"     # the single-core package (docs/DUALCORE.md "Two packages")
         if BOARD != "fm1":          # choralroot-X.Y-smk37[-elite|-mke][-1core].fwsc
-            tag = f"{UNIT}-{a.release}" + stem[len(BOARD_STEM[BOARD]):]
+            tag = f"{RELEASE_UNIT}-{a.release}" + stem[len(BOARD_STEM[BOARD]):]
             name, name1 = f"{tag}.fwsc", f"{tag}-1core.fwsc"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
@@ -634,7 +637,7 @@ def main():
         ota = ldr.result()
         stub = stb.result()
     # CR_SINGLE_CORE=1: this build is the single-core package. A release builds both, the single-core one first, so
-    # that build/choralroot.{bin,elf,dis} are the standard package's when it ends
+    # that build/desert-island.{bin,elf,dis} are the standard package's when it ends
     single_env = os.environ.get("CR_SINGLE_CORE") == "1"
     variants = [True, False] if a.release else [single_env]
     one = None
@@ -670,7 +673,7 @@ def main():
     if a.release and BOARD != "fm1":   # the SMK test build: the three models in one folder (above)
         rel = OUT / f"release-{BOARD}"
         rel.mkdir(parents=True, exist_ok=True)
-        mine = re.compile(re.escape(f"{UNIT}-{a.release}") + r"(-elite|-mke)?(-1core)?(\.fwsc|-app\.bin)")
+        mine = re.compile(re.escape(f"{RELEASE_UNIT}-{a.release}") + r"(-elite|-mke)?(-1core)?(\.fwsc|-app\.bin)")
         for f in rel.iterdir():         # another version's packages and apps go (this one's other models stay; the
             if f.is_file() and f.name.endswith((".fwsc", "-app.bin")) and not mine.fullmatch(f.name):   # .N respin's too)
                 f.unlink()
@@ -686,8 +689,8 @@ def main():
         rel = OUT / f"release-{a.release}"
         shutil.rmtree(rel, ignore_errors=True)
         (rel / "LICENSES").mkdir(parents=True)
-        app = f"{stem}-{a.release}-app.bin"
-        app1 = f"{stem}-{a.release}-1core-app.bin"
+        app = f"{rstem}-{a.release}-app.bin"
+        app1 = f"{rstem}-{a.release}-1core-app.bin"
         files = ((name, pkg), (app, bytes(img)), (name1, one[0]), (app1, one[1]))
         for n, b in files:
             (rel / n).write_bytes(b)

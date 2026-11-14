@@ -1,13 +1,13 @@
-# ChoralRoot FM-1: the manual
+# Desert Island FM-1: the manual
 
 For ChoralRoot 0.39 on the M-VAVE FM-1 (what is new since 0.22 is marked so; what 0.39 brought, MIDI Roots (a whole keyboard plays the chords, shown on the home screen), pads holding the chord keys and the Options in groups that reopen where you left them: [releases/0.39.md](releases/0.39.md); what 0.38 brought, chords that glide into each other in POLY and a Glide of up to 30 s that shows the time it takes: [releases/0.38.md](releases/0.38.md); what 0.37 brought, Bass Solo in the octave you play, loops locked to MIDI Clock In however the pulses arrive and the PERF knobs in the same places across modes: [releases/0.37.md](releases/0.37.md); what 0.36 brought, 21 more Key Mode scales (the modes, pentatonics, blues, bebop, whole tone, diminished, eastern scales and Barry Harris's 6th-diminished): [releases/0.36.md](releases/0.36.md); what 0.35 brought, the bass Following the chords' performance and PERF held switching between the two PERF layers: [releases/0.35.md](releases/0.35.md); what 0.34 brought, Chord and Bass Perform, each part with its own performance mode: [releases/0.34.md](releases/0.34.md); what 0.33 brought, no pop at power-on, MIDI CC on the sounds' parameters and the filter on the chords or the bass alone: [releases/0.33.md](releases/0.33.md); 0.32 is 0.31 with a flash driver that waits out a slow erase or write, for the newer FM-1s' slower flash chip, [releases/0.32.md](releases/0.32.md); what 0.31 brought, USB Host and two FM-1s on one cable: [releases/0.31.md](releases/0.31.md); what 0.30 brought, Bluetooth MIDI and incoming start and stop with MIDI Clock Out: [releases/0.30.md](releases/0.30.md); 0.29.2 is 0.29.1 with loops that stay in time with an incoming MIDI clock, [releases/0.29.2.md](releases/0.29.2.md); 0.29.1 is 0.29 for the newer FM-1s with the second flash chip, [releases/0.29.1.md](releases/0.29.1.md); what 0.29 brought, FIZZ's engine in FM TONE and Digitone II sounds: [releases/0.29.md](releases/0.29.md); 0.28 is 0.27's firmware with the Digitone importing of the web pages, [releases/0.28.md](releases/0.28.md); what 0.27 brought, the FX routing: [releases/0.27.md](releases/0.27.md)). It is written for someone who owns an
-FM-1, has installed ChoralRoot with
+FM-1, has installed Desert Island with
 the web installer and wants to play it. Nothing here needs the design documents; where one goes deeper, the manual
 links to it.
 
 How the manual names things:
 
-- A button is named by its ChoralRoot job, with the label printed on the FM-1 in brackets the first time: **KEY**
+- A button is named by its Desert Island job, with the label printed on the FM-1 in brackets the first time: **KEY**
   (printed SEL). The printed labels belong to the stock firmware and mostly mean something else here. The tables in
   [The panel](#3-the-panel) and the [quick reference](#18-quick-reference) carry both names.
 - The knobs keep their printed names (MASTER, SELECT, PRESETS, ALGORITHM, KNOB 1 to KNOB 4), because the screen uses
@@ -18,7 +18,7 @@ How the manual names things:
 
 ## Contents
 
-1. [What ChoralRoot is, and is not](#1-what-choralroot-is-and-is-not)
+1. [What Desert Island is, and is not](#1-what-desert-island-is-and-is-not)
 2. [The first five minutes](#2-the-first-five-minutes)
 3. [The panel](#3-the-panel)
 4. [Chords](#4-chords)
@@ -38,9 +38,9 @@ How the manual names things:
 18. [Quick reference](#18-quick-reference)
 19. [Where to read more](#19-where-to-read-more)
 
-## 1. What ChoralRoot is, and is not
+## 1. What Desert Island is, and is not
 
-ChoralRoot turns the FM-1 into a chord instrument in the manner of the Telepathic Instruments Orchid. The left end of
+Desert Island turns the FM-1 into a chord instrument in the manner of the Telepathic Instruments Orchid. The left end of
 the keybed says what kind of chord you want, the rest of the keybed plays its root, and the instrument builds the
 chord, voices it and writes its name on the screen. Around that it has a bass part that follows the chords,
 performance modes (strum, arpeggio, patterns), effects, a looper that records chords, seven synth engines with a deep
@@ -48,7 +48,7 @@ sound editor, MIDI out on three channels and USB audio recording.
 
 What it is not:
 
-- **Not the stock firmware with additions.** ChoralRoot replaces the FM-1's firmware while it is installed. The stock
+- **Not the stock firmware with additions.** Desert Island replaces the FM-1's firmware while it is installed. The stock
   sequencer, sampler and drum sounds are not in it; every sound is synthesised. You can switch to another firmware,
   or put the stock one back, whenever you want ([Switching firmwares](#switching-firmwares)).
 - **Not what the panel says.** Most printed labels have another job (SEL is KEY, ARP is PERF, ENV is BASS, and so on),
@@ -65,7 +65,7 @@ You can try everything in this manual without the hardware: the firmware runs in
 
 ## 2. The first five minutes
 
-**Switch on.** The screen shows `choralroot` over three stripes, with the version under them for a moment. The logo
+**Switch on.** The screen shows `desert island` over three stripes, with the version under them for a moment. The logo
 stays until you touch something.
 
 **Play a note.** Press D4, the sixth white key from the left. Every key from C4 up to G5 is a **root key**. On its own
@@ -80,7 +80,7 @@ three root keys where those notes sound light up. Now hold MIN (G#3) and m7 (the
 
 The chord keys have to be down when the root goes down. The name stays on the screen after you let go.
 
-**Free a hand with LOCK.** Tap the button printed **LFO** (LOCK, in ChoralRoot). It lights, and `lock` appears at the
+**Free a hand with LOCK.** Tap the button printed **LFO** (LOCK, in Desert Island). It lights, and `lock` appears at the
 top right. Hold MIN and let go: MIN stays lit and every root you play is now minor. Tap 9 (the white
 key B3) to add a ninth, tap it again to take it away. Tap MAJ: major, with the extensions cleared. Tap LFO again to
 switch LOCK off.
@@ -121,7 +121,7 @@ Holding them **with HOME** for five seconds is the way into update mode, see
 
 27 keys, F3 to G5. The left end is the chord block (seven keys); the other 20 keys are the roots.
 
-| Keys | ChoralRoot | Job |
+| Keys | Desert Island | Job |
 | --- | --- | --- |
 | F#3 G#3 A#3 (black) | **DIM MIN MAJ** | the chord type, while held |
 | G#3 + A#3 together | **SUS** | both small black keys at once (one finger on both) |
@@ -150,7 +150,7 @@ LOCK on B3, the roots D4 to G5. See [The FM-1 chord keys](#the-fm-1-chord-keys) 
 
 Two rows of six, and the two octave buttons.
 
-| Printed | ChoralRoot | Tap | Hold |
+| Printed | Desert Island | Tap | Hold |
 | --- | --- | --- | --- |
 | FX | **FX** | the effects on / off | the FX layer |
 | SEL | **KEY** | Key Mode on / off | the KEY layer |
@@ -462,7 +462,7 @@ white    6     m7    M7    9     C4    D4    E4    F4    G4    A4    B4    C5   
 
 ### The Classic chord keys
 
-**Options > Chord Keys: Classic** is the Orchid's layout (ChoralRoot's only one until 0.24, the default in 0.24 and
+**Options > Chord Keys: Classic** is the Orchid's layout (Desert Island's only one until 0.24, the default in 0.24 and
 0.25). Everything else in this manual is the same; what moves:
 
 | Keys | Classic | FM-1 |
@@ -833,7 +833,7 @@ arpeggiated bass, or both can perform at once.
   need no BASS. OCT-, OCT+ or HOME closes it.
 - Both pickers start with **Off**, in front of Strum. A part on Off plays as it does with the performance off: the
   chord part holds its chord, the bass part its bass note. A new FM-1 (and every older save) has the chords on their
-  mode and the bass on Off, which is how ChoralRoot played before.
+  mode and the bass on Off, which is how Desert Island played before.
 - **A PERF tap is still the one switch**: it turns the performance on and off for both parts. With the chords on
   Off and the bass on Arpeggiate, a tap turns the bass's arpeggio off, and the next tap brings back only the bass's,
   because the chords are on Off.
@@ -982,7 +982,7 @@ usual, so you hear the effects while you route them.
 - Every other key is the keyboard's: the white keys and the chord keys play, the second octave's black keys too.
   SELECT, FX, OCT- work as on every page.
 
-**Parallel**, where every FM-1 starts, is ChoralRoot as it always was: three buses side by side, each fed by the
+**Parallel**, where every FM-1 starts, is Desert Island as it always was: three buses side by side, each fed by the
 parts' sends, added back into the mix, the filter on the whole output after them. The effects' order you set is kept
 but not heard in this mode (holding an effect lifts it; KNOB 1 leaves it where it is). The **Filter** has two places
 in Parallel: hold **G#4** and turn KNOB 1 anticlockwise to put it **before** the buses, clockwise to put it back
@@ -1374,7 +1374,7 @@ More detail: [LOOPER.md](LOOPER.md), [LOOPER-MODES.md](LOOPER-MODES.md).
 
 ## 11. Sounds
 
-ChoralRoot plays two sounds at once: the **chord sound** (PRESETS) and the **bass sound** (ALGORITHM). Each belongs
+Desert Island plays two sounds at once: the **chord sound** (PRESETS) and the **bass sound** (ALGORITHM). Each belongs
 to one of seven engines (six before 0.24-beta2).
 
 ### The engines
@@ -1383,7 +1383,7 @@ to one of seven engines (six before 0.24-beta2).
 | --- | --- | --- |
 | **FM6** | six-operator FM that plays DX7 voices | 25 |
 | **FM TONE** | four-operator FM in the style of the Digitone | 16 |
-| **VA** | ChoralRoot's virtual analog: four oscillators, a morphing filter, four envelopes, four LFOs, a modulation matrix, stereo | 25 |
+| **VA** | Desert Island's virtual analog: four oscillators, a morphing filter, four envelopes, four LFOs, a modulation matrix, stereo | 25 |
 | **CZ-1** | Casio CZ-1 phase distortion, with Casio's own 64 tones | 64 |
 | **P5** | a Prophet-5 model (Melodee's engine; new in 0.22): two oscillators with sync and Poly-Mod into a four-pole filter, two envelopes, the wheel's modulation; Sequential's own programs | 115 |
 | **WHEEL** | a tonewheel organ with nine drawbars | 5 |
@@ -1573,7 +1573,7 @@ More detail: [PRESETS.md](PRESETS.md).
 
 ## 12. The sound editor
 
-The editor is the one dense place in ChoralRoot. It takes the whole screen, with no footer.
+The editor is the one dense place in Desert Island. It takes the whole screen, with no footer.
 
 ### In and out
 
@@ -1979,12 +1979,12 @@ Anything else cancels: OCT-, HOME, turning SELECT to another entry, closing the 
   Dual Core off by itself (below), the reset keeps it Off until you switch it On in Options.
 
 **Dual Core.** With Dual Core On, the default of a new unit since 0.22, the chip's second core shares the work: the
-bass part plays there with its own voices, so a full chord and the bass both sound whole. With it Off, ChoralRoot
+bass part plays there with its own voices, so a full chord and the bass both sound whole. With it Off, Desert Island
 runs on one core as the stock firmware does, and the chord and the bass share one budget of voices: a very full
 chord with the bass can cost a voice. **Updating to 0.22 does not change your setting**: a unit that had Dual Core
 Off (the default from 0.16 to 0.21) still has it Off. To use the second core, set Options > Dual Core to On and
 switch off and on (or use Reset Settings). Firmwares that run both cores are reported to crash on some FM-1s;
-ChoralRoot raises the core regulator to 1.50 V (0.22; the level the other FM-1 firmwares settled on) before the
+Desert Island raises the core regulator to 1.50 V (0.22; the level the other FM-1 firmwares settled on) before the
 second core starts and falls back to one core if the second misbehaves, but the margin varies from unit to unit.
 **If the FM-1 crashes, hangs or gives the second core up while Dual Core is On, it turns the option Off by itself**
 (0.22): after the restart the screen says `dual core off: crash` (or `hang`, `gave up`), the line under Options >
@@ -2066,8 +2066,8 @@ More: [SETTINGS.md](SETTINGS.md).
 
 ## 15. MIDI and USB
 
-Over USB the computer sees one device, **ChoralRoot FM-1**: a MIDI port of that name, and an audio input,
-**ChoralRoot In**.
+Over USB the computer sees one device, **Desert Island FM-1**: a MIDI port of that name, and an audio input,
+**Desert Island In**.
 
 ### MIDI out (USB)
 
@@ -2114,7 +2114,7 @@ do nothing. It cannot be the MIDI Perform, MIDI Bass or MIDI Roots channel (thos
 it switches MIDI Keys off).
 
 **MIDI Roots** (Options > MIDI Roots, Off by default; new in 0.39): on that channel every note is a root at its own
-pitch, from the lowest note to the highest, so a whole keyboard plays ChoralRoot's chords. It plays as the FM-1's
+pitch, from the lowest note to the highest, so a whole keyboard plays Desert Island's chords. It plays as the FM-1's
 root keys do: with the chord keys held (on the FM-1, or on pads over MIDI Keys), LOCK and LATCH, the play style,
 Key Mode, the bass, the arpeggio or pattern and the looper, and the home screen shows the chord's name, its notes and
 the lit keys as for a key press. The keyboard's own octave sets the pitch (OCT- and OCT+ do not move it), and the
@@ -2134,7 +2134,7 @@ New in 0.33. With Options > **MIDI CC** set to In (the default) or In + Out, a C
 a parameter of the chord sound, and on the MIDI Bass channel one of the bass sound (one channel for both: both).
 It acts exactly as a knob turn on that parameter in the [sound editor](#12-the-sound-editor): the sound is marked
 edited (`*`) and the cell turns hot when the editor shows it; elsewhere the value changes quietly, with no popup. A
-fast controller is fine: only the latest value of each CC is applied. The CCs ChoralRoot already used keep their
+fast controller is fine: only the latest value of each CC is applied. The CCs Desert Island already used keep their
 meaning: 1, 2, 4, 5, 7, 11, 64, 65, 91, 93, 94, 120 to 123, and the RPN messages (6, 38, 100, 101; CC 38 is the
 filter block's below unless RPN 0, the bend range, is selected).
 
@@ -2313,9 +2313,9 @@ The FM-1 (not the SMK-37) can be a Bluetooth MIDI device for a Mac, an iPad, an 
 Bluetooth LE MIDI. It is **Off** by default; Options > **Bluetooth** turns it on, and it stays on after a restart.
 
 1. Options > Bluetooth: On, then switch the FM-1 off and on. The radio starts only while the FM-1 starts up (until
-   then the line under Bluetooth reads `on at the next power-on`). Afterwards the line reads `ChoralRoot 1A2B: visible`
+   then the line under Bluetooth reads `on at the next power-on`). Afterwards the line reads `Desert Island 1A2B: visible`
    (the four characters are this unit's own).
-2. On the computer, connect to **ChoralRoot 1A2B**: on a Mac in Audio MIDI Setup > MIDI Studio > Bluetooth, on an
+2. On the computer, connect to **Desert Island 1A2B**: on a Mac in Audio MIDI Setup > MIDI Studio > Bluetooth, on an
    iPad or iPhone in the music app's Bluetooth MIDI page. The first time, the two pair (no code to type); afterwards
    they reconnect without asking. The line then reads `connected`.
 
@@ -2329,14 +2329,14 @@ With Bluetooth On, the FM-1 starts its radio at power-on, so starting up takes a
 connection and the FM-1 is no longer visible; On again makes it visible at once, without a restart. If the FM-1 ever
 restarts by itself while its radio starts, the next start-up leaves the radio off; switching off and on tries again.
 
-To pair with another computer, or if the line reads `forget ChoralRoot on the peer`: Options > **Forget Bluetooth**,
-OCT+ twice, and remove ChoralRoot from the computer's Bluetooth list too; then connect again. If the line reads
-`install ChoralRoot again`, the radio's part of the installation is missing: install the firmware again.
+To pair with another computer, or if the line reads `forget Desert Island on peer`: Options > **Forget Bluetooth**,
+OCT+ twice, and remove Desert Island from the computer's Bluetooth list too; then connect again. If the line reads
+`install Desert Island again`, the radio's part of the installation is missing: install the firmware again.
 
 ### USB Host: a MIDI device on the FM-1's USB-C
 
 The FM-1 (not the SMK-37) can host a USB MIDI device on its USB-C port: a USB MIDI keyboard or controller, or a second
-FM-1 or ChoralRoot, directly or behind a hub. Options > **USB Host** turns it on; it is **never saved**, so every
+FM-1 or Desert Island, directly or behind a hub. Options > **USB Host** turns it on; it is **never saved**, so every
 start-up is a normal USB device again and the computer, updates and backups always find the FM-1.
 
 - While USB Host is On, the port belongs to the device: no computer, no USB audio, no updates. Off gives it back.
@@ -2353,13 +2353,13 @@ start-up is a normal USB device again and the computer, updates and backups alwa
   FM-1's own keys keep theirs.
 - Full-speed devices only, one hub level (a hub on a hub's port too).
 
-**Two FM-1s.** A plain USB-C to USB-C cable between them; A on USB Host, B as it is (any ChoralRoot). Notes go both
+**Two FM-1s.** A plain USB-C to USB-C cable between them; A on USB Host, B as it is (any Desert Island). Notes go both
 ways: B plays what A sends on its Perform and Bass channels, and A what B sends. With A's MIDI Clock on Out and B's on
 In, B's tempo and loop follow A's start and stop; the other way round (B on Out, A on In) works too.
 
 ### USB audio recording
 
-**ChoralRoot In** is a class-compliant audio input: no driver is needed. It has six channels, 16 bit, at 44.1 kHz;
+**Desert Island In** is a class-compliant audio input: no driver is needed. It has six channels, 16 bit, at 44.1 kHz;
 with Options > USB Rate set to `44.1 + 48 kHz` the computer can also run it at 48 kHz.
 
 | Channels | Signal |
@@ -2373,15 +2373,15 @@ The three pairs line up to the sample. With Options > Output on Clean all three 
 the chord and bass pairs jump by those 0.7 ms at the switch.
 
 - **44.1 kHz** is the FM-1's own rate: the recording is exactly what the FM-1 made. As the FM-1 comes, it is the
-  only rate ChoralRoot In offers (Options > USB Rate: `44.1 kHz`), exactly as in 0.18.
+  only rate Desert Island In offers (Options > USB Rate: `44.1 kHz`), exactly as in 0.18.
 - **48 kHz** (from 0.19) is for phones, tablets, apps and projects that only take 48 kHz. Set **Options > USB Rate**
   to `44.1 + 48 kHz`: the FM-1 reconnects (`USB RECONNECTING`, about a second), and the computer, phone or app
   can then choose either rate. At 48 kHz the FM-1 converts on the way out. The top of the treble is a little softer
   (1 dB down at 16 kHz), and the conversion takes about 6 % of the processor while a recording runs: in the very
   heaviest sounds (CZ-1 chords with both effects) a voice may drop sooner. That is why it is off until you ask for
   it: a Mac chooses 48 kHz by itself as soon as it is offered.
-- With USB Rate at `44.1 + 48 kHz`, on a Mac the rate is ChoralRoot In's Format in Audio MIDI Setup; on Windows,
-  Sound settings > ChoralRoot In > Properties > Advanced. A DAW usually sets it from the project's rate. Choose
+- With USB Rate at `44.1 + 48 kHz`, on a Mac the rate is Desert Island In's Format in Audio MIDI Setup; on Windows,
+  Sound settings > Desert Island In > Properties > Advanced. A DAW usually sets it from the project's rate. Choose
   44 100 there when you do not need 48 kHz.
 - Options > USB Level = Fixed records at full level while MASTER only turns the speaker and headphones down.
 - Options > USB Record = Off removes the audio input. When you change it, or USB Rate, the FM-1 leaves USB for
@@ -2394,7 +2394,7 @@ More: [USB-AUDIO.md](USB-AUDIO.md).
 
 ### The web device manager
 
-A page on the ChoralRoot site, next to the installer
+A page on the Desert Island site, next to the installer
 (<https://quixotic7.github.io/ChoralRootFM1/webapp/installer/manager.html>, Chrome or Edge), that shows what is
 stored on the FM-1 beside a library on the computer:
 
@@ -2449,7 +2449,7 @@ tested.
 
 Beside the button the page lists what is new in the version it installs, with a link to the full notes. The button
 always names the version it writes. **What is on my FM-1?** under it reads what the FM-1 runs without writing
-anything (ChoralRoot and its version, the stock firmware, Felucca, Melodee, or a firmware the page will not install
+anything (Desert Island and its version, the stock firmware, Felucca, Melodee, or a firmware the page will not install
 over), and after an install it reads the version back.
 
 Your saved sounds, loops and settings are kept. What you have not saved is not: hold SAVE first.
@@ -2475,7 +2475,7 @@ Updating to 0.16 sets Options > Dual Core to Off. Updating to 0.22 leaves it as 
 
 ### If an update is interrupted
 
-From 0.16 on, ChoralRoot checks at every start that the firmware was written completely. If an update was cut off
+From 0.16 on, Desert Island checks at every start that the firmware was written completely. If an update was cut off
 (the cable, the battery, the computer going to sleep):
 
 1. Switch the FM-1 off and on again.
@@ -2492,24 +2492,24 @@ because the part that does the checking is itself being written then.
 
 | Gesture | Result |
 | --- | --- |
-| **OCT- alone, held while switching on** | update mode on purpose: three short flashes, black screen. Open the installer and Install, or switch off and on to start ChoralRoot again (nothing was written) |
+| **OCT- alone, held while switching on** | update mode on purpose: three short flashes, black screen. Open the installer and Install, or switch off and on to start Desert Island again (nothing was written) |
 | **OCT- and OCT+ held while switching on** | the panel calibration (below). Let go as soon as the screen says `let go` |
-| **OCT-, OCT+ and HOME held for 5 s while ChoralRoot runs** | update mode without switching off (new in 0.18). The two OCT keys do their PANIC first; with all three down, after 2 s a red countdown `3 2 1` (`update mode: let go to cancel`: letting go of any of the three cancels, and nothing else happens), at 5 s three short flashes and a black screen: update mode, the same as OCT- at power-on. Open the installer and Install, or switch off and on to start ChoralRoot again (nothing was written). What you were doing is stored first and is back afterwards |
+| **OCT-, OCT+ and HOME held for 5 s while Desert Island runs** | update mode without switching off (new in 0.18). The two OCT keys do their PANIC first; with all three down, after 2 s a red countdown `3 2 1` (`update mode: let go to cancel`: letting go of any of the three cancels, and nothing else happens), at 5 s three short flashes and a black screen: update mode, the same as OCT- at power-on. Open the installer and Install, or switch off and on to start Desert Island again (nothing was written). What you were doing is stored first and is back afterwards |
 | **OCT- and OCT+ held, without HOME** | PANIC when they go down, and nothing more however long you hold them. (Until 0.17 this was the 5 s gesture, and it led to the chip's USB boot, which the installer cannot use; it was too easy to hit) |
 
 Holding OCT- alone while switching on is new in 0.16. Hold it until the lights have flashed. Recovery after an
 interrupted update does not depend on the key. The three-button gesture works in SAFE MODE too. If the countdown
-says `USB boot: let go to cancel` instead, this FM-1's ChoralRoot was not installed by ChoralRoot's own installer
+says `USB boot: let go to cancel` instead, this FM-1's Desert Island was not installed by Desert Island's own installer
 since 0.16 and has no update loader to hand over to: at 5 s it goes to the chip's USB boot (a black screen, a disk
 named `WL82 UBOOT1.00`, of no use to the installer). Switch off and on, and install the usual way.
 
 **One long flash instead of three** means the FM-1 went to the chip's USB boot (the `WL82 UBOOT1.00` disk) instead of
 update mode. Switch it off for 10 seconds and try once more: a second OCT- start straight after a first one ends
-there. If it is one long flash again, no update loader is stored on the unit; switch off and on to start ChoralRoot.
+there. If it is one long flash again, no update loader is stored on the unit; switch off and on to start Desert Island.
 
 ### Calibration
 
-The calibration teaches ChoralRoot which physical button and knob is which. You only need it if buttons or knobs do
+The calibration teaches Desert Island which physical button and knob is which. You only need it if buttons or knobs do
 the wrong jobs, or a knob turns backwards.
 
 1. Start it with Options > Calibrate, OCT+ (or hold OCT- and OCT+ while switching on).
@@ -2519,7 +2519,7 @@ the wrong jobs, or a knob turns backwards.
 
 ### SAFE MODE
 
-If ChoralRoot crashes twice in a row within 30 seconds of starting (switching off and on does not count), it starts
+If Desert Island crashes twice in a row within 30 seconds of starting (switching off and on does not count), it starts
 in SAFE MODE: a yellow `SAFE MODE` screen, and `Safe mode` in red on the top line.
 
 - It plays with the factory sounds and default settings. What is stored on the FM-1 (settings, saved sounds, loops)
@@ -2541,20 +2541,20 @@ A black screen with a `WL82 UBOOT1.00` disk on the computer, or nothing on USB a
 
 ### Switching firmwares
 
-To switch from ChoralRoot to another firmware, or from another firmware to ChoralRoot, use **[M-Flasher](https://github.com/jvitkauskas/m-flasher) and the
+To switch from Desert Island to another firmware, or from another firmware to Desert Island, use **[M-Flasher](https://github.com/jvitkauskas/m-flasher) and the
 [M-Bootloader](https://github.com/jvitkauskas/m-bootloader)** (Windows, macOS and Linux; free, unofficial). M-Flasher talks to the chip's own USB download mode, so it works
 whatever firmware is on the FM-1, even one that no longer starts; it backs up the whole flash before it writes, and
-installs any firmware's `.fwsc` package, ChoralRoot's included. The M-Bootloader replaces M-VAVE's bootloader and adds
+installs any firmware's `.fwsc` package, Desert Island's included. The M-Bootloader replaces M-VAVE's bootloader and adds
 a way into download mode from the keys (hold REC while switching on) and a recovery menu (hold PLAY while switching on).
 
-1. In ChoralRoot's installer, press **Back up**: no other firmware can use ChoralRoot's sounds, loops or settings.
-2. Start M-Flasher and connect the FM-1 directly with a USB data cable. With ChoralRoot running, M-Flasher's
-   **DOWNLOAD MODE** button switches it over (ChoralRoot answers the same message as the stock firmware); with the
+1. In Desert Island's installer, press **Back up**: no other firmware can use Desert Island's sounds, loops or settings.
+2. Start M-Flasher and connect the FM-1 directly with a USB data cable. With Desert Island running, M-Flasher's
+   **DOWNLOAD MODE** button switches it over (Desert Island answers the same message as the stock firmware); with the
    M-Bootloader installed, you can also hold REC while switching on.
 3. In M-Flasher: back up the whole flash, install the M-Bootloader (once), then install the other firmware's package.
 
-To come back, install ChoralRoot's package (`choralroot-X.Y.fwsc`, from the [Releases](https://github.com/Quixotic7/ChoralRootFM1/releases))
-the same way, or with ChoralRoot's web installer if the other firmware lets it, then press Restore in the installer.
+To come back, install Desert Island's package (`choralroot-X.Y.fwsc`, from the [Releases](https://github.com/Quixotic7/ChoralRootFM1/releases))
+the same way, or with Desert Island's web installer if the other firmware lets it, then press Restore in the installer.
 You never need to go through the stock firmware in between. M-Flasher's own instructions are in its README.
 
 **Back to the stock firmware completely**: use **M-VAVE's own updater, M-Updater** (from M-VAVE's downloads): it
@@ -2610,10 +2610,10 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 | Every note sounds doubled and louder | Raw Chord Sound is On with no performance mode | Options > Raw Chord Sound: Off |
 | The screen shows the logo, or is black | three minutes, or ten, without input | touch anything |
 | `Safe mode` on the top line | SAFE MODE | see [SAFE MODE](#safe-mode) |
-| `FONTS MISSING` under the logo at power-on, the big type missing on the screens | the part of the firmware that holds the screens' type did not arrive (an install that was cut, or an older version installed in between) | install ChoralRoot again with the web installer: it writes what is missing; your sounds, loops and settings stay |
+| `FONTS MISSING` under the logo at power-on, the big type missing on the screens | the part of the firmware that holds the screens' type did not arrive (an install that was cut, or an older version installed in between) | install Desert Island again with the web installer: it writes what is missing; your sounds, loops and settings stay |
 | The computer shows no audio input | USB Record is Off | Options > USB Record: On |
 | The FM-1 drops off USB for a second | USB Record or USB Rate was changed (`USB RECONNECTING`) | wait |
-| The computer offers 44.1 kHz only for ChoralRoot In | USB Rate is `44.1 kHz` (the default) | Options > USB Rate: `44.1 + 48 kHz` |
+| The computer offers 44.1 kHz only for Desert Island In | USB Rate is `44.1 kHz` (the default) | Options > USB Rate: `44.1 + 48 kHz` |
 | Voices drop while the computer records, not otherwise | the computer records at 48 kHz, which the FM-1 converts | choose 44 100 Hz on the computer, or Options > USB Rate: `44.1 kHz` |
 | The FM-1 became a `WL82 UBOOT1.00` disk | no update loader is stored on it and update mode was asked for (OCT- at power-on, or OCT- + OCT+ + HOME for 5 s) | switch off and on |
 | The screen went black with three flashes while I played | OCT-, OCT+ and HOME were held for 5 s: update mode | switch off and on; nothing was written |
@@ -2628,7 +2628,7 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 A held layer button opens its layer and it stays; holding the same button again closes it (so do OCT- and HOME). PERF
 is the exception: held again it switches between the chords' and the bass's PERF layers.
 
-| Button (printed label) | ChoralRoot | Tap | Hold |
+| Button (printed label) | Desert Island | Tap | Hold |
 | --- | --- | --- | --- |
 | FX | FX | effects on / off (in its layer too) | FX layer: SELECT the page (Sends · Reverb 1 · Reverb 2 · Chorus · Delay 1 · Delay 2 · Drive) · KNOB 1-4 its cells (Sends: the chord part's drive, chorus, delay and reverb sends; KNOB 4 on an effect's first page: its Send) |
 | SEL | KEY | Key Mode on / off | KEY layer: a root = tonic · MAJ / MIN = scale (again: the next of its kind) · KNOB 1 Tonic · 2 Scale (23) · 3 Transpose · 4 Single (Full / Split Oct / Split Bass) · SELECT: page 2: KNOB 1 Key plays (Chords / Notes) · 2 Keyboard (Chords / Full) · 4 Numerals (Off / On / Solfège) · GLO: the keys pick / play |

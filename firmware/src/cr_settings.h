@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the persisted settings record (docs/SETTINGS.md). Standalone (stdint only): Felucca's
- * settings_persist.c includes it for the layout of its ChoralRoot block, so the block survives a build that
+/* Desert Island FM-1: the persisted settings record (docs/SETTINGS.md). Standalone (stdint only): Felucca's
+ * settings_persist.c includes it for the layout of its Desert Island block, so the block survives a build that
  * does not know it.
  *
  * One fixed-layout record, versioned and append-only: a newer field always goes into the reserve at the end
@@ -16,7 +16,7 @@
 #endif
 
 #if CR_DESERT_ISLAND
-#define CRS_DI_MAGIC 0x31434944u        /* "DIC1": DI's embedded settings block, not ChoralRoot/CoralFlower */
+#define CRS_DI_MAGIC 0x31434944u        /* "DIC1": DI's embedded settings block, not Desert Island/CoralFlower */
 #define CRS_DI_VERSION 1u              /* independent version history; no CRS1 migration */
 #define CRS_MAGIC CRS_DI_MAGIC
 #define CRS_VERSION CRS_DI_VERSION
@@ -33,7 +33,7 @@
 #define CRS_ENG_ANALOG 0u               /* engine numbers the record's migrations know (core.h): ANALOG (retired in 0.14), */
 #define CRS_ENG_QUAD 15u                /* FM TONE (ENGI_QUAD, code name QUAD): pool_pos slot 0 since version 7 */
 #define CRS_POOL_DEFAULT 1u             /* pool_pos: an engine not played yet lands on its first preset */
-#define CRS_PALETTE_MOD 0xFFu           /* palette: MOD, ChoralRoot's (gfx.c: the last palette) */
+#define CRS_PALETTE_MOD 0xFFu           /* palette: MOD, Desert Island's (gfx.c: the last palette) */
 /* view (v9): bits 0..2 the main view 0..5 (Chord, Keyboard, Notes, Geek Out, Scope; 5 Geek Out 2 since 0.22, which an
  * older firmware reads as out of range: Chord), bit 7 the view lock (HOME held's menu: locked, HOME tap never cycles
  * the view); the other bits 0. No reserve was left: the lock rides in the view's byte (an older firmware reads a locked
@@ -174,7 +174,7 @@ enum { CRS_USB_MASTER, CRS_USB_FIXED };
 #define CRS_OUT_CLASSIC 0x02u
 #define CRS_OUT_CLEAN(s) (((unsigned)(s)->pick_roots & CRS_OUT_CLASSIC) ? 0u : 1u)
 /* Options > USB Rate (0.19, the owner 2026-10-12: "Make 48 kHz opt-in for now"; docs/USB-AUDIO.md "48 kHz") rides in
- * bit 2 of the same byte: set = ChoralRoot In offers 44.1 and 48 kHz, clear = 44.1 kHz only (0.18's device, the
+ * bit 2 of the same byte: set = Desert Island In offers 44.1 and 48 kHz, clear = 44.1 kHz only (0.18's device, the
  * default). The same reasoning as Output's bit: every older record has 0 there and 0 is the default, so there is no
  * version and nothing to migrate; a firmware up to 0.18 finds 4..7 out of range and takes its own default for the
  * byte, a 0.19 build of before the option finds them out of range too and reads Output as Clean until it is set */

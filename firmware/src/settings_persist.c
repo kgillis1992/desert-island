@@ -2,10 +2,10 @@
 #if CR_DESERT_ISLAND
 #include "cr_di_settings.h"
 #endif
-#include "cr_settings.h"   /* PER5: the ChoralRoot block's layout (a build without cr_settings.c keeps it as saved) */
+#include "cr_settings.h"   /* PER5: the Desert Island block's layout (a build without cr_settings.c keeps it as saved) */
 /* Shared PER5 layout: each feature updates only its own fields, preserving
  * the other feature's saved preferences when either is built independently.
- * PER1/PER2 are upstream; PER3 added bold; PER4 added favorites; PER5 added ChoralRoot's block (cr_settings.h,
+ * PER1/PER2 are upstream; PER3 added bold; PER4 added favorites; PER5 added Desert Island's block (cr_settings.h,
  * versioned on its own: a PER1..PER4 record gets a zeroed block, which cr_settings_import() reads as defaults).
  * palette: UI_PAL_TAG + index; an old id (below 20, earlier firmware) is migrated on import.
  * bold: no longer used (one font weight); kept as it was saved, unless it holds the HOLD setting (panel.c).

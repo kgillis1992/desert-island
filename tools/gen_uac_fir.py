@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (Felucca 1.1.5's tools/gen_uac_fir.py)
 # SLOOP 2.5's smaller filter (12 taps a phase, Q15): SLOOP, https://github.com/isod89/sloop-fm1 (GPL-3.0-only)
 # ChoralRoot changes (the figures printed by --report) Copyright (C) 2026 ChoralRoot FM-1 contributors
-"""The polyphase FIR of ChoralRoot In's 44.1 -> 48 kHz resampler (firmware/src/usb_audio_stream.c, ua_resample).
+"""The polyphase FIR of Desert Island In's 44.1 -> 48 kHz resampler (firmware/src/usb_audio_stream.c, ua_resample).
 SLOOP 2.5's tools/gen_uac_fir.py (after Felucca 1.1.5's, Leo Kuroshita: 24 taps a phase in Q30; SLOOP made it 12
 taps in Q15), unchanged in its numbers: the table it writes is SLOOP 2.5's firmware/src/uac_fir.h value for value.
 

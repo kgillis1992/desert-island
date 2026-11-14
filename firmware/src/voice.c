@@ -80,13 +80,13 @@ CR_HOT_NOTE static uint32_t voice_units(const track_t *t)
 }
 
 /* the budget a part shares: all parts' one (Felucca, one core), or with the second core alive (cr_cpu1.h) part 1's own
- * and part 0's (with parts 2..3, which ChoralRoot leaves silent): each VBUDGET units */
+ * and part 0's (with parts 2..3, which Desert Island leaves silent): each VBUDGET units */
 #if CR_CPU1
 #define VB_SAME(a, b) (!cr_dualcore_active() || ((a) == 1u) == ((b) == 1u))
 #else
 #define VB_SAME(a, b) 1
 #endif
-/* the parts that can sound: Felucca's four; ChoralRoot's chord and bass (cr_out.c gives a note to parts 0 / 1 alone:
+/* the parts that can sound: Felucca's four; Desert Island's chord and bass (cr_out.c gives a note to parts 0 / 1 alone:
  * midi_event stops at part 2, a stream plays part 0, 1 or none; fx.c renders 2..3 idle, so a voice there would never
  * end). voices_busy_of counts these alone: it runs for every note that finds a free voice (voice_alloc), in the
  * audio ISR's tick, and two silent parts of 16 slots were two thirds of its loop (3y215) */
@@ -366,7 +366,7 @@ static voice_t *voice_reuse(track_t *t, voice_t *v)
  * held one, never the lowest held note (the bass). A free voice needs room in the
  * shared budget: when the voice to give up is one of this part's, it is restarted
  * in place instead. */
-/* ChoralRoot (cr_out.c sets it; 0 in Felucca and its golden renders): a part's own sounding voice is never
+/* Desert Island (cr_out.c sets it; 0 in Felucca and its golden renders): a part's own sounding voice is never
  * restarted in place for another note (the old note's tail cut at once and the new note starting at its level:
  * "a new note cuts the previous one's envelope", on every change of a 6-note chord). It fades out over the next
  * block (stage 4, as a voice given up for another part) and the note waits in vsq for that block: engine_block
@@ -473,7 +473,7 @@ static voice_t *voice_alloc(track_t *t, uint32_t note, uint32_t vel)
     if (e->alloc) {                                     /* the engine's own choice (FM6: Dexed's; Melodee's voice
                                                          * model): a voice it takes while sounding is its own steal,
                                                          * restarted in place as Dexed does (FM6 keeps no KEY SYNC
-                                                         * on it: no click), not ChoralRoot's fade-and-defer */
+                                                         * on it: no click), not Desert Island's fade-and-defer */
         voice_t *v = &t->v[e->alloc(t, note) % np];
         if (!v->active || v->stage == 4u)
             voice_room(t, 0);
@@ -486,7 +486,7 @@ static voice_t *voice_alloc(track_t *t, uint32_t note, uint32_t vel)
     }
     for (i = 0; i < np; i++) {
         if (t->v[i].active && t->v[i].note == note) {
-            /* ChoralRoot: a sampled engine restarts its sample on a retrigger (a step at the voice's level): the
+            /* Desert Island: a sampled engine restarts its sample on a retrigger (a step at the voice's level): the
              * sounding voice fades over a block, the note starts fresh after it (vsq) */
             if (voice_fade_steal && ENGINES[t->engine]->sampled && t->v[i].env_out && t->v[i].stage != 4u &&
                 vsq_push(t, note, vel)) {

@@ -1,4 +1,4 @@
-# ChoralRoot: the engine picker as a preview (cr_ui.c cu_pick_*, docs/EDITOR.md) over the editor on LUSH PAD (the VA: OPT + PRESETS).
+# Desert Island: the engine picker as a preview (cr_ui.c cu_pick_*, docs/EDITOR.md) over the editor on LUSH PAD (the VA: OPT + PRESETS).
 # EDIT held: the picker (a snapshot: "picker: open .. crc"); KNOB 1 +1: the next preset (the meter's bar jumps);
 # OCT-: cancelled, LUSH PAD back (the same crc), the editor again. EDIT held: the roots play in the picker (D4 sounds,
 # no engine change; KNOB 4 +1: 0.22: the favourite's mark on the sound, with its read-out; 0.19 .. 0.21: nothing); SELECT -2: FM6; OCT-: cancelled, the VA patch back (the

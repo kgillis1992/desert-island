@@ -18,12 +18,12 @@ material in it:
 The layout values (offsets, flags, descriptor addresses, header fields) are
 facts of the FM-1 flash layout and the SDK file formats.
 
-An app that starts with ChoralRoot's boot stub (firmware/stub: "CRSTUB" at app.bin + 8; docs/BOOT-SAFETY.md "As
+An app that starts with Desert Island's boot stub (firmware/stub: "CRSTUB" at app.bin + 8; docs/BOOT-SAFETY.md "As
 built") gets the commit marker in app.bin's last whole sector (flash 0x91FE0: magic, format, the body's length and
 CRC-32, the marker's own CRC-32) and four compensation bytes behind it, solved so that app.bin's CRC-16 is the
 constant APP_CRC_FIXED: the directory in sector 0x4000 (app.bin's CRC, the app_area_head block CRC) is then the
 same bytes for every build with the same stub, and the loader never rewrites that sector. Any other app (Felucca,
-a ChoralRoot before the stub) is packed as before.
+a Desert Island before the stub) is packed as before.
 
 The three SDK files (uboot.boot, cfg_tool.bin, eq_cfg_hw.bin) are Apache-2.0, not GPL:
 ship LICENSES/Apache-2.0.txt with every package (LICENSING.md; make_site.py and

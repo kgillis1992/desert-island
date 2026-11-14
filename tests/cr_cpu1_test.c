@@ -17,7 +17,7 @@
  * 5. the bar (cr_cpu1.h cr_c1_bar_decide / cr_c1_bar_boot, the device's .noinit record mocked): a crash beside core 1,
  *    a watchdog reset while it ran or a give-up keep it off at the next boot; a reboot or a power-on do not. */
 #define CR_CPU1 1
-#define CR_FX 1                         /* as choralroot.c: ChoralRoot's delay and reverb after the parts (cr_fx.c) */
+#define CR_FX 1                         /* as desert-island.c: Desert Island's delay and reverb after the parts (cr_fx.c) */
 #define FELUCCA_UAC 1                   /* the USB capture's six channels (fx.c ua_stage) hashed too */
 #ifndef FELUCCA_VA
 #define FELUCCA_VA 1
@@ -85,7 +85,7 @@ static void blocks(uint32_t nb)
         mix_block(out, CTL);
         for (i = 0; i < 2u * CTL; i++)
             hash = (hash ^ (uint32_t)out[i]) * 0x100000001B3ull;
-        for (i = 0; i < CTL * UA_CAP_CHANNELS; i++)  /* (the CHORD / BASS dry taps; the master pair is choralroot.c's) */
+        for (i = 0; i < CTL * UA_CAP_CHANNELS; i++)  /* (the CHORD / BASS dry taps; the master pair is desert-island.c's) */
             hash = (hash ^ (uint16_t)ua_stage[i]) * 0x100000001B3ull;
     }
 }
@@ -93,7 +93,7 @@ static void setup(uint32_t p0, uint32_t p1)
 {
     uint32_t k;
     host_tracks_init();
-    voice_fade_steal = 1;                           /* as ChoralRoot (cr_out.c) */
+    voice_fade_steal = 1;                           /* as Desert Island (cr_out.c) */
     host_preset(&trk[0], PRESETS[p0].e, PRESETS[p0].pi);
     host_preset(&trk[1], PRESETS[p1].e, PRESETS[p1].pi);
     for (k = 0; k < 2u; k++) {                      /* S&H LFO -> cutoff: a draw from the shared generator per cycle */
@@ -366,7 +366,7 @@ static void rails_stock(void)
           !(p33[0x17] & 0x20u) && !(p33[0x16] & 0x3Fu), "stock supplies: DCDC13, RC_250k, VDDIO 3.2 V, drive, VDDOK_DIS");
     CHECK((p33[0x06] & 7u) == 5u && (p33[0x09] & 15u) == 14u && fm1_power.now[FM1_RAIL_VDC14] == 5u &&
           fm1_power.now[FM1_RAIL_SYSVDD] == 14u && fm1_power.boot[FM1_RAIL_VDC14] == 3u,
-          "stock supplies: VDC14 and SYSVDD at ChoralRoot's caps (5 / 14), not stock's 7 / 15 (FM1_POWER_STOCK_LEVELS 0)");
+          "stock supplies: VDC14 and SYSVDD at Desert Island's caps (5 / 14), not stock's 7 / 15 (FM1_POWER_STOCK_LEVELS 0)");
     CHECK((p33_log[5][1] & 7u) == 4u, "stock supplies: register 6's word as stock's (0x0C: VDC14 4) before the field");
     fm1_power.recorded = 0;
     p33[0x09] = 15u;                               /* a soft reset after stock's levels: kept */

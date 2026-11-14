@@ -1,8 +1,8 @@
-# ChoralRoot on the M-Vave SMK-37
+# Desert Island on the M-Vave SMK-37
 
-ChoralRoot also builds for the M-Vave SMK-37, a 37-key controller with the same chip as the FM-1 (JieLi AC791N, 1 MiB
+Desert Island also builds for the M-Vave SMK-37, a 37-key controller with the same chip as the FM-1 (JieLi AC791N, 1 MiB
 of flash). The FM-1 build is unchanged; everything for the SMK-37 is behind `BOARD_SMK37`. On the SMK-37 it is the
-same ChoralRoot: the same sounds and engines (GRAIN among them), screens, boot and [manual](docs/MANUAL.md), with
+same Desert Island: the same sounds and engines (GRAIN among them), screens, boot and [manual](docs/MANUAL.md), with
 velocity-sensitive keys, the chord block and the performance modes on the pads, and the SMK-37's extra controls.
 
 **Status: 0.39-smk37, tested on SMK-37s by their owners.** The port is genkigenki's (M. Geisler, genkigenki / makkuro:
@@ -31,7 +31,7 @@ version a player sees (the splash, Options > Version, `fm1_install.py --info`) i
 computer goes with notes held (a cable pulled, a computer asleep), the keyboard lets go of the notes MIDI was holding
 ([docs/releases/0.31.md](docs/releases/0.31.md)). 0.30-smk37 was the FM-1's 0.30 on the SMK-37 without its Bluetooth (the FM-1's only):
 incoming MIDI start, continue and stop work as the PLAY button with MIDI Clock Out too, and a start restarts the Arp
-([docs/releases/0.30.md](docs/releases/0.30.md)); the crash screen reads CHORALROOT CRASH; the sounds of 0.21's
+([docs/releases/0.30.md](docs/releases/0.30.md)); the crash screen reads DESERT ISLAND CRASH; the sounds of 0.21's
 format are no longer moved into the pool (below). 0.29.2-smk37 added [the TRS jack's MIDI out](#the-trs-jack) (issue 42) and the FM-1's
 0.29.1 and 0.29.2 (the flash chip of newer units, 0xB36014; a loop that follows MIDI Clock In keeps time with the
 pulses: [docs/releases/0.29.2.md](docs/releases/0.29.2.md)) to 0.29-smk37, the FM-1's 0.29 on the SMK-37 ([docs/releases/0.29.md](docs/releases/0.29.md):
@@ -50,7 +50,7 @@ The manual still applies, with one change: the chord block's keys (DIM MIN MAJ S
 so the whole keybed plays roots. The SMK-37's buttons and knobs map onto the FM-1's. The screen keeps the FM-1's names
 (SELECT, SEL, ENV, GLO, HOME, OCT-, ...); the table translates them.
 
-| SMK-37 | ChoralRoot |
+| SMK-37 | Desert Island |
 | --- | --- |
 | Keys C3..C6 (all 37) | roots, with velocity: a chord with a chord pad held (or latched by LOCK), a note on the Full keyboard; with the octave shift. Where the root keys pick (a layer's map, naming), D4..G5 pick as on the FM-1 |
 | Pads 1-4 (top row) | DIM, MIN, MAJ, SUS: the chord types (white) |
@@ -104,7 +104,7 @@ assuming it.
 
 ### The TRS jack
 
-The SMK-37's 3.5 mm TRS jack is a MIDI output (there is no TRS MIDI IN). Everything ChoralRoot sends over USB MIDI also
+The SMK-37's 3.5 mm TRS jack is a MIDI output (there is no TRS MIDI IN). Everything Desert Island sends over USB MIDI also
 goes out of it, with or without a computer on USB: the parts' notes on their MIDI channels (Options > MIDI Perform,
 MIDI Bass, MIDI Raw Chord), the wheels, the pedal, and the clock when Options > MIDI Clock is `OUT` (Start, 24 pulses a
 beat, Stop). Backups and sound dumps (SysEx) stay on USB, and nothing that comes in over USB is passed through. A TRS
@@ -116,7 +116,7 @@ notes it already played (note-offs, the sustain pedal up, all notes off, the pit
 nothing it started is left on. The jack carries about 2,500 bytes a second (a note in about 1.2 ms). A burst bigger
 than its 128-byte buffer drops whole note-ons and wheel steps, never note-offs; the clock goes ahead of waiting notes.
 
-The driver is Skiff's (illuminus5, [Skiff](https://github.com/illuminus5/skiff), GPL-3.0), brought to ChoralRoot by
+The driver is Skiff's (illuminus5, [Skiff](https://github.com/illuminus5/skiff), GPL-3.0), brought to Desert Island by
 finlaysteven1-netizen ([issue 42](https://github.com/Quixotic7/ChoralRootFM1/issues/42)), after genkigenki's hardware
 notes (UART1 TX on PC7, 31250 baud).
 
@@ -131,7 +131,7 @@ from every key, two octaves under the keys at Register 0).
 
 ### What the FM-1 has and the SMK-37 does not
 
-These came to ChoralRoot after the port was made and have no SMK-37 counterpart; they are left out rather than given
+These came to Desert Island after the port was made and have no SMK-37 counterpart; they are left out rather than given
 an invented meaning:
 
 - **Aftertouch from the keys** (Key Touch `Vel + Aftertouch`, `Vel + Poly AT`): the SMK-37's keys have two contacts
@@ -160,7 +160,7 @@ Have [M-Flasher](https://github.com/jvitkauskas/m-flasher) and M-Vave's stock pa
 <https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/>, linked from the project's site and README. Tick that you
 accept the risk, connect the keyboard and
 press Install: it picks your model's package (a Starrykey 37 Play gets the Pro's), checks its checksum before writing,
-backs up a keyboard that already runs ChoralRoot to a file first, and finishes an interrupted install. It refuses an
+backs up a keyboard that already runs Desert Island to a file first, and finishes an interrupted install. It refuses an
 FM-1 and other firmwares' update modes. The Single core choice above the button is for a keyboard that crashes or
 freezes with the standard package.
 
@@ -177,36 +177,36 @@ SMK-37 model (one hardware); install your own model's, so M-Vave's updater still
 install that was interrupted resumes: switch the keyboard on (or hold OCTAVE- while switching on) and run the install
 again. The project's main web installer offers FM-1 releases only.
 
-**The first start** clears any other firmware's data in ChoralRoot's flash areas (the store's owner tag,
+**The first start** clears any other firmware's data in Desert Island's flash areas (the store's owner tag,
 [Storage](#storage)); this takes a few seconds once. The stock firmware's key, knob and fader mapping in USRFLASH is
-kept until ChoralRoot first writes there; just before that write ChoralRoot erases the stock firmware's end marker
-(the sector 0xEA000), so after a return to the stock firmware it rebuilds its factory mapping. A unit that ran genkigenki's earlier ChoralRoot
+kept until Desert Island first writes there; just before that write Desert Island erases the stock firmware's end marker
+(the sector 0xEA000), so after a return to the stock firmware it rebuilds its factory mapping. A unit that ran genkigenki's earlier Desert Island
 build for the SMK-37 keeps its settings, and a Velocity of `keys` becomes Key Touch `Dynamic`; its sounds were moved
 into the sound pool by 0.24-beta2-smk37 .. 0.29.2-smk37 but are no longer by 0.30-smk37 and later (as on an FM-1 coming from 0.21):
 to keep them, install 0.29.2-smk37 first, switch the keyboard on once, then install the newest.
 
 ## Going back to the stock firmware
 
-**To switch to another firmware** (or from one to ChoralRoot): [M-Flasher](https://github.com/jvitkauskas/m-flasher) with the [M-Bootloader](https://github.com/jvitkauskas/m-bootloader), both for the SMK-37 Pro and
+**To switch to another firmware** (or from one to Desert Island): [M-Flasher](https://github.com/jvitkauskas/m-flasher) with the [M-Bootloader](https://github.com/jvitkauskas/m-bootloader), both for the SMK-37 Pro and
 Elite. M-Flasher works through the chip's USB download mode whatever runs on the keyboard, backs up the whole flash
 first and installs any firmware's `.fwsc` package; the M-Bootloader adds download mode from the keys (SEQ REC while
-switching on) and a recovery menu. Back up ChoralRoot's data in its installer first.
+switching on) and a recovery menu. Back up Desert Island's data in its installer first.
 
 **To restore the stock firmware completely:** install M-Vave's firmware package for your model with M-Vave's updater, M-UPGRADE. It works directly, because the
 installed package keeps the keyboard's model name. The keyboard's calibration (USRTRIM, the factory key, pad and wheel
-curves), Bluetooth pairing and key areas are never written by ChoralRoot, so they are as they were. The key, knob
-and fader mapping is the one the stock firmware had, or its factory one once ChoralRoot has stored something in
+curves), Bluetooth pairing and key areas are never written by Desert Island, so they are as they were. The key, knob
+and fader mapping is the one the stock firmware had, or its factory one once Desert Island has stored something in
 USRFLASH (the stock firmware rebuilds it at its first start).
 
-Going back to genkigenki's earlier ChoralRoot build (0.22) works too: it finds the sounds it had, but not the ones saved
+Going back to genkigenki's earlier Desert Island build (0.22) works too: it finds the sounds it had, but not the ones saved
 on 0.24 (they are in the sound pool, which it does not know).
 
 ### If every key sends the same note after going back
 
 The stock firmware keeps its key, knob and fader mapping in USRFLASH and trusts it as long as its end marker
 (`usrdata` at 0xEAFF8) is there. Builds before the fix in 0.24-beta3-smk37.1 could leave that marker standing over
-ChoralRoot's own data, and the stock firmware then reads ChoralRoot's data as its mapping: every key sends one note.
-From the code, the units that can be affected are those that ran genkigenki's earlier ChoralRoot build for the SMK-37
+Desert Island's own data, and the stock firmware then reads Desert Island's data as its mapping: every key sends one note.
+From the code, the units that can be affected are those that ran genkigenki's earlier Desert Island build for the SMK-37
 (0.22, from his web installer) at any point: its first start cleared USRFLASH only up to 0xE5FFF, so the marker
 stayed, and a later 0.24-beta2-smk37 or 0.24-beta3-smk37 kept it too (the same data family: no clearing). A unit that
 went from the stock firmware straight to 0.24-beta2-smk37 or 0.24-beta3-smk37 had the marker erased at that first
@@ -216,17 +216,17 @@ one-note keys, please report it, because then the cause is something else.
 **What recovers it:** install 0.24-beta3-smk37.1 or later, switch the keyboard on once (the first start finds the
 marker over data that is not the stock mapping and erases it; nothing else of the stock firmware's is touched), then
 go back to the stock firmware with M-UPGRADE as above. At its next start the stock firmware finds no marker and builds
-its factory mapping again: every key its own note. A custom stock mapping you made before ChoralRoot is not brought
-back (ChoralRoot's data had already replaced it). The stock firmware's own reset may also rebuild the mapping, but that
+its factory mapping again: every key its own note. A custom stock mapping you made before Desert Island is not brought
+back (Desert Island's data had already replaced it). The stock firmware's own reset may also rebuild the mapping, but that
 is not documented in the porting guide and has not been tried; the way above follows from the code.
 
 ## Storage
 
-ChoralRoot writes only inside its own windows of the SMK-37's flash (`firmware/hal/fm1_flash_map.h`), and the flash
+Desert Island writes only inside its own windows of the SMK-37's flash (`firmware/hal/fm1_flash_map.h`), and the flash
 driver checks every erase and write against them and against the protected ranges a second time. What 0.22 stored keeps
 the places of genkigenki's port; 0.24's favourites and sound pool take what was free, and the pool needs 7 sectors past
 the port's USRFLASH window: the unlisted flash after the stock USRFLASH. The stock USRFLASH's last sector (0xEA000)
-holds the stock firmware's end marker (`usrdata` at 0xEAFF8): ChoralRoot only ever erases that sector, once, before
+holds the stock firmware's end marker (`usrdata` at 0xEAFF8): Desert Island only ever erases that sector, once, before
 its first write into USRFLASH, or at a start that finds the marker over anything but the intact stock mapping. A
 pool sector that 0.24-beta2-smk37 or 0.24-beta3-smk37 kept there (their pool began at 0xEA000) moves to 0xF1000 at
 the first start.
@@ -266,10 +266,10 @@ protected ranges, and that no two share a sector.
 - Have [M-Flasher](https://github.com/jvitkauskas/m-flasher) and M-Vave's stock package for your model ready before you install (M-UPGRADE restores the stock
   firmware completely).
 - Keep the USB cable connected until the install has finished and the keyboard has restarted.
-- ChoralRoot keeps its data apart from other firmwares' (its own data family): the first start clears any other
-  firmware's data in ChoralRoot's areas, including 0xEB000-0xF1FFF, flash that the stock firmware's region table does
+- Desert Island keeps its data apart from other firmwares' (its own data family): the first start clears any other
+  firmware's data in Desert Island's areas, including 0xEB000-0xF1FFF, flash that the stock firmware's region table does
   not list (nothing protected). An intact stock mapping in USRFLASH is kept; the stock firmware's end marker at
-  0xEA000 is erased before ChoralRoot's first write there, so the stock firmware rebuilds its factory mapping.
+  0xEA000 is erased before Desert Island's first write there, so the stock firmware rebuilds its factory mapping.
 - The firmware never writes the keyboard's calibration, Bluetooth pairing or key areas; the flash map refuses them at
   compile time and again in the flash driver.
 - This is a test build that the maintainer has not run on an SMK-37. Installing other firmware is at your own risk.
@@ -279,9 +279,9 @@ protected ranges, and that no two share a sector.
 See [BUILDING.md](BUILDING.md) for the toolchain.
 
 ```sh
-BOARD=smk37 ./build.sh                 # build/choralroot-smk37.fwsc (SMK-37 Pro, Starrykey 37 Play)
-BOARD=smk37 MODEL=elite ./build.sh     # build/choralroot-smk37-elite.fwsc
-BOARD=smk37 MODEL=mke ./build.sh       # build/choralroot-smk37-mke.fwsc
+BOARD=smk37 ./build.sh                 # build/desert-island-smk37.fwsc (SMK-37 Pro, Starrykey 37 Play)
+BOARD=smk37 MODEL=elite ./build.sh     # build/desert-island-smk37-elite.fwsc
+BOARD=smk37 MODEL=mke ./build.sh       # build/desert-island-smk37-mke.fwsc
 ./build.sh                             # the FM-1 build again before tests/run_tests.sh (the tests use its files)
 ```
 
@@ -320,8 +320,8 @@ What no test here can answer, in the order to try it. Note the model, the packag
    hand), switch the keyboard on again (OCTAVE- held if it does not come up in update mode) and run the install again:
    it finishes. The installer refuses an FM-1 package at the keyboard in update mode.
 10. **Going back with M-UPGRADE.** Install your model's stock package with M-UPGRADE: the stock firmware starts, and the
-    keys', pads' and wheels' feel (the calibration) is as before ChoralRoot. Every key sends its own note, the pads,
-    knobs and faders their factory messages (the mapping kept, or rebuilt after ChoralRoot wrote into USRFLASH).
+    keys', pads' and wheels' feel (the calibration) is as before Desert Island. Every key sends its own note, the pads,
+    knobs and faders their factory messages (the mapping kept, or rebuilt after Desert Island wrote into USRFLASH).
 11. **FX routing (0.27).** Hold FX, SELECT to the last page, Routing. On the keybed hold C#4, D#4, F#4 or G#4 (the
     black keys above the chord pads' octave: the SMK's keys 5..31 are the FM-1's note keys, C4 the eighth of them) and
     turn KNOB 1: the block moves; A#4 taps between Parallel and Chain; the white keys keep playing. In Chain the

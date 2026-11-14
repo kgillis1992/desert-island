@@ -27,7 +27,7 @@ typedef struct { uint16_t off; uint8_t w; const char *label; } kc_t;
 #include "ui_fonts.h"                   /* AF_S 12 px / 400, AF_M 15 px / 500, AF_L 28 px / 600 */
 #include "ui_palettes.h"
 #ifndef FELUCCA_KEYCAPS
-#define FELUCCA_KEYCAPS 1               /* Felucca's keycaps (ui*.c's key hints); ChoralRoot's units set 0: none drawn */
+#define FELUCCA_KEYCAPS 1               /* Felucca's keycaps (ui*.c's key hints); Desert Island's units set 0: none drawn */
 #endif
 #if FELUCCA_KEYCAPS
 #include "ui_keycaps.h"                 /* KC_*: the keycaps / badges (tools/gen_aa_keycaps.py), KNOB_* arcs */
@@ -46,7 +46,7 @@ typedef struct { uint16_t off; uint8_t w; const char *label; } kc_t;
 #endif
 
 #ifndef CV_ROWS
-#define CV_ROWS 124u              /* the graph strip is 240 x 124 (Felucca's UI); choralroot.c: 120, cr_draw.c's three
+#define CV_ROWS 124u              /* the graph strip is 240 x 124 (Felucca's UI); desert-island.c: 120, cr_draw.c's three
                                    * strips (cv_begin cuts a taller canvas to what there is) */
 #endif
 #define CV_MAX (240u * CV_ROWS)

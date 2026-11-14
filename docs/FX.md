@@ -6,7 +6,7 @@ which returns it in stereo (["The chorus, stereo"](#the-chorus-stereo-019)). Thi
 design as built: what the code is, why, what it costs, and how to tune it. The player's side is
 [MANUAL.md section 8](MANUAL.md#8-fx).
 
-- the code: `firmware/src/cr_fx.c`, included by `fx.c` when `CR_FX` is 1 (`choralroot.c`, the emulator). With `CR_FX`
+- the code: `firmware/src/cr_fx.c`, included by `fx.c` when `CR_FX` is 1 (`desert-island.c`, the emulator). With `CR_FX`
   0, the default, `fx.c` is Felucca's as it was: its own units, `tests/reverb_test.c` and the 197 golden renders of
   `tests/run_tests.sh` are untouched, and no golden was updated;
 - the tests: `tests/cr_fx_test.c` (`sh tests/run_cr_tests.sh`), `tests/run_cr_fx_rates.sh` (half against full rate),
@@ -239,7 +239,7 @@ and the impulse responses, with their spectrograms.
 | both | 222 us (7.6 %) | 417 us (14.4 %) |
 | **as built: delay full, reverb half** | | **267 us (9.2 %)** |
 
-**Since 0.22: both at half** (the owner, 2026-10-14, after hearing `build/choralroot-delayhalf.fwsc` on the unit:
+**Since 0.22: both at half** (the owner, 2026-10-14, after hearing `build/desert-island-delayhalf.fwsc` on the unit:
 "Delay sounded good at half rate"; `cr_fx.c CR_FX_DELAY_DS` 2, the line halved with it, "Memory at the full rate"
 below: POOL 72.7 % for 91.7 % on that branch, 69.4 % for 88.5 % on the 0.22 line after the merge of 3y76, where
 the reverb still runs on core 1 with Dual Core: DUALCORE.md "What each core runs"; `CR_FX_DELAY_DS=1 ./build.sh` is
@@ -256,7 +256,7 @@ the line is 32768 samples: **0.743 s a side** (a 1/4 at 81 BPM and up; a divisio
 The owner accepted "or lower if need be". At half rate the same memory is 1.49 s. **Since 2026-10-14 the line
 follows the rate** (`XD_N` = 32768 / `CR_FX_DELAY_DS`): `CR_FX_DELAY_DS=2 ./build.sh` keeps 0.743 s in half the
 samples and gives 65 KB of POOL back (the owner: "I'd try storing the delay at half rate, but I might not like the
-sound, so it should be easy to go back": it is a build, `build/choralroot-delayhalf.fwsc`, and the release build is
+sound, so it should be easy to go back": it is a build, `build/desert-island-delayhalf.fwsc`, and the release build is
 the way back); `XD_N=32768 CR_FX_DELAY_DS=2` is the 1.49 s line in the same memory. What the half rate costs the
 sound: the repeats lose what is above 11 kHz, as the reverb does (the half-band filters, "The rates" above).
 
@@ -281,7 +281,7 @@ the numbers are that stretch's):
 | `stale_halves` | **the audible ones**: halves in which the DAC played something old (a boundary nobody served, or a half finished after the DAC had reached it). The rule: 0 |
 | `pk_lag_us` | the furthest the ISR started behind its boundary (an estimate: "Late is not slow") |
 | `pk_wall_us`, `pk_t5_us` | the longest half by the clock, TIMER5 nested in it (`pk_block_us` leaves TIMER5 out), and the most TIMER5 took of one half |
-| `irq_gap_us`, `irq_gap_pc` | TIMER5 comes every 100 us: its longest gap (the interrupts were masked for about that, less 100) and the address it came back to after it (`build/choralroot.dis` names the section) |
+| `irq_gap_us`, `irq_gap_pc` | TIMER5 comes every 100 us: its longest gap (the interrupts were masked for about that, less 100) and the address it came back to after it (`build/desert-island.dis` names the section) |
 | `key_ons`, `key_pick_us`, `key_eng_avg_us`, `key_eng_us` | the keys' way to the engine (docs/INTEGRATION.md "Keys while a frame draws") |
 | `shed_voices`, `shed_last_voice`, `shed_last_why`, `shed_over_halves`, `shed_last_us`, `voices_faded`, `voices_stolen` | 3y44: what the overload shed did (docs/PROPHET.md "The crackle"). `shed_last_why` 4 (0.22): a voice of the bass part's P5 stack, taken before any chord voice |
 | `p5_core0_voices`, `p5_core1_voices` | 0.22 (3y46, docs/PROPHET.md "Voices"): the most P5 voices core 0 and core 1 rendered in one block. The rule is four each; core 1's are the bass part's P5 voices and its share of the chord part's. With one core everything is core 0's (at most four) |
@@ -315,7 +315,7 @@ fx parts (device us per half, avg / max): down 12 / 123, delay 121 / 209, reverb
 
 **The unit runs about 205 of its own instructions a microsecond**, and needs about 1.6 of them where this host needs
 one. Measured, not reasoned: `xf_down` and `xf_up` are straight loops of 65 and 57 instructions a pass
-(`python3 tools/fx_loops.py build/choralroot.dis xf_up xf_down`), 4160 and 7296 instructions a half, and the unit read
+(`python3 tools/fx_loops.py build/desert-island.dis xf_up xf_down`), 4160 and 7296 instructions a half, and the unit read
 20 and 36 us for them (`fx_down_avg_us`, `fx_up_avg_us`): 208 and 203 a microsecond. The reverb's per-sample loop ran
 about 1050 instructions a pass on the unit (415 in the listing, most of them eight times): 67 000 a half, 331 us.
 
@@ -484,7 +484,7 @@ reverb, delay and chorus up), peaks in microseconds of a half's 2902:
 `P5_RAM=1` links the P5 engine's two per-sample functions (`p5_samples`, `p5_mod_samples`: 3792 B) at RAM instead of
 flash. **The chord part got 26 % cheaper and not one instruction changed** (`tools/ram_code.py cmp`: the two
 functions are the same 1149 and 155 instructions in both builds). Melodee's notes say the same of its first hardware
-run, and ChoralRoot's own count for CZ-1 has an unexplained gap of the same kind (1066 us measured, 630 counted:
+run, and Desert Island's own count for CZ-1 has an unexplained gap of the same kind (1066 us measured, 630 counted:
 docs/CZ1.md). The effects' four loops in RAM changed nothing in 0.18 (`CR_FX_RAM`, above): small loops that run many
 passes stay in the cache; a 3.3 KB loop body that runs once a sample apparently does not. **That is a hypothesis.**
 What follows is the means to measure it, stage by stage; nothing but `P5_RAM`, (since 3y177) `CR_RAM_VA` and (since
@@ -533,7 +533,7 @@ Together: FX + MASTER 19 072; **FX + MASTER + CORE 23 140** (1436 B spare); ever
 cannot ride with the rest: each is built alone beside P5 (CZ-1 alone leaves 1376 B).
 
 **What still runs from flash under a switch**, by reading the listing (`python3 tools/ram_code.py list
-build/choralroot.dis`):
+build/desert-island.dis`):
 
 - **The audio ISR's own body, under every switch**: `fm1_alnk0_irq` is 5656 B with `mix_block`, `audio_block`, the
   engine's tick and the event dispatch inlined into it (it calls 43 functions directly, most of them a key's or a
@@ -600,7 +600,7 @@ A build without a switch has no `.rhot` section, no veneer and an object nobody 
 
 ### The proof that only the place changed
 
-`python3 tools/ram_code.py cmp BASE.dis NEW.dis` reads two listings (and `choralroot.sym` beside each) and compares
+`python3 tools/ram_code.py cmp BASE.dis NEW.dis` reads two listings (and `desert-island.sym` beside each) and compares
 **every function of both**, instruction by instruction, with addresses replaced by what they point into (a place in
 the function itself, another function, a constant by the nearest named object before it). It accepts: a function
 whose address moved; a call whose target became `cr_v_NAME` for `NAME`; the veneers, which it prints whole and whose
@@ -659,11 +659,11 @@ size line), all with the 200 programs:
 | package | switches |
 | --- | --- |
 | `choralroot-0-all-flash.fwsc` | `P5_RAM=0`: the first row of the table above, for a control |
-| `choralroot-A-p5.fwsc` | the default: the second row (byte for byte the build that was read) |
-| `choralroot-B-p5-fx-master.fwsc` | A + `CR_RAM_FX` + `CR_RAM_MASTER` |
-| `choralroot-C-all-audio.fwsc` | B + `CR_RAM_CORE` (the engines left out: they do not fit) |
-| `choralroot-D-all-tables.fwsc` | C + `CR_RAM_TABLES_P5` |
-| `choralroot-E-p5-cz.fwsc`, `-F-p5-va.fwsc`, `-G-p5-fm6.fwsc` | A + `CR_RAM_CZ`, `CR_RAM_VA`, `CR_RAM_FM6`, one each |
+| `desert-island-A-p5.fwsc` | the default: the second row (byte for byte the build that was read) |
+| `desert-island-B-p5-fx-master.fwsc` | A + `CR_RAM_FX` + `CR_RAM_MASTER` |
+| `desert-island-C-all-audio.fwsc` | B + `CR_RAM_CORE` (the engines left out: they do not fit) |
+| `desert-island-D-all-tables.fwsc` | C + `CR_RAM_TABLES_P5` |
+| `desert-island-E-p5-cz.fwsc`, `-F-p5-va.fwsc`, `-G-p5-fm6.fwsc` | A + `CR_RAM_CZ`, `CR_RAM_VA`, `CR_RAM_FM6`, one each |
 
 For each: install, **power-cycle**, read `python3 tools/fm1_install.py --debug` once to clear the peaks, play, read
 again. The peaks are the worst half since the last read, so play the same thing for the same time (30 s is enough).
@@ -960,7 +960,7 @@ the comparison with half a turn.)
 - **Credit**: two taps on the one line, left and right, and the LFO a block with the read points a line across it are
   the design of SLOOP 2.6's chorus (its `firmware/src/fx.c fx_buses`; GPL-3.0-only): the design, written anew, no
   code copied (`cr_fx.c`'s header, `LICENSING.md`). SLOOP's taps are half a turn apart; the quarter turn, the width
-  parameter, the exact line and the idle path are ChoralRoot's.
+  parameter, the exact line and the idle path are Desert Island's.
 - **The test switch**: `CR_CHORUS_MONO` (`fx.c`): 0 the unit (stereo only; Felucca's one-tap loop is not in the image);
   1 a build with 0.18's return; 2 the emulator's: stereo, and 0.18's return with `EMU_CHORUS=mono`
   (`tools/emu/classic_exact.sh`, `tools/chorus_listen.sh`). With it the sums are 0.18's, bit for bit.
@@ -999,7 +999,7 @@ the measurements, the reasons and the harness.
 | --- | --- | --- |
 | the mix line | `((mix + wet) >> 2) * MASTER >> 10` (Q15) | `(mix + wet) * 0.75`, kept in Q17 (`CLN_TRIM`) |
 | DC blocker | 2 Hz | the same (the same state) |
-| LOWCUT / BASS+ | Felucca's, if `fx_lowcut` (held at 0 by ChoralRoot since 0.19) | none |
+| LOWCUT / BASS+ | Felucca's, if `fx_lowcut` (held at 0 by Desert Island since 0.19) | none |
 | delay | none | 32 samples, 0.73 ms (`cln_dl`, 256 bytes of RAM): the limiter's look-ahead |
 | limiter | `LIM_T` 18000; release 93 ms; the gain eased over 1.5 ms after the peak (`fx_smooth`); `(x >> 4) * g >> 11` | `CLN_T` 26000; the peak held 200 ms and again by every peak within 1.2 dB, a hit's (more than 3.5 dB above the envelope) 40 ms (AUDIO-QUALITY.md "Round 3"; it was 40 ms and 0.3 dB), release 186 ms; the gain a straight line across each block of 32 to what the loudest sample of the block coming out of the delay and of the one after it needs: down before the peak, no sample over the threshold; the exact product |
 | clip | `softclip`: a tanh over the whole range | `clean_knee`: linear to 26000 (the threshold), a tanh above: a safety net the limiter keeps everything under |
@@ -1021,7 +1021,7 @@ measurements against the length and what it does and does not improve.
 A change of Output while sound plays fades the chain's input to nothing over 16 blocks (11.6 ms), runs one more
 silent block through the old chain (Clean's delay plays its last samples out), changes the chain at that zero with
 both limiters at rest and the delay empty, and fades in (`out_fade`, `out_master`). Felucca's FX hold layer (`perf_master`, not in
-ChoralRoot's unit) and Felucca's own builds always run Classic. `EMU_OUTPUT=classic` holds the emulator at Classic
+Desert Island's unit) and Felucca's own builds always run Classic. `EMU_OUTPUT=classic` holds the emulator at Classic
 whatever the settings say (`tools/emu/classic_exact.sh`).
 
 ## The master filter (0.22)
@@ -1080,7 +1080,7 @@ eases its k down. (An ease of a quarter of the way a block, the first try, stepp
 third at once on a slope change: a 1.5 x step under a tone. The geometric ease was the fix.) Only a cut that is in
 costs anything.
 
-**The cost on the unit** (the listing, `python3 tools/fx_loops.py build/choralroot.dis xq_cut`, at 205 instructions
+**The cost on the unit** (the listing, `python3 tools/fx_loops.py build/desert-island.dis xq_cut`, at 205 instructions
 a microsecond; the unit's `fx_*` will say, as for the effects: the fx stage's figure includes it, between `up` and
 the master):
 
@@ -1254,7 +1254,7 @@ read "off", as a Send cell; turning one switches FX on. Fixture: `design/make_fx
 
 The seven new glyphs (`cr_draw.c cr_picto`: `CR_G_TAIL PRE CUT WIDTH SPREAD SYNC PING`) are drawn in the manner of the
 old ones and have fixtures (`design/make_fx_mockups.py` states 2, 3, 5b, 12, 13, 14; `tests/cr_draw_test.c`). The
-designer app does not draw them yet: `design/choralroot-fm1-fx-screens.png` is stale for those states. `CR_G_SPRING`
+designer app does not draw them yet: `design/desert-island-fm1-fx-screens.png` is stale for those states. `CR_G_SPRING`
 went with the spring. The room (`CR_G_ROOM`, Size's alone, on Reverb 1; no other page, nor the Sends page or the
 sound editor, draws it): the outer box is fixed (the cell's glyph box, at most 1.4 : 1) and **only the inner box, the
 far wall, changes: 22 % of the box at Size 0, 70 % at 127**, about the centre, joined to the box by the four corner
@@ -1279,10 +1279,10 @@ the far wall's direction turned round.
   5 / 8, the two modulation rates in `xf_block`, the Damp curve and the input gain's exponent in `xf_coefs`.
 - **A parameter's range or meaning changes**: a new `CSS_FXP_*` tag (never renumber, never reuse), a line in
   `cr_settings.c CSS_FXG`.
-- **A loop's cost**: `python3 tools/fx_loops.py build/choralroot.dis xd_run xr_run xf_up xf_down xf_block`; the
+- **A loop's cost**: `python3 tools/fx_loops.py build/desert-island.dis xd_run xr_run xf_up xf_down xf_block`; the
   sound against the build before: `python3 tools/fx_cmp.py BEFORE_DIR build/fx-review`.
 - After any of it: `sh tests/run_cr_tests.sh`, `sh tools/emu/perf.sh`, `./build.sh` (the size line), and
-  `BUDGET_UPDATE=1 python3 tests/target_budget.py build/choralroot.dis tests/target_budget.txt` if a loop grew on
+  `BUDGET_UPDATE=1 python3 tests/target_budget.py build/desert-island.dis tests/target_budget.txt` if a loop grew on
   purpose.
 
 ## Decisions the owner did not make

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the settings record (cr_settings.h, docs/SETTINGS.md).
+/* Desert Island FM-1: the settings record (cr_settings.h, docs/SETTINGS.md).
  *
  * Part 1 (always): defaults, import (version / size / checksum / per-field ranges), seal, apply to the engine and
  * the routing, capture back. Portable C99, no libc: the host test (tests/cr_settings_test.c) builds it with
@@ -101,7 +101,7 @@ void cr_settings_defaults(cr_settings_t *s)
     s->loop_count_in = 1;
     s->metro_vol = 70;
     s->pick_roots = 1;                             /* the engine picker: the roots choose engines */
-    s->usb_in = 1;                                 /* USB Record (ChoralRoot In) on */
+    s->usb_in = 1;                                 /* USB Record (Desert Island In) on */
     s->usb_level = CRS_USB_MASTER;
     for (i = 0; i < 3u; i++) {
         s->midi_en[i] = i != CR_STREAM_RAW;        /* RAW stream off (Orchid) */
@@ -276,7 +276,7 @@ int cr_settings_import(cr_settings_t *s, const void *blk, uint32_t n)
     int rc;
 #if CR_DESERT_ISLAND
     /* Check identity before reading any payload or interpreting a foreign size/version.
-     * CRS1 belongs to ChoralRoot/CoralFlower; even a valid checksum cannot migrate it. */
+     * CRS1 belongs to Desert Island/CoralFlower; even a valid checksum cannot migrate it. */
     uint32_t magic = 0;
     if (blk && n >= sizeof magic) crs_copy(&magic, blk, sizeof magic);
     if (magic != CRS_DI_MAGIC) {
@@ -638,7 +638,7 @@ static uint8_t crs_hold_seen;                      /* .. and Felucca's HOLD then
                                                     * field of Felucca's the UI changes with no save call: the panel
                                                     * table is saved by the calibration (cr_settings_save); the
                                                     * palette, LOWCUT and Felucca's LEDS have no control here (the
-                                                    * block has ChoralRoot's palette and LEDs) */
+                                                    * block has Desert Island's palette and LEDs) */
 static uint8_t crs_booted, crs_loaded, crs_pending;
 static uint32_t crs_change_ms, crs_retry_ms;
 static uint32_t crs_loud_ms;                       /* the last time something sounded (crs_sounding, the poll) */
@@ -720,8 +720,8 @@ static void cr_settings_boot(void)                 /* persist_boot (flash_ok kno
     }
     /* Felucca's SPEAKER setting (settings.lowcut: 1 LOWCUT, 2 BASS+, fx.c's master) is in the same object, and a unit
      * that ran Felucca with it on brought it along: every sound high-passed (BASS+: with harmonics added) by a stage
-     * ChoralRoot has no control for and Reset Settings did not reach (0.19, docs/AUDIO-QUALITY.md "Left behind").
-     * ChoralRoot holds it off: here before settings_init applies it, whatever flash, a backup or the RAM that
+     * Desert Island has no control for and Reset Settings did not reach (0.19, docs/AUDIO-QUALITY.md "Left behind").
+     * Desert Island holds it off: here before settings_init applies it, whatever flash, a backup or the RAM that
      * survives a reset says; crs_rec keeps what flash holds, so the next write of the object stores the 0 */
     crs_lowcut_found = (uint8_t)(settings.lowcut % 3u);
     settings.lowcut = 0;
@@ -745,9 +745,9 @@ static void cr_settings_boot(void)                 /* persist_boot (flash_ok kno
  * in 0.13's display order, so a 0.13 record means what it meant whatever the order shown today; ANALOG's slot 0 is FM
  * TONE's since version 7 (ANALOG retired, FELUCCA_ANALOG 0). PHASE's, LOFI's, VOICE's, TRIO's, PHYS's and NOISE's slots (3, 5, 6, 7,
  * 9, 10) are reserved since 0.18 (the engines retired: no rank asks for them, the record keeps their bytes). -1: an engine
- * with no slot (none on ChoralRoot) */
+ * with no slot (none on Desert Island) */
 #if FELUCCA_ANALOG || !FELUCCA_VA || !FELUCCA_CZ || !FELUCCA_QUAD
-#error "cr_settings.c: the record's engine slots are ChoralRoot's (FELUCCA_ANALOG 0, FELUCCA_VA / CZ / QUAD 1)"
+#error "cr_settings.c: the record's engine slots are Desert Island's (FELUCCA_ANALOG 0, FELUCCA_VA / CZ / QUAD 1)"
 #endif
 typedef char crs_neng_ok[CRS_NENG >= NENG_SHOWN && CRS_ENG_QUAD == ENGI_QUAD ? 1 : -1];   /* (a slot per engine shown) */
 static const uint8_t CRS_SLOT_ENG[CRS_NENG] = {ENGI_QUAD, ENGI_FM6, ENGI_VA, 2, ENGI_CZ, 3, 5, 6, 7, ENGI_PHYS, 11};

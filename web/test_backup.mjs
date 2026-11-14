@@ -3,8 +3,8 @@
 // Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
 // fm1backup.js against simulated devices: 7-bit packing, CRC, manifest checks, a full capture,
 // validation before the first write, restore order (live music last) and abort on a failed chunk;
-// ChoralRoot's objects (9 the VA patches, 40..49 the loops), a ChoralRoot round trip, busy retries, RESTART,
-// and the archives across firmwares (Felucca -> ChoralRoot, ChoralRoot -> Felucca: the settings record cut back).
+// Desert Island's objects (9 the VA patches, 40..49 the loops), a Desert Island round trip, busy retries, RESTART,
+// and the archives across firmwares (Felucca -> Desert Island, Desert Island -> Felucca: the settings record cut back).
 import { BACKUP_IDS, CR_BACKUP_IDS, BACKUP_CMD, unitIdOf, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, readBackup, captureBackup,
   restoreBackup, deviceInfo, restartDevice, backupFileName, backupFamily, objectName } from "./fm1backup.js";
 
@@ -25,7 +25,7 @@ function device(objs, opt = {}) {
   const d = { objs: new Map(objs), log: [], staged: null, busy: opt.busy || 0, restarts: 0 };
   d.request = async ([cmd, a]) => {
     if (cmd === BACKUP_CMD.INFO) return [...new TextEncoder().encode(opt.version || "FELUCCA 1.0"), 0, 0, 0, 0, 0, 0, 0, 0, 0x42, 1, 3];
-    if (cmd === BACKUP_CMD.RESTART && opt.version?.startsWith("ChoralRoot")) { d.restarts++; return [0]; }
+    if (cmd === BACKUP_CMD.RESTART && /^(?:ChoralRoot|Desert Island)/.test(opt.version || "")) { d.restarts++; return [0]; }
     if (cmd === BACKUP_CMD.LIST) {
       const out = [1, 0, ids.length];
       for (const id of ids) { const v = d.objs.get(id) || new Uint8Array(0); out.push(id, ...bkU32(v.length), ...bkU32(v.length ? bkCrc(v) : 0)); }
@@ -89,8 +89,8 @@ ok([0, 1, 2, 6].every((id) => target.objs.get(id).every((v, i) => v === objs.fin
 const failing = device([], { failChunk: 2 });
 ok(await athrows(() => restoreBackup(failing.request, file)) && failing.log.includes("abort 2") && !failing.log.includes(0), "backup: a refused chunk aborts that object and stops before the live music");
 
-/* ------------------------------------------------------------------ ChoralRoot --- */
-// the settings records: Felucca's PER4 (magic "PER4", 572 bytes here) and ChoralRoot's PER5 (+ its 192-byte block)
+/* ------------------------------------------------------------------ Desert Island --- */
+// the settings records: Felucca's PER4 (magic "PER4", 572 bytes here) and Desert Island's PER5 (+ its 192-byte block)
 const per = (size, magic, seed) => { const b = rnd(size, seed); new DataView(b.buffer).setUint32(0, magic, true); return b; };
 const PER4 = 0x50455234, PER5 = 0x50455235, S4 = 572, S5 = S4 + 192;
 const crOpt = { ids: CR_BACKUP_IDS, version: "ChoralRoot 0.1", sizes: { 1: undefined } };
@@ -101,7 +101,7 @@ const crObjs = [[1, per(S5, PER5, 7)], [6, rnd(3080, 8)], [8, rnd(3612, 9)], [9,
 {
   const cr = device(crObjs, crOpt);
   const info = await deviceInfo(cr.request);
-  ok(info && info.version === "ChoralRoot 0.1" && info.family === "choralroot" && info.unitId === null, "choralroot: INFO -> version, family (no unit ID tag: null)");
+  ok(info && info.version === "ChoralRoot 0.1" && info.family === "choralroot" && info.unitId === null, "desert-island: INFO -> version, family (no unit ID tag: null)");
   const enc = (t) => [...new TextEncoder().encode(t)];
   const a = [...enc("ChoralRoot 0.22"), 0, 0, 0, 0, 0, 0, 0, 0, 0x42, 1, 3, 0x43, 1, 3, 0x49, 8, ...enc("A1B2C3D4")];
   const felInfoReply = [...enc("FELUCCA v1.0"), 0, 2, 90, 4, 16, 82, ...enc("FM6"), 0, ...enc("VA"), 0, 4, 16, 0x55, 1, 3, 0x4D, 1, 64, 1, 0x42, 1, 3];
@@ -113,31 +113,31 @@ const crObjs = [[1, per(S5, PER5, 7)], [6, rnd(3080, 8)], [8, rnd(3612, 9)], [9,
   ok(crFile.objects.map((o) => o.id).join() === CR_BACKUP_IDS.join() && crFile.objects.find((o) => o.id === 9).size === 3536 &&
      crFile.objects.find((o) => o.id === 49).size === 3602 && crFile.objects.find((o) => o.id === 41).size === 0 &&
      crFile.objects.find((o) => o.id === 10).size === 2064 && crFile.objects.find((o) => o.id === 11).size === 2064,
-     "choralroot: capture lists settings, banks, FM6, VA (9), FM6 patches (10, 11), loops 40..49 (no samples)");
+     "desert-island: capture lists settings, banks, FM6, VA (9), FM6 patches (10, 11), loops 40..49 (no samples)");
   ok(crFile.objects.find((o) => o.id === 12).size === 2320 && crFile.objects.find((o) => o.id === 14).size === 2332 &&
      crFile.objects.find((o) => o.id === 15).size === 0 && crFile.objects.find((o) => o.id === 21).size === 2332,
-     "choralroot: capture lists the CZ-1 tones (12, 13) and the CZ-1 banks (14..21; a bank never saved: none)");
-  ok(crFile.objects.find((o) => o.id === 22).size === 2576, "choralroot: capture lists the QUAD patches (22)");
-  ok(readBackup(JSON.stringify(crFile)).objects.length === 29, "choralroot: the archive reads back (29 objects)");
-  ok(crFile.objects.find((o) => o.id === 23).size === 8, "choralroot: capture lists the favourites (23, 0.22)");
+     "desert-island: capture lists the CZ-1 tones (12, 13) and the CZ-1 banks (14..21; a bank never saved: none)");
+  ok(crFile.objects.find((o) => o.id === 22).size === 2576, "desert-island: capture lists the QUAD patches (22)");
+  ok(readBackup(JSON.stringify(crFile)).objects.length === 29, "desert-island: the archive reads back (29 objects)");
+  ok(crFile.objects.find((o) => o.id === 23).size === 8, "desert-island: capture lists the favourites (23, 0.22)");
   ok(objectName(9) === "VA patches" && objectName(10) === "FM6 patches 1-16" && objectName(11) === "FM6 patches 17-32" &&
      objectName(12) === "CZ-1 tones 1-16" && objectName(13) === "CZ-1 tones 17-32" && objectName(14) === "CZ-1 bank A" &&
-     objectName(21) === "CZ-1 bank H" && objectName(22) === "FM TONE patches" && objectName(23) === "favorites" && CR_BACKUP_IDS.includes(23) && objectName(44) === "loop slot 5" && objectName(33) === "sample slot 2", "choralroot: object names");
-  ok(backupFileName(info.version, new Date("2026-10-06T12:00:00Z")) === "choralroot-backup-20261006.json" &&
-     backupFileName("FELUCCA 1.0", new Date("2026-10-06T12:00:00Z")) === "felucca-backup-20261006.json", "choralroot: file names");
+     objectName(21) === "CZ-1 bank H" && objectName(22) === "FM TONE patches" && objectName(23) === "favorites" && CR_BACKUP_IDS.includes(23) && objectName(44) === "loop slot 5" && objectName(33) === "sample slot 2", "desert-island: object names");
+  ok(backupFileName(info.version, new Date("2026-10-06T12:00:00Z")) === "desert-island-backup-20261006.json" &&
+     backupFileName("FELUCCA 1.0", new Date("2026-10-06T12:00:00Z")) === "felucca-backup-20261006.json", "desert-island: file names");
 
-  // round trip: an erased ChoralRoot restores everything, settings after the rest; busy answers are retried
+  // round trip: an erased Desert Island restores everything, settings after the rest; busy answers are retried
   const blank = device([], { ...crOpt, busy: 1 });
   let busies = 0;
   const r = await restoreBackup(blank.request, crFile, () => {}, { onBusy: () => busies++ });
   const order = blank.log.filter((x) => typeof x === "number");
   ok(crObjs.every(([id, v]) => blank.objs.get(id) && blank.objs.get(id).every((b, i) => b === v[i])) && !r.skipped.length,
-     "choralroot: round trip: every object restored byte for byte, none skipped");
+     "desert-island: round trip: every object restored byte for byte, none skipped");
   ok(order.at(-1) === 1 && order.includes(9) && order.includes(10) && order.includes(11) && order.includes(49),
-     "choralroot: the settings last, the VA and FM6 patches and loops before");
-  ok(busies === 1 && blank.log[0] === "busy 6", "choralroot: a busy answer (a loop plays) is retried after a second");
+     "desert-island: the settings last, the VA and FM6 patches and loops before");
+  ok(busies === 1 && blank.log[0] === "busy 6", "desert-island: a busy answer (a loop plays) is retried after a second");
   await restartDevice(blank.request);
-  ok(blank.restarts === 1, "choralroot: RESTART");
+  ok(blank.restarts === 1, "desert-island: RESTART");
   // a backup made on 0.22 restored onto a firmware before it (no object 23 in its list): the favourites stay in the
   // file, reported skipped; nothing is sent for them; the sounds go in
   const cr021 = device([], { ...crOpt, ids: CR_BACKUP_IDS.filter((id) => id !== 23), version: "ChoralRoot 0.21" });
@@ -145,18 +145,18 @@ const crObjs = [[1, per(S5, PER5, 7)], [6, rnd(3080, 8)], [8, rnd(3612, 9)], [9,
   ok(ro.skipped.join() === "23" && !cr021.objs.has(23) && !cr021.log.includes(23) && ro.restored.includes(6) && ro.restored.at(-1) === 1,
      "choralroot 0.22 archive -> 0.21: the favourites (23) skipped, never sent; the rest restored");
   const stubborn = device([], { ...crOpt, busy: 99 });
-  ok(await athrows(() => restoreBackup(stubborn.request, crFile, () => {}, { busyTries: 0 })), "choralroot: still busy after the retries: the restore stops");
+  ok(await athrows(() => restoreBackup(stubborn.request, crFile, () => {}, { busyTries: 0 })), "desert-island: still busy after the retries: the restore stops");
 
-  // a Felucca archive on ChoralRoot: its settings, banks and FM6 bank; the music, projects and samples stay in the file
+  // a Felucca archive on Desert Island: its settings, banks and FM6 bank; the music, projects and samples stay in the file
   const fel = await captureBackup(device([[0, rnd(3584, 20)], [1, per(S4, PER4, 21)], [3, rnd(3584, 22)], [6, rnd(3080, 23)], [8, rnd(3472, 24)]]).request, "FELUCCA 1.0");
   const onCr = device([], crOpt);
   const r2 = await restoreBackup(onCr.request, fel);
-  ok(r2.restored.join() === "6,7,8,1", "felucca -> choralroot: banks, FM6 bank, then the settings");
+  ok(r2.restored.join() === "6,7,8,1", "felucca -> desert-island: banks, FM6 bank, then the settings");
   ok(onCr.objs.get(1).length === S4 && new DataView(onCr.objs.get(1).buffer).getUint32(0, true) === PER4 && onCr.objs.get(6).length === 3080 &&
-     onCr.objs.get(8).length === 3472 && !onCr.objs.has(0) && !onCr.objs.has(3), "felucca -> choralroot: settings (PER4 as it is), banks, FM6 bank; no music, no projects");
-  ok([0, 2, 3, 4, 5, 32, 33, 34].every((id) => r2.skipped.includes(id)) && !r2.skipped.includes(6), "felucca -> choralroot: the music, projects and the sample slots are reported skipped");
+     onCr.objs.get(8).length === 3472 && !onCr.objs.has(0) && !onCr.objs.has(3), "felucca -> desert-island: settings (PER4 as it is), banks, FM6 bank; no music, no projects");
+  ok([0, 2, 3, 4, 5, 32, 33, 34].every((id) => r2.skipped.includes(id)) && !r2.skipped.includes(6), "felucca -> desert-island: the music, projects and the sample slots are reported skipped");
 
-  // an older ChoralRoot archive (0.1, with sample slots 1-2) on this firmware: everything but the samples
+  // an older Desert Island archive (0.1, with sample slots 1-2) on this firmware: everything but the samples
   const old = JSON.parse(JSON.stringify(crFile));
   const smp = (id) => ({ id, size: 0, crc: 0, data: "" });
   old.objects.splice(5, 0, smp(32), smp(33));
@@ -164,15 +164,15 @@ const crObjs = [[1, per(S5, PER5, 7)], [6, rnd(3080, 8)], [8, rnd(3612, 9)], [9,
   const r4 = await restoreBackup(onNew.request, old);
   ok(r4.skipped.join() === "32,33" && r4.restored.includes(9) && r4.restored.at(-1) === 1, "choralroot 0.1 archive: its sample slots reported skipped, the rest restored");
 
-  // a ChoralRoot archive on Felucca: the settings record cut back to PER4, the VA patches and loops skipped
+  // a Desert Island archive on Felucca: the settings record cut back to PER4, the VA patches and loops skipped
   const onFel = device([[1, per(S4, PER4, 30)]], { sizes: { 1: S4 } });
   const r3 = await restoreBackup(onFel.request, crFile);
   const s = onFel.objs.get(1);
   ok(s.length === S4 && new DataView(s.buffer).getUint32(0, true) === PER4 && s.subarray(4).every((b, i) => b === crObjs[0][1][4 + i]),
-     "choralroot -> felucca: the settings record becomes PER4 (Felucca's fields, the ChoralRoot block dropped)");
+     "desert-island -> felucca: the settings record becomes PER4 (Felucca's fields, the Desert Island block dropped)");
   ok(onFel.objs.get(6).length === 3080 && onFel.objs.get(8).length === 3612 && [9, 10, 11, 12, 14, 21, 40, 49].every((id) => r3.skipped.includes(id)) &&
      !onFel.objs.has(9) && !onFel.objs.has(10),
-     "choralroot -> felucca: banks and FM6 bank sent (the device's own check takes or refuses its layout), VA / FM6 patches and loops skipped");
+     "desert-island -> felucca: banks and FM6 bank sent (the device's own check takes or refuses its layout), VA / FM6 patches and loops skipped");
   ok(backupFamily("ChoralRoot 0.1") === "choralroot" && backupFamily("MELODEE 1") === "other", "families");
 }
 

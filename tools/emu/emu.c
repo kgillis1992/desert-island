@@ -1419,7 +1419,7 @@ static void usage(void)
            "                     pa2 high | dump | quit\n"
            "  --shot PATH      at the end, write the LCD to PATH (.ppm: PPM, else PNG)\n"
            "  --wav FILE       with --headless: write the audio\n"
-           "  --demo           load 4 patterns (ACID, PAD, LEAD, BEAT) and press PLAY (Felucca; ChoralRoot: none)\n"
+           "  --demo           load 4 patterns (ACID, PAD, LEAD, BEAT) and press PLAY (Felucca; Desert Island: none)\n"
            "  --flash PATH     the flash image file (default build/emu/flash.bin; headless: none unless given):\n"
            "                   settings, user sounds and loops persist in it\n"
            "  --no-flash       RAM-only flash, erased at power-on\n"

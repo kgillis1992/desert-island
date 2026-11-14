@@ -4,13 +4,13 @@
 /* Bluetooth LE MIDI, the FM-1 as a peripheral (HISTORY 3y236; docs/BLE-LINK.md steps 2..4, docs/ble/): Optimist's
  * bare-metal stack (firmware/src/ble/, w0ts/optimist 498a3ae4, as Melodee 3fe570d carries it) and its WL82 driver
  * (hal/fm1_ble.h, fm1_ble_rf.h, fm1_rf_cal.h). The owner's choices (docs/BLE-LINK.md section 8): the FM-1 only (the
- * SMK-37 builds without it), the peripheral (a Mac, iPad or phone connects to "ChoralRoot XXXX"; no scanning), LE
+ * SMK-37 builds without it), the peripheral (a Mac, iPad or phone connects to "Desert Island XXXX"; no scanning), LE
  * legacy pairing Just Works with a bond, the stock-tested 27-octet link-layer packets, MIDI only (channel messages,
  * clock and transport; no SysEx), Off by default, saved, the radio started only at power-on (3y238). The radio's start-up
  * program lives in the resource region (cr_res.h: BLE_RF_RES -> .res.ble). The glue: cr_ble.c. */
 #pragma once
 #define BLE_API static
-#define BLE_DEVICE_NAME "Desert Island"    /* advertised as "ChoralRoot XXXX" (BLE_NAME_HEX: the address's last digits) */
+#define BLE_DEVICE_NAME "Desert Island"    /* advertised as "Desert Island XXXX" (BLE_NAME_HEX: the address's last digits) */
 #define BLE_CENTRAL 0                   /* the peripheral only (connecting out: docs/BLE-LINK.md step 6) */
 #define FELUCCA_BLE_BOND 1              /* LE legacy pairing, Just Works, a bond kept (ble_cfg.h: LL encryption on) */
 #ifndef BLE_DIAG
@@ -39,7 +39,7 @@ static int cr_ble_running(void);                 /* the radio started this power
 static int cr_ble_will_start(void);              /* after cr_ble_boot: the radio starts this boot */
 static void cr_ble_supplies(int ok);             /* main.c: stock's supplies applied (1) or a P33 timeout (0) */
 /* the bisection's switches (3y243; BLE_DIAG builds only, else 0): 82 BLE_TEST saves a mask in the Bluetooth record,
- * applied at the next power-on (main.c): a ChoralRoot subsystem Melodee does not run is left off, one at a time */
+ * applied at the next power-on (main.c): a Desert Island subsystem Melodee does not run is left off, one at a time */
 #define CRBL_T_NOSCAN 1u                         /* no analog key scan (velocity: the rows PA7 / PA8, the PA10 probe) */
 #define CRBL_T_NOAUDIO 2u                        /* retired (3y268: audio_init runs before the record is read) */
 #define CRBL_T_NOUART 4u                         /* no TRS MIDI UART */

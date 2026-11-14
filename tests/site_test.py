@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The site (web/make_site.py) built from the device package, then every internal link walked.
 
-  python3 tests/site_test.py          (from the repo root, after ./build.sh; skips without build/choralroot.fwsc)
+  python3 tests/site_test.py          (from the repo root, after ./build.sh; skips without build/desert-island.fwsc)
 
-Builds build/site from build/choralroot.fwsc as version "0.1-test" and checks: the landing page at the root with
+Builds build/site from build/desert-island.fwsc as version "0.1-test" and checks: the landing page at the root with
 every placeholder filled, the installer with the identity and the version in its metadata and the library
 inlined, the packages and the licence files next to them, no webapp/editor written; then, for every .html in
 build/site, every href / src that is not http(s):, mailto:, data: or a bare #fragment resolves to a file (a
@@ -14,10 +14,10 @@ The versions (web/releases.json): the other versions' packages come from CR_PACK
 build/scratch/packages (python3 tools/fetch_packages.py fills it; the network is needed for that only). Each one
 found must be published with the listed sha256 and offered by the installer; each one missing is reported as
 "skipped" and must not be offered. make_site.py's refusals are run on made-up files (a wrong sha256, a missing
-version with --require-all, a version that is not listed). When build/choralroot.fwsc is itself a listed release
+version with --require-all, a version that is not listed). When build/desert-island.fwsc is itself a listed release
 (the build is reproducible) and every package is there, the site is also built as the Pages job builds it
 (--require-all, into build/scratch/site-release) and checked the same way.
-The SMK-37 installer (web/releases-smk37.json, SMK37.md): built from made-up SMK packages (build/choralroot.fwsc
+The SMK-37 installer (web/releases-smk37.json, SMK37.md): built from made-up SMK packages (build/desert-island.fwsc
 under the three models' identities) and a made-up list (CR_SMK_RELEASES_JSON): webapp/smk37/index.html with the three
 models' packages in its META, firmware/smk37/ with each package, SHA256SUMS and index.html, linked from the landing
 page (indexable) and from no FM-1 installer or firmware page;
@@ -40,7 +40,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PKG = ROOT / "build" / "choralroot.fwsc"
+PKG = ROOT / "build" / "desert-island.fwsc"
 OUT = ROOT / "build" / "site"
 VERSION = "0.1-test"
 RELEASES = json.loads((ROOT / "web" / "releases.json").read_text(encoding="utf-8"))
@@ -227,7 +227,7 @@ def refusals():
         ok(r.returncode != 0 and "is not the released" in r.stderr and not out.exists(),
            "make_site.py refuses a current package whose sha256 is not its version's")
     else:
-        print("skipped: the --require-all refusal of a missing older package (build/choralroot.fwsc is not the newest listed release)")
+        print("skipped: the --require-all refusal of a missing older package (build/desert-island.fwsc is not the newest listed release)")
     foreign = bytearray(PKG.read_bytes())
     foreign[0x2F] = (ord("X") + 1) & 0xFF            # the identity's first marker byte: XM-1_920
     (neg / "foreign.fwsc").write_bytes(foreign)
@@ -239,7 +239,7 @@ def one_core():
     """a release with a single-core package (releases.json sha256_1core, docs/DUALCORE.md "Two packages"): published
     under firmware/ beside the standard one, in SHA256SUMS and firmware/index.html, offered by the installer with its
     sha256; a file whose sha256 is not the listed one is refused; a local build without the file offers the version
-    without the choice. A made-up list (CR_RELEASES_JSON) whose newest is 9.9 = build/choralroot.fwsc"""
+    without the choice. A made-up list (CR_RELEASES_JSON) whose newest is 9.9 = build/desert-island.fwsc"""
     pk, out, lst = SCRATCH / "site-1core-packages", SCRATCH / "site-1core", SCRATCH / "site-1core-releases.json"
     for d in (pk, out):
         if d.exists():
@@ -295,7 +295,7 @@ def beta_site():
     Install sentence, Download button, command line and "New in", and the installer's own version (its META, whose
     version the beta disclaimer names), are the newest stable version's; the beta is only in the installer's list. With
     a browser emulator that runs the beta, one line under "Try it first" says so; one that runs a stable: no line.
-    A made-up list (CR_RELEASES_JSON): 9.9-beta1 = build/choralroot.fwsc, 9.8 its stable, as the Pages job builds it"""
+    A made-up list (CR_RELEASES_JSON): 9.9-beta1 = build/desert-island.fwsc, 9.8 its stable, as the Pages job builds it"""
     pk, out, lst, emu = (SCRATCH / "site-beta-packages", SCRATCH / "site-beta", SCRATCH / "site-beta-releases.json",
                          SCRATCH / "site-beta-emu")
     for d in (pk, out, emu):
@@ -315,7 +315,7 @@ def beta_site():
     env = no_smk_env({**os.environ, "CR_RELEASES_JSON": str(lst)})
     run = lambda *a: subprocess.run([sys.executable, str(ROOT / "web" / "make_site.py"), *map(str, a)], capture_output=True, text=True, env=env)
     (emu / "index.html").write_text("<!doctype html><title>emu</title>\n", encoding="utf-8")
-    (emu / "version.txt").write_text("ChoralRoot 9.9-beta1\n", encoding="utf-8")
+    (emu / "version.txt").write_text("Desert Island 9.9-beta1\n", encoding="utf-8")
     r = run(PKG, "9.9-beta1", out, emu, "--packages", pk, "--require-all")
     if not ok(r.returncode == 0, "beta: make_site.py --require-all builds the site for 9.9-beta1"):
         print(r.stdout + r.stderr)
@@ -333,9 +333,9 @@ def beta_site():
        [x.get("version") for x in rel] == ["9.9-beta1", "9.8"] and rel[0].get("beta") is True and
        (out / "firmware" / "choralroot-9.9-beta1.fwsc").is_file() and (out / "firmware" / "choralroot-9.8.fwsc").is_file(),
        "beta: the installer's own version is 9.8 (its disclaimer); 9.9-beta1 is in its list, marked beta, its file published")
-    ok('<p class="note note-beta">It runs ChoralRoot 9.9-beta1, a beta (the installer\'s default is 9.8).</p>' in body,
+    ok('<p class="note note-beta">It runs Desert Island 9.9-beta1, a beta (the installer\'s default is 9.8).</p>' in body,
        "beta: the emulator runs the beta: one line under Try it first says so")
-    (emu / "version.txt").write_text("ChoralRoot 9.8\n", encoding="utf-8")
+    (emu / "version.txt").write_text("Desert Island 9.8\n", encoding="utf-8")
     shutil.rmtree(out)
     r = run(PKG, "9.9-beta1", out, emu, "--packages", pk, "--require-all")
     ok(r.returncode == 0 and "note-beta" not in (out / "index.html").read_text(encoding="utf-8"),
@@ -430,7 +430,7 @@ def smk_site():
     emu_src = ROOT / "build" / "emu-web-smk37"
     if (emu_src / "index.html").is_file():
         eh = (out / "webapp" / "smk37" / "emu" / "index.html")
-        ok(eh.is_file() and (eh.parent / "choralroot-smk37.wasm").is_file() and 'href="emu/"' in ph and
+        ok(eh.is_file() and (eh.parent / "desert-island-smk37.wasm").is_file() and 'href="emu/"' in ph and
            'name="robots"' not in eh.read_text(encoding="utf-8"),
            "SMK: webapp/smk37/emu/ (the SMK-37 emulator, indexable), linked from the SMK page")
         others.append(out / "emu" / "index.html") if (out / "emu" / "index.html").is_file() else None
@@ -520,7 +520,7 @@ def main():
     if cur is not None and cur is RELEASES["releases"][0] and len(here) == len(RELEASES["releases"]):
         release_site(cur)
     else:
-        print("skipped: the site as the Pages job builds it (--require-all): build/choralroot.fwsc is not the newest "
+        print("skipped: the site as the Pages job builds it (--require-all): build/desert-island.fwsc is not the newest "
               "listed release, or a listed package is missing")
     if had_editor:
         new = [p for p in editor.rglob("*") if p.is_file() and p.stat().st_mtime >= t0]
@@ -530,8 +530,8 @@ def main():
 
     emu_src = ROOT / "build" / "emu-web"
     if (emu_src / "index.html").is_file():
-        ok((OUT / "emu" / "index.html").is_file() and (OUT / "emu" / "choralroot.wasm").is_file(),
-           "emu/: index.html and choralroot.wasm copied")
+        ok((OUT / "emu" / "index.html").is_file() and (OUT / "emu" / "desert-island.wasm").is_file(),
+           "emu/: index.html and desert-island.wasm copied")
         ok('href="emu/"' in html, "index.html: links emu/ (Try it in the browser)")
     else:
         print(f"skip: {emu_src.relative_to(ROOT)} missing: emu/ and the links to it not checked "

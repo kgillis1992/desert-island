@@ -22,9 +22,9 @@ velocity 1 .. 127, quartiles 37 / 73 / 98. The sections below are the study as w
 **fm1-ctl, read 2026-10-15** (Charles Vestal's CTL-1, a MIDI controller firmware, at `de372e7`; the owner: "Charles
 has said that his repo fm1-ctl has the best velocity and aftertouch implementation"). It is the same sensing
 (`sense.c` is MONK-1's plus two settings, `hal/fm1_input.h` and `hal/fm1_adc.h` are MONK-1's byte for byte), tuned
-by playing on his unit on 2026-10-15; what differs from what ChoralRoot has, and what it would take:
+by playing on his unit on 2026-10-15; what differs from what Desert Island has, and what it would take:
 
-| what fm1-ctl does | ChoralRoot today | worth bringing in |
+| what fm1-ctl does | Desert Island today | worth bringing in |
 |---|---|---|
 | the firm end at **530** (DRIVE 2's default floor of 450 sat under his firm presses, ~547, so his hardest hit topped out near 95), the light end 896, the curve 0.70 | floor 450, ceiling 896, curve 0.70 (`cr_sense.c SN_FLOOR`); the owner's unit reached 127 (689 notes: max 127, q3 98), so its firm presses sit lower than his | the floor as a setting, not a constant: units differ by ~120 counts at the firm end (Velo); a **Velocity Curve** -5 .. +5 that scales the map's exponent (x 2 at +5, / 2 at -5: `d_curve = 70 x 2^(0.2 c)`), which moves the MIDI velocity too (our Velocity Sens shapes the level after the map, not the number sent) |
 | **the top row through the PA10 probe**, its own ends 0 / 43 and exponent 2.40 (his 20 / 48 linear "gave only medium and hard"); tried on every key and dropped (a light press moves the probe 8 counts against the direct reading's ~200) | C#5 .. G5 play at the keys' recent velocity (the context) | yes, if the owner wants real velocity on the top seven roots: the third frame phase (the analog rows at 3.3 ms), PA6 driven for the probe tick, PA10 an input then; a compressor on firm presses, no aftertouch there (the design's 3.4, way 3) |
@@ -65,15 +65,15 @@ release agent caught the miss, 3y124). Still not here: Velo's per-key
 calibration, a probe that tells light presses, anything faster than WAIT 2.
 
 The owner: "look into https://github.com/charlesvestal/fm1-monk: he added velocity and aftertouch to the FM-1, which
-would be super cool to bring in to ChoralRoot." This is the study of how fm1-monk does it and the design of the same
-thing on ChoralRoot. **Nothing is built**: no code, no test, no measurement on the unit (another session holds it
+would be super cool to bring in to Desert Island." This is the study of how fm1-monk does it and the design of the same
+thing on Desert Island. **Nothing is built**: no code, no test, no measurement on the unit (another session holds it
 tonight). The step list at the end is the proposal; the owner decides.
 
 Read for this (cloned 2026-10-14, read only, not built): fm1-monk at `8af3c3d` ("README: how the keys sense velocity
 and aftertouch") and its source, Velo (`fm1-velocity`, the lab firmware the sensing comes from) at `8f62ce0` with its
 `notes/01-lab.md` (the measurements, two sessions, 2026-10-08 and 2026-10-14). Both are Charles Vestal's, both
 GPL-3.0-only, both built on Felucca's platform layer by way of FoMni; the matrix, the 595s, TIMER5's scan and the
-`hal/fm1_input.h` they start from are the same as ChoralRoot's.
+`hal/fm1_input.h` they start from are the same as Desert Island's.
 
 ## 1. What fm1-monk does
 
@@ -88,7 +88,7 @@ two 74HC595s; the stock scan asks only whether a key is closed. Two things make 
   27 note keys. The row has a 10 k pull-up; the 595 drives the column low; the key's pill and the matrix diode are in
   between. So the row's voltage is a divider that reads 1023 open and falls as the pill conducts. The third note row,
   PA6 (the seven keys at the right end, C#5 .. G5), has no converter. PA10, the LED line of row PA6, is channel 2; the
-  MASTER pot (PB6) is channel 4 and the battery divider (PB1) channel 3, as ChoralRoot reads them today.
+  MASTER pot (PB6) is channel 4 and the battery divider (PB1) channel 3, as Desert Island reads them today.
 
 Nothing is changed on the board. Velo's first session (2026-10-08) found the obvious reading nearly useless: through
 the 10 k pull-up a seated pill is almost nothing against the diode's 0.6 V drop, so every played key seated at the same
@@ -103,7 +103,7 @@ before the rows are read, so the digital scan never sees the drive.
 
 ### How it is sampled (`hal/fm1_input.h`, Velo's additions)
 
-The tick is the same 10 kHz, one column a tick, as ChoralRoot's. After it latches column n it **starts one ADC
+The tick is the same 10 kHz, one column a tick, as Desert Island's. After it latches column n it **starts one ADC
 conversion** on that column's PA7 (even frames) or PA8 (odd frames) and **takes the result at the next tick**, 100 us
 later (a deferred read: the converter settings that return real values, clock divider 7 and start delay 2, make a
 conversion of ~60 us; anything faster returns rails, delay 4 overruns the tick). So each of the 20 analog keys is
@@ -117,7 +117,7 @@ and the CON word (divider, delay, channel).
 **LEDs.** A lit LED's current goes through the same column line and lifts that column's readings by ~25 counts
 (the 595 output's resistance is visible). So `FM1_INPUT_LED_OK(col, rowbit)` asks whether the key about to be sampled
 is open; for a held key the column's LEDs stay dark on the tick that samples it (1 tick in 22 for that column: the
-buttons "barely dim"). fm1-monk's LEDs are Felucca's lit + FoMni's one dim level on one frame in N; ChoralRoot's four
+buttons "barely dim"). fm1-monk's LEDs are Felucca's lit + FoMni's one dim level on one frame in N; Desert Island's four
 levels (lit, dim2, dim, faint as pulses riding on the 595 shift) are discussed in section 3.
 
 ### What is measured, and how it becomes velocity (`firmware/src/app/sense.c`, Velo's, host-tested)
@@ -165,14 +165,14 @@ a current through its pill into the column and lifts the 595 output's low level,
   channel) with velocity, channel and polyphonic aftertouch to the pressure, a few CCs.
 - **Cost**: one conversion a tick (start: three register writes; take: two reads and two writes), the hook call with
   the per-key state machine (a few dozen lines a sample), on a driven sample four GPIO writes to drive the row and
-  four to release it, and the LED check. Not measured in either repo; by ChoralRoot's reading of its own tick
+  four to release it, and the LED check. Not measured in either repo; by Desert Island's reading of its own tick
   (`docs/INTEGRATION.md` on worktree-dualcore-1, "The fx stage's parts and TIMER5": 7 us a tick, of which the 595
   shift's 110 GPIO accesses at ~35 .. 40 ns are 60 %), the additions are about 10 .. 15 register accesses and
   ~60 .. 100 lines a tick: **roughly 1 us a tick, ~1 % of core 0**. The scan rate is unchanged. The note comes later:
   the velocity sample instead of the debounce (section 3). RAM: `sense_key_t` is ~60 bytes a key (with a 48-sample
-  capture of the last press for the lab screen, which ChoralRoot would not keep): 27 keys, ~1.6 KB as it is, well
+  capture of the last press for the lab screen, which Desert Island would not keep): 27 keys, ~1.6 KB as it is, well
   under 1 KB without the capture and the probe.
-- **Licence**: GPL-3.0-only, both repositories, the same as ChoralRoot's; `sense.c` and the `fm1_input.h` /
+- **Licence**: GPL-3.0-only, both repositories, the same as Desert Island's; `sense.c` and the `fm1_input.h` /
   `fm1_adc.h` additions carry `SPDX-License-Identifier: GPL-3.0-only`; `fm1_input.h` and `fm1_adc.h` keep Leo
   Kuroshita's copyright line (they are Felucca's headers, extended). A port is a row in `LICENSING.md` under
   third-party material, as Melodee's and SLOOP's: "Velo (fm1-velocity) and MONK-1 (fm1-monk) by Charles Vestal
@@ -180,11 +180,11 @@ a current through its pill into the column and lifts the 595 output's low level,
   (`hal/fm1_input.h`), the converter's non-blocking reads (`hal/fm1_adc.h`); the measurements in Velo's
   `notes/01-lab.md`", with the files, and a line in the README's credits.
 
-## 2. What it means on ChoralRoot's keys
+## 2. What it means on Desert Island's keys
 
-ChoralRoot's key k (0 .. 26, MIDI 53 + k before the octave) and the rows:
+Desert Island's key k (0 .. 26, MIDI 53 + k before the octave) and the rows:
 
-| keys | row | converter | ChoralRoot's use (Chords layout) |
+| keys | row | converter | Desert Island's use (Chords layout) |
 |---|---|---|---|
 | F3 .. C#4 (k 0 .. 8; ids 14 .. 22) | PA8 | **yes** | the chord block: 6, DIM, M7, MIN, MAJ7, MAJ, B3 = LOCK, 9, SUS (`cr_ui.c CU_MOD_OF_KEY`) |
 | D4 .. C5 (k 9 .. 19; ids 23 .. 33) | PA7 | **yes** | the first eleven roots (`CU_ROOT0` 9) |
@@ -197,7 +197,7 @@ to answer (section 3, "the top row").
 
 **One thing is better here than on a real keyboard.** Velo's verdict against the pull-up reading was that "a chord's
 fingers land unevenly (59, 76, 127, 104 on one chord), which no player can control", and Velo built CHORD (notes within
-a window share the first note's velocity) to fix it by fiat. ChoralRoot's chord comes from **one root key**: every
+a window share the first note's velocity) to fix it by fiat. Desert Island's chord comes from **one root key**: every
 note of the chord, the bass and the strum take the root's velocity (`cr_engine.c crx_start_voice`: `v->vel`), so the
 one velocity that matters is one finger's, which is the case the sensing does well. In Advanced style two roots make
 two chords, each with its own: right as well.
@@ -218,7 +218,7 @@ to a root's press and a pressure to a held root. Nothing in the UI's meaning of 
   slot into `fm1_an.master` (`master.c master_poll` reads that instead of converting: the smoothing stays), and the
   battery (`main.c`, read every pass today) takes one slot a second (OCT+'s, say) into `fm1_an.batt`. The
   main loop's blocking conversions of the pot and the battery go away with it.
-- **The LEDs.** ChoralRoot's tick lights `fm1_led[n]` right after the latch and puts the faint / dim / dim2 pulses of
+- **The LEDs.** Desert Island's tick lights `fm1_led[n]` right after the latch and puts the faint / dim / dim2 pulses of
   column p at the start of the next tick, riding on the 595 shift, before `fm1__rows()`. The conversion started at
   the end of tick t runs ~60 us and is taken at the start of tick t+1, **before** that tick's pulses (its first act
   is `fm1_an.pend`), so the pulses never overlap a conversion. What does overlap is the lit LEDs of column n during
@@ -242,7 +242,7 @@ to a root's press and a pressure to a held root. Nothing in the UI's meaning of 
 ### 3.2 The sensing (`firmware/src/cr_sense.c`, from Velo's `sense.c`)
 
 Ported as it is in its logic (the state machine, the driven samples, the log map, the rest-following pressure) and
-re-cut for ChoralRoot:
+re-cut for Desert Island:
 
 - **No HAL, host-tested** (`tests/cr_sense_test.c` from fm1-monk's `tests/host/sense_test.c`: the measured curves,
   a graze, a bounce while held, the events), run by `tests/run_cr_tests.sh`.
@@ -287,7 +287,7 @@ key is 4 .. 8 ms today (INTEGRATION.md "Keys while a frame draws"); this makes i
 with WAIT 1 and WAIT 2 before it is fixed. The loop records the posted velocity, so a recorded take plays back as it
 was played; `cr_klat` (78 PEAK's key timing) measures the new wait as it measured the old.
 
-**The velocity's scale and Options > Velocity.** Velo's free playing has its median at 59 and 127 rare: a ChoralRoot
+**The velocity's scale and Options > Velocity.** Velo's free playing has its median at 59 and 127 rare: a Desert Island
 unit that plays TINE EP at 59 instead of 100 is quieter than today, and the owner's Velocity setting (`cs.vel`) is how
 loud the keys play. Proposed: the key's velocity is **scaled so that a medium press plays at Options > Velocity**:
 vel = clamp(key_vel x cs.vel / 64, 1, 127) (a medium 59 .. 64 reproduces today's level at the default 100; a hard hit
@@ -338,7 +338,7 @@ moments: offered as an option later, not first. The key's velocity goes out in t
 
 **MIDI in** is already there: 0xD0 on a part's channel reaches `t->at`. Polyphonic 0xA0 in is forwarded and dropped
 by `mod_midi` (it takes 0xD0 only); one line maps it to `t->at` as well, so a recorded MONK-1 performance plays into
-ChoralRoot. Small, and separate.
+Desert Island. Small, and separate.
 
 ### 3.6 Settings and the screen
 
@@ -405,16 +405,16 @@ A 5 kHz scan: compatible only with the two-conversion tick (3.1); otherwise the 
    never entered).
 3. **Uneven keys inside one phrase**: the eleven analog roots sense, the seven top ones take the context; a run across
    C5 / C#5 changes how the keys answer. The probe is the answer if it is felt.
-4. **The LEDs and the reading.** ChoralRoot lights more than MONK-1 (the chord's note names across the board, the
+4. **The LEDs and the reading.** Desert Island lights more than MONK-1 (the chord's note names across the board, the
    tonic's dim2, the faint idle chord keys): the +25 counts of a lit LED on the sampled column are kept out by
    `LED_OK` on the sampled tick, but a pulse (faint / dim / dim2) that runs late into the next tick's conversion
    window would not be; the input test's timing model checks it, the unit's `inp` timeouts and a held key's reading
    while the LEDs change confirm it.
 5. **The converter is shared.** The pot and the battery move into the tick; `master_boot` keeps its blocking reads
    before TIMER5 starts; nothing in the main loop may call `fm1_adc_read` after. JieLi's Bluetooth library uses the
-   ADC (Velo's note): not in ChoralRoot.
+   ADC (Velo's note): not in Desert Island.
 6. **The digital input buffers of PA7 / PA8 must stay on** (Velo's trap: off, the scan reads every key on them as
-   pressed, OCT- and OCT+ included, and five seconds later that was the update-mode gesture; ChoralRoot's gesture is
+   pressed, OCT- and OCT+ included, and five seconds later that was the update-mode gesture; Desert Island's gesture is
    OCT- + OCT+ + HOME, the same two rows). The drive is an output for one tick and an input with its pull-up again
    before `fm1__rows()`: a fault in that restore reads a whole row pressed. The input test asserts the row's
    direction at every rows read.

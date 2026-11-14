@@ -1,4 +1,4 @@
-# ChoralRoot: the KEY layer's second page and Key plays (the owner, 2026-10-11). KEY (SEL) held: the layer on page 1
+# Desert Island: the KEY layer's second page and Key plays (the owner, 2026-10-11). KEY (SEL) held: the layer on page 1
 # (Tonic Scale Transpose Single, "1/2"); SELECT turns the page (no tempo change there): page 2: Key plays (KNOB 1:
 # Chords / Notes) and Keyboard (KNOB 2: Chords / Full). Key plays = Notes: Key Mode on generates no chord: a root in
 # the scale plays as with Key Mode off (a single note; with a chord key, that chord), a root out of the scale does

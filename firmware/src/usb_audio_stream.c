@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
- * ChoralRoot changes (six capture channels, the capture ring's size, 16-bit capture, the playback removed; 0.19:
+ * Desert Island changes (six capture channels, the capture ring's size, 16-bit capture, the playback removed; 0.19:
  * 48 kHz for six channels, after SLOOP 2.5's and Felucca 1.1.5's stereo resampler)
  * Copyright (C) 2026 ChoralRoot FM-1 contributors */
-/* UAC1 six-channel capture ("ChoralRoot In"): Melodee's usb_audio_stream.c (Melodee 0.11.1) without its playback
+/* UAC1 six-channel capture ("Desert Island In"): Melodee's usb_audio_stream.c (Melodee 0.11.1) without its playback
  * (the computer's audio through the FM-1: removed in 0.14, docs/USB-AUDIO.md). No hardware dependencies: callers
  * serialize USB service and each short audio block (the host test tests/cr_usbaudio_test.c builds this file alone).
  *

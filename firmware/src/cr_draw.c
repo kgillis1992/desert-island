@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the screen renderer. cr_draw(s, anim_ms) draws a cr_screen_t (cr_screen.h) on the 240 x 240 LCD
- * through gfx.c's canvas, in six strips of 240 x 40 (gfx.c CV_MAX holds 120 rows: choralroot.c CV_ROWS), each drawn with cv_oy = -its
+/* Desert Island FM-1: the screen renderer. cr_draw(s, anim_ms) draws a cr_screen_t (cr_screen.h) on the 240 x 240 LCD
+ * through gfx.c's canvas, in six strips of 240 x 40 (gfx.c CV_MAX holds 120 rows: desert-island.c CV_ROWS), each drawn with cv_oy = -its
  * top row so the layout is written in screen coordinates and clipped by the canvas.
  * The layout is the designer's (../ChoralRootFM1Designer/index.html renderScreen, cards and knob cards off): the top
  * line rows 0..27, the panel from row 28 to 198 (a footer line at 226) or to 240, the ring round the edge, the
@@ -20,7 +20,7 @@
  * Included after gfx.c and cr_gfx.c (felucca.c's single compilation unit). */
 #include "cr_screen.h"
 
-/* ChoralRoot's own colours (PLAN.md section 5), not per palette */
+/* Desert Island's own colours (PLAN.md section 5), not per palette */
 #define CR_RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 static const uint16_t CR_NAMED[9] = {
     0, CR_RGB(246, 243, 234), CR_RGB(224, 58, 47), CR_RGB(43, 80, 200), CR_RGB(242, 183, 5),

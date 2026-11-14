@@ -3,7 +3,7 @@
  * Modifications Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
 /* Eight independent 16-tone banks. One main-loop cache; audio reads track copies.
  * Each bank commits through storage.c A/B sectors, never over project data.
- * ChoralRoot (docs/CZ1.md): Melodee's, included by upreset.c after fm6_bank.c (FELUCCA_CZ); the banks are storage.c
+ * Desert Island (docs/CZ1.md): Melodee's, included by upreset.c after fm6_bank.c (FELUCCA_CZ); the banks are storage.c
  * objects OBJ_CZBANK0..+7 on the flash of the user sample slot 1 (0xA2000..0xB1FFF, unused since the all-synth
  * change), the backup's objects 14..21 (cr_backup.c: their only way in and out besides a restore; a bank never saved
  * is not listed, as Melodee's backup). No COMPARE copy (Melodee's CZ TOOLS are not ported). */

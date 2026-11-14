@@ -1,7 +1,7 @@
-# Handoff: the ChoralRoot FM-1 website and web installer
+# Handoff: the Desert Island FM-1 website and web installer
 
 Paste this into a fresh session (or hand it to an agent) to build the public landing page and the browser
-installer for ChoralRoot, in the shape of https://charlesvestal.github.io/fm1-omnichord/ (OMNI, another
+installer for Desert Island, in the shape of https://charlesvestal.github.io/fm1-omnichord/ (OMNI, another
 Felucca-based FM-1 firmware: a one-page site with screenshots, "Install" / "Download .fwsc" / "Source"
 buttons, a playing guide, credits), using what the repo already has.
 
@@ -10,7 +10,7 @@ buttons, a playing guide, credits), using what the repo already has.
 ## The prompt
 
 You are working in `/Volumes/Q7Media-2025/Projects/Github/ChoralRootFM1/ChoralRootFM1`, the repo of
-**ChoralRoot FM-1**: a Telepathic Orchid-style chord instrument firmware for the M-VAVE FM-1, a GPL-3.0 fork of
+**Desert Island FM-1**: a Telepathic Orchid-style chord instrument firmware for the M-VAVE FM-1, a GPL-3.0 fork of
 Felucca (Leo Kuroshita, Hügelton Instruments). The firmware is finished enough for a first public beta
 (`PLAN.md` §8, M7). Your job: the landing page and the web installer, deployed on GitHub Pages from this repo.
 
@@ -27,16 +27,16 @@ Working rules (the user's):
   `web/` folder, release asset for the `.fwsc`, Pages site with `/install/` and `/emu/`).
 
 What exists already:
-- `web/make_site.py build/choralroot.fwsc VERSION OUT_DIR` builds a static site: `webapp/installer/index.html`
+- `web/make_site.py build/desert-island.fwsc VERSION OUT_DIR` builds a static site: `webapp/installer/index.html`
   (Felucca's Web MIDI installer, self-contained: `fm1pkg.js` + `fm1ota.js` + `fm1backup.js` inlined, the
   package path and identity `FM-1_920` in `/*META*/`), `webapp/editor/` (Felucca's FM6 web editor, optional),
   `firmware/choralroot-VER.fwsc` with `LICENSE`, `LICENSING.md`, `LICENSES/`, and an `index.html` that redirects
   to the installer. It refuses a package without Felucca's own loader marker (never ships vendor files).
 - `./build.sh --release X.Y` makes `build/choralroot-X.Y.fwsc` (identity stays FM-1_920, version string
-  "ChoralRoot X.Y") and `build/release-X.Y/` with the package, the app, `SHA256SUMS` and the licences.
+  "Desert Island X.Y") and `build/release-X.Y/` with the package, the app, `SHA256SUMS` and the licences.
 - `tests/install_test.py` and `tests/run_tests.sh` check the package against `fm1pkg.js` (node).
 - `tools/fm1_install.py` is the command-line installer (`--info` reads the device's identity).
-- Screens: `design/choralroot-fm1-screens.png` (24 states), `design/choralroot-fm1-sound-editor-screens.png`
+- Screens: `design/desert-island-fm1-screens.png` (24 states), `design/desert-island-fm1-sound-editor-screens.png`
   (16), the device renders `build/cr_screens/*.png` and the emulator shots `build/emu/test/*.ppm` after
   `sh tests/run_cr_draw.sh` and `sh tools/emu/test_cr.sh` (convert with Pillow). The mod look: black, white,
   red, blue, yellow, orange, green; Inter Tight; "one big thing per screen" (see `PLAN.md` §5).
@@ -48,7 +48,7 @@ Deliverables:
    **Install** (→ `webapp/installer/`, with the note "From Chrome or Edge, with the FM-1 connected by USB.
    Nothing to install on the computer."), **Download choralroot-X.Y.fwsc**, **Source** (the GitHub repo),
    **Manual** (→ `manual.html` or the README section), then **Playing** (the keybed: chord block on
-   F#3 G#3 A#3 C#4 / F3 G3 A3 C4, B3 = LOCK, roots D4–G5; the buttons by their ChoralRoot roles; the knobs;
+   F#3 G#3 A#3 C#4 / F3 G3 A3 C4, B3 = LOCK, roots D4–G5; the buttons by their Desert Island roles; the knobs;
    from `PLAN.md` §3 and §4), **The sound editor** (from `docs/EDITOR.md`: groups, SELECT, SHIFT, mapping),
    **Sounds** (the bank, the VA in two sentences), **MIDI**, **Recovery** ("the web installer can put the stock
    firmware back" only if that is true for Felucca's installer; else link FM-1-transporter as `BUILDING.md`
@@ -60,7 +60,7 @@ Deliverables:
 2. **`web/make_site.py`** extended: copies `web/site/` to the root of the output (the landing page becomes
    `index.html`; the old redirect goes), fills the version and package name into it, keeps `webapp/installer/`
    and `firmware/`. Keep its refusal rules.
-3. **The installer page** (`web/index_pkg.html`): restyle its header/footer to ChoralRoot (name, identity
+3. **The installer page** (`web/index_pkg.html`): restyle its header/footer to Desert Island (name, identity
    FM-1_920, a link back to the landing page); the logic (Web MIDI handshake, the OTA write, the "put the stock
    firmware back" path if Felucca's page has one) unchanged. Test headlessly: `node web/test_web.mjs` (or
    whatever `tests/run_tests.sh` runs for the web), `python3 tests/install_test.py`, `make_site.py` on a
@@ -81,7 +81,7 @@ Deliverables:
    estimate, and ask before starting: it is a separate project.
 
 Acceptance: `make_site.py` output opens as a static site with the landing page at `/`, the installer at
-`/webapp/installer/` showing "ChoralRoot X.Y · FM-1_920", the package downloadable, all internal links
+`/webapp/installer/` showing "Desert Island X.Y · FM-1_920", the package downloadable, all internal links
 resolving (check with a python link walker), `tests/install_test.py` passing on the package, the workflow YAML
 validated (`actionlint` if available, else `python -c yaml`), and screenshots of the landing page at phone
 and desktop widths taken headlessly (Playwright/Chromium headless, or the app's browser pane) for the user

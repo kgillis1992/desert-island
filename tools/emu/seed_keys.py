@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Chord Keys bits of an emulator flash file's settings object: a ChoralRoot block as an older firmware wrote it
+"""The Chord Keys bits of an emulator flash file's settings object: a Desert Island block as an older firmware wrote it
 (0.25.1 moves every such record to the FM-1 chord keys once: cr_settings.h CRS_KEYS_MOVED; tools/emu/test_persist.sh).
 
   python3 tools/emu/seed_keys.py FLASH AS       rewrite every valid copy's block as firmware AS wrote it, from what it

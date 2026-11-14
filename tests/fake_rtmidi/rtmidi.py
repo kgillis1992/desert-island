@@ -2,7 +2,7 @@
 """A stand-in for python-rtmidi inside tools/fm1_install.py's MIDI worker (no hardware, no CoreMIDI), for
 tests/install_test.py midi_side(), which puts this directory first on the worker's PYTHONPATH.
 
-One port pair, "FM-1 fake": a ChoralRoot that answers the identity query, INFO, DEBUG and STUB, each reply with a note
+One port pair, "FM-1 fake": a Desert Island that answers the identity query, INFO, DEBUG and STUB, each reply with a note
 right behind it (the firmware sends the notes and clock pulses that waited behind a SysEx in the reply's last USB
 packet: usb.c ep1_tx; with python-rtmidi's input callback that is what stopped the old tool at its close).
 

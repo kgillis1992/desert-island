@@ -1,11 +1,11 @@
-# ChoralRoot FM-1 — build plan
+# Desert Island FM-1 — build plan
 
 **What:** a Telepathic Orchid-style chord instrument as a firmware for the M-VAVE FM-1: one hand plays
 roots, the other shapes chords; voicing, Key Mode, performance modes, bass, looper — with the FM-1's
 own sound engines and a screen, plus the three-channel MIDI output that the grid version
 (`choralroot_fullsource/`) already gets right.
 
-**Status (2026-10-06):** the device build (`build/choralroot.fwsc`, `FM-1_920`, `ChoralRoot 0.1`) is flashed
+**Status (2026-10-06):** the device build (`build/desert-island.fwsc`, `FM-1_920`, `ChoralRoot 0.1`) is flashed
 and playing. Done: the chord engine (`cr_engine.c`, host tests green), the screens (`cr_draw.c` / `cr_gfx.c`, the
 mod language, the motion pass), the looper (`cr_loop.c`), settings persistence (`cr_settings.c`), MIDI in / out and
 clock, the sound bank with user slots and naming, and the VA engine (`eng_va.c`, deep pages, `va_store.c`). Being
@@ -20,8 +20,8 @@ state and what is open: [`docs/HANDOFF.md`](docs/HANDOFF.md); the record of the 
 | Deliverable | Where |
 | --- | --- |
 | this plan | `PLAN.md` |
-| interface mock-ups (24 states, LEDs + screens) | `design/choralroot-fm1-mockups.json`, `design/choralroot-fm1-screens.png`, `design/choralroot-fm1-panels.png`; generator `design/make_mockups.py` |
-| sound editor mock-ups (16 states) | `design/choralroot-fm1-sound-editor-mockups.json`, `design/choralroot-fm1-sound-editor-screens.png`, `design/choralroot-fm1-sound-editor-panels.png`; generator `design/make_editor_mockups.py` |
+| interface mock-ups (24 states, LEDs + screens) | `design/desert-island-fm1-mockups.json`, `design/desert-island-fm1-screens.png`, `design/desert-island-fm1-panels.png`; generator `design/make_mockups.py` |
+| sound editor mock-ups (16 states) | `design/desert-island-fm1-sound-editor-mockups.json`, `design/desert-island-fm1-sound-editor-screens.png`, `design/desert-island-fm1-sound-editor-panels.png`; generator `design/make_editor_mockups.py` |
 | the sound editor spec | `docs/EDITOR.md` |
 | how it is built | `docs/INTEGRATION.md` (glue, status, performance), `docs/VA.md`, `docs/LOOPER.md`, `docs/SETTINGS.md`, `firmware/src/CR_ENGINE.md`, `firmware/src/CR_SCREENS.md` |
 | the designer tool that renders the mock-ups | `../ChoralRootFM1Designer/` (`index.html`, `FORMAT.md`) |
@@ -31,7 +31,7 @@ state and what is open: [`docs/HANDOFF.md`](docs/HANDOFF.md); the record of the 
 | Source | What we take from it |
 | --- | --- |
 | **Felucca** (`../Felucca`, GPL-3.0-only, hugelton) | the whole FM-1 platform: HAL (`firmware/hal/*.h`: key/LED matrix at 10 kHz, 7 encoders with detent decoding, LCD SPI, audio I²S, flash, USB), `lcd.c`/`gfx.c` (240×240 strip renderer, Inter Tight fonts, Fukiai icons, 8 palettes), 13 sound engines + voice allocator + FX (`engines.c`, `voice.c`, `fx.c`), USB MIDI in/out + TRS MIDI in + MIDI clock, flash settings/presets/projects, the OTA update loader and web installer, the host test harness (`tests/hostsim.c`, `ui_render.c` renders every screen to PNG on the build machine), the build (`tools/build.py`, JieLi toolchain in Docker) |
-| **sloop-fm1** (`../sloop-fm1`, Felucca fork) | the interaction idiom we adopt: *hold a button, touch a key* — every function button is a layer while held, the 16 white keys and KNOB 1–4 change job, the screen shows tiles + dials; lock a layer with HOME; tap = pages (ChoralRoot locks a layer by the hold itself, §4). Also its splash, recovery and "saves retried" robustness work |
+| **sloop-fm1** (`../sloop-fm1`, Felucca fork) | the interaction idiom we adopt: *hold a button, touch a key* — every function button is a layer while held, the 16 white keys and KNOB 1–4 change job, the screen shows tiles + dials; lock a layer with HOME; tap = pages (Desert Island locks a layer by the hold itself, §4). Also its splash, recovery and "saves retried" robustness work |
 | **choralroot (grid iii)** (`../choralroot_fullsource`) | the musical engine, already Orchid-correct for MIDI: `d_cr_engine.lua` (chord tables incl. the firmware-verified secret chords, `KEYMAP` harmonic quantization, voicing rotation, Simple/Advanced/Free state machine, Extension Addition, strum/slop/arp/pattern/harp scheduler with BPM rephasing, bass, note-ownership registry, panic), `d_cr_loop.lua` (semantic event looper with layers/undo), `design.md` (the normative behaviour spec, §5–§17, §20) and `dev/test_choralroot.lua` (426 assertions to port as C tests) |
 | **Orchid references** (`telepathic orchid reference/`) | the manual (dial gestures, Options menu, View modes, loop waiting room, Standard Chord Naming Framework), `ORCHID_FIRMWARE_REFERENCE.md` (chord/extension interval tables, secret chord contents), the UI screenshots (big chord name, "Key: C" badge, list menus, big-number dial screens, loop ring) |
 | **OMX-LED-Designer** | the designer tool pattern (now adapted as `ChoralRootFM1Designer`) |
@@ -41,7 +41,7 @@ Licensing: a Felucca fork is **GPL-3.0-only**, and `ChoralRootFM1/LICENSE` is GP
 
 ## 2. What changes from the grid version
 
-| | grid iii choralroot | ChoralRoot FM-1 |
+| | grid iii choralroot | Desert Island FM-1 |
 | --- | --- | --- |
 | surface | 16×8 grid, 12 note columns × 8 velocity rows, 4-column control strip | 27-key keybed (no velocity): 8 chord keys + 18 root keys D4–G5; 12 + 2 buttons; 7 encoders + pot; 240×240 screen |
 | chord buttons | grid keys | the left of the keybed: DIM MIN MAJ SUS on the black keys F#3 G#3 A#3 C#4, 6 m7 M7 9 on the white keys F3 G3 A3 C4 (B3 = LOCK, the latch toggle) — Orchid's 2×4 block, two rows |
@@ -56,7 +56,7 @@ Licensing: a Felucca fork is **GPL-3.0-only**, and `ChoralRootFM1/LICENSE` is GP
 
 ### The keybed
 
-| Keys | ChoralRoot |
+| Keys | Desert Island |
 | --- | --- |
 | F#3 G#3 A#3 C#4 (black) | **DIM MIN MAJ SUS** — Orchid's top row, momentary chord types |
 | F3 G3 A3 C4 (white) | **6 m7 M7 9** — Orchid's bottom row, momentary, stackable extensions |
@@ -76,7 +76,7 @@ has something to confirm (the engine picker's sound, the loop slots' action) and
 PERF, FX, BASS, METRO, the PLAY menu, the view menu); holding another layer button switches to that layer; a **tap**,
 inside the layer or out, is always the button's on/off action.
 
-| Printed | ChoralRoot | Tap | Hold (opens and stays; OCT− / HOME closes) |
+| Printed | Desert Island | Tap | Hold (opens and stays; OCT− / HOME closes) |
 | --- | --- | --- | --- |
 | SEL | **KEY** | Key Mode on/off (LED lit when on) | key layer, a **knob row** whose band is the keyboard (the tonic lit yellow): root keys = tonic, **MAJ / MIN = the scale** (LOCK on or off; the latched chord is not touched; their LEDs: both at half, the selected scale's at full, the other chord keys dark: the one layer where the chord block's LEDs are not its own state); **OPT (GLO) tap in the layer: its keys pick (that map, the default) / play** (roots and chord keys as outside the layer, to hear the key while the knobs change it; remembered: settings v13), KNOB 1–4 = TONIC / SCALE / TRANSPOSE (shift glyph) / SINGLE NOTES (Full / Split Oct / Split Bass) as cells, no popups, the turned cell hot; **SELECT turns to page 2**: KEY PLAYS (Chords / Notes: Key Mode only blocks the roots out of the scale) and KEYBOARD (Chords / Full: 27 single-note keys, no chord block, KNOB 1 = octave, split at F4); Key Mode lights the scale on the roots (scale dim, tonic mid, others dark) |
 | ARP | **PERF** | performance on/off | perform layer: SELECT picks STRUM, STRUM 2, SLOP, ARP, ARP 2, PATTERN, HARP (picked = on); the root keys play the chord, so a mode is heard at once (their LEDs the chord's); KNOB 1–4 = the mode's parameters, a **knob row** (the mode on top, its four parameters as cells: rate / division echoes, direction arrow, range, gate, slop amount bar; no popup, the turned cell hot) |
@@ -97,7 +97,7 @@ says so).
 
 ### Rotaries (no push switches on the FM-1)
 
-| Printed | ChoralRoot | Turn | OPT held + turn |
+| Printed | Desert Island | Turn | OPT held + turn |
 | --- | --- | --- | --- |
 | MASTER | VOLUME | the pot | — |
 | SELECT | BPM | tempo 20–300 (in menus and pickers: scroll; in the editor: what the section's tap steps) | metronome volume |
@@ -146,7 +146,7 @@ is displayed permanently for the knobs. In a layer KNOB 1–4 are the layer's; i
   (over the current preset, a factory one included: a user record bound to it, resettable) or Save as new (the
   engine's pool's next place, named with the keys); each user preset is one of the 32 user slots. The whole
   spec: [`docs/EDITOR.md`](docs/EDITOR.md). Felucca's web editor stays for deep FM6 patches, backup and restore.
-- **MIDI**: USB MIDI in and out and TRS MIDI in (Felucca's `usb.c`, `midi_uart.c`; ChoralRoot's `cr_midi.c`). Out:
+- **MIDI**: USB MIDI in and out and TRS MIDI in (Felucca's `usb.c`, `midi_uart.c`; Desert Island's `cr_midi.c`). Out:
   the three streams on channels 1 / 2 / 3 (each on/off in Options), 24-PPQN clock out, start/stop with the loop.
   In: notes on the chord channel play the chord part directly (Orchid's behaviour: no chord
   generation), the bass channel the bass part, CC for the FX amounts, program change for sounds,
@@ -162,7 +162,7 @@ is displayed permanently for the knobs. In a layer KNOB 1–4 are the layer's; i
 Orchid's rule, kept: **one big thing per screen.** The language is **1960s mod** — the roundel, bold
 stripes and flat colour blocks, heavy grotesk type, black and white with red, blue, yellow, orange and
 green — clean and high-contrast, in the spirit of the references in `../UI Inspiration` and copied
-from none of them. ChoralRoot's `cr_draw.c` / `cr_gfx.c` draw it on Felucca's `gfx.c` (240×240, Inter Tight; the
+from none of them. Desert Island's `cr_draw.c` / `cr_gfx.c` draw it on Felucca's `gfx.c` (240×240, Inter Tight; the
 `MOD` palette added to its eight). Two rules from the user: **no menus** (no multiple-choice lists) and **no circled
 numbers**.
 
@@ -192,7 +192,7 @@ orange, white, green (KNOB 1–4) whatever they edit.
   on; a status top-right.
 - **The squeeze**: on a chord change the old name squeezes to a thin column and the new one stretches
   out from it (~120 ms) — the Orchid's squeeze, played up.
-- **Layers: the knob row** (`knobrow`, design/choralroot-fm1-fx-screens.png): the layer's picker as a band (the
+- **Layers: the knob row** (`knobrow`, design/desert-island-fm1-fx-screens.png): the layer's picker as a band (the
   choice big in the layer's colour, its neighbours left and right, the square marks) over one row of four knob cells
   in the knob colours (label, a 48 × 36 glyph, the value, a 2 px bar); a missing parameter is a dim dash; the cell
   just turned sits on a hot block (no popup). The glyphs are pictures of the parameter that change with it: a room
@@ -252,12 +252,12 @@ implements it once:
 
 Motion is a setting (Options > Motion: full / calm / off).
 
-- The 24 mock-up states (`design/choralroot-fm1-screens.png`): idle stripes · Dmaj7 · LOCK on, Dm6/9 latched ·
+- The 24 mock-up states (`design/desert-island-fm1-screens.png`): idle stripes · Dmaj7 · LOCK on, Dm6/9 latched ·
   voicing +2 · Key Mode Em · key layer (select key) · perform layer (picker) · arp in motion · loop layer (loop length)
   · recording · loop playing, overdub picker · Options · secret chord · bass meter · bass layer (behaviour picker) ·
   fx layer (picker) · Geek Out · sound meter · panic · reverb meter (SELECT's BPM meter the same way) · the sound
   editor (OSC stack) · the engine picker · saving a sound · a chord change mid-squeeze. The editor's own 16 states
-  are in `design/choralroot-fm1-sound-editor-screens.png`. Each state's note says how it moves.
+  are in `design/desert-island-fm1-sound-editor-screens.png`. Each state's note says how it moves.
 
 ## 6. LEDs
 
@@ -286,7 +286,7 @@ the platform kept, the instrument replaced. The files as they are (`docs/INTEGRA
 
 ```
 firmware/src/
-  choralroot.c      the compilation unit (replaces felucca.c): build options (FELUCCA_SLICE 0, FELUCCA_SLICER 0,
+  desert-island.c      the compilation unit (replaces felucca.c): build options (FELUCCA_SLICE 0, FELUCCA_SLICER 0,
                     FELUCCA_VA 1, FELUCCA_CZ 1, FELUCCA_QUAD 1; all-synth: FELUCCA_SEQ 0, FELUCCA_SAMPLE 0, FELUCCA_GRAIN 0, FELUCCA_DRUM 0,
                     FELUCCA_ANALOG 0 (0.14: the VA replaces ANALOG),
                     FELUCCA_PHASE 0, FELUCCA_LOFI 0, FELUCCA_VOICE 0, FELUCCA_TRIO 0, FELUCCA_NOISE 0, FELUCCA_PHYS 0 (0.18),
@@ -310,7 +310,7 @@ firmware/src/
                       NOISE (11)  eng_noise.c     retired in 0.18
     slicer.c        no-op stubs (SLICER off: its 32 KB POOL buffer freed; perform.c's buffer effects off with it);
                     the SLICE engine is off too
-  ChoralRoot:
+  Desert Island:
     cr_engine.c/.h  the musical engine (CR_ENGINE.md): chord tables incl. secret chords, KEYMAP quantization,
                     voicing, Simple/Advanced/Free, Extension Addition, latch, strum/slop/arp/pattern/harp scheduler,
                     bass, note ownership, panic
@@ -348,11 +348,11 @@ with its ADPCM sets, `eng_grain.c`, `eng_drum.c` + `drum_voice.c`); their files 
 and its tests (each behind its flag, default 1 there).
 
 - **Timing**: Felucca runs input at 10 kHz (TIMER5) and audio in 128-frame blocks (2.9 ms). The
-  ChoralRoot scheduler runs in the audio ISR (the input queue drained every 32-sample block), so strums and
+  Desert Island scheduler runs in the audio ISR (the input queue drained every 32-sample block), so strums and
   arps are sample-stable; the UI polls edges from the main loop.
 - **Sound**: two Felucca *parts* — CHORD (POLY, the chord / performance notes) and BASS (MONO) — each
   with its own engine + preset; the raw-chord stream is MIDI-only by default (Orchid defaults it off).
-  ChoralRoot keeps Felucca's engines, their factory presets and user slots, as one editable pool per engine
+  Desert Island keeps Felucca's engines, their factory presets and user slots, as one editable pool per engine
   (`cr_bank.c`, docs/PRESETS.md; FM6 gains PIANO as F25).
 - **Polyphony**: Melodee's voice model: 16 budget units shared, an FM6 voice one (FM6, Melodee's Dexed-exact engine:
   8 a part here, `FM6_POLY`), any other two (the VA's `poly` is 8); docs/FM6.md. A 6-note chord + bass fits; chord
@@ -363,7 +363,7 @@ and its tests (each behind its flag, default 1 there).
   flash slots (storage.c's commit protocol); user sounds in Felucca's 32 user preset slots, VA patches beside them
   (`va_store.c`).
 - **Tests on the host**: `sh tests/run_cr_tests.sh`, `sh tools/emu/test_cr.sh` (headless scripts), `sh
-  tools/emu/perf.sh` (the worst cases); `tests/run_cr_draw.sh` renders every ChoralRoot screen to PPM.
+  tools/emu/perf.sh` (the worst cases); `tests/run_cr_draw.sh` renders every Desert Island screen to PPM.
 
 ### 7.1 The Mac emulator
 
@@ -377,7 +377,7 @@ in `tests/` (`hostsim.c` stubs the HAL; `ui_render.c` runs the real drawing code
 - feeds the firmware's input state from the keyboard and mouse at the real 10 kHz scan cadence
   (the main loop and the audio block callback are called as on the device, 128-frame blocks);
 - plays the audio through SDL audio at 44.1 kHz, and sends the three MIDI streams to a CoreMIDI
-  virtual port ("ChoralRoot"), with MIDI in from any CoreMIDI source — so the DAW side of the
+  virtual port ("Desert Island"), with MIDI in from any CoreMIDI source — so the DAW side of the
   design is testable too;
 - saves "flash" to a file so settings, user sounds and loops persist between runs;
 - screenshots to PNG (`S`) and records the screen to an image sequence (`R`) for the designer and the
@@ -405,7 +405,7 @@ deliverable, before any hardware milestone, so every screen and gesture is tried
 
 | # | Milestone | Done when | State |
 | --- | --- | --- | --- |
-| M0 | **Repo + platform + emulator** — fork Felucca, GPL licence, build in Docker, install on the FM-1 via the web installer, splash + panic screen; the Mac emulator (§7.1) running the same firmware with the key map, audio and CoreMIDI | Felucca builds from `ChoralRootFM1/`, boots, keys make sound; the same build plays on the Mac from the keyboard | **done** — `choralroot.fwsc` builds and is flashed; the emulator runs it headless and windowed |
+| M0 | **Repo + platform + emulator** — fork Felucca, GPL licence, build in Docker, install on the FM-1 via the web installer, splash + panic screen; the Mac emulator (§7.1) running the same firmware with the key map, audio and CoreMIDI | Felucca builds from `ChoralRootFM1/`, boots, keys make sound; the same build plays on the Mac from the keyboard | **done** — `desert-island.fwsc` builds and is flashed; the emulator runs it headless and windowed |
 | M1 | **Chord engine in C** — ported from `d_cr_engine.lua`, host tests green (chord tables, secret chords, KEYMAP, voicing, Simple/Advanced/Free, Extension Addition, note ownership, panic) | the Lua suite's engine cases pass in C | **done** — `cr_engine.c`, `tests/cr_engine_test.c` green |
 | M2 | **Play it** — keybed split (8 chord keys + 18 roots, OCT shift), buttons mapped (§3), roots → CHORD part, KNOB 1 voicing, PRESETS sound, MIDI ch 1/3 out, CHORD view with the big chord name, dial screens, key LEDs = chord notes | Dmaj7 on the speaker and on MIDI, voicing clicks, screen names it | **done** — on the device and the emulator |
 | M3 | **Key Mode + layers** — KEY tap/hold, key layer, Options, VIEW, LATCH, play styles, secret chords scope, Single Notes | mock-up states 5, 6, 12, 17 behave as drawn | **done** (layers as hold-to-show; the lock-on-hold grammar is M7 work below) |
@@ -428,13 +428,13 @@ Every milestone is played on the emulator before it is flashed.
    button taps, holds and OPT+turn (§3); velocity is fixed in Options (patterns keep their accents).
 4. **Relabelling**: the eight chord keys, B3 and most buttons change meaning (SEL = KEY, ARP = PERF,
    ENV = BASS…), and in the editor they change again (FX = OSC, SEL = FILT, SEQ = MOD, PLAY = FX, REC = MIX). The
-   footer hints name buttons by their ChoralRoot role; the editor has no footer, so the printable sticker sheet (M7)
+   footer hints name buttons by their Desert Island role; the editor has no footer, so the printable sticker sheet (M7)
    carries both layers.
 5. **CPU and voices** (measured, `docs/INTEGRATION.md` Performance; host instructions scaled to the device, which
    the device's `cpu` console readout has to confirm): a 6-note chord held costs **12–20 % of the 2.9 ms block on
    average, 23–46 % in the worst block** across the bank (FX buses +1 %); TINE EP 20 / 33 %, FM PAD 24 / 34 %; the
    worst case, FM PAD + bass + a playing loop + an arp at 200 BPM, **24 / 42 %** (46 % worst on SCOPE); a VA chord +
-   VA bass averages 33 %, worst blocks 46–52 %. ChoralRoot's own ISR work is ~1.4 %. No overruns, no shed voices,
+   VA bass averages 33 %, worst blocks 46–52 %. Desert Island's own ISR work is ~1.4 %. No overruns, no shed voices,
    no holes or clicks after the fixes (flash erases only when quiet, the limiter's eased release, fade-steal on
    chord changes, the delay's crossfade). The voice budget stays 8: every chord change with 6-note chords steals
    the old chord's releasing voices (faded over one block). The UI frame's worst is now 14 ms (loop + arp) and

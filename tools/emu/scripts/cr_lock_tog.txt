@@ -1,4 +1,4 @@
-# ChoralRoot: LOCK with "Ext keys: Toggle" (the default) in the three play styles, the same check as cr_lock_push.txt:
+# Desert Island: LOCK with "Ext keys: Toggle" (the default) in the three play styles, the same check as cr_lock_push.txt:
 # the latch is the same in every style, what sounds follows it (Simple: the next root; Advanced / Free: the roots held
 # too; Free: the last root again while a chord key is held). test_cr.sh runs this body three times behind a preamble
 # (Options > Play Style, LOCK on); the last part sets Options > Extension Addition to Play Chord.

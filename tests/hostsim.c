@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* The firmware's sound side on the host (engines, voices, FX, usb.c's MIDI queues), the same sources, in ChoralRoot's
+/* The firmware's sound side on the host (engines, voices, FX, usb.c's MIDI queues), the same sources, in Desert Island's
  * configuration (core.h's defaults: the VA, CZ-1, FM TONE, P5, FM6, WHEEL, GRAIN; parts 1 and 2 sound): the base of the
  * host tests (tests/regress.c, the cr_*_test.c files) and of the emulator (tools/emu/emu_firmware.h). Felucca's
  * sequencer, its 4-track renders and its WAV tool (this file's main until 3y232) left with Felucca's tree.

@@ -1,4 +1,4 @@
-# ChoralRoot golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.
+# Desert Island golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.
 # Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.
 preset/WHEEL/00_FULL_ORGAN f9f117a8d1a85d34
 preset/WHEEL/01_JAZZ_PERC 56dcdf47d4f8ea64

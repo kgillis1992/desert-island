@@ -21,7 +21,7 @@ globalThis.FM1 = {
     ["PageDown", "cycle", 1, "PGDN"], ["PageUp", "cycle", -1, "PGUP"],
     ["ArrowUp", "turn", 1, "UP"], ["ArrowDown", "turn", -1, "DOWN"],
   ].map(([code, kind, idx, cap]) => ({ code, kind, idx, cap })),
-  // EMU_B_* labels and their ChoralRoot roles (the sticker)
+  // EMU_B_* labels and their Desert Island roles (the sticker)
   BTN: ["FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"],
   BTN_ROLE: ["FX", "KEY", "BASS", "LATCH", "EDIT", "OPT", "HOME", "SAVE", "PERF", "SEQ", "LOOP", "REC", "OCT−", "OCT+"],
   // EMU_E_* knobs and their roles

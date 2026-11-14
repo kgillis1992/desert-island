@@ -1,4 +1,4 @@
-# ChoralRoot: the arp screen is the Chord view's content while an arpeggio plays (docs/INTEGRATION.md section 5).
+# Desert Island: the arp screen is the Chord view's content while an arpeggio plays (docs/INTEGRATION.md section 5).
 # Arpeggiate picked (PERF held, SELECT +3), OCT- closes. MAJ + D4 held on the Chord view: the arp screen, the sounding
 # note hopping (shots a / b differ); PERF held: the perform layer over it; released: the chord view back. LATCH + the
 # chord released: it keeps hopping; PANIC: the chord view. The Keyboard view with the arp running: unchanged. Options >

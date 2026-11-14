@@ -1,6 +1,6 @@
 # Bluetooth MIDI and the two-FM-1 USB link: a plan (2026-11-06)
 
-The owner: "I'd like to see about adding those features to ChoralRoot", about two things Melodee has now: **Bluetooth
+The owner: "I'd like to see about adding those features to Desert Island", about two things Melodee has now: **Bluetooth
 MIDI** and **two FM-1s passing MIDI over one USB-C cable**. This is the plan, written before anything is built:
 what Melodee did, what it would cost here (measured where it could be), the risks, the order of work and the
 decisions that are the owner's. Nothing in the firmware changes with this document (HISTORY 3y230).
@@ -12,8 +12,8 @@ decisions that are the owner's. Nothing in the firmware changes with this docume
 - Melodee's "link" is not a link protocol: it is a general **USB HOST** mode. One FM-1 is switched to host in the
   menu; the other stays an ordinary USB-MIDI device. The FM-1 cannot power the cable, so Melodee's own notes say to
   use a powered hub or a powered OTG adapter.
-- **Bluetooth does not fit ChoralRoot as it is.** Melodee's whole Bluetooth feature set, compiled with ChoralRoot's
-  compiler, is **49.9 KB** of flash; ChoralRoot has **15.8 KB** free in its 573,440 B slot. The peripheral role alone
+- **Bluetooth does not fit Desert Island as it is.** Melodee's whole Bluetooth feature set, compiled with Desert Island's
+  compiler, is **49.9 KB** of flash; Desert Island has **15.8 KB** free in its 573,440 B slot. The peripheral role alone
   (a Mac, iPad or phone connects to the FM-1) is about 43 KB.
 - **It fits in one package** if about 42 KB of read-only data (three of the four UI fonts and the radio's start-up
   program) moves out of the app slot into a 48 KB **resource region** at flash 0x93000..0x9EFFF, as Melodee did in
@@ -22,7 +22,7 @@ decisions that are the owner's. Nothing in the firmware changes with this docume
 - The USB host mode is small (Melodee's PR said +3.2 KB; about 5..8 KB now) and fits today.
 - Recommended order: the resource region first (nothing new for players, released on its own), then Bluetooth MIDI
   with the FM-1 as the peripheral, then USB host, then connecting out to Bluetooth keyboards (which also gives a
-  wireless link between two ChoralRoots). The SMK-37 later. Decisions in section 8.
+  wireless link between two Desert Islands). The SMK-37 later. Decisions in section 8.
 
 ## 1. What Melodee did
 
@@ -118,7 +118,7 @@ also from client to host"; the reporter does not say which cable worked.
 
 ### 1.4 Licence and credits
 
-All GPL-3.0 compatible with ChoralRoot (GPL-3.0-only):
+All GPL-3.0 compatible with Desert Island (GPL-3.0-only):
 
 - Optimist's stack and driver: GPL-3.0-only ("the Optimist contributors"; upstream now offers the BLE stack as
   GPL-3.0-only OR MPL-2.0). Melodee's integration: Copyright (C) 2026 Kerem Kilic (Ellic Studio), GPL-3.0-only.
@@ -130,9 +130,9 @@ All GPL-3.0 compatible with ChoralRoot (GPL-3.0-only):
   M-VAVE V15 firmware. Optimist and Melodee both say it is "not independently authored" and has no stated licence;
   the code's GPL tag does not cover it. Melodee ships it in its resource region (decision 5).
 
-## 2. What it costs in ChoralRoot
+## 2. What it costs in Desert Island
 
-### 2.1 Where ChoralRoot stands (main d7b509f3, `./build.sh`, 2026-11-06)
+### 2.1 Where Desert Island stands (main d7b509f3, `./build.sh`, 2026-11-06)
 
 | | used | of | free | the build's own rule |
 | --- | --- | --- | --- | --- |
@@ -145,13 +145,13 @@ All GPL-3.0 compatible with ChoralRoot (GPL-3.0-only):
 ### 2.2 Measured: Melodee's Bluetooth, compiled here
 
 A throwaway probe (not committed): Melodee nightly 3fe570d's `midi_ble.c` with the whole stack, the WL82 driver,
-the radio start-up and the self-calibration, every glue entry point kept, compiled by ChoralRoot's toolchain
+the radio start-up and the self-calibration, every glue entry point kept, compiled by Desert Island's toolchain
 (`clang -target pi32v2 -Os -ffunction-sections`). The stack is a unity build of `static` functions, so what the
 glue never reaches is dropped, as it would be in the firmware.
 
 | part | XIP | RAM | POOL | RAMTEXT |
 | --- | --- | --- | --- | --- |
-| code (`.text`) | 41,920 (about 190 of it is Melodee's fault handler, which ChoralRoot has its own of) | | | |
+| code (`.text`) | 41,920 (about 190 of it is Melodee's fault handler, which Desert Island has its own of) | | | |
 | constants | 2,193 | | | |
 | the radio's start-up program | 5,795 | | | |
 | state | 4 (.data) | 3,464 (link layer 1,416, scan table 680, ...) | 4,792 (baseband block 1,508, glue state 1,888, PLL table 972, saved trailer 212, ...) | 36 (the crystal ramp) |
@@ -165,13 +165,13 @@ Split by part (attributed by function; the inlined glue is counted whole):
 | everything Melodee has (peripheral + central + legacy pairing + bond + self-calibration) | 49.9 KB | measured |
 | without the central role (no connecting out: scanner, initiator, GATT client, passkey initiator, device list) | about 42.4 KB | measured total less the central's functions (~7.5 KB) |
 | peripheral without pairing (a Mac connects; no bond, so no remembered link) | about 41 KB | less AES and SMP (~1.4 KB) |
-| ChoralRoot's own screens and Options for it | +1..2 KB | estimate |
+| Desert Island's own screens and Options for it | +1..2 KB | estimate |
 | `-Oz` on the main-loop half of it (the interrupts stay `-Os`) | -2..-3 KB | estimate from the `-Oz` probe |
 | USB host (Melodee's `usb_host.c` today) | +5..8 KB XIP, +0.4..0.6 KB RAM | estimate: PR #75's input-only version was +3.2 KB / +400 B; output, hubs and messages came since |
 
 ### 2.3 Does it fit?
 
-**No, not as ChoralRoot is now.** XIP: Bluetooth needs 41..50 KB, there is 15.8 KB. POOL: +4.8 KB would leave 7.8 KB,
+**No, not as Desert Island is now.** XIP: Bluetooth needs 41..50 KB, there is 15.8 KB. POOL: +4.8 KB would leave 7.8 KB,
 under the build's 8 KiB rule; the glue's 1.9 KB state can live in RAM instead (RAM then +5.4 KB: 85,944 of 98,304 B,
 87.4 %), leaving POOL 9.7 KB spare. RAMTEXT: +36 B, fine. USB host alone fits today.
 
@@ -182,7 +182,7 @@ under the build's 8 KiB rule; the glue's 1.9 KB state can live in RAM instead (R
 | **A. A resource region** (Melodee 1.6's way): read-only data moves to flash 0x93000..0x9EFFF, read through the plain XIP window (XIP 0x0208F000..0x0209AFFF). The fonts M (11,574), CRB (10,874) and CRX (13,576) and the radio program (5,795): 41,819 of 49,152 B. The 16 px icons (6,673) also fit: 48,492 | **36,024** (fonts) or **42,697** (+ the 16 px icons); the radio program never enters XIP | the region's 32 KB at 0x97000..0x9EFFF are the legacy VA store, FM6 stores and CZ-1 tone store 1..16, **read once since 0.22** for the migration and never written: retiring them ends the migration from 0.21 and older (decision 2). The loader learns one more record type; the app checks the region's header and CRC against its own build. No pixel and no audio change (the same flash, read the same way) |
 | A2. More legacy sectors, as second windows | up to 32 KB more | CZ-1 tones 17..32 (0xA0000, 8 KB), the QUAD store (0xB2000, 8 KB), the 0.21 user banks (0xDC000, 16 KB): all legacy since 0.22 |
 | B. Retire the migration code too | **done in 3y231: XIP -2 036 B** (557 640 -> 555 604; SMK-37 -2 848), RAM -80 | the readers of the legacy stores; decision 2 (taken) |
-| C. **A separate Bluetooth package** (FIZZ's route) | as needed | two packages for every release (x2 again for 1-core and SMK), the installer asks which, switching erases what does not fit. FIZZ gave up half its projects and presets; ChoralRoot would give up e.g. 4 of its 10 loop slots (32 KB of store as a code blob) or an engine (below) |
+| C. **A separate Bluetooth package** (FIZZ's route) | as needed | two packages for every release (x2 again for 1-core and SMK), the installer asks which, switching erases what does not fit. FIZZ gave up half its projects and presets; Desert Island would give up e.g. 4 of its 10 loop slots (32 KB of store as a code blob) or an engine (below) |
 | D. Drop something, for everyone or in a Bluetooth build | GRAIN 12.6 KB, P5 29.7 KB, VA 16.7 KB, CZ-1 42.3 KB, FM TONE 49.0 KB (their symbols in XIP) | sounds players have |
 
 **With A, Bluetooth fits in one package**:
@@ -195,7 +195,7 @@ under the build's 8 KiB rule; the glue's 1.9 KB state can live in RAM instead (R
 | ... + USB host (~7 KB) | ~560,300 | ~13,100 (97.7 %) |
 | ... + the central role (~7.5 KB) | ~567,500 | ~5,900 (99.0 %): tight; B and `-Oz` give back 4..8 KB |
 
-Other room the plan does not need: 0xE5000..0xE6FFF (8 KB) is unused by ChoralRoot (fm1-base and FIZZ put their BLE
+Other room the plan does not need: 0xE5000..0xE6FFF (8 KB) is unused by Desert Island (fm1-base and FIZZ put their BLE
 store there; avoid 0xE7000, which Melodee's reader treats as a possible VM).
 
 ### 2.5 The CPU on the heavy cases
@@ -215,7 +215,7 @@ themselves. What can:
 
 1. **The radio start holds interrupts** (the RF program, and ~160 ms of calibration without stored trims): only at
    boot before the audio starts, or when nothing sounds (Melodee's rule, kept).
-2. **Flash writes** (ChoralRoot's saves, the loop slots, the pool) run with interrupts off; the radio engine keeps
+2. **Flash writes** (Desert Island's saves, the loop slots, the pool) run with interrupts off; the radio engine keeps
    time alone and the central retransmits, but a long sector erase starves the link layer. FIZZ lost Mac links to
    25..90 ms stalls (reason 8) until it held erases while a computer was connected.
 3. **The flash cache**: the BLE handlers run from XIP and push audio code out of the cache. Unmeasured anywhere;
@@ -226,27 +226,27 @@ themselves. What can:
 ### 2.6 The flash map
 
 - **FM-1**: the radio's trims are in the stock VM at **0xE8000** (records 106/107/108/187), and BTIF (stock pairing)
-  at 0xE9000. ChoralRoot never writes 0xE5000..0xFBFFF (`FL_RANGE_OK` allows FL_DATA 0x97000..0xDFFFF, the OTA
+  at 0xE9000. Desert Island never writes 0xE5000..0xFBFFF (`FL_RANGE_OK` allows FL_DATA 0x97000..0xDFFFF, the OTA
   staging 0xE0000..0xE4FFF and the globals 0xFC000..0xFEFFF), so the trims survive on units that went stock ->
-  ChoralRoot. Units that ran FIZZ (its first blob at 0xE5000/0xE7000) or SLOOP 2.4 may have lost them: the
+  Desert Island. Units that ran FIZZ (its first blob at 0xE5000/0xE7000) or SLOOP 2.4 may have lost them: the
   self-calibration covers those. Since HISTORY 3y250 the radio runs the self-calibration at **every** start
   (~107 ms) and takes only 106..108 from the stored trims: on E81CE2F7 the stored 187 with the captured VCO band
-  drifted off within seconds; measured, a two-core link held with ~4 % bad CRCs. ChoralRoot's own pairing record goes in its settings object (as Melodee's trailer:
+  drifted off within seconds; measured, a two-core link held with ~4 % bad CRCs. Desert Island's own pairing record goes in its settings object (as Melodee's trailer:
   address 6, flags, bond 28, trims copy 100, device 70 B): **no new flash area**.
-- **The second flash chip** (0xB36014, HISTORY 3y222): the stack reads flash only through ChoralRoot's driver
+- **The second flash chip** (0xB36014, HISTORY 3y222): the stack reads flash only through Desert Island's driver
   (`FL_JEDEC_OK` already accepts it); the trims are the stock firmware's, written by the same factory flow. Nothing
   chip-specific; test on such a unit anyway (step 3).
-- **SMK-37**: ChoralRoot's SMK store (FL_DATA 0x9D000..0xBAFFF) **is** the stock VM, so the SMK's trims are gone
-  once ChoralRoot has written its store; only the self-calibration remains, and nobody has run it on an SMK. BTIF
+- **SMK-37**: Desert Island's SMK store (FL_DATA 0x9D000..0xBAFFF) **is** the stock VM, so the SMK's trims are gone
+  once Desert Island has written its store; only the self-calibration remains, and nobody has run it on an SMK. BTIF
   (0xC0000) is protected and stays unused.
 
-## 3. How it fits ChoralRoot's MIDI
+## 3. How it fits Desert Island's MIDI
 
-ChoralRoot's MIDI is Felucca's shape, as Melodee's is: `usb.c midi_enqueue(pkt, source)` into `midi_in_q`, drained
+Desert Island's MIDI is Felucca's shape, as Melodee's is: `usb.c midi_enqueue(pkt, source)` into `midi_in_q`, drained
 in the audio interrupt (`cr_out.c cr_midi_in`); the FM-1's own output through `midi_out_event` into `midi_out_q`.
 Melodee's glue plugs into exactly those two places, so the port is close to one-to-one.
 
-| ChoralRoot | over Bluetooth | over the USB host |
+| Desert Island | over Bluetooth | over the USB host |
 | --- | --- | --- |
 | MIDI Perform (ch 1) in / out: the chord sound | in: plays the chord sound; out: the chord or the performance mode's notes | the same |
 | MIDI Bass (ch 2) | in: the bass sound; out: the bass line | the same |
@@ -262,7 +262,7 @@ Melodee's glue plugs into exactly those two places, so the port is close to one-
 One rule to keep from Melodee: notes a peer left on are released when its link goes (any reason) or when
 Bluetooth is switched off; USB and TRS notes keep sounding.
 
-**Two ChoralRoots.** Over the USB host: A on USB Host with Clock Out, B on Clock In; B's loops follow A's (3y224's
+**Two Desert Islands.** Over the USB host: A on USB Host with Clock Out, B on Clock In; B's loops follow A's (3y224's
 lock); B plays A's chords on its own Perform channel (a layered second sound), or B listens on other channels to
 stay independent. Over Bluetooth this needs the central role on one unit (step 6) and no hub.
 
@@ -271,13 +271,13 @@ stay independent. Over Bluetooth this needs the central role on one unit (step 6
 | Option | values | default | notes |
 | --- | --- | --- | --- |
 | **Bluetooth** | Off, On (step 6: Off, Visible, Connect) | Off | saved; On starts the radio at boot before the audio, or at once if nothing sounds, else "STOP SOUND FIRST" |
-| **Bluetooth Name** | (shown) `ChoralRoot 1A2B` | | the value line also says Waiting / Connected / PIN 000042 |
+| **Bluetooth Name** | (shown) `Desert Island 1A2B` | | the value line also says Waiting / Connected / PIN 000042 |
 | **Forget Bluetooth** | an action, with OK | | clears the bond and the remembered device, keeps the address and the trims |
 | **USB Host** | Off, On | Off | **never saved**: every power-on is a USB device; the header of the Options pages says HOST while on |
 
 The status (connected, waiting, a PIN to type) shows on the Options page and as a toast (BLUETOOTH CONNECTED /
 LOST), the way the battery shows only on the Options pages. No new screen until step 6, whose device picker is the
-one new screen (a picker, one device big, its neighbours peeking, as every ChoralRoot choice):
+one new screen (a picker, one device big, its neighbours peeking, as every Desert Island choice):
 
 ```
 +--------------------------------+
@@ -313,12 +313,12 @@ an interrupted wireless update is a brick risk). The Sound Manager over BLE is a
 | piece | from | how |
 | --- | --- | --- |
 | the BLE stack (`src/ble/*`) | Melodee nightly 3fe570d (Optimist 498a3ae4 + Melodee's fixes: the initial read, bounded security settling, exact CCC acknowledgement, POOL placement, the central reconnect) | **port**, files unchanged where possible, notices kept; watch Optimist upstream for driver fixes |
-| the WL82 driver, `hal/fm1_ble.h`, `fm1_ble_rf.h`, the radio program | Melodee (Optimist) | **port**; ChoralRoot's register check wants register access in `hal/` only, as Melodee's does |
+| the WL82 driver, `hal/fm1_ble.h`, `fm1_ble_rf.h`, the radio program | Melodee (Optimist) | **port**; Desert Island's register check wants register access in `hal/` only, as Melodee's does |
 | `hal/fm1_rf_cal.h` | Melodee (Charles Vestal) | **port** with its Apache-2.0 notice |
-| the glue (`midi_ble.c`) | Melodee | **port and adapt**: `midi_enqueue` source 3, `midi_out_event`, ChoralRoot's settings object instead of Melodee's PER5 trailer, `cr_bootguard.h` instead of Melodee's bootguard |
-| the screens, Options, toasts | | **new**, ChoralRoot's look (MOD palette, pickers) |
-| the resource region | Melodee's `res.c` idea | **new** for ChoralRoot's loader, package and map (ChoralRoot's loader and package differ) |
-| the USB host (`usb_host.c`, `usb_host_desc.h`) | Melodee nightly | **port**; its `usb.c` hooks map to ChoralRoot's `usb.c`, which is Felucca's too; the menu becomes an Option |
+| the glue (`midi_ble.c`) | Melodee | **port and adapt**: `midi_enqueue` source 3, `midi_out_event`, Desert Island's settings object instead of Melodee's PER5 trailer, `cr_bootguard.h` instead of Melodee's bootguard |
+| the screens, Options, toasts | | **new**, Desert Island's look (MOD palette, pickers) |
+| the resource region | Melodee's `res.c` idea | **new** for Desert Island's loader, package and map (Desert Island's loader and package differ) |
+| the USB host (`usb_host.c`, `usb_host_desc.h`) | Melodee nightly | **port**; its `usb.c` hooks map to Desert Island's `usb.c`, which is Felucca's too; the menu becomes an Option |
 | the tests | Melodee `tests/ble_*` (protocol, crypto, fake radio, central), `usb_host_test.c` | **port** into `tests/run_all.sh`, under ASan/UBSan |
 
 ## 5. Risks
@@ -349,9 +349,9 @@ an interrupted wireless update is a brick risk). The Sound Manager over BLE is a
 Each step is its own branch and commit series with its size line before and after; nothing goes to the unit except
 through the main session's flash rules.
 
-**Step 0. Try the radio on the owner's units (no ChoralRoot code).** With the owner's go: Melodee 1.6.1 on a spare
-FM-1 (not the ChoralRoot dev unit; backup first), VISIBLE in Audio MIDI Setup, play both ways; the same on a unit
-with the second flash chip if one is at hand; then back to ChoralRoot. If the radio fails here, stop and report.
+**Step 0. Try the radio on the owner's units (no Desert Island code).** With the owner's go: Melodee 1.6.1 on a spare
+FM-1 (not the Desert Island dev unit; backup first), VISIBLE in Audio MIDI Setup, play both ways; the same on a unit
+with the second flash chip if one is at hand; then back to Desert Island. If the radio fails here, stop and report.
 
 **Step 1. The resource region. Built in HISTORY 3y234** (`firmware/src/cr_res.h`, docs/BOOT-SAFETY.md "The
 resource region"): the fonts M, CRX and CRB only (36 024 B; the 16 px icons stayed), XIP -35 440 B. As planned: `app.ld` gets a RES region at XIP 0x0208F000 (48 KB, read-only data only); the
@@ -385,11 +385,11 @@ lock test with a Mac master over Bluetooth.
 **Step 5. USB host. Built in HISTORY 3y260** (`firmware/src/usb_host.c`, `usb_host_desc.h`; MANUAL.md "USB Host"):
 in every FM-1 build (`CR_USB_HOST` 1), Options > USB Host, never saved; XIP +5 344 B, RAM +176 B. As planned:
 `usb_host.c` ported, Options > USB Host. *Unit*: a keyboard through a powered hub; two
-ChoralRoots through a powered OTG adapter and through a plain C-to-C cable (record which works); clock lock between
+Desert Islands through a powered OTG adapter and through a plain C-to-C cable (record which works); clock lock between
 them; USB audio and updates back after Off and after a power cycle.
 
 **Step 6. Connecting out** (only with 8 KB or more left after steps 1..5). The central role, the picker screen,
-the passkey; a wireless link between two ChoralRoots; BLE keyboards.
+the passkey; a wireless link between two Desert Islands; BLE keyboards.
 
 **Step 7. The SMK-37.** Its own region place, the self-calibration on a unit, an antenna check.
 
@@ -400,7 +400,7 @@ the passkey; a wireless link between two ChoralRoots; BLE keyboards.
 | free today | 15,800 | 17,712 | 4,380 above the 8 KiB rule | 2,404 above the rule | |
 | Melodee's whole Bluetooth (measured) | +49,908 | +3,464 | +4,792 | +36 | no |
 | Bluetooth peripheral with bond (estimated from it) | ~+42,400 | +3.4 KB | +4.8 KB (or RAM +5.4 KB, POOL +2.9 KB with the glue state in RAM) | +36 | no |
-| ChoralRoot's screens and Options | ~+1,500 | small | | | |
+| Desert Island's screens and Options | ~+1,500 | small | | | |
 | USB host (estimate) | +5..8 KB | +0.4..0.6 KB | | | yes |
 | the resource region (step 1) | **-42,697** (radio program then outside too: -5,795 from Bluetooth's figure) | 0 | 0 | 0 | |
 
@@ -428,7 +428,7 @@ built: 3y236**; next, their unit tests.
    USB host first: it fits today without the region, but it needs a powered hub and helps only players with two
    FM-1s or a USB keyboard.
 4. **Port from Melodee's copy or from Optimist upstream?** *Recommended: Melodee's* (pinned at 3fe570d): its glue
-   already matches ChoralRoot's Felucca MIDI plumbing and it carries the fixes found on units; credit Optimist,
+   already matches Desert Island's Felucca MIDI plumbing and it carries the fixes found on units; credit Optimist,
    Melodee and Charles Vestal; follow Optimist for driver fixes.
 5. **The radio program from stock V15** (no stated licence): ship it in the region as Melodee and Optimist do, or
    not ship Bluetooth? *Recommended: ship it*, listed in LICENSING.md with the same provenance note Melodee gives.
@@ -441,8 +441,8 @@ built: 3y236**; next, their unit tests.
 9. **The radio's speed.** *Recommended: keep Melodee's 27-octet packets* for version 1 (tested on units); data-length
    extension and 2M later, measured (they matter for SysEx, not for notes).
 10. **The SMK-37.** *Recommended: FM-1 only in version 1*; the SMK after a radio test on an SMK (its trims are gone
-    under ChoralRoot's store).
-11. **Step 0.** May a session put Melodee 1.6.1 on a spare FM-1 (backup first, then back to ChoralRoot) to see the
+    under Desert Island's store).
+11. **Step 0.** May a session put Melodee 1.6.1 on a spare FM-1 (backup first, then back to Desert Island) to see the
     radio work before any of this is built? *Recommended: yes*; it is the cheapest way to learn whether the
     driver works on these units (Melodee #120).
 
@@ -452,6 +452,6 @@ Melodee (scratch clone, nightly 3fe570d): `docs/BLE_MIDI.md`, `docs/BLE-STACK.md
 `docs/RELEASE_1.6.0-rc.6.md`, `firmware/src/midi_ble.{c,h}`, `firmware/src/ble/`, `firmware/src/usb_host.c`,
 `firmware/src/res.c`, `tools/fm1pkg_make.py`; issues #89, #120; PRs #75, #90, #112. Optimist: w0ts/optimist README
 and LICENSING.md. FIZZ: `firmware/BUDGET.md` "The Bluetooth package". RemoteFM1: the `ble-radio` branch and the
-memory note on fm1-base's radio settings. ChoralRoot: `docs/INTEGRATION.md` "Measured on the unit", `docs/VA.md`
+memory note on fm1-base's radio settings. Desert Island: `docs/INTEGRATION.md` "Measured on the unit", `docs/VA.md`
 "Two cores", HISTORY 3y177 / 3y187 / 3y222 / 3y224, `docs/FLASH.md`, `docs/BOOT-SAFETY.md`,
 `firmware/hal/fm1_flash_map.h`, `firmware/src/storage.c`, `docs/MANUAL.md` section 15.

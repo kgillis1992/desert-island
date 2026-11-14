@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the instrument's UI. The input grammar (docs/INTEGRATION.md section 3, PLAN.md sections 3-4),
+/* Desert Island FM-1: the instrument's UI. The input grammar (docs/INTEGRATION.md section 3, PLAN.md sections 3-4),
  * the view-model builder (section 5: cr_build_screen) and the LEDs (section 6: cr_leds). See cr_ui.h.
  *
  * Input: one scan of fm1_in (keys, buttons) + the HAL's edges + the encoders (panel.c panel_enc), as Felucca's
  * ui_input.c does; its LED composition (led_pos, led_put) and its tap / hold gesture (ui_layer.c layer_gesture:
  * a release before HOLD_MS with nothing else touched is a tap; held past HOLD_MS, or a key / knob / button
- * touched meanwhile, the layer opens) are copied here in ChoralRoot's terms, not included: no Felucca page is ever
- * drawn. The grammar (design/choralroot-fm1-mockups.json, third pass): a layer button (KEY = printed SEL, PERF,
+ * touched meanwhile, the layer opens) are copied here in Desert Island's terms, not included: no Felucca page is ever
+ * drawn. The grammar (design/desert-island-fm1-mockups.json, third pass): a layer button (KEY = printed SEL, PERF,
  * FX, BASS, LOOP, METRO; EDIT held = the engine picker) held past HOLD_MS opens its layer and LOCKS it (cu.lock):
  * it stays open after release, its LED blinks, OCT- (back) or HOME closes it, holding another layer button
  * switches to that one, a tap is still the on/off action. OPT (the knob shift) is momentary; SAVE held is no layer:
@@ -62,7 +62,7 @@ static void cu_di_apply(uint32_t l);
 #endif
 
 /* ---------------------------------------------------------------- roles --- */
-/* the printed buttons in ChoralRoot's roles (PLAN.md section 3) */
+/* the printed buttons in Desert Island's roles (PLAN.md section 3) */
 #define BT_KEY B_SCL                              /* printed SEL */
 #define BT_PERF B_ARP
 #define BT_FX B_FX
@@ -695,7 +695,7 @@ static struct {
     uint8_t usb_in, usb_fixed;            /* Options > USB Record (on: presented to the computer), USB Level */
     uint8_t dualcore;                     /* Options > Dual Core (v12): 1 On; read at power-on only (cr_c1_off) */
     uint8_t out_clean;                    /* Options > Output (0.19): 1 Clean, 0 Classic (fx.c fx_output_set) */
-    uint8_t usb48;                        /* Options > USB Rate (0.19): 1 = ChoralRoot In offers 48 kHz too; 0, the
+    uint8_t usb48;                        /* Options > USB Rate (0.19): 1 = Desert Island In offers 48 kHz too; 0, the
                                            * default: 44.1 kHz only, 0.18's device (usb.c UA_OFF_48) */
     uint8_t names_std;                    /* Options > Chord Names (0.20): 1 Standard, 0 Orchid, the default
                                            * (cr_engine.c cr_chord_names_set; docs/CHORD-NAMES.md) */
@@ -1453,7 +1453,7 @@ static uint8_t cu_ble_ask;                /* Options > Forget Bluetooth: OCT+ pr
 #endif
 
 /* Options > USB Record / USB Level / USB Rate (docs/USB-AUDIO.md; named from the FM-1's side: Record = the computer
- * records the FM-1, the device "ChoralRoot In"): USB Level at once (fx.c), USB Record and USB Rate once the setting
+ * records the FM-1, the device "Desert Island In"): USB Level at once (fx.c), USB Record and USB Rate once the setting
  * has rested 0.6 s (usb.c ua_off_set / ua_off_apply: the FM-1 leaves the bus for a second and the computer reads
  * the new configuration; never under a SysEx transfer). USB Record Off: the serial console instead (usb.c
  * usb_cdc_on). USB Rate (0.19, the owner 2026-10-12): 44.1 kHz, the default, is 0.18's device; 44.1 + 48 kHz adds
@@ -1589,7 +1589,7 @@ static void opt_set(uint32_t o, int32_t v)
 #if CR_BLE
     case O_BLE:                                   /* (not in cs: the Bluetooth record keeps it, cr_ble.c) */
         if (!cr_ble_set((int)v))
-            cu_message(cr_res_ok ? "Bluetooth: no radio" : "install ChoralRoot again", CR_COL_WHITE);
+            cu_message(cr_res_ok ? "Bluetooth: no radio" : "reinstall Desert Island", CR_COL_WHITE);   /* text[24] */
         else if (v && !cr_ble_running())          /* (the radio starts only at power-on: cr_ble.c, 3y238) */
             cu_message("Bluetooth: switch off and on", CR_COL_WHITE);
         break;
@@ -1648,7 +1648,7 @@ static void cr_unit_id_set(const uint8_t *u)
 #endif
 
 /* Options > Version's value (the owner, 2026-10-14; HISTORY 3y64): v whole when it fits n (the value line is
- * cr_screen.h's value[24]: 23 characters), else without its leading "ChoralRoot ": the single-core beta's
+ * cr_screen.h's value[24]: 23 characters), else without its leading "Desert Island ": the single-core beta's
  * ChoralRoot 0.22-beta1 1-core (28) reads 0.22-beta1 1-core. Still too long: cut, as cu_cpy cuts. The display
  * alone: the INFO reply over SysEx, the backups, the splash keep CR_VERSION whole */
 static void cu_version_text(char *d, const char *v, uint32_t n)
@@ -2169,7 +2169,7 @@ static uint32_t cu_pool_lit(uint32_t pos, uint32_t n, uint32_t segs)
         return segs;
     return 1u + (pos - 1u) * (segs - 1u) / (n - 1u);
 }
-/* a pool's meter (mock-up: design/choralroot-fm1-preset-screens.png 1, 5): the position big ("05"), the name (an
+/* a pool's meter (mock-up: design/desert-island-fm1-preset-screens.png 1, 5): the position big ("05"), the name (an
  * overwritten factory preset: a square mark after it), a stripe per preset (at most 32; a pool of INIT alone: one, never
  * lit), position k lighting k of them (cu_pool_lit), the bass part's in orange, and two lines that depend on where it
  * is shown.
@@ -3884,7 +3884,7 @@ static void cu_oct_tap(uint32_t b)
             return;
         }
         cu_ble_ask = 0;
-        cr_ble_forget();                          /* the second: the bond goes (forget ChoralRoot on the peer too) */
+        cr_ble_forget();                          /* the second: the bond goes (forget Desert Island on the peer too) */
         cu_message("forgotten: on the peer too", CR_COL_WHITE);
         return;
     }
@@ -4179,7 +4179,7 @@ static void cu_picker(cr_screen_t *s, const char *const *items, uint32_t n, uint
 #include "cr_edit.c"                       /* the sound editor: its state, input and screen */
 static void cu_edit_open(uint32_t part) { ce_open(part); }
 
-/* SAVE (docs/PRESETS.md; mock-ups design/choralroot-fm1-preset-screens.png 3, 4, 6): a tap opens the dialog, two
+/* SAVE (docs/PRESETS.md; mock-ups design/desert-island-fm1-preset-screens.png 3, 4, 6): a tap opens the dialog, two
  * choices: Overwrite (the current preset: saved at once, its name kept) and Save as new (the next free slot: the
  * pool's next place, then the naming page prefilled with the current name). The default: Overwrite on a user preset
  * or an edited sound, Save as new otherwise. OCT+ (or SAVE again) takes the choice, OCT- cancels. Overwrite on a
@@ -6653,7 +6653,7 @@ static void cu_btn_release(uint32_t b)
     }
 }
 
-/* OPT held + PRESETS (docs/PRESETS.md; mock-up design/choralroot-fm1-preset-screens.png 2): the chord part's engine,
+/* OPT held + PRESETS (docs/PRESETS.md; mock-up design/desert-island-fm1-preset-screens.png 2): the chord part's engine,
  * a horizontal picker shown while OPT is held (each detent an engine, wrapping); on OPT's release the part switches to
  * it and lands on the place it last had in that engine's pool (cs.pool_pos; the first preset before that). Where:
  * cu_epk_ok (not the chord part in the editor: its EDIT-held picker; nor the save dialog, nor the PLAY menu).
@@ -7068,7 +7068,7 @@ static void cu_knob(uint32_t role, int32_t s)
 
 /* one scan: buttons first (a layer armed this pass owns the keys pressed in it), then keys, then knobs */
 /* ---------------------------------------------------------- calibration --- */
-/* Felucca's HARDWARE CALIBRATION (ui_input.c panel_setup) on ChoralRoot's screens, run from the UI frame instead of
+/* Felucca's HARDWARE CALIBRATION (ui_input.c panel_setup) on Desert Island's screens, run from the UI frame instead of
  * a blocking loop: press each printed button (raw matrix edges, the table is what is being taught), turn each knob
  * right, then OCT+ keeps the new table (panel.c `panel`, saved by settings_save in the settings record as Felucca
  * does) and OCT- (as just taught) puts the old one back. 30 s without input cancels (Felucca's SETUP_IDLE_MS).
@@ -8457,7 +8457,7 @@ static void cu_picker(cr_screen_t *s, const char *const *items, uint32_t n, uint
 /* the power-on splash is the idle stripes' first CR_SPLASH_MS: the bands slide in (CR_A_INTRO, unless main.c's
  * splash, cr_shim.c cr_splash, already played it) and the version sits under them */
 #ifndef FELUCCA_VERSION
-#error "cr_ui.c: FELUCCA_VERSION is the unit's (choralroot.c, tools/emu/build.sh): no version literal here"
+#error "cr_ui.c: FELUCCA_VERSION is the unit's (desert-island.c, tools/emu/build.sh): no version literal here"
 #endif
 #define CR_SPLASH_MS 1500u
 static uint32_t cu_boot_ms;
@@ -8484,7 +8484,7 @@ static void cu_safe_screen(cr_screen_t *s)
     cu_cat(s->footer, " \267 Options: erase", sizeof s->footer);
 }
 
-/* Options > Flash Data (SAFE MODE, OCT+ twice): erase every data object ChoralRoot keeps (not the firmware, not the
+/* Options > Flash Data (SAFE MODE, OCT+ twice): erase every data object Desert Island keeps (not the firmware, not the
  * update area) and reboot; the boot after it loads nothing (an erased flash: factory sounds, default settings,
  * calibration from RAM or the default). The FM-1's regions (SMK-37: storage.c ST_SMK_REGIONS, the same as a new owner
  * clears; storage.c's map): FM6 bank copy A 0x9F000, the eight CZ-1 banks 0xA2000..0xB1FFF, the session 0xB4000..0xB5FFF
@@ -8492,7 +8492,7 @@ static void cu_safe_screen(cr_screen_t *s)
  * slots), the sound pool 0xB8000..0xC7FFF (storage.c sp_*, the user sounds since 0.22: until 0.24-beta2 it was left out,
  * so the sounds stayed), the loop slots 0xC8000..0xDBFFF (CRL_FL_BASE), the settings A / B and FM6 bank copy B
  * 0xFC000..0xFEFFF: 60 sectors. The sectors of 0.21's sound objects (0x97000..0x9EFFF, 0xA0000, 0xB2000, 0xDC000) are
- * no longer ChoralRoot's (HISTORY 3y231): not erased. The asserts below tie the list to storage.c's map */
+ * no longer Desert Island's (HISTORY 3y231): not erased. The asserts below tie the list to storage.c's map */
 #ifndef CR_REBOOT
 #define CR_REBOOT() do { bootguard_settled(&bootguard); usb_detach(); fm1_delay_ms(30); fm1_reboot(); } while (0)
 #endif
@@ -8568,7 +8568,7 @@ static void cu_stripes(cr_screen_t *s)
 #if CR_DESERT_ISLAND
     cu_cpy(s->title, "DESERT ISLAND", sizeof s->title);
 #else
-    cu_cpy(s->title, "choralroot", sizeof s->title);
+    cu_cpy(s->title, "desert island", sizeof s->title);
 #endif
     s->title_px = 34;
     s->title_col = CR_COL_WHITE;
@@ -8864,7 +8864,7 @@ static void cu_lm_marks(uint32_t start, uint32_t span, uint32_t mid)   /* window
     cu_lmc.key = key;
     cu_lmc.ok = 1;
 }
-/* the PLAY menu (LOOP held: docs/LOOPER-MODES.md, design/choralroot-fm1-looper-screens.png): the slot strip, the record
+/* the PLAY menu (LOOP held: docs/LOOPER-MODES.md, design/desert-island-fm1-looper-screens.png): the slot strip, the record
  * mode, the middle (the length; the record timeline while recording or playing; the step grid in step entry), the
  * knob row; the top line "Loop 3" and the state at its right */
 static void cu_loopmenu(cr_screen_t *s, uint32_t now)
@@ -9376,7 +9376,7 @@ static void cu_options_screen(cr_screen_t *s)
                          : cs.dualcore ? "bass on the second core" : "On: bass on the second core", sizeof s->label);
 }
 
-/* the sound editor (design/choralroot-fm1-sound-editor-mockups.json): cr_edit.c */
+/* the sound editor (design/desert-island-fm1-sound-editor-mockups.json): cr_edit.c */
 static void cu_edit_screen(cr_screen_t *s, uint32_t now) { ce_screen(s, now); }
 
 /* OPT + PRESETS (preset sheet 2): the engines, the one picked big, its neighbours peeking, the pool's size under it */
@@ -9781,7 +9781,7 @@ static void cu_view_screen(cr_screen_t *s, uint32_t now)
         }
 #endif
 #if FELUCCA_UAC
-        {   /* ChoralRoot In (usb_audio_stream.c): "usb 12345 u0 o0 f256": packets sent, ring under/over-runs, its fill */
+        {   /* Desert Island In (usb_audio_stream.c): "usb 12345 u0 o0 f256": packets sent, ring under/over-runs, its fill */
             char b[12];
             char *t = s->lines[s->n_lines].t;
             cu_cpy(t, "usb ", sizeof s->lines[0].t);
@@ -10301,7 +10301,7 @@ static void cu_screen_sysex(int on)
 }
 
 #if CR_DESERT_ISLAND
-/* Render any remaining ChoralRoot screen_t page (SAVE, RECORD/Options, FX params,
+/* Render any remaining Desert Island screen_t page (SAVE, RECORD/Options, FX params,
  * Sound Editor, Engine Picker, Safe Mode, Calibration, Loading/Splash) using
  * cr_theme.h / cr_theme.c so every page shares the exact same Sega theme,
  * fonts, colours, and window borders without the palm-tree/ocean background. */
@@ -10647,7 +10647,7 @@ static void cr_ui_init(void)
     CR_STAGE(BS_UI_INIT);
     settings_init();                              /* (panel.c: the palette, LOWCUT, HOLD) */
     panel_init();
-    palette_set(NPALETTES - 1u);                  /* MOD: ChoralRoot's (gfx.c palettes: the last) */
+    palette_set(NPALETTES - 1u);                  /* MOD: Desert Island's (gfx.c palettes: the last) */
     fm6_init();                                   /* every part's FM6 patch: the init voice */
     for (k = 0; k < G_COUNT; k++)
         song.g[k] = GP[k].def;

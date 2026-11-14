@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Regression suite of the firmware's sound side on the Mac (same sources as the firmware, through hostsim.c, in
- * ChoralRoot's configuration: core.h's defaults; one core, Felucca's FX buses (CR_FX 0) as the goldens were made).
+ * Desert Island's configuration: core.h's defaults; one core, Felucca's FX buses (CR_FX 0) as the goldens were made).
  *   build/host/regress [GOLDEN_FILE CPU_FILE]      (run_tests.sh builds and runs it)
  *
  * 1. golden renders: every engine x factory preset, the voice modes (POLY / MONO / LEGATO / UNISON) of the VA, FM6
@@ -17,7 +17,7 @@
  *    per sample counted by the kernel (proc_pid_rusage ri_instructions: the same on every run within
  *    ~1 %, unlike wall time), compared with CPU_FILE (tests/cpu_baseline.txt) at +-25 %; ns per
  *    sample printed for information. A count over the budget fails, one far under it only warns.
- * 4. voices (voice.c, on ChoralRoot's two sounding parts, chord and bass): the shared budget, stolen voices fade (no
+ * 4. voices (voice.c, on Desert Island's two sounding parts, chord and bass): the shared budget, stolen voices fade (no
  *    step), MONO / LEGATO / UNISON keep their note under pressure, P5's cap of 4 voices a part on one core, release
  *    frees voices, a key-up releases after a live mode change.
  * env: GOLDEN_UPDATE=1 rewrites GOLDEN_FILE, BUDGET_UPDATE=1 rewrites CPU_FILE (on purpose: review the
@@ -28,12 +28,12 @@
 #define R_ACID_NAME "VA_SYNC_BASS"
 #define R_PLAT ENGI_VA           /* the platform engine of the voice checks (8 voices, two budget units each) */
 #ifndef FM6_POLY
-#define FM6_POLY 8               /* as choralroot.c: FM6 at ChoralRoot's 8 voices (eng_fm6.c; Melodee: 16) */
+#define FM6_POLY 8               /* as desert-island.c: FM6 at Desert Island's 8 voices (eng_fm6.c; Melodee: 16) */
 #endif
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
-/* the keys' and MIDI's way in: the note itself (ChoralRoot's parts have no ARP) */
+/* the keys' and MIDI's way in: the note itself (Desert Island's parts have no ARP) */
 #define input_on trk_note_on
 #define input_off trk_note_off
 #ifdef __APPLE__
@@ -345,7 +345,7 @@ static void run_jobs(job_t *jobs, uint32_t n, uint32_t nj)
 }
 
 /* ---------------------------------------------------------- voice checks --- */
-/* ChoralRoot sounds two parts (chord: 0, bass: 1; core.h ENG_STATE_NPART, voice.c VB_NPART): they share the budget of
+/* Desert Island sounds two parts (chord: 0, bass: 1; core.h ENG_STATE_NPART, voice.c VB_NPART): they share the budget of
  * VBUDGET units on one core (an FM6 voice one unit, a VA voice two, a P5 voice three) */
 #define CP 2u                                      /* the parts these checks play */
 static uint32_t lcg = 12345u;
@@ -976,7 +976,7 @@ int main(int argc, char **argv)
             perror(gpath);
             return 2;
         }
-        fprintf(f, "# ChoralRoot golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.\n"
+        fprintf(f, "# Desert Island golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.\n"
                    "# Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.\n");
         for (i = g0; i < g1; i++)
             fprintf(f, "%s %016llx\n", J[i].name, (unsigned long long)J[i].r.hash);
@@ -1037,7 +1037,7 @@ int main(int argc, char **argv)
             perror(cpath);
             return 2;
         }
-        fprintf(f, "# ChoralRoot host CPU baseline (tests/regress.c): instructions per 44.1 kHz sample, cc -O2 on\n"
+        fprintf(f, "# Desert Island host CPU baseline (tests/regress.c): instructions per 44.1 kHz sample, cc -O2 on\n"
                    "# the Mac (kernel-counted, ~1 %% run to run). The check allows +%.0f %%. Rewritten by BUDGET_UPDATE=1.\n",
                 CPU_TOL * 100);
         for (i = c0; i < c1; i++)

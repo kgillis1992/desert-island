@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Measure ChoralRoot In (the FM-1's USB recording) on a Mac: record it with ffmpeg while MIDI chords play the FM-1,
+"""Measure Desert Island In (the FM-1's USB recording) on a Mac: record it with ffmpeg while MIDI chords play the FM-1,
 and report what the FM-1 itself sent during the capture (docs/USB-AUDIO.md, "Measuring the recording on a Mac").
 
 usage: tools/uac_check.py OUT.wav [SECONDS] [--nonotes] [--debug] [--device NAME] [--rate 44100|48000]
@@ -8,17 +8,17 @@ usage: tools/uac_check.py OUT.wav [SECONDS] [--nonotes] [--debug] [--device NAME
   SECONDS     the capture's wall time (default 14)
   --nonotes   no chords: the stream's behaviour in silence
   --debug     also print the counters as read, before and after (fm1_install.py --debug's names)
-  --device    the capture device's name (default "ChoralRoot In")
-  --rate      the rate ChoralRoot In is expected to run at, 44100 or 48000 (0.19: 48 kHz is offered when Options >
+  --device    the capture device's name (default "Desert Island In")
+  --rate      the rate Desert Island In is expected to run at, 44100 or 48000 (0.19: 48 kHz is offered when Options >
               USB Rate is 44.1 + 48 kHz, else the tool says "the unit does not offer 48 kHz" and records nothing;
               then the host chooses; on a Mac it is
-              the Format set for ChoralRoot In in Audio MIDI Setup, which this tool does not change). The WAV is
+              the Format set for Desert Island In in Audio MIDI Setup, which this tool does not change). The WAV is
               written at that rate, and the verdict says so if the FM-1 streamed at the other. Without it the WAV is
               44100 Hz as before and whatever rate the FM-1 reports is taken as meant
 
 The measure is the unit's own counters (SysEx 73 DEBUG, read before and after the capture through fm1_install.py's
 MIDI side), not the WAV: ffmpeg's avfoundation capture is itself short (56.70 s of audio in a 60 s capture, from
-ChoralRoot In and from an unrelated audio interface alike; 12 % short over an hour on a busy Mac), so the WAV's
+Desert Island In and from an unrelated audio interface alike; 12 % short over an hour on a busy Mac), so the WAV's
 length against the wall time measures ffmpeg. What is printed, from the difference of the two reads:
 
   opens       how often the host opened the stream during the capture (one per recording; each further one is a
@@ -45,7 +45,7 @@ Then the WAV: its length as what ffmpeg wrote, the loud 50 ms windows, and every
 chords were sent (that analysis is of the recording as a program gets it, so it stays).
 
 Needs ffmpeg (avfoundation) and python-rtmidi. The chords are C major, 0.6 s on and 0.4 s off, to the first MIDI
-output whose name contains "ChoralRoot". Nothing here writes the FM-1 (no install, no settings)."""
+output whose name contains "Desert Island". Nothing here writes the FM-1 (no install, no settings)."""
 import argparse
 import math
 import os
@@ -104,7 +104,7 @@ def rate_offered(counters_now, want_rate):
     anything older, which unit_report judges) is not refused here"""
     if want_rate == 48000 and counters_now and counters_now.get("ua_48k_offered") == 0:
         return (f"the unit does not offer 48 kHz: {fi.USB_RATE_OPTION} is 44.1 kHz. Set it to 44.1 + 48 kHz on the "
-                "FM-1 (OPT tap, SELECT to USB Rate, KNOB 1; it reconnects), choose 48 000 Hz for ChoralRoot In in "
+                "FM-1 (OPT tap, SELECT to USB Rate, KNOB 1; it reconnects), choose 48 000 Hz for Desert Island In in "
                 "Audio MIDI Setup, and run this again")
     return None
 
@@ -181,7 +181,7 @@ def unit_report(before, after, wall_s, want_rate=None):
         if want_rate and u["rate_known"] and rate != want_rate:
             odd.append(f"the FM-1 streamed at {rate} Hz, not the {want_rate} Hz asked for (" +
                        (f"it does not offer 48 kHz: {fi.USB_RATE_OPTION}" if rate_offered(after, want_rate) else
-                        "set ChoralRoot In's format in Audio MIDI Setup") + ")")
+                        "set Desert Island In's format in Audio MIDI Setup") + ")")
         elif want_rate and not u["rate_known"] and want_rate != RATE:
             odd.append(f"this firmware does not report a rate (before 0.19: 44100 Hz only), {want_rate} Hz was asked for")
         if u["short_ms"] > OPEN_SLACK_MS:
@@ -276,7 +276,7 @@ def main():
     ap.add_argument("seconds", nargs="?", type=float, default=14.0)
     ap.add_argument("--nonotes", action="store_true")
     ap.add_argument("--debug", action="store_true")
-    ap.add_argument("--device", default="ChoralRoot In")
+    ap.add_argument("--device", default="Desert Island In")
     ap.add_argument("--rate", type=int, choices=RATES, default=None)
     a = ap.parse_args()
     secs = a.seconds
@@ -287,9 +287,9 @@ def main():
     no48 = rate_offered(before, a.rate)
     if no48:                                             # (nothing is recorded: the WAV would be the host's resampling)
         sys.exit(no48)
-    port_name = next((n for n in up.names(outs=True) if "ChoralRoot" in n), None)
+    port_name = next((n for n in up.names(outs=True) if "Desert Island" in n or "ChoralRoot" in n), None)
     if port_name is None and not a.nonotes:
-        sys.exit("no ChoralRoot MIDI output (use --nonotes to record without notes)" +
+        sys.exit("no Desert Island MIDI output (use --nonotes to record without notes)" +
                  (f": {up.gave_up} did not return in time" if up.gave_up else ""))
     try:
         rec = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "avfoundation", "-i", f":{a.device}",

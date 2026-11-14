@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// ChoralRoot on the SMK-37 in an AudioWorklet: choralroot-smk37.wasm is the emulator's firmware side built for the
+// Desert Island on the SMK-37 in an AudioWorklet: desert-island-smk37.wasm is the emulator's firmware side built for the
 // SMK-37 (tools/emu/web/emu_web.c with EMU_SMK37: the BOARD_SMK37 firmware on tools/emu/emu_smk_hal.h's panel). As
 // the FM-1's worklet (../worklet.js): each render quantum runs the device clock; between quanta the page's input goes
 // in; about 30 times a second the button LEDs, the pads' colours, K1's volume (and the LCD when it was written) go

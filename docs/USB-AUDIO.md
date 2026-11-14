@@ -1,44 +1,44 @@
-# ChoralRoot FM-1: USB audio
+# Desert Island FM-1: USB audio
 
-ChoralRoot has Melodee's USB audio recording (Melodee 0.11.1: "Melodee Out plays the computer through the FM-1, Melodee
-In records the four tracks as separate channels; each can be switched off"), renamed and re-cut for ChoralRoot's two
-parts: **ChoralRoot In** records the master, the CHORD part and the BASS part as three stereo pairs. It is a
+Desert Island has Melodee's USB audio recording (Melodee 0.11.1: "Melodee Out plays the computer through the FM-1, Melodee
+In records the four tracks as separate channels; each can be switched off"), renamed and re-cut for Desert Island's two
+parts: **Desert Island In** records the master, the CHORD part and the BASS part as three stereo pairs. It is a
 class-compliant USB Audio Class 1 device: no driver on macOS, Windows 10 / 11, Linux, iPadOS, at 44.1 kHz; from
 0.19 also at 48 kHz when **Options > USB Rate** offers it (off by default; "48 kHz" below). Melodee's playback
-device (the computer's audio played through the FM-1; "ChoralRoot Out" in the 0.14 dev builds) is **not** in
-ChoralRoot: it was removed in 0.14 (below, "Removed: the playback").
+device (the computer's audio played through the FM-1; "Desert Island Out" in the 0.14 dev builds) is **not** in
+Desert Island: it was removed in 0.14 (below, "Removed: the playback").
 
 This is phase 3 of the Melodee platform work (phase 1: FM6, [FM6.md](FM6.md); phase 2: the CZ-1 engine,
 [CZ1.md](CZ1.md)).
 
 **Names, from the FM-1's point of view.** The Options entry is **USB Record**: the computer records the FM-1. The
-device the computer lists keeps the computer's point of view, as DAWs label their inputs: **ChoralRoot In**, an
+device the computer lists keeps the computer's point of view, as DAWs label their inputs: **Desert Island In**, an
 input of the computer.
 
 ## What the computer sees
 
-One USB device, **ChoralRoot FM-1** (maker "ChoralRoot"; VID 0x1209, PID 0x0001 as before), with two functions:
+One USB device, **Desert Island FM-1** (maker "Desert Island"; VID 0x1209, PID 0x0001 as before), with two functions:
 
 | Function | Name | What | Format |
 | --- | --- | --- | --- |
-| MIDI | **ChoralRoot FM-1** (the MIDI port) | USB-MIDI in and out, as before | |
-| Audio input | **ChoralRoot In** | six channels to the computer | 6 channels, 16 bit, 44.1 kHz; with Options > USB Rate at `44.1 + 48 kHz` (0.19) also 48 kHz, the host chooses |
+| MIDI | **Desert Island FM-1** (the MIDI port) | USB-MIDI in and out, as before | |
+| Audio input | **Desert Island In** | six channels to the computer | 6 channels, 16 bit, 44.1 kHz; with Options > USB Rate at `44.1 + 48 kHz` (0.19) also 48 kHz, the host chooses |
 
-In Audio MIDI Setup (macOS) or Sound settings (Windows) it appears as "ChoralRoot In"; a DAW sees a 6-channel input.
+In Audio MIDI Setup (macOS) or Sound settings (Windows) it appears as "Desert Island In"; a DAW sees a 6-channel input.
 The FM-1 offers no audio output to the computer.
 
-The MIDI port is now called **ChoralRoot FM-1** (it was "Felucca"). The installer (`tools/fm1_install.py`,
-`web/fm1ota.js`) matches "FM-1" and the web editor (`web/editor.html`) matches "ChoralRoot" as well as "Felucca", so
+The MIDI port is now called **Desert Island FM-1** (it was "Felucca"). The installer (`tools/fm1_install.py`,
+`web/fm1ota.js`) matches "FM-1" and the web editor (`web/editor.html`) matches "Desert Island" as well as "Felucca", so
 both keep finding the instrument. The device's `bcdDevice` is **3.22** with the recording at 44.1 kHz only (0.14 to
 0.18, and 0.19 with USB Rate at its default: the same bytes), **3.23** with the recording at 44.1 and 48 kHz (USB
 Rate `44.1 + 48 kHz`) and 3.21 with the console (below), so a host never reuses descriptors it cached for Felucca
-(3.11), Melodee (3.06), the 0.14 dev builds' playback + recording (3.20) or another of ChoralRoot's presentations.
+(3.11), Melodee (3.06), the 0.14 dev builds' playback + recording (3.20) or another of Desert Island's presentations.
 
-### ChoralRoot In: the channels
+### Desert Island In: the channels
 
 | Channels | Name | The signal |
 | --- | --- | --- |
-| 1-2 | Master L / R | the master output after the limiter (and Felucca's speaker EQ, LOWCUT / BASS+, where it runs: ChoralRoot holds it off since 0.19, docs/AUDIO-QUALITY.md "Left behind"), as the DAC gets it, **without** the metronome click. Its level follows MASTER, or not (USB Level, below) |
+| 1-2 | Master L / R | the master output after the limiter (and Felucca's speaker EQ, LOWCUT / BASS+, where it runs: Desert Island holds it off since 0.19, docs/AUDIO-QUALITY.md "Left behind"), as the DAC gets it, **without** the metronome click. Its level follows MASTER, or not (USB Level, below) |
 | 3-4 | Chord L / R | the CHORD part (part 0: the chord sound, the RAW chord's when it plays part 0) as it goes into the mix: after its DIST, LEVEL, pan and the stereo spread (VA's SPREAD), **before** the sends, the FX buses (chorus, delay, reverb), the FX layer and MASTER; at **half level (−6 dB)** |
 | 5-6 | Bass L / R | the BASS part (part 1), the same way |
 
@@ -54,7 +54,7 @@ they wait the same 32 frames in a line of their own (`fx.c ua_parts_late`, calle
 `ua_stage_on && fx_out_blk`: the two pairs of each staged frame are swapped with the ones staged 32 frames earlier;
 `ua_dl`, 256 bytes of RAM). The three stems of a recording then line up to the sample, as they do in Classic, where
 nothing is delayed and the line is not touched (`tests/cr_align_test.c`: the master pair against the CHORD pair of a
-dry note, lag 0 in both modes; the test stages the frames as `choralroot.c` does, without USB: **not run on a host
+dry note, lag 0 in both modes; the test stages the frames as `desert-island.c` does, without USB: **not run on a host
 or the unit**). By the code:
 
 - The line is cleared whenever a block is staged through Clean after one that was not (`ua_dl_on`): at the start of
@@ -76,7 +76,7 @@ Windows numbers them 1..6.
 
 ### Removed: the playback
 
-The 0.14 dev builds also had Melodee's playback device, "ChoralRoot Out" (the computer's stereo added after the master
+The 0.14 dev builds also had Melodee's playback device, "Desert Island Out" (the computer's stereo added after the master
 limiter, x MASTER, with Options > USB Audio Out). It is gone: its interfaces, its OUT endpoint (EP2 OUT) and explicit
 feedback endpoint (EP3 IN), its 4 KiB ring in the POOL, its packet buffers and the mix-in after the limiter. Its
 settings byte is reserved (docs/SETTINGS.md, version 5). USB MIDI is unchanged.
@@ -88,10 +88,10 @@ value says what each does:
 
 | Option | Values | Default | What it does |
 | --- | --- | --- | --- |
-| **USB Record** | On / Off | On | the computer can record the FM-1: presents ChoralRoot In (the line: "records master, chord, bass") |
-| **USB Level** | Master / Fixed | Master | Master ("record level: MASTER knob"): ChoralRoot In's master pair follows the MASTER knob. Fixed ("record full, MASTER: speaker"; Felucca 1.0.5's MENU > USB LEVEL FIXED, #42): the mix goes to the limiter at the full MASTER level, ChoralRoot In records that, and only then does MASTER scale what the DAC (speaker, headphones) gets, so you can record at full level with the speaker turned down |
+| **USB Record** | On / Off | On | the computer can record the FM-1: presents Desert Island In (the line: "records master, chord, bass") |
+| **USB Level** | Master / Fixed | Master | Master ("record level: MASTER knob"): Desert Island In's master pair follows the MASTER knob. Fixed ("record full, MASTER: speaker"; Felucca 1.0.5's MENU > USB LEVEL FIXED, #42): the mix goes to the limiter at the full MASTER level, Desert Island In records that, and only then does MASTER scale what the DAC (speaker, headphones) gets, so you can record at full level with the speaker turned down |
 
-| **USB Rate** (0.19) | 44.1 kHz / 44.1 + 48 kHz | 44.1 kHz | 44.1 kHz ("48 kHz: not offered"): ChoralRoot In is 0.18's device, one rate. 44.1 + 48 kHz ("the computer picks the rate"): the computer is offered both and chooses; at 48 kHz the FM-1 converts what it sends, which costs about 6 % of its processor time while a recording runs ("48 kHz" below) |
+| **USB Rate** (0.19) | 44.1 kHz / 44.1 + 48 kHz | 44.1 kHz | 44.1 kHz ("48 kHz: not offered"): Desert Island In is 0.18's device, one rate. 44.1 + 48 kHz ("the computer picks the rate"): the computer is offered both and chooses; at 48 kHz the FM-1 converts what it sends, which costs about 6 % of its processor time while a recording runs ("48 kHz" below) |
 
 (The value texts stay "Master" / "Fixed": "Fixed (record at full level)" is wider than the picker's value line.)
 
@@ -121,7 +121,7 @@ the console. Removing the playback freed EP2 OUT and EP3, which the console's da
 not go together: the console's notification endpoint would need an IN endpoint other than EP2 (only EP4 is left,
 whose DMA registers differ and which only Felucca's isochronous stream ever used), and, decisively, Felucca's #67
 (fixed in Felucca 1.0.5 by its MENU > USB SERIAL): macOS 13 to 15 attach Apple's CDC composite driver to a device that
-has a CDC function, and their audio driver then never takes the audio interfaces. ChoralRoot's recording presentation
+has a CDC function, and their audio driver then never takes the audio interfaces. Desert Island's recording presentation
 has no CDC function at all (Melodee's layout), so the switch stays.
 
 ## Limits
@@ -140,22 +140,22 @@ has no CDC function at all (Melodee's layout), so the switch stays.
 - **Bus bandwidth:** the packets carry up to 540 bytes (588 at 48 kHz); the endpoint reserves 640 a frame, or 688
   with USB Rate at `44.1 + 48 kHz` (bit stuffing: "What went wrong and why" below), of a full-speed frame's 1500,
   inside a USB 2 hub's split-transaction budget (~1157). (Six channels at 24 bit would have been 810.)
-- **The metronome click** is not in ChoralRoot In.
+- **The metronome click** is not in Desert Island In.
 - **No playback:** the computer cannot play through the FM-1 (removed, above).
 - **The emulator has no USB:** the Options entries are there and saved, nothing streams (`FELUCCA_UAC` is 0 in the
   emulator's build, `tools/emu/emu_firmware.h` through `tests/hostsim.c`).
-- **Felucca's single stereo input** (the master on EP4, FELUCCA_UAC 1.0) is gone: ChoralRoot In's channels 1-2 are
+- **Felucca's single stereo input** (the master on EP4, FELUCCA_UAC 1.0) is gone: Desert Island In's channels 1-2 are
   the same signal.
 
 ## 48 kHz (0.19)
 
 Many phones, tablets and apps only take 48 kHz, and a DAW project at 48 kHz had to convert or refuse. From 0.19
-ChoralRoot In can run at **44.1 or 48 kHz, the host choosing, when Options > USB Rate is set to `44.1 + 48 kHz`**;
+Desert Island In can run at **44.1 or 48 kHz, the host choosing, when Options > USB Rate is set to `44.1 + 48 kHz`**;
 by default it offers 44.1 kHz only ("Opt-in", next). The synth, the effects and
 the headphone output stay at 44.1 kHz; at 48 kHz the FM-1 converts what it sends to the computer. This is SLOOP
 2.5's feature ("USB audio at 48 kHz too ... The FM-1 resamples its 44.1 kHz output itself (after Felucca 1.1.5, with
 a smaller filter); at 44.1 kHz nothing changed", <https://github.com/isod89/sloop-fm1>), which came from Felucca
-1.1.5 (Leo Kuroshita), ported to ChoralRoot's six channels.
+1.1.5 (Leo Kuroshita), ported to Desert Island's six channels.
 
 **At 44.1 kHz nothing changed**: the packets are bit for bit what 0.18 sent (`tests/cr_usbaudio_test.c` "golden": a
 digest of every byte and length of 45 950 packets over three simulated runs, taken on the tree before this work and
@@ -199,7 +199,7 @@ and what it costs on the unit", below). So the second rate is an option, off by 
   is 0, says `the unit does not offer 48 kHz: Options > USB Rate is 44.1 kHz ...` and records nothing.
   `fm1_install.py --debug` prints the state as a line (`Options > USB Rate: 44.1 kHz (48 kHz is not offered ...)`).
 
-**On a Mac** (Audio MIDI Setup > ChoralRoot In > Format; neither state was tried on a Mac with this build, both are
+**On a Mac** (Audio MIDI Setup > Desert Island In > Format; neither state was tried on a Mac with this build, both are
 what the descriptors ask for):
 
 - *USB Rate 44.1 kHz*: one format, **6 ch 16-bit Integer 44.1 kHz**, as with 0.18; the Format menu has nothing else
@@ -209,7 +209,7 @@ what the descriptors ask for):
   choice, and on the owner's Mac it was 48 000 without being asked; choose 44 100 there to record without the
   conversion while the option is on. `fm1_install.py --debug`: `ua_rate` is what the menu says once a recording has
   been opened.
-- After each change of the option the Mac sees the FM-1 unplugged and plugged in again: a DAW with ChoralRoot In
+- After each change of the option the Mac sees the FM-1 unplugged and plugged in again: a DAW with Desert Island In
   open loses the input for a moment and may need the device selected again; do not change it during a take.
 
 ### What the host sees
@@ -244,7 +244,7 @@ what the descriptors ask for):
   not read `bcdDevice`, neither value (they match the MIDI port's name and the SysEx identity; checked again for
   3.22 / 3.23: no file of `tools/`, `web/` or `tests/install_test.py` names it). When the option is switched on the
   computer sees a new device version: on Windows it installs the audio device again (a few seconds, once per
-  version); a DAW that remembered "ChoralRoot In" by name finds it again.
+  version); a DAW that remembered "Desert Island In" by name finds it again.
 - **Which rate a computer picks first** is the host's choice. `GET_CUR` says 44100 after every reset and 44100 is
   listed first, and the first build inferred from that that macOS would stay at 44.1 kHz: wrong. The owner's Mac
   set 48 000 by itself on the first connection (2026-10-12: `ua_rate 48000`, `ua_rate_sets 1`). That is why the
@@ -255,7 +255,7 @@ what the descriptors ask for):
 48000 / 44100 = 160 / 147. A polyphase FIR: 160 phases of 12 taps in Q15, a Kaiser-windowed sinc (beta 7.5, cut-off
 20 kHz) of 1920 taps at 7.056 MHz; the table holds 80 phases (the other 80 are the same read backwards), 1920 bytes
 of flash (`firmware/src/uac_fir.h`, made by `tools/gen_uac_fir.py`). It is SLOOP 2.5's table value for value.
-Felucca 1.1.5's is 24 taps in Q30 (7680 bytes); both of theirs filter two channels, ChoralRoot's six, which is why
+Felucca 1.1.5's is 24 taps in Q30 (7680 bytes); both of theirs filter two channels, Desert Island's six, which is why
 the smaller one was taken: the taps are the cost.
 
 Every 147 frames in give exactly 160 out, whatever the block sizes (a phase counter, no accumulated fraction: no
@@ -301,7 +301,7 @@ ring is the same short interrupts-off section as at 44.1 kHz (35 frames for 32).
 packet code only differs in the packet's length. A block resampled for a rate the host just left is dropped at the
 ring (`ua_feed`), and nothing is resampled while the host does not read yet (`cap_hold`).
 
-Counted from `build/choralroot.dis` at 205 instructions a microsecond (docs/FX.md "The cost on the unit"), not from
+Counted from `build/desert-island.dis` at 205 instructions a microsecond (docs/FX.md "The cost on the unit"), not from
 the emulator:
 
 | Per | Instructions |
@@ -397,7 +397,7 @@ USB Rate at 44.1 kHz it refuses `--rate 48000` by name.)
 
 1. **The option.** OPT tap, SELECT to **USB Rate** (after USB Level): `44.1 kHz`, "48 kHz: not offered". `--debug`:
    `ua_48k_offered 0`, and the line `Options > USB Rate: 44.1 kHz (48 kHz is not offered: 0.18's device)`.
-2. **macOS, first look.** Audio MIDI Setup > ChoralRoot In: **one format, 6 ch 16-bit 44.1 kHz**; the Format menu
+2. **macOS, first look.** Audio MIDI Setup > Desert Island In: **one format, 6 ch 16-bit 44.1 kHz**; the Format menu
    offers nothing else (the Mac had set itself to 48 000 for the build before: it must show 44 100 now; if it still
    lists 48 000, unplug and replug once and report it: the Mac kept the other device version's descriptors).
    `--debug`: `ua_rate 44100`.
@@ -417,7 +417,7 @@ USB Rate at 44.1 kHz it refuses `--rate 48000` by name.)
 
 7. **Switching it on.** KNOB 1 +1 on the entry: after 0.6 s `USB RECONNECTING`, the FM-1 gone from the Mac for
    about a second (the MIDI port too), then back. `--debug`: `ua_48k_offered 1`, `ua_replugs` + 1 (once: not twice).
-   Audio MIDI Setup > ChoralRoot In: the Format menu now offers **44 100 Hz and 48 000 Hz**, 6 ch 16-bit. Note
+   Audio MIDI Setup > Desert Island In: the Format menu now offers **44 100 Hz and 48 000 Hz**, 6 ch 16-bit. Note
    which one is selected before you touch it (on 2026-10-12 it was 48 000).
 8. **macOS at 48 kHz.** Format 48 000; `tools/uac_check.py a48.wav 60 --rate 48000` while playing (or with its
    chords). Pass: one open, "the rate of that open ... 48000 Hz", frames 48.00 to 48.04 a ms, `ua_pk576` about 98 %
@@ -430,7 +430,7 @@ USB Rate at 44.1 kHz it refuses `--rate 48000` by name.)
 11. **Switch the rate while recording** (QuickTime or the DAW recording, then change Format in Audio MIDI Setup, both
     ways). Pass: a short gap at the switch and sound after it, `ua_rate_changes` + 1 each time, no `usb_stalls`, the
     MIDI port stays.
-12. **Reopen at the other rate; sleep and wake the Mac** with ChoralRoot In at 48 kHz. Pass: after the wake a new
+12. **Reopen at the other rate; sleep and wake the Mac** with Desert Island In at 48 kHz. Pass: after the wake a new
     recording works at 48 kHz (`ua_rate` 48000, or 44100 with the menu saying so: report which), `usb_resets` may
     rise.
 13. **The heavy case at 48 kHz.** Step 5's patch, recording at 48 kHz. Compare `pk_block_us`, `pk_late`,
@@ -445,7 +445,7 @@ USB Rate at 44.1 kHz it refuses `--rate 48000` by name.)
     the option on: the input appears and records at the app's 48 kHz; afterwards `--debug` on the Mac:
     `ua_rate_last_open` 48000. Most phone apps take channels 1-2 (the master). With the option off, note whether
     the same app still takes the input at 44.1 kHz or refuses it: that is what the option costs a phone user.
-17. **Windows 10 / 11.** Sound settings > ChoralRoot In > Properties > Advanced: one rate with the option off, both
+17. **Windows 10 / 11.** Sound settings > Desert Island In > Properties > Advanced: one rate with the option off, both
     with it on; record 30 s at each in Audacity (WASAPI). Pass as 3 and 8. (Windows installs the device anew once
     per device version: 3.22 it may know from 0.18, 3.23 is new to it.)
 18. **Through a USB hub** at 48 kHz, 60 s: one open (the 0.14 fault was reopens through a hub), `ua_opens` + 1 only.
@@ -466,7 +466,7 @@ then.** In order: what was read, what was tested, what it costs, and what the tw
 
 ### What the capture does to the mix (by reading)
 
-USB reaches the mix through two variables only: `ua_stage_on` (a computer has the stream open: `choralroot.c`'s
+USB reaches the mix through two variables only: `ua_stage_on` (a computer has the stream open: `desert-island.c`'s
 `mix_block` shim sets it each block from `ua.cap_alt`) and `fx_usb_fixed` (Options > USB Level). Every place the
 audio path looks at either:
 
@@ -475,14 +475,14 @@ audio path looks at either:
 | `fx.c mix_block` | clears `ua_stage` (192 words) | no: writes the stage only |
 | `fx.c mix_part_out` | picks the loop with the tap (`mix_loop_u`, `_fu`, `_su`, `_sfu`) in place of the one without | no: the same `mix_part_loop` source with `tap` 1, which adds two stores of `ua_sat(l >> 1)`, `ua_sat(rr >> 1)` into the stage after `mix_l` / `mix_r` have been written; the saturation and the -6 dB are on the copy, not on the mix |
 | `fx.c mix_parts_split` (Dual Core On) | calls the same `mix_part_out` for both parts | no (and `c1_split_ok` does not look at USB: the split is the same with and without) |
-| `fx.c mix_block`, Output Clean only | `ua_parts_late`: the stage's two part pairs delayed 32 frames ("ChoralRoot In: the channels" above) | no: reads and writes the stage and its own line only |
-| `choralroot.c mix_block` | copies `out` into the stage's master pair (`ua_sat`), before the click | no: reads `out` |
+| `fx.c mix_block`, Output Clean only | `ua_parts_late`: the stage's two part pairs delayed 32 frames ("Desert Island In: the channels" above) | no: reads and writes the stage and its own line only |
+| `desert-island.c mix_block` | copies `out` into the stage's master pair (`ua_sat`), before the click | no: reads `out` |
 | `audio.c audio_block` | at 48 kHz `ua_block48` (reads the stage), then `ua_feed` into the ring with the interrupts off | no: reads the stage |
 | `audio.c ua_isr_service` | serves the endpoint between blocks | no |
 
 Not there: no other mix loop, no other rounding, no level change. The "-6 dB and saturated" in `fx.c` is the level
 of the **recorded** CHORD and BASS channels (a loud chord's dry part is about twice the limiter's threshold, and the
-recording has no limiter of its own), not of anything the DAC gets. The `MIX_NPART` staging is ChoralRoot's two
+recording has no limiter of its own), not of anything the DAC gets. The `MIX_NPART` staging is Desert Island's two
 parts and has nothing to do with USB.
 
 **USB Record On, no program recording: nothing differs from USB Record Off** in the audio path (`ua_stage_on` is 0
@@ -516,7 +516,7 @@ the bass on the second core as on one.
 
 ### What it costs (by the unit's listing; not measured on the unit)
 
-Instructions counted in `build/choralroot.dis`, at 205 a microsecond (docs/FX.md), for a 44.1 kHz stream that a
+Instructions counted in `build/desert-island.dis`, at 205 a microsecond (docs/FX.md), for a 44.1 kHz stream that a
 computer has open, per half of 128 frames (2902 us):
 
 | Where | What | Instructions | Time |
@@ -580,7 +580,7 @@ Two different clocks, and neither is the audio's.
   the Mac had the stream open (an Options change during the session would do it).
 - **How to tell, on the unit:** `--debug`'s PEAK line `interrupts: TIMER5 ... once came N us after the one before
   ... until 0x...` (`irq_gap_us`, `irq_gap_pc`): about 17 800 with an address in the flash driver's caller
-  (`st_erase` in `build/choralroot.dis`) is the erase. If `irq_gap_us` stays small over a session in which nothing
+  (`st_erase` in `build/desert-island.dis`) is the erase. If `irq_gap_us` stays small over a session in which nothing
   was saved while `ua_poll_max_us` still grows, this explanation is wrong and something else stops TIMER5: report
   it. `st_erases` / the saves' counters in the same read say how many erases there were; `ua_underruns` rises by
   one when an erase falls into a recording (the ring runs dry: "Limits" above).
@@ -688,7 +688,7 @@ one after a recording; the differences say:
 
 ## Measuring the recording on a Mac
 
-`tools/uac_check.py OUT.wav [SECONDS] [--nonotes] [--debug] [--rate 44100|48000]` records ChoralRoot In with ffmpeg
+`tools/uac_check.py OUT.wav [SECONDS] [--nonotes] [--debug] [--rate 44100|48000]` records Desert Island In with ffmpeg
 (avfoundation) while it plays C-major chords on the FM-1 over USB-MIDI. Its verdict is what the FM-1 itself did
 during the capture: it reads the counters above (SysEx 73 DEBUG, and 0.19's 79 USB for the rate) before and after,
 and prints their difference. The rate is the one the FM-1 reports for the open (`ua_rate_last_open`), not an
@@ -706,7 +706,7 @@ set in Audio MIDI Setup; the tool does not change it), writes the WAV at it, and
 - the nudges, as the FM-1's audio clock against the computer's USB clock in ppm.
 
 **The WAV's length is not the measure.** ffmpeg's avfoundation capture is itself short: 56.70 s of audio in a 60 s
-capture, from ChoralRoot In and from an unrelated audio interface alike, and 12 % short over an hour on a busy Mac.
+capture, from Desert Island In and from an unrelated audio interface alike, and 12 % short over an hour on a busy Mac.
 The earlier "drain ratio" (WAV length / wall time) measured ffmpeg, not the unit. The tool now prints the WAV's
 length as what ffmpeg wrote, and keeps the WAV for what it does show: the loud 50 ms windows and every silent gap
 of 0.5 s or more while chords were sent.
@@ -729,7 +729,7 @@ SOFs, 0 underruns, 12 overruns / 189 frames (nine in two minutes of heavy host l
 | `firmware/src/usb_audio.c` `ua_cfg_build`, `UA_OFF_48` | the configuration as sent: without the recording (USB Record Off), or with 0.18's one-rate format and 640-byte endpoint (USB Rate 44.1 kHz) |
 | `tests/cr_usbrate_test.c`, `tests/cr_usb018_desc.h` | Options > USB Rate: both descriptor sets, 0.18's bytes as stored, the requests, the digest, the replug and its guard |
 | `firmware/src/fx.c` | `ua_stage` and the part captures (`mix_part`), `ua_parts_late` (Output Clean: the part pairs as late as the master pair), `fx_usb_fixed` / `usb_fixed_dac` (USB Level) |
-| `firmware/src/choralroot.c` | the master tap (the `mix_block` shim, before the click) |
+| `firmware/src/desert-island.c` | the master tap (the `mix_block` shim, before the click) |
 | `firmware/src/audio.c` | USB Level Fixed's DAC scaling, then at 48 kHz `ua_block48` (the resampler, IRQs on), then `ua_feed` with the IRQs off |
 | `firmware/src/cr_backup.c` | SysEx 73 DEBUG's `ua_*` counters; 79 USB (the rate, the 48 kHz counters) |
 | `firmware/src/main.c` | `ua_service` in TIMER5 (every 250 µs at most, nested in the render too); `ua_off_apply` in the main loop |

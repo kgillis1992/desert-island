@@ -1,4 +1,4 @@
-# ChoralRoot: what is NOT the update gesture (0.18). 1: OCT- + OCT+ held 6 s, the gesture until 0.17: PANIC at the
+# Desert Island: what is NOT the update gesture (0.18). 1: OCT- + OCT+ held 6 s, the gesture until 0.17: PANIC at the
 # press and nothing more (no countdown, no restart; the octave stays 0: no OCT tap at the release). 2: the three held
 # 3.9 s and let go: the countdown ran (3, 2), "update cancelled", the unit plays on: the view is the one it was (HOME's
 # release is no HOME tap), no menu opened (HOME held is no view menu), the octave still 0. 3: HOME down first, then the

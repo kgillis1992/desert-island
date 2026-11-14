@@ -594,9 +594,9 @@ by the same persistence path as the panel. These changes never stop playback.
 Unchanged writes do not erase flash. Replies echo preference ids/values and
 favorite ranges so the editor rejects replies to a different request.
 
-## ChoralRoot: backup and restore
+## Desert Island: backup and restore
 
-ChoralRoot (identity `FM-1_920`, `firmware/src/cr_backup.c`) has no editor: of the commands above it answers only
+Desert Island (identity `FM-1_920`, `firmware/src/cr_backup.c`) has no editor: of the commands above it answers only
 the backup subset, with its own objects, so the installer page (`web/fm1backup.js`, `web/index_pkg.html`) and
 `tools/fm1_install.py --backup / --restore` can save and restore what is stored on the FM-1 when firmwares are
 switched. Framing, u32, pack7, CRC-32 and the rc table are as in "v7: full backup" above. Every other command gets
@@ -612,7 +612,7 @@ each commit, no RESTART.
 
 | cmd | request | reply |
 | --- | --- | --- |
-| 1 INFO | — | version string (`ChoralRoot 0.1`), then 0 engines, P_COUNT 0, G_COUNT 0, NSTEP 0, P_E0 0, NTRK 0, CHAIN_ROWS 0, then `42 01 03` (backup read + restore) and `43 01 02` (ChoralRoot backup v2: ids 9 and 40..49, `RESTART`, no sample slots; v1, ChoralRoot 0.1, also listed 32 and 33 and answered SMP_BEGIN .. SMP_ERASE; 0.22: `43 01 03`), then (2026-10-14, 3y66) `49 08` and the unit's ID, 8 hex digits in ASCII (the CRC-32 of the flash's unique ID; no tag when the unit has none, e.g. in SAFE MODE: docs/INSTALL-COMPAT.md "Several FM-1s"). Hosts read the version to its NUL and walk the tags after the 7 bytes |
+| 1 INFO | — | version string (`ChoralRoot 0.1`), then 0 engines, P_COUNT 0, G_COUNT 0, NSTEP 0, P_E0 0, NTRK 0, CHAIN_ROWS 0, then `42 01 03` (backup read + restore) and `43 01 02` (Desert Island backup v2: ids 9 and 40..49, `RESTART`, no sample slots; v1, ChoralRoot 0.1, also listed 32 and 33 and answered SMP_BEGIN .. SMP_ERASE; 0.22: `43 01 03`), then (2026-10-14, 3y66) `49 08` and the unit's ID, 8 hex digits in ASCII (the CRC-32 of the flash's unique ID; no tag when the unit has none, e.g. in SAFE MODE: docs/INSTALL-COMPAT.md "Several FM-1s"). Hosts read the version to its NUL and walk the tags after the 7 bytes |
 | 65 BACKUP_LIST | — | `1, rc, 27` (17 without CZ-1), then per object `id, size u32, crc u32` |
 | 66 BACKUP_GET | as above | as above (a loop may play: reads never stop anything) |
 | 67 BACKUP_PUT | as above | as above |
@@ -621,14 +621,14 @@ each commit, no RESTART.
 | 74 SCREEN | `0` off / `1` on | `0` (rc). The screen off: one black frame, then nothing drawn, as after 10 minutes without input (docs/INTEGRATION.md section 5); the backlight stays on and the panel is not switched off (from 0.16: in 0.14 and 0.15 `0` sent DISPOFF and switched the backlight off through PA2, which on the unit also cut the key matrix: the keys, buttons and knobs were dead until `74 SCREEN 1`). It stays black until `74 SCREEN 1` or a key, button or knob on the unit (which also acts as usual). MIDI in does not wake a screen switched off this way, so a test driving the unit over MIDI keeps it black. Any other payload: no reply. `tools/fm1_install.py --screen off\|on`; firmware `cr_backup.c` / `cr_ui.c cu_screen_sysex`. Other clients ignore it |
 | 75 CORE1_TEST | `op [args]` | a `CR_CORE1_TEST` test build only (never a release; docs/DUALCORE.md "Reliability"): `op, rc, count`, then `count` x u32 (core 1's state and counters, the rails, the last fault). ops: 0 report, 1 a misread, 2 a null job, 3 a stall, 4 a fault on core 1, 5 the rails, 6 `rail level` (SYSVDD 6..14, VDC14 0..4). Any other build answers the single byte `127` (unsupported). `tools/core1_fault_test.py`. Other clients ignore it |
 | 76 SELECT | `part engine pos [pos_hi]` | `rc`: 0 done, 1 bad part or engine (part 0 chord / 1 bass; a melodic engine the unit shows), 2 bad pool position, 3 busy (EDIT or SAVE open on the unit). Part `part` to engine `engine` and its pool position `pos + 128 x pos_hi` (0 INIT, 1.. the factory presets, then the user's added ones: the order PRESETS turns, `cr_bank.c` pools), live, as OPT + PRESETS then PRESETS would (the device manager's audition). Without its position: no reply. `tools/fm1_install.py --select PART ENGINE POS`; firmware `cr_backup.c crb_select` |
-| 79 USB | — | read-only, 0.19 (73 DEBUG is full): `1, count`, then `count` x u32: ChoralRoot In's rate in force (44100 / 48000) and the last whole open's (0: none yet), the host's `SET_CUR` sampling-frequency requests and those that changed the rate, the 48 kHz packets armed by size (48, 47, 49 frames), the resampler's blocks, its recent average and its longest time for one block of 32 frames in us, the largest packet in bytes; then (2026-10-12) Options > USB Rate's state (1: 48 kHz is offered; 0: 44.1 kHz only), the `SET_CUR`s for 48 kHz that came while it was not offered, and the times the FM-1 left the bus for a USB option; in the order `tools/fm1_install.py` names them (`DEBUG_USB`; values are only appended; reading clears nothing; firmware `cr_backup.c crb_usb`; docs/USB-AUDIO.md "48 kHz"). Not there in a build without the recording (the emulator). Other clients ignore it |
+| 79 USB | — | read-only, 0.19 (73 DEBUG is full): `1, count`, then `count` x u32: Desert Island In's rate in force (44100 / 48000) and the last whole open's (0: none yet), the host's `SET_CUR` sampling-frequency requests and those that changed the rate, the 48 kHz packets armed by size (48, 47, 49 frames), the resampler's blocks, its recent average and its longest time for one block of 32 frames in us, the largest packet in bytes; then (2026-10-12) Options > USB Rate's state (1: 48 kHz is offered; 0: 44.1 kHz only), the `SET_CUR`s for 48 kHz that came while it was not offered, and the times the FM-1 left the bus for a USB option; in the order `tools/fm1_install.py` names them (`DEBUG_USB`; values are only appended; reading clears nothing; firmware `cr_backup.c crb_usb`; docs/USB-AUDIO.md "48 kHz"). Not there in a build without the recording (the emulator). Other clients ignore it |
 | 77 STUB | `op` | `rc`: 0 accepted, 1 a bad op, 3 busy (EDIT or SAVE open, a loop being recorded), 127 no boot stub of version 2 or later ran before this boot. A request to the boot stub (docs/BOOT-SAFETY.md "As built"), left in its RAM word, and a restart about 150 ms later, not before the host has taken the reply (as 72 RESTART). `op 1` TEST: the stub boots the firmware as usual and checks the staged update loader on the way; 73 DEBUG's `stub_detail` then carries the loader's code and the request bit. `op 2` RESCUE: as if OCT- were held at power-on: the FM-1 comes back in update mode (`ota-FM-1`) if the staged loader passes the check, else as the chip's USB boot disk; update mode is left by an install or by switching off and on. Without its op: no reply. `tools/fm1_install.py --stub test\|rescue`; firmware `cr_backup.c crb_stub`. Other clients must not send it |
 
-Objects (Felucca's ids where Felucca has the same object; 9..21 and 40..49 are ChoralRoot's):
+Objects (Felucca's ids where Felucca has the same object; 9..21 and 40..49 are Desert Island's):
 
 | id | object | size |
 | --- | --- | --- |
-| 1 | settings: Felucca's record (`settings_persist.c` PER5) with ChoralRoot's block (`cr_settings.h`, 192 bytes) at its end | 764, or 0 if never saved |
+| 1 | settings: Felucca's record (`settings_persist.c` PER5) with Desert Island's block (`cr_settings.h`, 192 bytes) at its end | 764, or 0 if never saved |
 | 6, 7 | user sound banks (slots 1..16, 17..32), Felucca's layout | 3080, or 0 if empty |
 | 8 | the FM6 patch bank (`fm6_bank.c`: Melodee's 32 slots; a PUT also takes Felucca 1.0's 27-slot bank, 3472 bytes, and Melodee's earlier one, 3588, converted as at power-on) | 3612, or 0 if empty |
 | 9 | the VA patch store (`va_store.c`: one patch per user slot) | 3536 (version 3), or 0 |
@@ -644,7 +644,7 @@ the CRC listed is the payload's). `GET` reads that copy in 256-byte pieces.
 
 Restoring: `BACKUP_PUT` takes ids 1, 6..23 and 40..49 (others: rc 1; 23 is stored as sent and read again: an object the firmware cannot read counts as no marks; 10..13 the stores' header and every blob / tone checked, 14..21 Melodee's bank check). Sizes at the begin: id 1 any record
 `settings_persist.c` imports (PER1 .. PER5, 40 .. 764 bytes; a PER1..PER4 record from Felucca keeps Felucca's fields
-and gets ChoralRoot's defaults; it is stored as PER5); 6 / 7 the bank or 0; 8 the FM6 bank or 0; 9 a VA store of
+and gets Desert Island's defaults; it is stored as PER5); 6 / 7 the bank or 0; 8 the FM6 bank or 0; 9 a VA store of
 version 3 or 2 (3536) or version 1 (3344; converted at boot), or 0; 40..49 a loop record (16..3664) or 0 (deletes the
 slot). The data is staged in RAM; the commit checks the length, the CRC and the content (the panel table and the
 settings import; a bank's magic, record size and slot count; the FM6 bank's layout and bytes; the VA store's header and
@@ -663,10 +663,10 @@ record: one): the sound stops for about 45 ms each time. From ChoralRoot 0.18 on
 id), a second sector erase, so that the restart comes up on the restored settings alone.
 
 Across firmwares: a restore writes the objects of the file that the connected firmware lists. A Felucca archive on
-ChoralRoot restores 1 (Felucca's fields; ChoralRoot's settings take their defaults), 6, 7, 8; its music (0),
-projects (2..5) and sample slots (32..34) stay in the file and are reported skipped (ChoralRoot has no SAMPLE engine;
-sample slot 3's flash is ChoralRoot's loops, slots 1 and 2 stay reserved; Felucca's project slot 1 sectors hold
-ChoralRoot's VA store). A ChoralRoot 0.1 archive (with 32 and 33) restores without its sample slots. A ChoralRoot
+Desert Island restores 1 (Felucca's fields; Desert Island's settings take their defaults), 6, 7, 8; its music (0),
+projects (2..5) and sample slots (32..34) stay in the file and are reported skipped (Desert Island has no SAMPLE engine;
+sample slot 3's flash is Desert Island's loops, slots 1 and 2 stay reserved; Felucca's project slot 1 sectors hold
+Desert Island's VA store). A ChoralRoot 0.1 archive (with 32 and 33) restores without its sample slots. A Desert Island
 archive on Felucca restores 6, 7, 8 and its settings record cut back to Felucca's (the first 572 bytes, magic `PER4`; skipped if Felucca refuses it); the VA
 patches (9) and the loops (40..49) stay in the file. Felucca's own pages read only Felucca's archives (11 or 12
-objects in order); the ChoralRoot page reads both (and any archive of this format with distinct, intact objects).
+objects in order); the Desert Island page reads both (and any archive of this format with distinct, intact objects).

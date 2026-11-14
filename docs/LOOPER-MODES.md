@@ -1,7 +1,7 @@
 # The looper's record modes and the PLAY menu (design, 2026-10-09)
 
 **Status: implemented 2026-10-09** (the mock-ups approved: `design/make_looper_mockups.py`,
-`design/choralroot-fm1-looper-screens.png`; the firmware: docs/LOOPER.md "Record modes" and "The PLAY menu"). Decisions
+`design/desert-island-fm1-looper-screens.png`; the firmware: docs/LOOPER.md "Record modes" and "The PLAY menu"). Decisions
 taken on the way: Advance overwrites whatever the next slot holds (when the take starts), and from an **empty** slot it
 records where it is (no jump: nothing to keep); Step entry is a fresh take (the loop there is replaced at the commit,
 kept when nothing was entered); OCT+ / OCT- step in or out of the menu; PRESETS switches the slot when the knob rests

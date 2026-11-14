@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Host tests of the ChoralRoot engine (firmware/src/cr_engine.c), ported from choralroot's
+ * Host tests of the Desert Island engine (firmware/src/cr_engine.c), ported from choralroot's
  * dev/test_choralroot.lua engine cases, plus the parts the grid build did not have (bass behaviours, global
  * transpose, BPM-scaled finite modes, chord names, wrap-around time, pool limits, two instances).
  *   cc -std=c99 -Wall -Wextra -Werror -o build/host/cr_engine_test tests/cr_engine_test.c firmware/src/cr_engine.c
@@ -3045,7 +3045,7 @@ static void orchid_ref(int pc, int quality, int ext, char *root, char *qual, cha
 
 /* A lead-sheet reader that knows nothing of the engine: the name after its root -> the pitch classes it says
  * (bit pc of *req), and those it leaves open (*opt): the 9th of a 13, and the fifth of "add4" on a minor chord
- * (ChoralRoot's Min + Sus chord sounds none: docs/CHORD-NAMES.md). 0 = not a name it can read */
+ * (Desert Island's Min + Sus chord sounds none: docs/CHORD-NAMES.md). 0 = not a name it can read */
 static int std_read(const char *p, unsigned *req, unsigned *opt)
 {
     int third = 4, fifth = 7, dim = 0, minor = 0, maj7 = 0, fig = 0;

@@ -47,14 +47,14 @@
  * follows FM1_LED_DIM_NS (one bit up or down a tick: the widths straddle the target by a bit's time). Only
  * if the whole shift were shorter than the pulse would the rest be waited (console `inp`: dim_pulse_ns,
  * dim_bits). An LED in both is fully lit. FM1_LED_DIM_DIV > 1 also skips frames (keep >= 200 Hz).
- * A middle level (0.17: ChoralRoot's Key Mode, the tonic's keys): fm1_led_dim2[col], the same pulse, longer:
+ * A middle level (0.17: Desert Island's Key Mode, the tonic's keys): fm1_led_dim2[col], the same pulse, longer:
  * FM1_LED_DIM2_NS. Three levels on every frame: dim < dim2 < lit (an LED in dim and dim2 is dim2; with lit, lit).
  * It rides on the same shift: the lines go lit | dim | dim2 of p, after fm1__dim_k bits lit | dim2 (when the column
  * has both), after fm1__dim2_k bits dark; fm1__dim2_k follows FM1_LED_DIM2_NS as fm1__dim_k follows FM1_LED_DIM_NS.
  * A dim2 pulse longer than the whole 16-bit shift is waited out (the only wait in the tick: on the columns that
  * have a dim2 LED, by FM1_LED_DIM2_NS less the shift's time at most; console `inp`: dim2_pulse_ns, dim2_bits: 16
  * with a pulse at the target means it waits).
- * A faint level under the glow (0.17: ChoralRoot's idle chord keys): fm1_led_faint[col], the same pulse again,
+ * A faint level under the glow (0.17: Desert Island's idle chord keys): fm1_led_faint[col], the same pulse again,
  * shorter: FM1_LED_FAINT_NS. Four levels on every frame: faint < dim < dim2 < lit (an LED in several is the
  * brightest of them). The lines go lit | faint | dim | dim2 of p, after fm1__faint_k bits the faint ones go dark,
  * then the dim, then the dim2 as above; fm1__faint_k follows FM1_LED_FAINT_NS as the others follow theirs. The

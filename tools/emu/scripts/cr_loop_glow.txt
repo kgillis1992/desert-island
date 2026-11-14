@@ -1,4 +1,4 @@
-# ChoralRoot looper: the loop's notes glow dim on the keys (PLAN 6) and MIDI start / stop (INTEGRATION 2).
+# Desert Island looper: the loop's notes glow dim on the keys (PLAN 6) and MIDI start / stop (INTEGRATION 2).
 # Options (N): LEDs = Stock (every idle key lit, so a dim key is the loop's glow); MIDI Clock is Out (the default,
 # as Orchid). A free loop of D
 # (MAJ + D4): while it plays D its keys D4 F#4 A4 are dim (not lit), and the D and F# above (every root of a loop note's

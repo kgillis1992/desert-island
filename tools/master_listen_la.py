@@ -114,7 +114,7 @@ def main():
             L.append(f"    {tag:16s} loudness {lk(x):+6.1f} LKFS, peak {pk(x):+5.1f} dB")
         L.append("")
     if sloop:
-        L.append("Sloop 2.6 itself (a comparable sound where it has one; its part level and trims, not ChoralRoot's):")
+        L.append("Sloop 2.6 itself (a comparable sound where it has one; its part level and trims, not Desert Island's):")
         for f, what in (("sloop26-brass-chord-fx", "PHASE CZ BRASS, six notes, and ANALOG SUB BASS, FX as the sounds load"),
                         ("sloop26-gospel-chord-fx", "WHEEL GOSPEL, six notes, and ANALOG SUB BASS"),
                         ("sloop26-synbrass-chord-fx", "ANALOG SYN BRASS, six notes, and ANALOG SUB BASS")):

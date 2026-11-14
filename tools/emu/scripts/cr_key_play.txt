@@ -1,4 +1,4 @@
-# ChoralRoot: the KEY layer's keys, pick / play (the owner, 2026-10-10; as the PLAY menu's Keys). KEY (SEL) held: the
+# Desert Island: the KEY layer's keys, pick / play (the owner, 2026-10-10; as the PLAY menu's Keys). KEY (SEL) held: the
 # layer, keys: pick (the default): a root is the tonic and nothing sounds. OPT (GLO) tapped in the layer: keys: play
 # (GLO lit, the label "key - keys play"; the Options do not open): the roots and the chord keys play as outside the
 # layer and their LEDs are their own again (MAJ + E4: E major sounds, the tonic unchanged), while KNOB 1 still turns

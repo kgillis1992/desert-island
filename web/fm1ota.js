@@ -80,16 +80,16 @@ function parseIdentity(pkt) {
   return m ? { text: txt, model: m[1], version: parseInt(m[2], 10) } : null;
 }
 
-// ---- which firmware runs: may ChoralRoot be installed over it? (docs/INSTALL-COMPAT.md; tools/fm1_install.py
+// ---- which firmware runs: may Desert Island be installed over it? (docs/INSTALL-COMPAT.md; tools/fm1_install.py
 // classify_firmware is the same table). identity: the handshake text ("FM-1_015", "FM-1_910"); info: the version the
 // backup protocol's INFO answers ("FELUCCA v1.0", "MELODEE v0.11.1", "ChoralRoot 0.12"), null when it does not answer.
 // -> { verdict: "allow" | "refuse" | "loader", kind, name }. The 9xx identities are shared by every Felucca-based
 // firmware (FM-1_9XY from the release number: Felucca 0.9-beta FM-1_909, Felucca 1.0 FM-1_910, Sloop 2.0 FM-1_920 =
-// ChoralRoot's), so they are told apart by the INFO text only.
+// Desert Island's), so they are told apart by the INFO text only.
 export const RECOVERY_URL = "https://github.com/Quixotic7/MvaveFM1Unbricker";
 // port: the MIDI port's name, when known. Bubba Machine (github.com/Erbubar23/bubba-machine) answers FM-1_003, as an
 // old official firmware would; its USB product name "FM-1 Bubba Machine" tells it apart. Its updater takes only a
-// package with M-VAVE's own update loader, so it refuses ChoralRoot's (docs/INSTALL-COMPAT.md "Bubba Machine").
+// package with M-VAVE's own update loader, so it refuses Desert Island's (docs/INSTALL-COMPAT.md "Bubba Machine").
 export const BUBBA_PORT = /bubba/i;
 // RemoteFM1 0.2 on (github.com/Quixotic7/RemoteFM1; on fm1-base + felucca-bsp, felucca-bsp's updater): fm1-base's
 // identity, its fm1.toml id_prefix "FM-1_52" + "00" (a development build) or + XXYYZZ (release X.Y.Z, two digits

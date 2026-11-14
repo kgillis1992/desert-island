@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the sound editor's data (cr_edit.c builds the editor from these). The platform pages of four
+/* Desert Island FM-1: the sound editor's data (cr_edit.c builds the editor from these). The platform pages of four
  * parameters, KNOB 1..4:
  *
  *   EDIT 1, EDIT 2  the engine's own parameters (engines.c edit[0..3], edit[4..7], titled by its page_title)

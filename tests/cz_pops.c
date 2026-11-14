@@ -4,7 +4,7 @@
  * tests/cr_cz_test.c's): the matrix that found them, kept to run again after a change of the engine.
  *
  * A run: one factory sound on part 0 (LEVEL 92, POLY, the sends at 0, no trim: cr_bank.c has none for CZ-1 since 0.19;
- * against a tree before it, the three it had), ChoralRoot's mix
+ * against a tree before it, the three it had), Desert Island's mix
  * (fx_smooth, voice_fade_steal, MASTER 2047 as at power-on), optionally the CZ-1 bass (SYNTH.BASS, MONO) on part 1,
  * one of the scenarios below on a 4-, 5- or 6-note chord at a root and a velocity. Each run in a fork()ed child (every
  * state as at boot). Looked at: the dry mix before the master (fx.c mix_l / mix_r: linear, 32768 = full scale at
@@ -51,7 +51,7 @@
 #define FELUCCA_CZ 1
 #define FELUCCA_QUAD 1
 #ifndef FM6_POLY
-#define FM6_POLY 8               /* as choralroot.c */
+#define FM6_POLY 8               /* as desert-island.c */
 #endif
 #include <stdint.h>
 /* the voice's block as cz_native.c rendered it: the lines' DCA gains at its two ends, their DCW depths, the two lines */

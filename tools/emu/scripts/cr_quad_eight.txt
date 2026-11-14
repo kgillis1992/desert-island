@@ -1,4 +1,4 @@
-# ChoralRoot, FM TONE's chord voices on two cores (HISTORY 3y206; docs/QUAD.md "Two cores"), with DRIVE ROUTE PRE
+# Desert Island, FM TONE's chord voices on two cores (HISTORY 3y206; docs/QUAD.md "Two cores"), with DRIVE ROUTE PRE
 # (3y205): tools/emu/test_cr.sh runs this as cr_fm6_eight (inline, EMU_C1=thread, nostart, hang). The chord part on
 # FM TONE 01 EP, its AMP page's Drive 127 (KNOB 3) and Route PRE (KNOB 4): every voice driven before its filter; DEEP
 # SUB on the bass part; eight notes over MIDI, a bass note, the chord a semitone up, released.

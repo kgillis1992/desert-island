@@ -1,4 +1,4 @@
-# ChoralRoot: LOCK, the top row's lone repeat (the owner, 2026-10-11): with LOCK on, the ONLY type latched, pushed again
+# Desert Island: LOCK, the top row's lone repeat (the owner, 2026-10-11): with LOCK on, the ONLY type latched, pushed again
 # alone, goes off at its release: no chord type, the roots play single notes. The latched extensions are not cleared:
 # they stay latched and lit, do nothing without a type, and apply again when a type is pushed (Clears or Keeps).
 #   chord block: F3 6, F#3 DIM, G3 m7, G#3 MIN, A3 M7, A#3 MAJ, B3 LOCK, C4 9, C#4 SUS

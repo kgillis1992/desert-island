@@ -7,15 +7,15 @@
  * the 144-byte tone), never PHASE knob conversion. The renderer is cz_native.c (Devin Acker's uPD933 model,
  * BSD-3-Clause); the 64 factory tones are Casio's (build/gen/melodee_cz1.h, tools/gen_cz1_factory.py).
  *
- * From Melodee's eng_phase.c (the phase family's shared parts; ChoralRoot's PHASE keeps Felucca's own envelopes, so
+ * From Melodee's eng_phase.c (the phase family's shared parts; Desert Island's PHASE keeps Felucca's own envelopes, so
  * they live here): the eight-point rate / target envelope (cz_env_tick), the per-voice state (cz_voice_t, in the
  * part's pooled engine state: engines.c eng_state.cz) and the note reset (cz_note_on = Melodee's phase_note_on).
  * From Melodee's eng_cz.c: the factory presets, BANK / PTCH, the done test, the USB SysEx collector.
  *
- * ChoralRoot's additions (as eng_fm6.c's): the deep pages for the sound editor (cz_edit.h's panel values: LINE n,
+ * Desert Island's additions (as eng_fm6.c's): the deep pages for the sound editor (cz_edit.h's panel values: LINE n,
  * DETUNE, DCW, the six eight-step envelopes, VIB, TONE), the patch blob (the 144-byte tone: eng_deep_t.blob_*) and
  * the user slot's tone (upool.c: cz_user_pending / cz_store_read, cz_track_loaded on every load path through
- * eng_fm6.c fm6_track_loaded). Melodee's CZ TOOLS page (NAME, 1 > 2, 2 > 1, COMPARE) is not ported: ChoralRoot's
+ * eng_fm6.c fm6_track_loaded). Melodee's CZ TOOLS page (NAME, 1 > 2, 2 > 1, COMPARE) is not ported: Desert Island's
  * editor pages hold values, not actions (docs/CZ1.md). */
 #include "cz_patch.h"
 static cz_patch_t cz_patch[NTRK] __attribute__((section(".pool")));
@@ -141,7 +141,7 @@ static const preset_t CZ_PRESETS[] = {
 };
 _Static_assert(NELEM(CZ_PRESETS) == 1u + CZ_FACTORY_N, "CZ-1 presets: INIT TONE and Casio's 64");
 
-/* ----------------------------------------------------- ChoralRoot: the tone of a part --- */
+/* ----------------------------------------------------- Desert Island: the tone of a part --- */
 /* A user slot's tone (upool.c): cz_user_pending = the slot + 1 being loaded (upreset.c up_values), cz_store_read
  * its tone (0 = there is one) */
 static uint8_t cz_user_pending;
@@ -225,7 +225,7 @@ static void cz_blob_preset(track_t *t, uint32_t k)        /* factory preset k: i
     cz_track_accept(t);
 }
 
-/* ------------------------------------------------- ChoralRoot: deep pages --- */
+/* ------------------------------------------------- Desert Island: deep pages --- */
 /* The sound editor's sections (cr_edit.c builds its screens from these titles, docs/EDITOR.md, docs/CZ1.md):
  *   OSC     LINE 1, LINE 2      WAVE WAVE2 WINDOW LEVEL           (a stack of the two lines; the mixer: LEVEL)
  *           DETUNE              SIGN OCT NOTE FINE                (line 2's detune)

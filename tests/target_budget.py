@@ -18,9 +18,9 @@ FUNCS = ["wheel_render", "wheel_block",
          "grain_render", "grain_block", "grain_tick",     # GRAIN (eng_grain.c, ChoralRoot 0.22): the voice, the part, the ISR's tick
          "fm6_render",
          "slicer_track",
-         "va_render", "va_block",                            # VA (eng_va.c, ChoralRoot): the voice, the part's LFOs
+         "va_render", "va_block",                            # VA (eng_va.c, Desert Island): the voice, the part's LFOs
          "cz_native_render", "cz_native_line", "cz_native_line_mv", "cz_native_noise", "cz_env_tick",   # CZ-1 (cz_native.c, Melodee's): the voice, a line's loops (one per wave and window; _mv: the same with the DCW depth ramped a sample at a time, for the blocks in which it changes), line 2 with NOISE, envelopes
-         "quad_render", "quad_block",                        # FM TONE (eng_quad.c, code name QUAD, ChoralRoot): the voice, the part's macros
+         "quad_render", "quad_block",                        # FM TONE (eng_quad.c, code name QUAD, Desert Island): the voice, the part's macros
          "quad_drv_run", "quad_comb_lend",                   # .. DRIVE PRE's loop (3y213), the combs' lines (3y214: a comb's blocks only)
          # PROPHET (eng_prophet_test.c, Melodee's Prophet-5): the sample loop (one loop with every switch of a program
          # in it: tools/p5_cost.py walks it per program for the unit's figure; this weighs it whole, to catch growth),
@@ -45,12 +45,12 @@ FUNCS = ["wheel_render", "wheel_block",
          "mix_loop", "mix_loop_f", "mix_loop_s", "mix_loop_sf",   # a part into the mix (fx.c mix_part_out): plain, with the
          "mix_loop_u", "mix_loop_fu", "mix_loop_su", "mix_loop_sfu",   # sends (f), the stereo side (s), USB's tap (u)
          "rev_room", "rev_spring",                # the reverb bus (fx.c): REVERB TYPE ROOM / SPRING (Felucca's: CR_FX 0)
-         "xf_block", "xf_down", "xf_up", "xd_run", "xr_run",   # ChoralRoot's delay and reverb (cr_fx.c, CR_FX 1): the
+         "xf_block", "xf_down", "xf_up", "xd_run", "xr_run",   # Desert Island's delay and reverb (cr_fx.c, CR_FX 1): the
          "xf_prep", "xf_delay", "xf_reverb", "mix_fx_split", "c1_fx_job"]   # (3y50: xf_block in three; the reverb on core 1)
                                                   # block, the half-band filters (a send down, the wet up), the delay's
                                                   # loop, the reverb's (xd_run, xr_run: a pass is one half-rate sample)
-# not in ChoralRoot's image (absent from build/choralroot.dis: skipped; present, checked against these): the SLICER insert
-# (choralroot.c FELUCCA_SLICER 0; the emulator has it), Felucca's ROOM / SPRING reverb (CR_FX 1: cr_fx.c's instead,
+# not in Desert Island's image (absent from build/desert-island.dis: skipped; present, checked against these): the SLICER insert
+# (desert-island.c FELUCCA_SLICER 0; the emulator has it), Felucca's ROOM / SPRING reverb (CR_FX 1: cr_fx.c's instead,
 # since 0.18), GRAIN with FELUCCA_GRAIN 0. (The retired engines' and the FX layer's lines left with their sources in
 # 3y232: DIGITAL, SLICE, ANALOG, PHASE, LOFI, VOICE, TRIO, NOISE, PHYS, SAMPLE, DRUM, perform.c.)
 OPTIONAL = {"slicer_track": 632, "rev_room": 218, "rev_spring": 126,

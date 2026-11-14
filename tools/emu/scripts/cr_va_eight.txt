@@ -1,4 +1,4 @@
-# ChoralRoot, the VA chord's voices on two cores (HISTORY 3y177; docs/VA.md "Two cores"): tools/emu/test_cr.sh runs
+# Desert Island, the VA chord's voices on two cores (HISTORY 3y177; docs/VA.md "Two cores"): tools/emu/test_cr.sh runs
 # this on a fresh unit (Options > Dual Core On: the emulator's core 1 runs its job inline), again with EMU_C1=thread
 # (the job, core 1's share of the chord's voices with it, on a second thread: the same WAV), EMU_C1=nostart (one
 # core: the same WAV, every voice on core 0) and EMU_C1=hang (core 1 given up in the first block: one core's WAV).

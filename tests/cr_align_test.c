@@ -35,7 +35,7 @@ static int click_at = -1, stage_on;
 static uint32_t ms_now, frame_ms;
 static uint64_t frames_done;
 
-/* the ISR's block as choralroot.c's mix_block shim runs it (the engine, fx.c's mix, the USB master pair, the click) */
+/* the ISR's block as desert-island.c's mix_block shim runs it (the engine, fx.c's mix, the USB master pair, the click) */
 static void block(void)
 {
     int32_t out[2 * CTL];

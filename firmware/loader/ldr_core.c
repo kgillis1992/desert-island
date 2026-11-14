@@ -15,7 +15,7 @@
  *   4. asks 0xF0000000 ("success"), then invalidates the update record (RAM
  *      and flash) so the SPL boots the new app, and resets.
  *
- * The order of 3 for a package with ChoralRoot's boot stub and commit marker
+ * The order of 3 for a package with Desert Island's boot stub and commit marker
  * (firmware/stub/stub_core.h, docs/BOOT-SAFETY.md "As built"), so that a write
  * cut at any point leaves a unit the stub turns into a rescue:
  *   a. before the first write anywhere else, the marker's sector (0x91000) is

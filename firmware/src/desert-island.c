@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca by Leo Kuroshita, Hügelton Instruments) */
-/* CHORALROOT FM-1: one compilation unit (the HAL is header-only), replacing felucca.c (docs/INTEGRATION.md
+/* DESERT ISLAND FM-1: one compilation unit (the HAL is header-only), replacing felucca.c (docs/INTEGRATION.md
  * section 1). Felucca's order, Felucca's platform; Felucca's instrument (ui*.c, project.c, editor*.c, favorites.c,
- * ui_name.c) dropped for ChoralRoot's: the engine (cr_engine.c), its streams to the parts and MIDI (cr_out.c), the
+ * ui_name.c) dropped for Desert Island's: the engine (cr_engine.c), its streams to the parts and MIDI (cr_out.c), the
  * screens (cr_gfx.c, cr_draw.c), the motion (cr_anim.c), the UI (cr_ui.c) and the names main.c and the kept files
- * call (cr_shim.c). Of editor*.c's SysEx only the backup / restore subset stays, on ChoralRoot's objects (cr_backup.c).
+ * call (cr_shim.c). Of editor*.c's SysEx only the backup / restore subset stays, on Desert Island's objects (cr_backup.c).
  *
  * Felucca's sequencer (seq.c with song_chain.c, chord.c, motion.c, midi_control.c, midi_clock.c), its UI and editor,
- * and the engines ChoralRoot retired (ANALOG, DIGITAL, SAMPLE, DRUM, SLICE, and since 0.18 PHASE, LOFI, VOICE, TRIO,
+ * and the engines Desert Island retired (ANALOG, DIGITAL, SAMPLE, DRUM, SLICE, and since 0.18 PHASE, LOFI, VOICE, TRIO,
  * NOISE, PHYS) left the tree in 3y232 (docs/HISTORY.md; core.h keeps their switches at 0, engines.c their numbers as
  * retired slots). cr_out.c provides what the kept files called of the sequencer under the same names: events_block
  * (fx.c, every block: the engine switches, voice.c engine_block, and the releases a sound load asks for, panic_req),
@@ -15,7 +15,7 @@
  * upreset.c, main.c and audio.c still use. Felucca's keycaps are not in the image (FELUCCA_KEYCAPS 0).
  *
  * Host check (no device toolchain): cc -fsyntax-only -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal
- * firmware/src/choralroot.c. The device build is tools/build.py with this file as the unit (see the Status section
+ * firmware/src/desert-island.c. The device build is tools/build.py with this file as the unit (see the Status section
  * of docs/INTEGRATION.md for what that still needs). */
 
 /* ---------------------------------------------------- build options --- */
@@ -33,7 +33,7 @@
                                   * are off, and in SAFE MODE; usb.c usb_cdc_on) */
 #endif
 #ifndef FELUCCA_UAC
-#define FELUCCA_UAC 1            /* USB audio recording (Melodee's, docs/USB-AUDIO.md): "ChoralRoot In" records the
+#define FELUCCA_UAC 1            /* USB audio recording (Melodee's, docs/USB-AUDIO.md): "Desert Island In" records the
                                   * master, CHORD and BASS (six channels) */
 #endif
 #ifndef FELUCCA_UART
@@ -74,12 +74,12 @@
                                   * Sequential's factory programs of the shipped list in its PRESETS; 0: INIT alone */
 #endif
 #ifndef FM6_POLY
-#define FM6_POLY 8               /* FM6's voices per part (eng_fm6.c; Melodee plays Dexed's 16): ChoralRoot's chords use <= 7,
+#define FM6_POLY 8               /* FM6's voices per part (eng_fm6.c; Melodee plays Dexed's 16): Desert Island's chords use <= 7,
                                   * and at 16 the release tails of perf.sh (c) / (e) cost up to 59 / 62 % of a block
                                   * (8: 40 / 43 %; docs/FM6.md, Polyphony). Still one budget unit a voice */
 #endif
 #ifndef CR_FX
-#define CR_FX 1                  /* the delay and the reverb are ChoralRoot's (cr_fx.c, docs/FX.md: stereo, the delay at 44.1 kHz
+#define CR_FX 1                  /* the delay and the reverb are Desert Island's (cr_fx.c, docs/FX.md: stereo, the delay at 44.1 kHz
                                   * and the reverb at half of it, their parameters global); Felucca's mono delay and ROOM / SPRING are not in the image */
 #endif
 #ifndef CR_CPU1
@@ -171,7 +171,7 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
 #endif
 #include "voice.c"
 #include "slicer.c"
-#define mix_block fx_mix_block   /* fx.c's mix; audio.c gets ChoralRoot's (below) */
+#define mix_block fx_mix_block   /* fx.c's mix; audio.c gets Desert Island's (below) */
 #include "fx.c"
 #undef mix_block
 
@@ -184,7 +184,7 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
 #include "midi_uart.c"
 #endif
 
-/* ------------------------------------------------- the ChoralRoot engine --- */
+/* ------------------------------------------------- the Desert Island engine --- */
 /* cr_engine.h's cr_param_t (a perform parameter) and cr_screen.h's (a params column) share a name: the engine's is
  * renamed in this unit (cr_out.c / cr_ui.c call it cr_eparam_t) */
 #define cr_param_t cr_eparam_t
@@ -203,7 +203,7 @@ static void mix_block(int32_t *out, uint32_t n)   /* the audio ISR's block: the 
 #endif
     fx_mix_block(out, n);
 #if FELUCCA_UAC
-    if (ua_stage_on) {   /* USB audio: ChoralRoot In's master pair (fx.c ua_stage), before the click */
+    if (ua_stage_on) {   /* USB audio: Desert Island In's master pair (fx.c ua_stage), before the click */
         uint32_t i;
         for (i = 0; i < n; i++) {
             ua_stage[i * UA_CAP_CHANNELS] = ua_sat(out[2u * i]);

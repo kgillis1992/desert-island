@@ -1,4 +1,4 @@
-# ChoralRoot: a chord held, End (OCT- + OCT+): PANIC, the red screen, every part silent within 2 s;
+# Desert Island: a chord held, End (OCT- + OCT+): PANIC, the red screen, every part silent within 2 s;
 # then 4 s without input: the view stays; 3 min: the screensaver (the stripes); a key dismisses it
 wait 300
 key F3 down

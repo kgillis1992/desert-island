@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The page of the SMK-37 browser emulator (the FM-1's ../emu.js, for the SMK-37 Pro's panel; its arrangement after
 // genkigenki's Vector37 simulator, GPL-3.0): the screen, the 37 keys with velocity, the 16 pads lit as the firmware
-// lights them, K1..K8, the faders, the wheels, the 18 buttons by their SMK names (and their ChoralRoot role, SMK37.md),
+// lights them, K1..K8, the faders, the wheels, the 18 buttons by their SMK names (and their Desert Island role, SMK37.md),
 // the computer keyboard, Web MIDI and the flash in IndexedDB. The device runs in worklet.js; before Start a copy boots
 // here, without sound, to show its screen. Hardware ids throughout (firmware/hal/smk_input.h): keys 0..36 = C3..C6,
 // buttons 0..17, knobs 0..7 = K1..K8, pads 0..7 the top row, 8..15 the bottom row.
@@ -297,7 +297,7 @@
         x.send();
       })
     : fetch(url).then((r) => { if (!r.ok) throw new Error(url + ": " + r.status); return r.arrayBuffer(); });
-  const wasmP = getBytes("choralroot-smk37.wasm");
+  const wasmP = getBytes("desert-island-smk37.wasm");
   // before Start: the device boots here, silently, to show its screen (?demo: MAJ's pad and C4 held, for screenshots)
   (async () => {
     try {

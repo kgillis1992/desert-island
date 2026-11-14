@@ -1,7 +1,7 @@
 # VA: the four-oscillator virtual analog (`firmware/src/eng_va.c`)
 
-ChoralRoot's deep-editing synth: engine 13 (`ENGINES[]`, `ENGI_VA = 13 + FELUCCA_SLICE`; built with `FELUCCA_VA`,
-1 in `choralroot.c`, the emulator (`tools/emu/emu_firmware.h`) and `tests/regress.c`, 0 for Felucca). It is fixed-point
+Desert Island's deep-editing synth: engine 13 (`ENGINES[]`, `ENGI_VA = 13 + FELUCCA_SLICE`; built with `FELUCCA_VA`,
+1 in `desert-island.c`, the emulator (`tools/emu/emu_firmware.h`) and `tests/regress.c`, 0 for Felucca). It is fixed-point
 code written for this project on `dsp.c`'s primitives (the polyBLEP oscillators and the trapezoidal SVF), with no code
 taken from other synths.
 
@@ -165,8 +165,8 @@ a cr_ui.c preset load, `cu_load_user` / `up_load`, INIT, and an engine switch. A
 loads that preset's patch. Anything else (INIT, a slot with no stored patch) loads the init patch with the track's
 macros on it.
 
-**The store** (`firmware/src/va_store.c`, ChoralRoot only). It holds 32 patches, slot k <-> patch k, in one storage.c
-object (`OBJ_VASTORE = OBJ_PROJECT0`: A/B at 0x97000 / 0x98000, sectors ChoralRoot's projects never use). Its header
+**The store** (`firmware/src/va_store.c`, Desert Island only). It holds 32 patches, slot k <-> patch k, in one storage.c
+object (`OBJ_VASTORE = OBJ_PROJECT0`: A/B at 0x97000 / 0x98000, sectors Desert Island's projects never use). Its header
 is 16 bytes plus 32 x 110 = 3536 bytes (store version 3, version-3 blobs), so the payload ends 3792 bytes into its
 sector and the tail stays erased. It is mirrored in the pool and uses storage.c's commit protocol unchanged. Older
 stores are converted in the mirror at boot and written as version 3 by the next save: a version-2 store (the same
@@ -209,7 +209,7 @@ reverb lasts about 12 s). Bank row 3, PIANO (was SAMPLE's), is FM6's (`eng_fm6.c
 ### Levels (the limiter)
 
 The method is docs/INTEGRATION.md Defaults: a 6-note chord held, both parts at LEVEL 92, MASTER at power-on, the
-share of 0.3..5.9 s under the limiter's gain. Measured on the host with `tests/va_levels.c`, which uses ChoralRoot's
+share of 0.3..5.9 s under the limiter's gain. Measured on the host with `tests/va_levels.c`, which uses Desert Island's
 mix (`fx_smooth`, `voice_fade_steal`) and the chord D4 F#4 A4 B4 C#5 E5 + SUB BASS D2. This harness is stricter than
 the emulator figures in INTEGRATION: its references read STRINGS 0.3 / 21.9 % against the doc's 1.6 / 13.3 %. Limited
 share, chord alone / with SUB BASS:

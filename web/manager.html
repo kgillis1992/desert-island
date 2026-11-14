@@ -8,7 +8,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>ChoralRoot FM-1 · device manager</title>
+<title>Desert Island FM-1 · device manager</title>
 <style>
   @font-face { font-family: "Inter Tight"; src: url(../../InterTight.woff2) format("woff2");
                font-weight: 100 900; font-display: swap; }
@@ -133,7 +133,7 @@
 <body>
 <main>
   <div class="top">
-    <a class="home" href="../../">← ChoralRoot FM-1</a>
+    <a class="home" href="../../">← Desert Island FM-1</a>
     <a class="home" href="index.html">Web installer →</a>
   </div>
   <h1>Device manager</h1>
@@ -141,7 +141,7 @@
   <div class="top">
     <div class="conn"><span id="conn" class="pill">not connected</span><span id="fw"></span>
       <button id="connect" style="padding:5px 12px;font-weight:800">Connect</button></div>
-    <p class="small" id="needs">Chrome or Edge on a computer: Web MIDI with SysEx. The FM-1 over USB, as "ChoralRoot FM-1" (or "FM-1").</p>
+    <p class="small" id="needs">Chrome or Edge on a computer: Web MIDI with SysEx. The FM-1 over USB, as "Desert Island FM-1" (or "FM-1").</p>
   </div>
   <p id="status" role="status"></p>
   <progress id="bar" max="100" value="0"></progress>
@@ -214,13 +214,13 @@
 
   <details>
     <summary>Device not found?</summary>
-    <p class="small">Check the USB cable (a data cable, directly on the computer, not through a hub), close other apps that use MIDI (the editor, a DAW holding the port), switch the FM-1 on: the page connects by itself when the port "ChoralRoot FM-1" appears (a Mac may keep calling it "FM-1": that works too). The FM-1 must run ChoralRoot (the <a href="index.html">installer</a> puts it on).</p>
+    <p class="small">Check the USB cable (a data cable, directly on the computer, not through a hub), close other apps that use MIDI (the editor, a DAW holding the port), switch the FM-1 on: the page connects by itself when the port "Desert Island FM-1" appears (a Mac may keep calling it "FM-1": that works too). The FM-1 must run Desert Island (the <a href="index.html">installer</a> puts it on).</p>
     <p class="small">Auditioning: selecting a row loads it on the unit (SysEx SELECT: the engine and the position); after a Place, Rename, Swap or Delete the row at that place is loaded again, so a change is heard at once. A firmware without SELECT gets a program change instead, which plays the row only when the unit is already on its engine. Writes stop the sound for about 45 ms per object; a write while a loop plays is refused: stop the loop on the FM-1 first.</p>
     <p class="small">Try the page without a device: <a href="?sim=1">?sim=1</a> (a simulated FM-1; the keyboard shows what it would send).</p>
   </details>
   <footer>
-    <p>ChoralRoot FM-1 (GPL-3.0): <a href="https://github.com/Quixotic7/ChoralRootFM1" target="_blank" rel="noopener">github.com/Quixotic7/ChoralRootFM1</a>. Built on Felucca by Leo Kuroshita (@kurogedelic), Hügelton Instruments. Font: Inter Tight (SIL OFL 1.1).</p>
-    <p>M-VAVE and FM-1 are trademarks of their respective owners. ChoralRoot is not affiliated with Telepathic Instruments, M-VAVE or Cuvave.</p>
+    <p>Desert Island FM-1 (GPL-3.0): <a href="https://github.com/Quixotic7/ChoralRootFM1" target="_blank" rel="noopener">github.com/Quixotic7/ChoralRootFM1</a>. Built on Felucca by Leo Kuroshita (@kurogedelic), Hügelton Instruments. Font: Inter Tight (SIL OFL 1.1).</p>
+    <p>M-VAVE and FM-1 are trademarks of their respective owners. Desert Island is not affiliated with Telepathic Instruments, M-VAVE or Cuvave.</p>
   </footer>
 </main>
 <script type="module">
@@ -231,7 +231,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const SIM_ARG = new URLSearchParams(location.search).get("sim"), SIM = SIM_ARG === "1" || SIM_ARG === "pool";   // ?sim=pool: a 0.22 FM-1 (128 slots)
 // ?sim=pool&fw=0.29: the simulated FM-1 says that version (the FM TONE version gate, 3y211, 3y219: 0.29 takes version 6)
 const SIM_FW = /^\d+\.\d+[\w.-]*$/.test(new URLSearchParams(location.search).get("fw") || "") ? new URLSearchParams(location.search).get("fw") : null;
-const PORT = MANAGER_PORT_RE;                  // "ChoralRoot FM-1", or the "FM-1" macOS keeps for the device (issue 32)
+const PORT = MANAGER_PORT_RE;                  // "Desert Island FM-1", or the "FM-1" macOS keeps for the device (issue 32)
 const COLORS = { 12: "#E63829", 15: "#F67918", 13: "#F6B600", 14: "#2950CD", 16: "#29B27B", 2: "#29B27B", 3: "#F6F2EE", 5: "#E63829", 6: "#F67918", 7: "#F6B600", 9: "#29B27B", 11: "#9A999A" };
 const colorOf = (e) => COLORS[poolOf(e)] || "#6A696A";
 const TAB0 = (new URLSearchParams(location.search).get("tab") || "").toUpperCase();   // ?tab=loops / ?tab=CZ-1: the tab to open on
@@ -442,7 +442,7 @@ async function attach() {
     session = null; output = null; firmware = ""; $("fw").textContent = "";
     setConn("off", state); say(msg, kind); renderAll();
   };
-  if (!pairs.length) { off("FM-1 not found", 'Connect the FM-1 over USB: the page waits for the port "ChoralRoot FM-1" (or "FM-1", the name the computer may keep for it).'); return; }
+  if (!pairs.length) { off("FM-1 not found", 'Connect the FM-1 over USB: the page waits for the port "Desert Island FM-1" (or "FM-1", the name the computer may keep for it).'); return; }
   let pick = pairs[0];
   if (pairs.length > 1 || unitId) {               // several, or not the first open: which one, by its unit ID (pickUnit)
     const units = [];
@@ -463,7 +463,7 @@ async function attach() {
   const request = (r, o) => link.request(r, o);
   const info = await deviceInfo(request);
   if (!info || info.family !== "choralroot") {
-    setConn("off", info ? info.version : "no answer"); say("The FM-1 does not answer as ChoralRoot: install it with the installer first.", "err"); return;
+    setConn("off", info ? info.version : "no answer"); say("The FM-1 does not answer as Desert Island: install it with the installer first.", "err"); return;
   }
   firmware = info.version; unitId = info.unitId || null;
   $("fw").textContent = firmware + (unitId ? ` \u00b7 unit ID ${unitId}` : "");
@@ -474,8 +474,8 @@ async function attach() {
 async function startSim() {
   const pool = SIM_ARG === "pool";
   const ver = SIM_FW || (pool ? "0.22" : "0.15");
-  sim = pool ? makeSimFM1(simObjects(30, true), { version: `ChoralRoot ${ver}`, ids: SIM_POOL_IDS }) : makeSimFM1(simObjects(30), { version: `ChoralRoot ${ver}` });
-  firmware = `ChoralRoot ${ver} (simulated)`; $("fw").textContent = firmware; $("connect").hidden = true;
+  sim = pool ? makeSimFM1(simObjects(30, true), { version: `Desert Island ${ver}`, ids: SIM_POOL_IDS }) : makeSimFM1(simObjects(30), { version: `Desert Island ${ver}` });
+  firmware = `Desert Island ${ver} (simulated)`; $("fw").textContent = firmware; $("connect").hidden = true;
   setConn("sim", "simulated FM-1"); $("needs").textContent = "Simulator: a pretend FM-1 in this page. Writes change it only until the page reloads.";
   session = new ManagerSession(sim.request);
   await readDevice("Reading the simulated FM-1…");
@@ -702,7 +702,7 @@ function savePack(files, deflt) {
 $("save-file").addEventListener("click", act(async () => {
   const files = selectedFiles();
   if (files.length > 1 && files.every((f) => f.format === SOUND_FORMAT)) return savePack(files, "My sounds");
-  for (const f of files) download(f.format === LOOP_FORMAT ? loopFileName(f.slot || 0) : `${SOUND_FORMAT}-${String(f.name || "sound").replace(/[^A-Za-z0-9-]/g, "_")}.json`, JSON.stringify(f, null, 1));
+  for (const f of files) download(f.format === LOOP_FORMAT ? loopFileName(f.slot || 0) : `desert-island-sound-${String(f.name || "sound").replace(/[^A-Za-z0-9-]/g, "_")}.json`, JSON.stringify(f, null, 1));
 }));
 $("save-pack").addEventListener("click", act(async () => savePack(selectedFiles(), "My sounds")));
 $("save-users").addEventListener("click", act(async () => {

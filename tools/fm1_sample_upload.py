@@ -39,8 +39,8 @@ def pack7(b):
 class Link:
     def __init__(self):
         up = fi.Updater(fi.MidiBackend())           # (fm1_install.py "MIDI": why not mido, and the bounds)
-        outs = [n for n in up.names(outs=True) if "Felucca" in n or "ChoralRoot" in n]
-        ins = [n for n in up.names() if "Felucca" in n or "ChoralRoot" in n]
+        outs = [n for n in up.names(outs=True) if "Felucca" in n or "ChoralRoot" in n or "Desert Island" in n]
+        ins = [n for n in up.names() if "Felucca" in n or "ChoralRoot" in n or "Desert Island" in n]
         if not outs or not ins:
             sys.exit("no MIDI port named Felucca: connect the FM-1 (running Felucca) by USB" +
                      (f" ({up.gave_up} did not return in time)" if up.gave_up else ""))

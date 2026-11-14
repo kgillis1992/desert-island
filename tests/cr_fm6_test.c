@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host test of ChoralRoot's FM6 (Melodee's engine, docs/FM6.md) on the firmware as the emulator builds it
- * (tools/emu/emu_firmware.h: hostsim's sound side, the ChoralRoot UI, storage.c on emu_hal_fw.h's RAM NOR):
+/* Host test of Desert Island's FM6 (Melodee's engine, docs/FM6.md) on the firmware as the emulator builds it
+ * (tools/emu/emu_firmware.h: hostsim's sound side, the Desert Island UI, storage.c on emu_hal_fw.h's RAM NOR):
  *   sh tests/run_cr_tests.sh
  * Checks: the factory patches F1..F24 load (names, PTCH), every one through the 128-byte blob and back bit for bit
  * (voice and function settings), a bad blob = the init voice; a DX7 single voice (VCED) by SysEx -> the part's
@@ -87,7 +87,7 @@ int main(void)
 
     /* ---- the factory patches ---- */
     OK(NELEM(FM6_PRESETS) == 25u && FM6_NFAC == 24u && FM6_NSLOT == 56u,
-       "presets: Felucca's 8, Melodee's 16 and ChoralRoot's PIANO (25); PTCH F1..F24, B1..B32");
+       "presets: Felucca's 8, Melodee's 16 and Desert Island's PIANO (25); PTCH F1..F24, B1..B32");
     {
         static const char *const N[24] = {"TINE EP", "GLASS BELL", "ROUND BASS", "BRASS SECT", "SOFT PAD", "WOOD BARS",
                                           "DRAWBARS", "NYLON PICK", "TINE EP", "BRASS SECT", "SOLID BASS", "BELLS",

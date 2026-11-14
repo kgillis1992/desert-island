@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// ChoralRoot FM-1 layout tool: a design's contact sheet as one PNG (docs/LAYOUT-TOOL.md, "The p5 style").
-//   node tools/layout/render_sheet.mjs design/layouts/designs/p5-panel.json design/choralroot-fm1-p5-panel-screens.png
+// Desert Island FM-1 layout tool: a design's contact sheet as one PNG (docs/LAYOUT-TOOL.md, "The p5 style").
+//   node tools/layout/render_sheet.mjs design/layouts/designs/p5-panel.json design/desert-island-fm1-p5-panel-screens.png
 //        [--preset N] [--cols N]
 // Every screen x lane of the design, as the designer previews it (web/fm1layout.js designSession on the preview
 // module, build/layout-web/crlayout.wasm: sh tools/layout/build_layout.sh first), at 2x (nearest neighbour) in a grid,

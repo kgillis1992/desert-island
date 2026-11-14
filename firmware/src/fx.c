@@ -2,21 +2,21 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Effects: per-track DIST insert, then sends into three
  * shared buses (chorus, tempo delay, reverb). Mono buses, stereo dry mix.
- * ChoralRoot 0.19: the chorus returns in stereo in ChoralRoot's unit (cr_fx.c xc_block; this file's one tap is
+ * ChoralRoot 0.19: the chorus returns in stereo in Desert Island's unit (cr_fx.c xc_block; this file's one tap is
  * Felucca's, for its builds and goldens). MASTER is read before the audio starts (fx_master_now, master.c: Felucca
  * 1.1.5's fix). Options > Output's Clean chain (clean_block). Its limiter's look-ahead, one audio block with the
  * gain a straight line across the block, is the design of SLOOP 2.6's master (github.com/isod89/sloop-fm1,
  * firmware/src/fx.c lim_block; GPL-3.0-only, a fork of Felucca): the design, written anew, no code copied
  * (LICENSING.md, docs/AUDIO-QUALITY.md "The look-ahead"). */
 #ifndef CR_FX
-#define CR_FX 0                  /* 1 (choralroot.c, the emulator): the delay and the reverb are ChoralRoot's (cr_fx.c,
+#define CR_FX 0                  /* 1 (desert-island.c, the emulator): the delay and the reverb are Desert Island's (cr_fx.c,
                                   * docs/FX.md: a stereo delay and a large reverb at half the rate, their parameters
                                   * global); 0: Felucca's below, as its golden renders have them */
 #endif
 #define CHO_LEN 2048u
 static int16_t cho_buf[CHO_LEN] __attribute__((section(".pool")));
 #ifndef CR_CHORUS_MONO
-#define CR_CHORUS_MONO 0         /* ChoralRoot's unit (CR_FX 1), a TEST switch: 0, the unit: the chorus returns in stereo
+#define CR_CHORUS_MONO 0         /* Desert Island's unit (CR_FX 1), a TEST switch: 0, the unit: the chorus returns in stereo
                                   * (cr_fx.c xc_block, 0.19); 1: 0.18's return, one tap to both sides; 2 (the emulator):
                                   * stereo unless cho_mono is set (EMU_CHORUS=mono: tools/emu/classic_exact.sh compares
                                   * Classic with 0.18 bit for bit on scripts that have a chorus send) */
@@ -93,7 +93,7 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
  * get quieter instead of crushed. */
 #define LIM_T 18000
 static int32_t lim_env = LIM_T;
-/* ChoralRoot (cr_out.c sets it; 0 in Felucca, its golden renders and reverb_test's bit-exact buses): the delay's
+/* Desert Island (cr_out.c sets it; 0 in Felucca, its golden renders and reverb_test's bit-exact buses): the delay's
  * new times crossfade (DLY_XF), and the limiter is smoothed. A 6-note chord with the bass keeps the limiter
  * working (pre-limiter peaks ~2x LIM_T on ANALOG / WHEEL sounds, 60 % of the samples limited), and its 4-sample
  * attack re-attacking on every new peak of the beating chord modulated the gain at audio rate: -49 dB of
@@ -101,14 +101,14 @@ static int32_t lim_env = LIM_T;
  * loudness; the peaks the slower gain lets through (to ~25000) go into the soft clipper's near-linear part */
 static uint8_t fx_smooth;
 #if CR_FX
-static volatile uint8_t fx_off;       /* ChoralRoot's FX tap at off (cr_ui.c cu_fx_apply): no part sends into the buses */
+static volatile uint8_t fx_off;       /* Desert Island's FX tap at off (cr_ui.c cu_fx_apply): no part sends into the buses */
 static int32_t fx_sg[NPART][3];       /* each part's send gains as the last block left them (Q15: chorus, delay, reverb):
                                        * a new send, FX on / off, a CC is reached as a ramp over the block, not as a step
                                        * in what the delay and the reverb are fed (a click at every detent of Send) */
 #endif
 static int32_t lim_g = 32768;
 /* Options > USB Level = Fixed (Felucca 1.0.5's MENU > USB LEVEL FIXED, #42: record over USB with the speaker turned
- * down): the mix goes to master_out at the full MASTER level, USB audio's master pair takes that (choralroot.c's
+ * down): the mix goes to master_out at the full MASTER level, USB audio's master pair takes that (desert-island.c's
  * mix_block shim, usb_audio_stream.c), and only then does MASTER scale what the DAC gets (usb_fixed_dac, audio.c).
  * 0 (Master, the default): MASTER before master_out, as always (USB follows the knob) */
 static volatile uint8_t fx_usb_fixed;
@@ -204,7 +204,7 @@ static inline __attribute__((always_inline)) void master_loop(int32_t *o, uint32
         al = l < 0 ? -l : l;
         ar = r < 0 ? -r : r;
         a = al > ar ? al : ar;
-        if (smooth) {                /* ChoralRoot: the peak held at once, the gain eased down over ~1.5 ms */
+        if (smooth) {                /* Desert Island: the peak held at once, the gain eased down over ~1.5 ms */
             int32_t gt;
             if (a > env)
                 env = a;
@@ -291,7 +291,7 @@ CR_HOT_MASTER static __attribute__((noinline)) void master_block(int32_t *o, uin
  *   (to full scale) -> MASTER, last, into the DAC's 24-bit word (out_frac: the 7 bits under the Q15 sample, which
  *   Classic leaves at 0): the knob turns the level down and nothing else, a quiet setting keeps its resolution, and
  *   the limiter's work no longer depends on it.
- * No LOWCUT / BASS+ in it: ChoralRoot has no control for them and holds them off (cr_settings.c cr_settings_boot).
+ * No LOWCUT / BASS+ in it: Desert Island has no control for them and holds them off (cr_settings.c cr_settings_boot).
  * fx_out_want is what Options asks for (the main loop writes it), fx_out_mode what runs: a change is taken at a
  * block's start, the mix faded to nothing over OUT_FADE_BLK blocks, the chain changed at that zero with its limiter
  * at rest, and faded in again: no step in the sound. Felucca's builds never ask: Classic. */
@@ -341,7 +341,7 @@ CR_HOT_MASTER static __attribute__((noinline)) void master_block(int32_t *o, uin
  * AFTER the peak and the first samples went into the knee. One block of look-ahead and the linear glide between
  * blocks are Sloop 2.6's design (sloop-fm1 firmware/src/fx.c lim_block, GPL-3.0: LICENSING.md); the hold, the
  * release, the mean over CLN_LA_K blocks, the block maximum kept from block to block instead of a scan of the delay,
- * and the arithmetic are ChoralRoot's. CLN_LA_B divides CTL (the audio ISR's block: the block's peak is known before
+ * and the arithmetic are Desert Island's. CLN_LA_B divides CTL (the audio ISR's block: the block's peak is known before
  * its first sample goes out); a call with fewer samples (tests) takes a slower, safe way. */
 #ifndef CLN_LA_B
 #define CLN_LA_B 32u                    /* a block of the look-ahead, samples */
@@ -613,7 +613,7 @@ static __attribute__((noinline)) void out_fade(int32_t *o, uint32_t n)
     fx_out_fade = fx_out_fade == 2u * OUT_FADE_BLK + OUT_FADE_FLUSH ? 0u : (uint8_t)(fx_out_fade + 1u);
 }
 /* the mix (l, r, and Felucca's mono wet w: its chorus, delay and reverb; 0 where the mix already holds every return,
- * ChoralRoot's unit: mix_block) through its chain into out: fx_out_mode's, read once for the block */
+ * Desert Island's unit: mix_block) through its chain into out: fx_out_mode's, read once for the block */
 static inline __attribute__((always_inline)) void out_master(int32_t *out, const int32_t *l, const int32_t *r,
                                                              const int32_t *w, uint32_t n)
 {
@@ -705,7 +705,7 @@ static uint32_t div_samples(uint32_t div)
 
 
 #if CR_FX
-#include "cr_fx.c"                                   /* ChoralRoot's delay and reverb (xf_block, after the chorus) */
+#include "cr_fx.c"                                   /* Desert Island's delay and reverb (xf_block, after the chorus) */
 #else
 static uint32_t delay_samples(void)
 {
@@ -806,7 +806,7 @@ static void rev_clear(void)
 
 static int32_t part_buf[CTL];                            /* a part's block (mix_part); the fade of a model change */
 
-/* process the three buses for one block; sends in, wet stereo-equal out. (CR_FX 1, ChoralRoot's unit: only the
+/* process the three buses for one block; sends in, wet stereo-equal out. (CR_FX 1, Desert Island's unit: only the
  * chorus is left in here, and since 0.19 that unit's chorus is cr_fx.c xc_block, two taps, left and right: this one
  * tap to both sides then runs only where CR_CHORUS_MONO asks for 0.18's return, mix_block) */
 static __attribute__((unused)) void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t *rev_in,
@@ -822,7 +822,7 @@ static __attribute__((unused)) void fx_buses(const int32_t *cho_in, const int32_
     uint32_t dl = delay_samples();
     int32_t fb = song.g[G_DFDBK] * 230, col = 2000 + song.g[G_DCOLOR] * 240;
     int32_t dmix = song.g[G_DMIX] * 258, rt;
-    if (dl != fx.dly_dl) {                              /* ChoralRoot (fx_smooth): a new delay time crossfades */
+    if (dl != fx.dly_dl) {                              /* Desert Island (fx_smooth): a new delay time crossfades */
         if (fx.dly_dl && fx_smooth) {
             fx.dly_old = fx.dly_xf > DLY_XF / 2u ? fx.dly_old : fx.dly_dl;   /* (mid-fade: the nearer of the two) */
             fx.dly_xf = DLY_XF;
@@ -893,11 +893,11 @@ static int32_t send_c[CTL], send_d[CTL], send_r[CTL], wet[CTL], mix_l[CTL], mix_
 #define FX_UA_STAGE FELUCCA_UAC                         /* (1 without USB: tests/cr_align_test.c, the staging alone) */
 #endif
 #if FX_UA_STAGE
-/* USB audio's "ChoralRoot In" (usb_audio_stream.c ua_audio), one block's frames of six channels: 0-1 the master
- * (choralroot.c's mix_block shim: before the click), 2-3 the CHORD part, 4-5 the BASS part,
+/* USB audio's "Desert Island In" (usb_audio_stream.c ua_audio), one block's frames of six channels: 0-1 the master
+ * (desert-island.c's mix_block shim: before the click), 2-3 the CHORD part, 4-5 the BASS part,
  * each part's dry stereo as it goes into the mix (after DIST, LEVEL, pan and the stereo side, before the sends, the
  * FX buses and MASTER), at half level (-6 dB: a loud chord there is ~2x the limiter's threshold) and saturated to
- * 16 bits. Filled only while the computer records (ua_stage_on: the shim sets it for the block from ChoralRoot In's
+ * 16 bits. Filled only while the computer records (ua_stage_on: the shim sets it for the block from Desert Island In's
  * alternate setting); else the ISR does none of this */
 #define UA_CAP_CHANNELS 6u
 #define UA_PART_CAPTURED 2u                             /* parts 0 (CHORD) and 1 (BASS) */
@@ -939,7 +939,7 @@ static __attribute__((noinline)) void ua_parts_late(int16_t *st, uint32_t n)
 #endif
 
 /* A part's block b (sd: its stereo side, when side) at its level into the mix: the peak, the three sends (sg: their
- * gains, each moving by its dg a sample: ChoralRoot's ramp; Felucca's: the gains, dg 0), the pan, USB audio's tap
+ * gains, each moving by its dg a sample: Desert Island's ramp; Felucca's: the gains, dg 0), the pan, USB audio's tap
  * (pc). k: the block's values (MX_*). side, sends and tap are constants where a loop is built for them (the
  * mix_loop_* below): a part that sends nothing has no send in its loop, one that is not recorded no tap. Returns the
  * peak. */
@@ -1042,7 +1042,7 @@ CR_HOT_CORE static void mix_part_out(track_t *t, int32_t *b, int32_t *side, uint
     }
     {
         int32_t lv = t->p[P_LEVEL] & 127, lvl, pan = t->p[P_PAN];
-        if (t->trim && lv)                              /* the sound's trim (ChoralRoot), after LEVEL: 0.5 dB steps */
+        if (t->trim && lv)                              /* the sound's trim (Desert Island), after LEVEL: 0.5 dB steps */
             lv = clamp(lv + t->trim, 1, 127);
         lvl = LEVEL_Q12[lv];
 #if FELUCCA_VA
@@ -1129,7 +1129,7 @@ static void mix_part(track_t *t, uint32_t n)
     mix_part_out(t, part_buf, part_side, part_side_on, nr, n);
 }
 
-/* The parts that sound: Felucca's four; ChoralRoot's units play the chord and the bass part only (engines.c
+/* The parts that sound: Felucca's four; Desert Island's units play the chord and the bass part only (engines.c
  * ENG_STATE_NPART: a part above them has no engine state and takes no note: cr_out.c's midi_event and the engine's
  * routes are parts 0 / 1), so their matrix, render and mix have nothing to do. What a silent part still does to the
  * others stays: its LFO's tick (voice.c lfo_rand: part 3's S&H draws from the shared generator, whose sequence the
@@ -1142,7 +1142,7 @@ static void mix_part_idle(track_t *t, uint32_t n)
 }
 
 #if CR_CPU1
-/* ChoralRoot's second core (cr_cpu1.h, docs/DUALCORE.md): part 1's render as core 1's job, into its own buffers.
+/* Desert Island's second core (cr_cpu1.h, docs/DUALCORE.md): part 1's render as core 1's job, into its own buffers.
  * It touches trk[1] (its voices, its LFO's value, its patch, P_E0..7 during an engine fade), its engine's state
  * (eng_state[1], the engine's per-part arrays, fm6_core.c's second scratch) and these; nothing else */
 static int32_t c1_buf[CTL] __attribute__((section(".pool"))), c1_side[CTL] __attribute__((section(".pool")));

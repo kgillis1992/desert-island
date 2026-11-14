@@ -1,4 +1,4 @@
-# ChoralRoot: the fx layer is a knob row (cr_screen.h CR_K_KNOBROW) of seven pages on SELECT (docs/FX.md): FX held and
+# Desert Island: the fx layer is a knob row (cr_screen.h CR_K_KNOBROW) of seven pages on SELECT (docs/FX.md): FX held and
 # released locks it open on Sends (cr_fx_sends.txt); SELECT +1: Reverb 1 (Size / Damp / Decay / Send with their
 # glyphs); KNOB 2 turned: the Damp cell hot
 # (its value on an orange block), no popup (run with EMU_UI_LOG=0: every UI frame stays "knobrow"); 900 ms later the

@@ -1,4 +1,4 @@
-# ChoralRoot, FM6's chord voices on two cores (HISTORY 3y187; docs/FM6.md "Two cores"): tools/emu/test_cr.sh runs
+# Desert Island, FM6's chord voices on two cores (HISTORY 3y187; docs/FM6.md "Two cores"): tools/emu/test_cr.sh runs
 # this on a fresh unit (Options > Dual Core On: the emulator's core 1 runs its job inline), again with EMU_C1=thread
 # (the job, core 1's share of the chord's voices with it, on a second thread: the same WAV), EMU_C1=nostart (one
 # core: the same WAV, every voice on core 0: an FM6 voice is one budget unit, so eight and the bass fit one core's

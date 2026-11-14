@@ -1,4 +1,4 @@
-# ChoralRoot FM-1 — P5
+# Desert Island FM-1 — P5
 
 **P5** is **engine 16** (`ENGI_PROPHET`): **Melodee's** Prophet-5 engine (Kerem Kilic's fork of Felucca,
 <https://github.com/keremimo/melodee>, GPL-3.0-only; its code name `p5_`). Native Sequential programs (the 133 raw
@@ -36,7 +36,7 @@ owner's plan; it needs that store), a release note. [Open decisions](#open-decis
 
 | file | what | from |
 | --- | --- | --- |
-| `firmware/src/eng_prophet_test.c` | the engine: voices, envelopes, the sample loop, the wheel's source, the part's DC blocker; ChoralRoot's load hook, blob, deep pages | Melodee 8a3074b (+ 7cd66fb's DC blocker, 1bc4555's unpacking), the remix's three optimisations, ChoralRoot |
+| `firmware/src/eng_prophet_test.c` | the engine: voices, envelopes, the sample loop, the wheel's source, the part's DC blocker; Desert Island's load hook, blob, deep pages | Melodee 8a3074b (+ 7cd66fb's DC blocker, 1bc4555's unpacking), the remix's three optimisations, ChoralRoot |
 | `firmware/src/prophet_patch.c` | the program: the 133 raw bytes and their indices, INIT, SysEx decode / encode (model 0x32 / 0x31, 133 / 128 bytes) | Melodee, as it is (8a3074b = 1.2.1, byte for byte below the header) |
 | `tools/gen_tables.py` `p5_tables` | the engine's nine tables and `P5_KEYTRACK_HALF_Q7` | Melodee 8a3074b's expressions |
 | `tools/gen_prophet_factory.py`, `assets/prophet5-factory/` | Sequential's 200 factory programs v1.03, of which `shipped.txt` names the ones in the build -> `build/gen/melodee_prophet_factory.h` (`tools/build.py` generate()) | Melodee 1.2.1 (the packed form), + the PRESETS names, the shipped list |
@@ -50,15 +50,15 @@ owner's plan; it needs that store), a release note. [Open decisions](#open-decis
 Melodee's history of the engine: c7f1bea (prototype), 1fbeccd (playable), b351a14 (calibrated to a Rev-4 demo, the 200
 factory programs), **8a3074b** ("Lo Freq B seven octaves, free-running phase, smoother saturation": the last INTEGER
 version), f12b310 (experimental dual core: only scaffolding around the same sample code), fa64ef0 (float on the
-hardware FPU), 7cd66fb (the part's DC blocker), 1bc4555 (the bank packed), 1.2.1. ChoralRoot's build has no FPU flags
+hardware FPU), 7cd66fb (the part's DC blocker), 1bc4555 (the bank packed), 1.2.1. Desert Island's build has no FPU flags
 and keeps none, so **the DSP is 8a3074b's**, statement for statement, with these differences:
 
 | difference | why | the samples |
 | --- | --- | --- |
 | the remix's stage 36, three optimisations (`P5_STAGE36` bits): (1) an oscillator with no waveform on computes nothing; (2) the envelope's terms of the cutoff, the Poly-Mod frequency and width once a sample instead of once an oversampling pass; (4) hard sync's two phase products as 32-bit halves instead of a 64-bit multiply | fewer instructions | **bit-identical**, each alone and all three: `tests/run_prophet_test.sh` renders INIT, the shipped programs and 683 stress programs with `P5_STAGE36` 0, 1, 2, 4, 7 and compares every sample's digest |
 | the part's DC blocker (`p5_post`, Melodee 7cd66fb: integer code written after the float change, about 5 Hz) | without it 59 of the 201 presets (INIT and all 200: cd43720's count) hold a DC of more than a quarter of their RMS in a held chord (the worst 47 878 on a scale where a voice is 24 000): it would ride into the sends and the limiter | changed on purpose (`P5_DC_BLOCK=0` gives 8a3074b's output for a measurement) |
-| no `.dsp_text` / `.dsp_tables` sections: the code runs from flash, the tables are `const` | ChoralRoot's map has no such sections, RAM is the tight region, and RAM changed nothing for the effects' loops on the unit (docs/FX.md `CR_FX_RAM`). **Since 3y41 a device build has `P5_RAM=1`**: the two per-sample functions (`p5_samples` with `p5_inc` inlined, `p5_mod_samples`: 3792 B) are in `.ram_text`, because the unit said so ("Cost on the unit": the chord part 2084 -> 1533 us). The four per-sample tables stay in flash unless `CR_RAM_TABLES_P5=1` (docs/FX.md "Code in RAM") | the same |
-| the pitch bend: Melodee's `p5_update_bend` (voice.c: the program's own range byte) is not here | the part bends as ChoralRoot's other engines do, through `vmod_t` (voice.c: the channel's range, RPN 0, ±2 semitones). The program's `P5_BEND` byte is kept and unused | tested: +2 / −2 semitones measured |
+| no `.dsp_text` / `.dsp_tables` sections: the code runs from flash, the tables are `const` | Desert Island's map has no such sections, RAM is the tight region, and RAM changed nothing for the effects' loops on the unit (docs/FX.md `CR_FX_RAM`). **Since 3y41 a device build has `P5_RAM=1`**: the two per-sample functions (`p5_samples` with `p5_inc` inlined, `p5_mod_samples`: 3792 B) are in `.ram_text`, because the unit said so ("Cost on the unit": the chord part 2084 -> 1533 us). The four per-sample tables stay in flash unless `CR_RAM_TABLES_P5=1` (docs/FX.md "Code in RAM") | the same |
+| the pitch bend: Melodee's `p5_update_bend` (voice.c: the program's own range byte) is not here | the part bends as Desert Island's other engines do, through `vmod_t` (voice.c: the channel's range, RPN 0, ±2 semitones). The program's `P5_BEND` byte is kept and unused | tested: +2 / −2 semitones measured |
 | the matrix's ENV source is 0 (Melodee's voice.c asks `p5_env_source`) | as FM6's and CZ-1's here; voice.c is not touched | none on a factory program |
 | four voices a part (`P5_POLY`; Melodee: five), three budget units each as Melodee's (c176dd4: four units) | the unit's reading of five voices, [below](#measured-on-the-unit-2026-10-13); three units so that a bass does not cost the chord a voice: a measurement build, [Voices](#voices-which-keys-of-a-big-chord-sound) | a chord of more than four keys sounds four of them |
 | UNISON on a load | as Melodee's (`V_UNISON` whenever the program says so); cd43720 had left it out, the owner asked for it | [UNISON](#unison) |
@@ -76,9 +76,9 @@ user-slot scheme ([Saving](#saving)).
 
 ## The engine
 
-`FELUCCA_PROPHET` (core.h, default 0: Felucca's unit; 1 in `choralroot.c`, the emulator, `tests/regress.c`,
+`FELUCCA_PROPHET` (core.h, default 0: Felucca's unit; 1 in `desert-island.c`, the emulator, `tests/regress.c`,
 `tests/va_levels.c`). **`FELUCCA_PROPHET=0 ./build.sh` gives the image of before the engine, byte for byte**
-(`build/choralroot.bin` sha256 501a9d09.., aa5875a's: checked again for 3y39; since the favourites, 3y40, which are
+(`build/desert-island.bin` sha256 501a9d09.., aa5875a's: checked again for 3y39; since the favourites, 3y40, which are
 every engine's, the image without P5 is 57371526.., and the rule is the same: nothing of P5 outside the switch). `ENGINES[]` stays append-only (16
 after FM TONE's 15; Melodee numbers it 19); `ENGINE_ORDER` shows it **after CZ-1 and before WHEEL** (FM6, FM TONE, VA,
 CZ-1, P5, WHEEL: six engines). The display name is `ENG_P5_TEST.name`, "P5" ("Prophet" is Sequential's mark,
@@ -118,7 +118,7 @@ split: `fx.c p5x_run`; all measured by `tests/cr_prophet_test.c`, through `mix_b
 | --- | --- | --- | --- | --- |
 | **On**, core 1 running | none sounding | **up to 8** | | shared out every block: core 1 takes the odd one (1: 0 + 1; 4: 2 + 2; 5: 2 + 3; 8: 4 + 4), never more than 4 a core |
 | On | **P5** | up to 8, **first**: chord + bass together are at most 8; **at most 7 while a bass note sounds** (3y53) | **up to 4** (a UNISON key's stack; a MONO program one), as far as the chord leaves them: 4 under a chord of up to 4, 3 under 5, 2 under 6, **1 under 7 and under 8: the bass always keeps one voice** (3y53) | the bass's voices: core 1, always. The chord's: core 1 up to four with the bass's, the rest core 0 (6 + 2: core 0 four, core 1 two and the bass's two) |
-| On | FM6, VA, CZ-1, FM TONE, WHEEL: one voice (MONO, as ChoralRoot's bass is) | up to 8 | its own budget of 16 units, as before | the bass part: core 1. The chord: 4 + 4 at eight, and below that core 1 takes the smaller share when the bass sounds (4: 2 + 2; 5: 3 + 2; 7: 4 + 3) |
+| On | FM6, VA, CZ-1, FM TONE, WHEEL: one voice (MONO, as Desert Island's bass is) | up to 8 | its own budget of 16 units, as before | the bass part: core 1. The chord: 4 + 4 at eight, and below that core 1 takes the smaller share when the bass sounds (4: 2 + 2; 5: 3 + 2; 7: 4 + 3) |
 | On | another engine with many voices (a UNISON VA bass: 8) | 8 less one for every 6 budget units of the bass's sounding voices (16 units: 6 chord voices) | its own 16 units | the bass part and up to 4 - that many chord voices: core 1 |
 | **Off**, or core 1 not started, failed or given up | none sounding, or another engine | **up to 4** (three budget units each: 4 x 3 + a VA or FM6 bass's 2 = 14 of the one core's 16) | the shared 16 units, as before | core 0 |
 | Off | **P5** | **3 while the bass sounds**, 4 when it does not | **1** (a UNISON program too: one voice, at its stack's level, [Level](#level-3y46)) | core 0 |
@@ -142,7 +142,7 @@ split: `fx.c p5x_run`; all measured by `tests/cr_prophet_test.c`, through `mix_b
   readings that ran late (2814 us of 2902 from flash, 17 late halves; P5 on both parts with three effects about
   3050 us by the second reading, 105 %), and a chord that is four voices for 6 ms and then loses one to the overload
   shed at every strike is worse than one that is three from the start. The bass's one voice comes before the
-  chord's fourth (a bass under every chord is how ChoralRoot plays). `-DP5_ONE_POOL=5`: four and one, the owner's
+  chord's fourth (a bass under every chord is how Desert Island plays). `-DP5_ONE_POOL=5`: four and one, the owner's
   words alone (built, `tests/run_prophet_test.sh` builds and runs it).
 - **A chord struck over its own release** (a progression, the bass's key in the chord's block): every chord note
   sounds and the bass has what is left (six-note chords: two of its four; seven: one; eight: seven chord notes
@@ -588,7 +588,7 @@ experiment of docs/FX.md "Code in RAM" (packages B, C, D); P5's own per-block co
 1012 instructions with 86 conditional branches; 17 of them test a switch of the program, the rest are a sample's own
 (an oscillator's edge, a clamp, the filter's coefficients kept or set up). The tool finds the 17 from the listing (the
 compiler reads the switch bytes before the loop: the code before the loop is evaluated for what the program alone
-decides), fixes them for a program and counts the paths through the loop of `build/choralroot.dis`:
+decides), fixes them for a program and counts the paths through the loop of `build/desert-island.dis`:
 
 - **hit**: no oscillator edge in the sample, the filter's coefficients as the sample before (an envelope at rest, no
   modulation of the cutoff);
@@ -643,7 +643,7 @@ a count.)
 program (sync, audio-rate Poly-Mod, a 500 Hz wheel on every destination) with distortion, chorus, delay, reverb and
 USB audio running peaked at **2158 us (SSI) / 2009 us (Curtis)** of the half's 2902, no late block. Those figures are
 of an older DSP (before b351a14's exponential Poly-Mod, which its author puts at +8 % on the host, and before 8a3074b),
-with the sample loop and four tables in RAM, and with Melodee's effects, not ChoralRoot's. ChoralRoot's five voices
+with the sample loop and four tables in RAM, and with Melodee's effects, not Desert Island's. Desert Island's five voices
 of a plain two-saw program from flash read 2033 us for the part alone: the same order, and late where Melodee's were
 not. **RAM for the hot code does buy time** (3y41, below: four voices 2084 -> 1533 us); whether it buys the fifth
 voice back is not measured.
@@ -729,7 +729,7 @@ changes nothing (a sounding chord keeps its notes).
 | the same gesture on every one of the 200 programs | 1200 | the only programs that differ from their reference by more than 2.5 × are those with a slow filter attack (FANTASTIC 5, ANOTHER OCEAN: the second strike finds the filter already open), as it should be |
 | the emulator, dry (`tools/emu/scripts/cr_prophet_crackle.txt` in `test_cr.sh`) | 1 | `wavclicks.py`: no jump, no hole, no burst inside the sound |
 
-So nothing in ChoralRoot's wiring of the engine, in the four-voice cap or in Melodee's sample path shows a fault for
+So nothing in Desert Island's wiring of the engine, in the four-voice cap or in Melodee's sample path shows a fault for
 this sequence **on the host**. Melodee has no later integer fix to take: after 8a3074b its engine is float (fa64ef0);
 the two integer pieces since (the DC blocker, the packed bank) are here.
 
@@ -772,7 +772,7 @@ half (the files 6 and 7 are an edit of the output, not a model of the ISR).
 `shed_over_halves`, `shed_last_us`, `voices_faded`, `voices_stolen`, and a line "overload: ..". Until now
 `voices_shed` was on the console alone.
 
-**To do on the unit** (`build/scratch/p5-fav/choralroot-p5-crackle-fix-all200.fwsc`: this tree with all 200; for
+**To do on the unit** (`build/scratch/p5-fav/desert-island-p5-crackle-fix-all200.fwsc`: this tree with all 200; for
 the crackle it fixes nothing, it counts):
 
 1. `python3 tools/fm1_install.py --debug` once (clears the counters); P5, place 16, dry, no bass; make it crackle;
@@ -783,7 +783,7 @@ the crackle it fixes nothing, it counts):
    - `shed_voices` > 0 and `stale_halves` 0: the shed (3) was heard.
    - `voices_faded` in the hundreds for a handful of chords: the circle (4).
    - all quiet: the unit rendered it that way (5).
-2. **Record it over USB** (ChoralRoot In) while listening to the unit's own output: the recording is taken from the
+2. **Record it over USB** (Desert Island In) while listening to the unit's own output: the recording is taken from the
    render, before the DAC. In the recording: rendered (4, 5). Heard but not in the recording: the DAC replayed (1, 2).
 3. Options > Dual Core Off, restart, the same.
 4. Is the five-note chord needed? Minor + 9 twice; the same on place 15 and 17; does it stop when the keys are let
@@ -797,7 +797,7 @@ cores; a late half; MIDI in, the looper, a bass, the effects' tails under the ge
 
 ## The click at a release's end (3y44: found and fixed)
 
-Found by the sweep's "silent after the release" rule, on other programs than the owner's. **A fault in ChoralRoot's
+Found by the sweep's "silent after the release" rule, on other programs than the owner's. **A fault in Desert Island's
 wiring of the part's DC blocker** (`p5_post`: Melodee 7cd66fb's output capacitor, 5 Hz, put into integers here; "with
 no voice it starts afresh"). Afresh was the block after the part's last voice ended, whatever the capacitor still
 held. The oscillators are unipolar, so a chord carries the mixer's DC up to the VCA; when the VCA closes faster than
@@ -858,7 +858,7 @@ on the host with all 200 programs; not a pass / fail suite).
 
 ### An unplayed part
 
-**Why part 1 cost 1.3 ms: it was playing.** With Bass on, ChoralRoot's bass follows every chord (cr_engine.c: a
+**Why part 1 cost 1.3 ms: it was playing.** With Bass on, Desert Island's bass follows every chord (cr_engine.c: a
 bass note under each chord, whatever the hands do; "not playing a bass" still sounds one), and a loop's recorded
 bass notes play the part too. What it then costs, counted on the host (`p5_probe cost`: fx.c's own stage marks around
 part 1's matrix and render; us / half is emu.c's estimate, instructions / 259, which for this engine reads **1.6 to
@@ -1230,7 +1230,7 @@ a load, MIDI, a test that writes the bytes itself), then the eight macros and th
 skip the 55-byte loop, but every writer would have to count, and the tests and `tools/p5_probe.c` write the bytes
 directly: not taken. `-DP5_COEF_CACHE=0` is the old code (a measurement).
 
-**Counted from the listing** (`build/choralroot.dis`, the device compiler): `p5_render` 497 -> 366 instructions, 10
+**Counted from the listing** (`build/desert-island.dis`, the device compiler): `p5_render` 497 -> 366 instructions, 10
 -> 8 divides (each voice, each block: about 131 instructions and two divides fewer, about 0.6 us a voice a block,
 2.6 us a voice a half at 205 instructions a us; eight voices about 20 us a half, 0.7 % of it); `p5_block` 210 -> 245
 (the compare: +35 a part a block) and `p5_coef_update` 161 when a value moves. tests/target_budget.txt: `p5_block` 29
@@ -1427,7 +1427,7 @@ does. **Goldens: all 49 P5 renders change** (the level), the 197 of the other en
   pair and on P5 with a P5 bass (`perf_p.txt`): the inline job's WAV. `tests/target_budget.txt`: `p5_block` 7 -> 18
   (two short loops where the idle part had none: the weight counts loops, the instructions fell). The goldens: none
   changed (the regression plays with Felucca's steal, a voice restarted in place, `voice_fade_steal` 0: the new
-  fade belongs to ChoralRoot's fade-and-defer steal and is not reached there; and the idle part renders the same
+  fade belongs to Desert Island's fade-and-defer steal and is not reached there; and the idle part renders the same
   samples).
 - `tests/run_prophet_test.sh`: the stage-36 identity (above), `FELUCCA_P5_FACTORY=0`, and **the list**: the test
   built with all 200 and with a list of seven passes; a program's render is the same samples in each build; a
@@ -1485,7 +1485,7 @@ leaves to the owner:
 1. **The list itself**: the 48 were chosen from the parameters, not by ear. Edit `shipped.txt` after playing
    ([the steps](#the-shipped-list)).
 2. ~~**Sequential's data in a release at all** (`FELUCCA_P5_FACTORY`): the data are Sequential's ("no licence
-   granted", as Melodee words it and as ChoralRoot words Casio's CZ-1 tones). 48 programs are 4.7 KB of flash, 200 are
+   granted", as Melodee words it and as Desert Island words Casio's CZ-1 tones). 48 programs are 4.7 KB of flash, 200 are
    18.6.~~ **Decided (the owner, 2026-10-13, HISTORY 3y51):** a release ships exactly the 115 programs that
    `assets/prophet5-factory/shipped.txt` lists (his favourites), not the other 85; and those 85 are not offered on the
    site either (2026-10-14, 3y55). The data stay Sequential's (LICENSING.md).

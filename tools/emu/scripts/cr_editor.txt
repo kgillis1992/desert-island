@@ -1,4 +1,4 @@
-# ChoralRoot: the sound editor (firmware/src/cr_edit.c, docs/EDITOR.md) on LUSH PAD (OPT + PRESETS: the VA, its first preset). Groups ->
+# Desert Island: the sound editor (firmware/src/cr_edit.c, docs/EDITOR.md) on LUSH PAD (OPT + PRESETS: the VA, its first preset). Groups ->
 # screens -> lanes. EDIT tap: OSC screen 1 (the four oscillators, OSC 1 on the knobs); SELECT +1: OSC 2, KNOB 3 -2: its
 # COARSE two detents (hot); OSC (printed FX) tap: screen 2 (the "+" stack, OSC 2 kept); tap: screen 3, the mixer
 # (KNOB 2 -1: OSC 2's LEVEL); FILT (SEL): KNOB 1 +1 the cutoff (CUT RES FTYPE FENV), SELECT +1: row B; ENV: KNOB 2 +1 (DEC), SELECT runs

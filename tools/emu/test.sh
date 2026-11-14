@@ -3,7 +3,7 @@
 # Headless acceptance of the FM-1 emulator (no window, no audio device, deterministic):
 #   sh tools/emu/test.sh            builds build/host/emu when a source is newer, runs tools/emu/scripts/*
 # Checks: a 300 ms press of D4 (computer key S) lights its LED and renders sound; the power-on screen is written; two runs
-# give the same LCD and the same audio; then ChoralRoot's own acceptance (test_cr.sh). (scripts/sel.txt,
+# give the same LCD and the same audio; then Desert Island's own acceptance (test_cr.sh). (scripts/sel.txt,
 # knobs.txt and acceptance.txt were Felucca's UI: no longer run.)
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -49,7 +49,7 @@ same "$OUT/key_a.wav" "$OUT/again/key_a.wav" && ok "same audio on a second run" 
 
 echo "timing (headless, render of one 128-frame block):"
 grep '^audio: [0-9]* blocks' "$OUT/key_a.log" | sed 's/^/  /'
-echo "ChoralRoot (tools/emu/test_cr.sh)"
+echo "Desert Island (tools/emu/test_cr.sh)"
 sh tools/emu/test_cr.sh | sed 's/^/  /' | tee "$OUT/test_cr.txt"
 tail -1 "$OUT/test_cr.txt" | grep -q PASS || fail=1
 [ $fail -eq 0 ] && echo "PASS" || echo "FAIL"

@@ -8,7 +8,7 @@
 // - the texts: every data-t key and every error code fm1ota.js throws has an English text
 // - the page as make_site.py inlines it (the libraries make_site.py names, META for 0.1 / FM-1_920) runs against a
 //   DOM stub and a simulated FM-1 (after test_web.mjs's FakeFM1): no Web MIDI, package load, install, resume,
-//   errors, the backup before an install (Felucca's data saved to a file, then offered back on ChoralRoot), Skip backup,
+//   errors, the backup before an install (Felucca's data saved to a file, then offered back on Desert Island), Skip backup,
 //   no backup possible (confirm), Back up and Restore, and the return to official V15 (backup, confirm first, nothing
 //   written when it is declined)
 // - the Sounds section (fm1sounds.js, docs/SOUNDS.md): Read sounds -> the table, Export -> a sound file, Rename (the
@@ -22,7 +22,7 @@
 //   MIDI or the network
 // - Advanced > Hardware fallback (docs/DUALCORE.md "Two packages"): a release with a single-core package offers
 //   Standard / Single core; the variant chosen is the file fetched, verified and written; no choice without one; the
-//   read-back of "ChoralRoot X.Y 1-core"; ?demo=single; the version parsers on the suffixed string
+//   read-back of "Desert Island X.Y 1-core"; ?demo=single; the version parsers on the suffixed string
 // - beta releases ("beta": true, X.Y-betaN): hidden until "Show beta releases" is ticked (localStorage), badge and
 //   note, the newest stable the default, an FM-1 on a beta told so; the version order (X.Y-1 < X.Y-betaN < X.Y)
 
@@ -71,7 +71,7 @@ ok(["snd-read", "snd-file", "snd-table", "snd-rows"].every((id) => html.includes
    ["readSounds", "writeSounds", "parseSoundObjects", "exportSound", "importSound", "renameSound", "deleteSound", "readSoundFile",
     "soundFileName", "soundsRun", "renderSounds"].every((f) => html.includes(f)) &&
    html.indexOf('id="sounds"') > html.indexOf('data-t="bkTitle"'), "page: the Sounds section (after Back up and restore): Read sounds, the table, the file input");
-ok(html.includes("<title>ChoralRoot FM-1 · installer</title>") && /<html lang="en">/.test(html), "page: title and lang");
+ok(html.includes("<title>Desert Island FM-1 · installer</title>") && /<html lang="en">/.test(html), "page: title and lang");
 ok(html.includes('href="../../"') && ["LICENSING.md", "LICENSE\"", "LICENSES/Apache-2.0.txt", "LICENSES/\""].every((p) => html.includes(`href="../../firmware/${p}`)),
   "page: link to the landing page and the licence links");
 ok(html.includes("https://github.com/Quixotic7/ChoralRootFM1") && html.includes("https://github.com/hugelton/Felucca") &&
@@ -98,12 +98,12 @@ ok(sayKeys.every((k) => typeof en[k] === "string"), `texts: every key the script
 const tfKeys = [...scriptOf(html).matchAll(/\btf\("([A-Za-z]+)"/g)].map((m) => m[1]);
 ok(tfKeys.length >= 4 && tfKeys.every((k) => typeof en[k] === "string"), `texts: every key tf() fills has a text (${tfKeys.length})`);
 ok(["sndTitle", "sndText", "sndAll", "sndReadGo", "sndColSlot", "sndColName", "sndColEngine", "sndColPatch"].every((k) => dataT.includes(k) && en[k]) &&
-   ["sndNeedCr", "sndExport", "sndImport", "sndRename", "sndDelete", "sndEmpty"].every((k) => en[k]) && /ChoralRoot/.test(en.sndNeedCr),
+   ["sndNeedCr", "sndExport", "sndImport", "sndRename", "sndDelete", "sndEmpty"].every((k) => en[k]) && /Desert Island/.test(en.sndNeedCr),
    "texts: the Sounds section's data-t keys and its statuses");
 
 /* -------------------------------------------------------- (d) status line --- */
-const tpl = html.match(/say\((`ChoralRoot \$\{meta\.version\} · \$\{meta\.product\}`)\)/);
-ok(tpl && new Function("meta", `return ${tpl[1]}`)(META) === "ChoralRoot 0.1 · FM-1_920", "status: `ChoralRoot ${meta.version} · ${meta.product}` -> ChoralRoot 0.1 · FM-1_920");
+const tpl = html.match(/say\((`Desert Island \$\{meta\.version\} · \$\{meta\.product\}`)\)/);
+ok(tpl && new Function("meta", `return ${tpl[1]}`)(META) === "Desert Island 0.1 · FM-1_920", "status: `Desert Island ${meta.version} · ${meta.product}` -> Desert Island 0.1 · FM-1_920");
 
 /* ------------------------------------------- (c) the page as make_site inlines it --- */
 // make_site.py's strip_module and the libraries it inlines (read from make_site.py, so the test follows it)
@@ -271,8 +271,8 @@ function backupSide(version, ids, objs = [], uid = null) {   // uid: the unit's 
       return [op, id, 0];
     }
     if (cmd >= 11 && cmd <= 14) { if (cmd >= 13) b.log.push(32 + a[0]); return cmd === 12 ? [a[0], a[1], a[2], a[3], 0] : [a[0], 0]; }
-    if (cmd === 72 && /^ChoralRoot/.test(version)) { b.restarts++; return [0]; }
-    if (cmd === 76 && /^ChoralRoot/.test(version)) { b.selected = a.slice(0, 3); return a.length === 3 && a[0] <= 1 ? [0] : null; }   // SELECT (part, engine, position)
+    if (cmd === 72 && /^(?:ChoralRoot|Desert Island)/.test(version)) { b.restarts++; return [0]; }
+    if (cmd === 76 && /^(?:ChoralRoot|Desert Island)/.test(version)) { b.selected = a.slice(0, 3); return a.length === 3 && a[0] <= 1 ? [0] : null; }   // SELECT (part, engine, position)
     return null;
   };
   return b;
@@ -290,8 +290,8 @@ const midiOf = (dev) => ({ requestMIDIAccess: async () => dev.access });
 
 const image = logicalImage(raw);
 ok(productOf(raw) === META.product, "test package: identity FM-1_920");
-const built920 = join(HERE, "../build/choralroot.fwsc");
-if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product, "build/choralroot.fwsc: identity FM-1_920");
+const built920 = join(HERE, "../build/desert-island.fwsc");
+if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product, "build/desert-island.fwsc: identity FM-1_920");
 
 // no Web MIDI: the top level runs, the texts are applied, the status says why
 {
@@ -300,7 +300,7 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   ok(!p.error, `no Web MIDI: the page's top-level code runs${p.error ? " (" + p.error.message + ")" : ""}`);
   ok(p.$.status.textContent === en.nomidi, "no Web MIDI: status = the nomidi text");
   ok(p.withT.every((e) => e.textContent && !e.textContent.includes("{version}")) &&
-     p.withT.find((e) => e.dataset.t === "beta").textContent.startsWith("ChoralRoot 0.1 is a first public beta"),
+     p.withT.find((e) => e.dataset.t === "beta").textContent.startsWith("Desert Island 0.1 is a first public beta"),
      "no Web MIDI: every data-t element has its text ({version} = 0.1)");
   ok(p.document.documentElement.lang === "en" && p.$.go.disabled && p.$["stock-go"].disabled, "no Web MIDI: lang en, Install and stock buttons disabled");
 }
@@ -310,7 +310,7 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   const dev = new FakeFM1(image);
   const p = runPage({ navigator: midiOf(dev), fetch: pkgFetch(raw) });
   await settle();
-  ok(!p.error && p.$.status.textContent === "ChoralRoot 0.1 · FM-1_920" && !p.$.go.disabled, "load: status ChoralRoot 0.1 · FM-1_920, Install enabled");
+  ok(!p.error && p.$.status.textContent === "Desert Island 0.1 · FM-1_920" && !p.$.go.disabled, "load: status Desert Island 0.1 · FM-1_920, Install enabled");
 
   let guarded = null;
   dev.onServe = (n) => { if (n === 2) { let prevented = false; p.win.l.beforeunload({ preventDefault: () => { prevented = true; }, returnValue: "" }); guarded = prevented && p.$.go.disabled; } };
@@ -326,7 +326,7 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
     "install: the stock firmware does not answer the backup -> asked once to install without one");
 }
 
-// install over Felucca: the backup first (a file), then ChoralRoot, then the backup offered back and restored
+// install over Felucca: the backup first (a file), then Desert Island, then the backup offered back and restored
 {
   const fel = backupSide("FELUCCA 1.0", BACKUP_IDS, feluccaData()), cr = backupSide("ChoralRoot 0.1", CR_BACKUP_IDS);
   const dev = new FakeFM1(image, { identity: "FM-1_910", bk: (id) => (id === "FM-1_910" ? fel : id === "FM-1_920" ? cr : null) });
@@ -337,7 +337,7 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
     `over Felucca: the backup saved first (${p.downloads[0]?.name})`);
   ok(dev.identity === "FM-1_920" && dev.bad === 0 && p.confirms.length === 1 && p.confirms[0] === en.restoreOffer, "over Felucca: installed, then the restore offered");
   ok(cr.log.join() === "6,7,8,1" && cr.objs.get(1).length === 572 && cr.objs.get(6).every((v, i) => v === feluccaData()[3][1][i]) && cr.restarts === 1,
-    "over Felucca: its settings, banks, FM6 bank restored on ChoralRoot (no samples: all-synth), then RESTART");
+    "over Felucca: its settings, banks, FM6 bank restored on Desert Island (no samples: all-synth), then RESTART");
   ok(p.$.status.textContent.startsWith(en.restored) && p.$.status.textContent.includes("current music") && p.$.status.textContent.includes("project 1"),
     `over Felucca: the status lists what was restored and what stays in the file`);
 }
@@ -360,15 +360,15 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   await p.$.go.fire("click");
   ok(p.confirms.length === 1 && dev.upgrades === 0 && p.$.status.textContent === en.cancelled && !p.$.go.disabled, "no backup, declined: nothing written, unlocked");
 }
-// an update of ChoralRoot over ChoralRoot: backed up, no restore offered (its flash stays)
+// an update of Desert Island over Desert Island: backed up, no restore offered (its flash stays)
 {
   const cr = backupSide("ChoralRoot 0.1", CR_BACKUP_IDS, crData());
   const dev = new FakeFM1(image, { identity: "FM-1_920", bk: (id) => (id.startsWith("ota-") ? null : cr) });
   const p = runPage({ navigator: midiOf(dev), fetch: pkgFetch(raw) });
   await settle();
   await p.$.go.fire("click");
-  ok(p.downloads.length === 1 && /^choralroot-backup-/.test(p.downloads[0].name) && !p.confirms.length && !cr.log.length && p.$.status.textContent === en.done,
-    "ChoralRoot over ChoralRoot: backed up, no restore offered");
+  ok(p.downloads.length === 1 && /^desert-island-backup-/.test(p.downloads[0].name) && !p.confirms.length && !cr.log.length && p.$.status.textContent === en.done,
+    "Desert Island over Desert Island: backed up, no restore offered");
 }
 // HISTORY 3y231: a release after 0.29.2 no longer moves 0.21's 32 sounds into the pool. An FM-1 on ChoralRoot 0.21 or
 // older is asked first (install 0.29.2 first to keep them); declined: nothing written. 0.22 and later, or 0.29.2 itself
@@ -380,13 +380,13 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   for (const [unitV, relV, answer, asked] of [["0.21", "0.30", false, true], ["0.21", "0.30", true, true],
                                                ["0.20", "0.30", true, true], ["0.22", "0.30", true, false],
                                                ["0.22-beta1", "0.30", true, false], ["0.21", "0.29.2", true, false]]) {
-    const cr = backupSide("ChoralRoot " + unitV, CR_BACKUP_IDS, crData());
+    const cr = backupSide("Desert Island " + unitV, CR_BACKUP_IDS, crData());
     const dev = new FakeFM1(image, { identity: "FM-1_920", bk: (id) => (id.startsWith("ota-") ? null : cr) });
     const p = runPage({ navigator: midiOf(dev), fetch: pkgFetch(raw), confirm: () => answer, page: relPage(relV) });
     await settle();
     await p.$.go.fire("click");
     const q = p.confirms.filter((m) => m === stepText(unitV, relV));
-    const what = `ChoralRoot ${unitV} -> ${relV}`;
+    const what = `Desert Island ${unitV} -> ${relV}`;
     if (!asked) ok(!q.length && !p.confirms.length && p.$.status.textContent === en.done, `${what}: no pool question, installed`);
     else if (answer) ok(q.length === 1 && p.confirms.length === 1 && p.$.status.textContent === en.done, `${what}: asked (via 0.29.2), confirmed, installed`);
     else ok(q.length === 1 && dev.upgrades === 0 && !p.downloads.length && p.$.status.textContent === en.cancelled && !p.$.go.disabled,
@@ -408,7 +408,7 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   URL.createObjectURL = realCreate;
   const file = blobText && JSON.parse(blobText);
   ok(p.downloads.length === 1 && p.$.status.textContent.startsWith(en.backupSaved) && file && file.firmware === "ChoralRoot 0.1" &&
-     file.objects.length === CR_BACKUP_IDS.length, "Back up: the file holds ChoralRoot's 17 objects");
+     file.objects.length === CR_BACKUP_IDS.length, "Back up: the file holds Desert Island's 17 objects");
   const blank = backupSide("ChoralRoot 0.1", CR_BACKUP_IDS);
   dev.bk = () => blank;
   p.$["restore-file"].files = [{ text: async () => "{\"format\":\"other\"}" }];
@@ -538,7 +538,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   const stockImage = Uint8Array.from({ length: 0x2000 }, (_, i) => (i * 7) & 0xFF);
   const prelude = "validateStockPackage = async (b) => ({ product: \"FM-1_015\", image: __stockImage, sha256: \"test\" });";
   const v15 = { size: STOCK_V15_SIZE, arrayBuffer: async () => new ArrayBuffer(STOCK_V15_SIZE) };
-  const TOP = "ChoralRoot 0.1 · FM-1_920";       // what the install card says when the package is loaded
+  const TOP = "Desert Island 0.1 · FM-1_920";       // what the install card says when the package is loaded
   const sst = (p) => p.$["stock-status"].textContent;
   const stockPage = (dev, answer) => runPage({ navigator: midiOf(dev), fetch: pkgFetch(raw), prelude, extra: { __stockImage: stockImage }, confirm: () => answer });
   const stockRun = async (dev, answer) => {
@@ -580,7 +580,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   let dev = crDev();
   let r = await stockRun(dev, false);
   ok(r.wrong && r.valid, "stock: a file of the wrong size is refused, the V15 (stub) accepted: said in the section, which is opened");
-  ok(r.p.downloads.length === 1 && /^choralroot-backup-/.test(r.p.downloads[0].name), "stock: the backup is saved first");
+  ok(r.p.downloads.length === 1 && /^desert-island-backup-/.test(r.p.downloads[0].name), "stock: the backup is saved first");
   ok(r.p.confirms.length === 1 && r.p.confirms[0] === confirmText && dev.upgrades === 0 && dev.served === 0 && !r.p.$["stock-go"].disabled,
     "stock: declined -> confirm asked once, nothing written, unlocked");
   ok(sst(r.p) === en.cancelled && r.p.$.status.textContent === TOP && r.p.$["stock-done"].hidden && r.p.$["stock-interrupted"].hidden && r.p.$["stock-bar"].value === 0,
@@ -596,11 +596,11 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   await settle();
   pRun.$["stock-file"].files = [v15];
   await pRun.$["stock-file"].fire("change");
-  pRun.$.done.hidden = false; pRun.$.bar.value = 100;   // as after an install of ChoralRoot in this page
+  pRun.$.done.hidden = false; pRun.$.bar.value = 100;   // as after an install of Desert Island in this page
   await pRun.$["stock-go"].fire("click");
   r = { p: pRun };
   ok(r.p.confirms.length === 1 && r.p.downloads.length === 1 && sst(r.p) === en.done && dev.bad === 0 && dev.identity === "FM-1_015",
-    "stock: confirmed -> backup, ChoralRoot -> loader -> FM-1_015, status Done (in the section)");
+    "stock: confirmed -> backup, Desert Island -> loader -> FM-1_015, status Done (in the section)");
   const wr = seen.filter((s) => s.loader && s.st === en.write), bars = seen.map((s) => s.bar);
   ok(wr.length >= 6 && rises(wr.map((s) => s.bar)) >= 5 && seen.some((s) => !s.loader && s.st === en.verify && s.bar > 0) && climbs(bars, 9) &&
      r.p.$["stock-bar"].value === 100, `stock: the bar moves through the check and the write, never back, 100 only at the end (${shown(bars)} 100)`);
@@ -617,12 +617,12 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
      "stock: the status line is scrolled into view at the start; the section shows the run's log lines (the main log has them too)");
   r.p.$.stock.open = false; r.p.$.stock.fire("toggle");
   ok(r.p.$.stock.open === true, "stock: the section cannot be folded over its done panel");
-  // an install of ChoralRoot after the return reports in the install card again
+  // an install of Desert Island after the return reports in the install card again
   dev.onServe = null; dev.image = image; dev.loader = "ota-FM-1_920"; dev.final = "FM-1_920";
   await r.p.$.go.fire("click");
   ok(r.p.$.status.textContent === en.done && r.p.$.bar.value === 100 && r.p.$.done.hidden === false && dev.identity === "FM-1_920" && dev.bad === 0 &&
      sst(r.p) === en.done && r.p.$["stock-bar"].value === 100 && !/^verify/m.test(r.p.$["stock-log"].textContent.split("done FM-1_015")[1] || "x"),
-     "stock: an install of ChoralRoot afterwards reports in the install card (status, bar, done panel), not in the section");
+     "stock: an install of Desert Island afterwards reports in the install card (status, bar, done panel), not in the section");
 
   // interrupted while writing: the guidance in the section; the resume box and the same file finish it
   dev = crDev();
@@ -737,8 +737,8 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   URL.createObjectURL = realCreate;
   let sound = null;
   try { sound = readSoundFile(blobText); } catch (e) { console.log(String(e)); }
-  ok(p.downloads.at(-1)?.name === "choralroot-sound-U01-MY_PAD.json" && sound && sound.name === "MY PAD" && sound.engine === 13 &&
-     sound.patch && sound.patch.length === 110 && p.$.status.textContent === en.sndExported + "choralroot-sound-U01-MY_PAD.json" && !cr.log.length,
+  ok(p.downloads.at(-1)?.name === "desert-island-sound-U01-MY_PAD.json" && sound && sound.name === "MY PAD" && sound.engine === 13 &&
+     sound.patch && sound.patch.length === 110 && p.$.status.textContent === en.sndExported + "desert-island-sound-U01-MY_PAD.json" && !cr.log.length,
      "sounds: Export U01 -> a download readSoundFile accepts (VA with its patch), nothing written");
 
   name = "NEW BASS";
@@ -787,7 +787,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   await settle();
   await p.$["snd-read"].fire("click");
   ok(p.$.status.textContent === en.sndNeedCr && p.$["snd-table"].hidden === true && !fel.log.length && !p.$["snd-read"].disabled,
-     "sounds: on Felucca -> the status says the Sounds need ChoralRoot, nothing read or written");
+     "sounds: on Felucca -> the status says the Sounds need Desert Island, nothing read or written");
 }
 
 {
@@ -839,8 +839,8 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   await settle();
   URL.createObjectURL = realCreate;
   const got = blob ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array(0);
-  ok(p.downloads.at(-1)?.name === "choralroot-sound-U02-TINE_2.syx" && got.length === 163 && got[0] === 0xF0 && got[1] === 0x43 && got[162] === 0xF7 &&
-     eq(parseSyx(got).voices[0], fm6BlobToVced(fBlob)) && p.$.status.textContent === en.sndSyxSaved + "choralroot-sound-U02-TINE_2.syx" && !cr.log.length,
+  ok(p.downloads.at(-1)?.name === "desert-island-sound-U02-TINE_2.syx" && got.length === 163 && got[0] === 0xF0 && got[1] === 0x43 && got[162] === 0xF7 &&
+     eq(parseSyx(got).voices[0], fm6BlobToVced(fBlob)) && p.$.status.textContent === en.sndSyxSaved + "desert-island-sound-U02-TINE_2.syx" && !cr.log.length,
      "syx: Export .syx on U02 (FM6) -> a 163-byte DX7 voice download, nothing written");
   blob = null;
   URL.createObjectURL = (b) => { blob = b; return "blob:syx"; };
@@ -848,7 +848,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   await settle();
   URL.createObjectURL = realCreate;
   const gotCz = blob ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array(0);
-  ok(gotCz.length === 295 && eq(parseSyx(gotCz).tones[0], fTone) && p.downloads.at(-1)?.name === "choralroot-sound-U03-HORNS.syx",
+  ok(gotCz.length === 295 && eq(parseSyx(gotCz).tones[0], fTone) && p.downloads.at(-1)?.name === "desert-island-sound-U03-HORNS.syx",
      "syx: Export .syx on U03 (CZ-1) -> a 295-byte tone dump");
 
   const syxFile = (bytes) => [{ text: async () => { throw new Error("text() of a .syx"); }, arrayBuffer: async () => bytes.slice().buffer }];
@@ -908,7 +908,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   // a click on the "Other versions" button of v (the page finds it with closest("[data-ver]"))
   const choose = (p, v) => p.$.versions.l.click({ target: { closest: (sel) => (sel === "[data-ver]" ? { dataset: { ver: v }, disabled: false } : null) } });
   const unesc = (s) => s.replace(/&quot;/g, "\"").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&");
-  const crSide = (v) => backupSide("ChoralRoot " + v, CR_BACKUP_IDS, crData());
+  const crSide = (v) => backupSide("Desert Island " + v, CR_BACKUP_IDS, crData());
   const label = (v) => en.installV.replace("{version}", v);
   const rel = (v) => list.releases.find((r) => r.version === v);
   const chips = (p) => [...p.$.versions.innerHTML.matchAll(/data-ver="([^"]+)" aria-pressed="(true|false)"/g)].map((m) => m[1] + (m[2] === "true" ? "*" : "")).join();
@@ -953,11 +953,11 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     await settle();
     ok(!p.error, `versions: the page runs with the real list${p.error ? " (" + p.error.stack + ")" : ""}`);
     const n = unesc(p.$.notes.innerHTML), v = p.$.versions.innerHTML;
-    ok(!p.$.go.disabled && p.$.go.textContent === label(newest) && p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920` && fetched.join() === pkgOf(newest) &&
+    ok(!p.$.go.disabled && p.$.go.textContent === label(newest) && p.$.status.textContent === `Desert Island ${newest} · FM-1_920` && fetched.join() === pkgOf(newest) &&
        p.$.nomidi.hidden === true && p.$["not-newest"].hidden === true && p.$.done.hidden === true && p.$.unit.hidden === true,
        `at once: Install is enabled with no click before it and says "${p.$.go.textContent}"; only the newest package was fetched`);
-    ok(p.$.rel.innerHTML.includes(`<b>ChoralRoot ${newest}</b> · ${dateOf(rel(newest).date)}`) && p.$.rel.innerHTML.includes(en.chNewest) && !p.$.rel.innerHTML.includes(en.chOld),
-       `what is new: "ChoralRoot ${newest} · ${dateOf(rel(newest).date)}" over the button, marked Newest`);
+    ok(p.$.rel.innerHTML.includes(`<b>Desert Island ${newest}</b> · ${dateOf(rel(newest).date)}`) && p.$.rel.innerHTML.includes(en.chNewest) && !p.$.rel.innerHTML.includes(en.chOld),
+       `what is new: "Desert Island ${newest} · ${dateOf(rel(newest).date)}" over the button, marked Newest`);
     ok(n.includes(`<h2>${en.chNew.replace("{version}", newest)}</h2>`) && rel(newest).bullets.every((b) => n.includes(b)) && rel(newest).notes.every((b) => n.includes(b)) &&
        n.includes(`/docs/releases/${newest}.md"`) && n.includes(en.chNotes) && !n.includes("<details") && !n.includes(en.chBackFull),
        `what is new: "New in ${newest}" with every bullet of web/releases.json at once, and the link to the full notes`);
@@ -974,11 +974,11 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        "the files: a download link, the sha256, the full notes and the source at its tag for each version");
     await p.$.go.fire("click");
     ok(dev.identity === "FM-1_920" && dev.bad === 0 && dev.served > 8 && p.$.status.textContent === en.done &&
-       p.$.log.textContent.includes(`install: ChoralRoot ${newest} (choralroot-${newest}.fwsc)`), `at once: one click on Install wrote ${newest} (${dev.served} reads)`);
+       p.$.log.textContent.includes(`install: Desert Island ${newest} (choralroot-${newest}.fwsc)`), `at once: one click on Install wrote ${newest} (${dev.served} reads)`);
     ok(p.$.done.hidden === false && p.$["done-line"].textContent === en.dnLine.replace("{version}", newest) && p.$.interrupted.hidden === true && !p.$.go.disabled &&
        p.$.go.textContent === label(newest), "done: the page names the version installed");
     await p.$["check-go"].fire("click");
-    ok(p.$.unit.hidden === false && p.$.unit.textContent === en.dnMatch.replace("{name}", "ChoralRoot " + newest) && p.$.unit.className === "unit" &&
+    ok(p.$.unit.hidden === false && p.$.unit.textContent === en.dnMatch.replace("{name}", "Desert Island " + newest) && p.$.unit.className === "unit" &&
        p.$.rel.innerHTML.includes(en.chHas), `done: "What is on my FM-1?" reads the version back -> "${p.$.unit.textContent}"`);
   }
 
@@ -989,13 +989,13 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     const p = runPage({ navigator: midiOf(dev), fetch: listFetch(), page });
     await settle();
     await p.$["check-go"].fire("click");
-    ok(p.$.unit.textContent === en.cnCr.replace("{name}", "ChoralRoot " + vers[1]) && p.$.unit.className === "unit" && dev.upgrades === 0 && !side.log.length &&
-       !p.$.go.disabled && !p.$["check-go"].disabled, `check: finds ChoralRoot ${vers[1]}, writes nothing`);
+    ok(p.$.unit.textContent === en.cnCr.replace("{name}", "Desert Island " + vers[1]) && p.$.unit.className === "unit" && dev.upgrades === 0 && !side.log.length &&
+       !p.$.go.disabled && !p.$["check-go"].disabled, `check: finds Desert Island ${vers[1]}, writes nothing`);
     ok(count(p.$.versions.innerHTML, en.chHas) === 1 && new RegExp(`data-ver="${vers[1].replace(".", "\\.")}"[^>]*>.*?${en.chHas}`).test(p.$.versions.innerHTML.split("</button>")[0]) &&
        !p.$.rel.innerHTML.includes(en.chHas) && p.$.go.textContent === label(newest), `check: ${vers[1]} is marked "${en.chHas}" in the other versions; Install still says ${newest}`);
     choose(p, vers[1]);
     await settle();
-    ok(p.$.unit.textContent === en.cnSame.replace("{name}", "ChoralRoot " + vers[1]) && p.$.rel.innerHTML.includes(en.chHas) && !p.$.go.disabled &&
+    ok(p.$.unit.textContent === en.cnSame.replace("{name}", "Desert Island " + vers[1]) && p.$.rel.innerHTML.includes(en.chHas) && !p.$.go.disabled &&
        p.$["plan-back"].textContent === en.planOld.replace("{version}", vers[1]).replace("{newest}", newest),
        "check: the version the FM-1 already runs, chosen -> said so (no going-back note: it is not going back), Install still enabled");
   }
@@ -1012,8 +1012,8 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
       labels.push(p.$.go.textContent);            // (the label follows the click at once, before the package is there)
       await settle();
       const n = unesc(p.$.notes.innerHTML), r = rel(x);
-      ok(p.$.go.textContent === label(x) && !p.$.go.disabled && p.$.status.textContent === `ChoralRoot ${x} · FM-1_920` && fetched[fetched.length - 1] === pkgOf(x) &&
-         chips(p) === vers.slice(1).map((y) => (y === x ? y + "*" : y)).join() && p.$.rel.innerHTML.includes(`<b>ChoralRoot ${x}</b> · ${dateOf(r.date)}`) &&
+      ok(p.$.go.textContent === label(x) && !p.$.go.disabled && p.$.status.textContent === `Desert Island ${x} · FM-1_920` && fetched[fetched.length - 1] === pkgOf(x) &&
+         chips(p) === vers.slice(1).map((y) => (y === x ? y + "*" : y)).join() && p.$.rel.innerHTML.includes(`<b>Desert Island ${x}</b> · ${dateOf(r.date)}`) &&
          p.$.rel.innerHTML.includes(en.chOld) && !p.$.rel.innerHTML.includes(en.chNewest),
          `older: one click on ${x} -> "${p.$.go.textContent}", its package loaded and checked, ${x} marked as chosen and as an older version`);
       ok(p.$["not-newest"].hidden === false && p.$["plan-back"].textContent === en.planBack.replace("{version}", x) + r.going_back.short &&
@@ -1052,17 +1052,17 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     };
     let { p, dev, said } = await run(older);
     ok(said === label(older) && dev.identity === "FM-1_920" && dev.bad === 0 && dev.served > 8 && p.$.status.textContent === en.done &&
-       p.$.log.textContent.includes(`install: ChoralRoot ${older} (choralroot-${older}.fwsc)`),
+       p.$.log.textContent.includes(`install: Desert Island ${older} (choralroot-${older}.fwsc)`),
        `older: "${said}" wrote the ${older} package, byte for byte (${dev.served} reads)`);
     ok(p.$.done.hidden === false && p.$["done-line"].textContent === en.dnLine.replace("{version}", older) && p.$.interrupted.hidden === true &&
        p.$.go.textContent === label(older) && unesc(p.$.notes.innerHTML).includes(rel(older).bullets[0]), "older: the page says which version is installed, beside its notes");
     await p.$["check-go"].fire("click");
-    ok(p.$.unit.textContent === en.dnMatch.replace("{name}", "ChoralRoot " + older) && p.$.unit.className === "unit" && count(p.$.versions.innerHTML, en.chHas) === 1 &&
+    ok(p.$.unit.textContent === en.dnMatch.replace("{name}", "Desert Island " + older) && p.$.unit.className === "unit" && count(p.$.versions.innerHTML, en.chHas) === 1 &&
        p.$["plan-back"].textContent === en.planOld.replace("{version}", older).replace("{newest}", newest), `older: the read-back -> "${p.$.unit.textContent}"`);
     ({ p, dev, said } = await run(null));
     ok(said === label(newest) && dev.bad > 0, `older: (the control) the default installs another package: the same unit sees ${dev.bad} reads that are not ${older}'s`);
     await p.$["check-go"].fire("click");
-    ok(p.$.unit.textContent === en.dnDiffer.replace("{name}", "ChoralRoot " + older).replace("{version}", newest) && p.$.unit.className === "unit bad",
+    ok(p.$.unit.textContent === en.dnDiffer.replace("{name}", "Desert Island " + older).replace("{version}", newest) && p.$.unit.className === "unit bad",
        "read-back: a unit that reports another version than the one installed is told so");
   }
 
@@ -1083,7 +1083,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        `hash: ${what} -> refused with the reason, Install disabled, nothing sent to the FM-1`);
     await p.$["newest-go"].fire("click");
     await settle();
-    ok(!p.$.go.disabled && p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920`, "hash: ... back to the newest, Install is enabled again");
+    ok(!p.$.go.disabled && p.$.status.textContent === `Desert Island ${newest} · FM-1_920`, "hash: ... back to the newest, Install is enabled again");
   }
   {
     const p = runPage({ navigator: midiOf(new FakeFM1(image)), fetch: listFetch({ [newest]: makePackage("FM-1_920", 5) }), page });
@@ -1096,7 +1096,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     choose(p, older); choose(p, vers[1]); choose(p, older);      // quick clicks: the last one wins, whatever arrives when
     const mid = p.$.go.disabled;
     await settle();
-    ok(mid && !p.$.go.disabled && p.$.go.textContent === label(older) && p.$.status.textContent === `ChoralRoot ${older} · FM-1_920`,
+    ok(mid && !p.$.go.disabled && p.$.go.textContent === label(older) && p.$.status.textContent === `Desert Island ${older} · FM-1_920`,
        "label: Install is disabled while a chosen package loads, and the last choice is the one loaded");
     const dev = new FakeFM1(logicalImage(RAW[older]), { identity: "FM-1_920", bk: () => crSide(newest) });
     const q = runPage({ navigator: midiOf(dev), fetch: listFetch(), page });
@@ -1180,24 +1180,24 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        p.$["not-newest"].hidden === (state !== "older") && p.$.interrupted.hidden === (state !== "interrupted") && p.$.done.hidden === (state !== "done") &&
        p.$.nomidi.hidden === (state !== "nomidi") && p.$["stock-done"].hidden === (state !== "stockdone") && p.$["stock-interrupted"].hidden === true &&
        !!p.$.stock.open === state.startsWith("stock"), `demo ${state}: "${p.$.go.textContent}"${p.$.go.disabled ? " (disabled)" : ""}, and only this state's boxes`);
-    if (state === "idle") ok(p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920` && p.$.unit.textContent === en.cnCr.replace("{name}", "ChoralRoot " + vers[1]) &&
+    if (state === "idle") ok(p.$.status.textContent === `Desert Island ${newest} · FM-1_920` && p.$.unit.textContent === en.cnCr.replace("{name}", "Desert Island " + vers[1]) &&
       count(p.$.versions.innerHTML, en.chHas) === 1, "demo idle: the newest selected, the FM-1 shown as running the version before it");
     if (state === "older") ok(chips(p).includes(older + "*") && p.$["plan-back"].textContent === en.planBack.replace("{version}", older) + rel(older).going_back.short &&
       unesc(p.$.notes.innerHTML).includes(rel(older).bullets[0]), "demo older: an older version chosen, its going-back sentence and its notes");
     if (state === "writing") ok(p.$.status.textContent === en.write && p.$.bar.value === 58, "demo writing: the bar part way, the status Writing");
     if (state === "interrupted") ok(p.$.status.textContent === en.lost, "demo interrupted: the lost-connection status with the guidance");
-    if (state === "done") ok(p.$["done-line"].textContent === en.dnLine.replace("{version}", newest) && p.$.unit.textContent === en.dnMatch.replace("{name}", "ChoralRoot " + newest) &&
+    if (state === "done") ok(p.$["done-line"].textContent === en.dnLine.replace("{version}", newest) && p.$.unit.textContent === en.dnMatch.replace("{name}", "Desert Island " + newest) &&
       p.$.bar.value === 100, "demo done: installed, and the read-back");
     if (state === "stockwriting") ok(p.$["stock-status"].textContent === en.write && p.$["stock-bar"].value === 58 && p.$.bar.value === 0 &&
-      p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920`, "demo stockwriting: the section open, its bar part way, its status Writing; the install card idle");
+      p.$.status.textContent === `Desert Island ${newest} · FM-1_920`, "demo stockwriting: the section open, its bar part way, its status Writing; the install card idle");
     if (state === "stockdone") ok(p.$["stock-status"].textContent === en.done && p.$["stock-bar"].value === 100 && p.$["stock-done-line"].textContent === en.stockDnLine.replace("{identity}", "FM-1_015") &&
-      /choralroot-backup-\d+\.json/.test(p.$["stock-done-data"].textContent) && p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920`, "demo stockdone: the section's done panel; the install card idle");
+      /desert-island-backup-\d+\.json/.test(p.$["stock-done-data"].textContent) && p.$.status.textContent === `Desert Island ${newest} · FM-1_920`, "demo stockdone: the section's done panel; the install card idle");
     if (state === "nomidi") ok(p.$.status.textContent === en.nomidi && p.$["check-go"].disabled, "demo nomidi: the notice of a browser that cannot install");
   }
   for (const q of ["?demo=9", "?demo=1", "?demo=", "?demo=idleX", "?nodemo=idle"]) {
     const p = runPage({ navigator: midiOf(new FakeFM1(image)), fetch: listFetch(), page, extra: { location: { search: q } } });
     await settle();
-    ok(p.$["demo-note"].hidden === true && !p.$.go.disabled && p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920`, `demo: ${q} is not demo mode (the page works as usual)`);
+    ok(p.$["demo-note"].hidden === true && !p.$.go.disabled && p.$.status.textContent === `Desert Island ${newest} · FM-1_920`, `demo: ${q} is not demo mode (the page works as usual)`);
   }
 
   // Advanced > Hardware fallback (docs/DUALCORE.md "Two packages"): a release that lists a single-core package
@@ -1207,7 +1207,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     ok(html.includes('<details class="adv" id="adv" hidden>') && html.indexOf('id="versions"') < html.indexOf('id="adv"') && html.indexOf('id="adv"') < html.indexOf('id="dark"') &&
        en.advTitle === "Advanced" && en.hwTitle === "Hardware fallback" && en.varStd === "Standard" && /both cores, recommended/.test(en.varStdSub) &&
        en.var1 === "Single core" && /crashes or freezes with Standard/.test(en.var1Sub) && /1 core build/.test(en.hwNote) &&
-       en.installV1 === "Install ChoralRoot {version} (single core)",
+       en.installV1 === "Install Desert Island {version} (single core)",
        "fallback: an Advanced disclosure after the versions (collapsed, hidden until a release has a single-core package): Hardware fallback, Standard / Single core");
     const pkg1Of = (v) => `../../firmware/choralroot-${v}-1core.fwsc`;
     const RAW1 = makePackage("FM-1_920", 211);
@@ -1237,37 +1237,37 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     let after = null;
     const dev = new FakeFM1(logicalImage(RAW1), { identity: "FM-1_920", bk: (id) => (id.startsWith("ota-") ? null : after || crSide(vers[1])) });
     const boot = dev.boot.bind(dev);
-    dev.boot = (id, name) => { if (!id.startsWith("ota-")) after = backupSide(`ChoralRoot ${newest} 1-core`, CR_BACKUP_IDS, crData()); boot(id, name); };
+    dev.boot = (id, name) => { if (!id.startsWith("ota-")) after = backupSide(`Desert Island ${newest} 1-core`, CR_BACKUP_IDS, crData()); boot(id, name); };
     got.length = 0;
     const p = runPage({ navigator: midiOf(dev), fetch: fetch1, page: page1 });
     await settle();
     ok(!p.error && p.$.adv.hidden === false && pressed(p) === "true/false" && p.$.go.textContent === label(newest) && got.join() === pkgOf(newest) &&
-       p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920` && p.$.files.innerHTML.includes(`href="${pkg1Of(newest)}" download`) &&
+       p.$.status.textContent === `Desert Island ${newest} · FM-1_920` && p.$.files.innerHTML.includes(`href="${pkg1Of(newest)}" download`) &&
        p.$.files.innerHTML.includes(`(choralroot-${newest}-1core.fwsc)`), `fallback: ${newest} offers it; Standard is the default (its package fetched); the files list both`);
     pick(p, "1core");
     const mid = p.$.go.disabled;
     await settle();
     ok(mid && !p.$.go.disabled && pressed(p) === "false/true" && p.$.go.textContent === label1(newest) && got[got.length - 1] === pkg1Of(newest) &&
-       p.$.status.textContent === `ChoralRoot ${newest} (single core) · FM-1_920`,
+       p.$.status.textContent === `Desert Island ${newest} (single core) · FM-1_920`,
        `fallback: Single core -> "${p.$.go.textContent}", ${pkg1Of(newest).split("/").pop()} fetched and checked ("${p.$.status.textContent}")`);
     await p.$.go.fire("click");
     ok(dev.identity === "FM-1_920" && dev.bad === 0 && dev.served > 8 && p.$.status.textContent === en.done &&
-       p.$.log.textContent.includes(`install: ChoralRoot ${newest} (choralroot-${newest}-1core.fwsc)`) &&
+       p.$.log.textContent.includes(`install: Desert Island ${newest} (choralroot-${newest}-1core.fwsc)`) &&
        p.$["done-line"].textContent === en.dnLine1.replace("{version}", newest), `fallback: Install wrote the single-core package byte for byte; done: "${p.$["done-line"].textContent}"`);
     await p.$["check-go"].fire("click");
-    ok(p.$.unit.textContent === en.dnMatch.replace("{name}", `ChoralRoot ${newest} (single core)`) && p.$.unit.className === "unit" &&
-       p.$.rel.innerHTML.includes(en.chHas), `fallback: the read-back of "ChoralRoot ${newest} 1-core" -> "${p.$.unit.textContent}"`);
+    ok(p.$.unit.textContent === en.dnMatch.replace("{name}", `Desert Island ${newest} (single core)`) && p.$.unit.className === "unit" &&
+       p.$.rel.innerHTML.includes(en.chHas), `fallback: the read-back of "Desert Island ${newest} 1-core" -> "${p.$.unit.textContent}"`);
     pick(p, "std");
     await settle();
-    ok(pressed(p) === "true/false" && p.$.go.textContent === label(newest) && got[got.length - 1] === pkgOf(newest) && p.$.status.textContent === `ChoralRoot ${newest} · FM-1_920`,
+    ok(pressed(p) === "true/false" && p.$.go.textContent === label(newest) && got[got.length - 1] === pkgOf(newest) && p.$.status.textContent === `Desert Island ${newest} · FM-1_920`,
        "fallback: back to Standard -> the standard package fetched again, the button says so");
     await p.$["check-go"].fire("click");
-    ok(p.$.unit.textContent === en.cn1core.replace("{name}", `ChoralRoot ${newest} (single core)`) && p.$.unit.className === "unit",
+    ok(p.$.unit.textContent === en.cn1core.replace("{name}", `Desert Island ${newest} (single core)`) && p.$.unit.className === "unit",
        `fallback: a unit on the single-core package, Standard chosen: Install offers Standard back ("${p.$.unit.textContent.slice(0, 70)}...")`);
     pick(p, "1core");
     await settle();
     await p.$["check-go"].fire("click");
-    ok(p.$.unit.textContent === en.cnSame.replace("{name}", `ChoralRoot ${newest} (single core)`), "fallback: ... with Single core chosen: the same package, said so");
+    ok(p.$.unit.textContent === en.cnSame.replace("{name}", `Desert Island ${newest} (single core)`), "fallback: ... with Single core chosen: the same package, said so");
     choose(p, older);
     await settle();
     ok(p.$.adv.hidden === true && p.$.go.textContent === label(older) && got[got.length - 1] === pkgOf(older), `fallback: ${older} has no single-core package: no choice, its standard package`);
@@ -1277,12 +1277,12 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        "fallback: back to the newest: the choice kept (Single core)");
     // a standard install read back while the unit reports the single-core build: told so
     {
-      const d2 = new FakeFM1(logicalImage(RAW[newest]), { identity: "FM-1_920", bk: (id) => (id.startsWith("ota-") ? null : backupSide(`ChoralRoot ${newest} 1-core`, CR_BACKUP_IDS, crData())) });
+      const d2 = new FakeFM1(logicalImage(RAW[newest]), { identity: "FM-1_920", bk: (id) => (id.startsWith("ota-") ? null : backupSide(`Desert Island ${newest} 1-core`, CR_BACKUP_IDS, crData())) });
       const q = runPage({ navigator: midiOf(d2), fetch: fetch1, page: page1 });
       await settle();
       await q.$.go.fire("click");
       await q.$["check-go"].fire("click");
-      ok(q.$.unit.textContent === en.dnDiffer.replace("{name}", `ChoralRoot ${newest} (single core)`).replace("{version}", newest) && q.$.unit.className === "unit bad",
+      ok(q.$.unit.textContent === en.dnDiffer.replace("{name}", `Desert Island ${newest} (single core)`).replace("{version}", newest) && q.$.unit.className === "unit bad",
          "fallback: Standard installed but the unit reports the single-core build -> told so");
     }
     // a single-core package that is not the released one: refused before any write
@@ -1303,17 +1303,17 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
       const q = runPage({ navigator: midiOf(new FakeFM1(image)), fetch: async () => { fetches++; throw new Error("no fetch in demo mode"); }, page: page1, extra: { location: { search: "?demo=single" } } });
       await settle();
       ok(!q.error && q.$.adv.open === true && q.$.adv.hidden === false && pressed(q) === "false/true" && q.$.go.textContent === label1(newest) &&
-         q.$.status.textContent === `ChoralRoot ${newest} (single core) · FM-1_920` && fetches === 0, "demo single: Advanced open, Single core picked, the button says so");
+         q.$.status.textContent === `Desert Island ${newest} (single core) · FM-1_920` && fetches === 0, "demo single: Advanced open, Single core picked, the button says so");
     }
-    // the version parsers on the suffixed string: the page's (the first word after ChoralRoot) and fm1ota.js's / fm1backup.js's
+    // the version parsers on the suffixed string: the page's (the first word after Desert Island) and fm1ota.js's / fm1backup.js's
     const ctx = {};
     vm.runInNewContext(stripModule(readFileSync(join(HERE, "fm1ota.js"), "utf8")) + "\n" + stripModule(readFileSync(join(HERE, "fm1backup.js"), "utf8")) +
       "\nthis.cf = classifyFirmware; this.fam = backupFamily; this.bn = backupFileName;", ctx);
-    const c = ctx.cf("FM-1_920", `ChoralRoot ${newest} 1-core`);
-    const pv = /^ChoralRoot\s+(\S+)/i.exec(`ChoralRoot ${newest} 1-core`);
-    ok(c.verdict === "allow" && c.kind === "choralroot" && ctx.fam(`ChoralRoot ${newest} 1-core`) === "choralroot" &&
-       /^choralroot-backup-\d{8}\.json$/.test(ctx.bn(`ChoralRoot ${newest} 1-core`)) && pv && pv[1] === newest,
-       `parsers: "ChoralRoot ${newest} 1-core" -> allowed as ChoralRoot, backup family choralroot, version ${pv && pv[1]}`);
+    const c = ctx.cf("FM-1_920", `Desert Island ${newest} 1-core`);
+    const pv = /^Desert Island\s+(\S+)/i.exec(`Desert Island ${newest} 1-core`);
+    ok(c.verdict === "allow" && c.kind === "choralroot" && ctx.fam(`Desert Island ${newest} 1-core`) === "choralroot" &&
+       /^desert-island-backup-\d{8}\.json$/.test(ctx.bn(`Desert Island ${newest} 1-core`)) && pv && pv[1] === newest,
+       `parsers: "Desert Island ${newest} 1-core" -> allowed as Desert Island, backup family choralroot, version ${pv && pv[1]}`);
   }
 
   // beta releases (releases.json "beta": true, X.Y-betaN): hidden until "Show beta releases" is ticked (remembered in
@@ -1353,7 +1353,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     await settle();
     await u.$["check-go"].fire("click");
     await settle();
-    ok(u.$.unit.textContent === en.cnBeta.replace("{name}", "ChoralRoot " + BETA).replace("{stable}", newest) && u.$.go.textContent === label(newest),
+    ok(u.$.unit.textContent === en.cnBeta.replace("{name}", "Desert Island " + BETA).replace("{stable}", newest) && u.$.go.textContent === label(newest),
        `beta: an FM-1 on ${BETA} is told so, and ${newest} is still offered`);
     const ord = scriptOf(html).match(/const verNum = [\s\S]*?\n\};\nconst verCmp = [\s\S]*?\n\};/);
     const cmp = ord && new Function(`${ord[0]}; return verCmp;`)();

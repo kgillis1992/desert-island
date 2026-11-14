@@ -1,6 +1,6 @@
-# Building ChoralRoot FM-1
+# Building Desert Island FM-1
 
-ChoralRoot FM-1 builds with Felucca's toolchain and scripts (below): the unit is `firmware/src/choralroot.c`
+Desert Island FM-1 builds with Felucca's toolchain and scripts (below): the unit is `firmware/src/desert-island.c`
 instead of `felucca.c`. There is also a host side that needs no toolchain.
 
 ## Host side (tests and the Mac emulator)
@@ -14,24 +14,24 @@ cc -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/fm6_test tests/fm6_test.c -lm
 sh tools/emu/build.sh && build/host/emu          # the Mac emulator (tools/emu/README.md)
 sh tools/emu/web/build_web.sh                    # the browser emulators, the FM-1's and the SMK-37's (needs the Emscripten SDK: tools/emu/README.md "Browser build")
 sh tools/layout/build_layout.sh && python3 tools/layout/make_page.py   # the layout viewer: build/layout-web/index.html (Emscripten; docs/LAYOUT-TOOL.md)
-sh tests/run_cr_tests.sh                         # the ChoralRoot engine tests
+sh tests/run_cr_tests.sh                         # the Desert Island engine tests
 sh tests/run_cr_draw.sh                          # renders every mock-up screen to build/cr_screens/
 ```
 
 ## Device build
 
-The build compiles `firmware/src/choralroot.c` (one compilation unit) and makes in `build/`:
+The build compiles `firmware/src/desert-island.c` (one compilation unit) and makes in `build/`:
 
 | File | What |
 | --- | --- |
-| `choralroot.bin` | the firmware app as packed: the boot stub (0xEE0 bytes), then the app |
+| `desert-island.bin` | the firmware app as packed: the boot stub (0xEE0 bytes), then the app |
 | `stub/stub.bin`, `stub/stub.dis` | the boot stub alone (`firmware/stub`, docs/BOOT-SAFETY.md "As built"); `firmware/stub/stub.lock` pins the one that ships |
-| `choralroot.elf`, `choralroot.dis` | the linked app and its disassembly |
+| `desert-island.elf`, `desert-island.dis` | the linked app and its disassembly |
 | `loader/ota.bin` | the update loader (Felucca's) |
-| `choralroot.fwsc` | the installable package (app + loader), identity `FM-1_920` |
+| `desert-island.fwsc` | the installable package (app + loader), identity `FM-1_920` |
 
 The package identity `FM-1_920` is what the device reports on the update handshake and what the installers check
-after an install; it is constant for ChoralRoot (releases too). After the checks the build prints a size line, e.g.
+after an install; it is constant for Desert Island (releases too). After the checks the build prints a size line, e.g.
 
 ```
 size: .text 448672 B, .ram_text 2888 B, .data 296 B, .bss 88336 B; XIP 451856 B of 581564 (77.7%),
@@ -83,14 +83,14 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
-Target board: `BOARD=smk37 ./build.sh` (or `./build.sh --board smk37`) builds ChoralRoot for the M-Vave SMK-37
+Target board: `BOARD=smk37 ./build.sh` (or `./build.sh --board smk37`) builds Desert Island for the M-Vave SMK-37
 ([SMK37.md](SMK37.md)): `-DBOARD_SMK37=1` for the app, the update loader and the boot stub, identity `SMK-37 Pro_920`,
 the SMK flash layout (PRCT 0x9D000, the stock region table with USRTRIM / USRFLASH; the stub, the body and the marker at
-the FM-1's places) and the package `build/choralroot-smk37.fwsc`. `MODEL=elite` or `MODEL=mke` builds the same firmware
-under the SMK-37 Elite's or the MKE-P37's model name (`build/choralroot-smk37-elite.fwsc`,
-`build/choralroot-smk37-mke.fwsc`), so M-Vave's updater still takes that unit's factory package; the Starrykey 37 Play
+the FM-1's places) and the package `build/desert-island-smk37.fwsc`. `MODEL=elite` or `MODEL=mke` builds the same firmware
+under the SMK-37 Elite's or the MKE-P37's model name (`build/desert-island-smk37-elite.fwsc`,
+`build/desert-island-smk37-mke.fwsc`), so M-Vave's updater still takes that unit's factory package; the Starrykey 37 Play
 uses the Pro build. Each model's boot stub has its lock (`firmware/stub/stub_smk37*.lock`: the stub's update record
-names the model). The intermediate files (`build/choralroot.bin`, `build/loader/ota.bin`, `build/choralroot.dis`) are
+names the model). The intermediate files (`build/desert-island.bin`, `build/loader/ota.bin`, `build/desert-island.dis`) are
 shared: build the FM-1 again before `tests/run_tests.sh`. The default stays the FM-1, byte for byte. An SMK release names the
 board in its version (`BOARD=smk37 [MODEL=...] ./build.sh --release 0.24-beta2-smk37`: "ChoralRoot 0.24-beta2-smk37";
 `--release` without `smk37` is refused for the SMK, and with it for the FM-1) and collects the three models' packages,
@@ -108,8 +108,8 @@ on the way into `/bin/sh`); calling `python3 tools/build.py` directly needs it e
 `FELUCCA_SIZE=0` builds everything at `-Os` (by default the main-loop files listed in `tools/size_fns.py`, the UI,
 screens and stores, are built for size).
 
-Build options (environment, `0` or `1`; defaults in `firmware/src/choralroot.c`, else in `core.h` and `gfx.c`). Felucca's
-sequencer and the engines ChoralRoot retired left the tree in 3y232 (docs/HISTORY.md) with their switches'
+Build options (environment, `0` or `1`; defaults in `firmware/src/desert-island.c`, else in `core.h` and `gfx.c`). Felucca's
+sequencer and the engines Desert Island retired left the tree in 3y232 (docs/HISTORY.md) with their switches'
 build options: `FELUCCA_SEQ`, `FELUCCA_SLICE`, `FELUCCA_FM4`, `FELUCCA_SAMPLE`, `FELUCCA_DRUM`, `FELUCCA_ANALOG`,
 `FELUCCA_PHASE`, `FELUCCA_LOFI`, `FELUCCA_VOICE`, `FELUCCA_TRIO`, `FELUCCA_NOISE`, `FELUCCA_PHYS` (core.h keeps them
 at 0, 1 is an error; their engine numbers stay reserved) and `FELUCCA_ICONS`; the VA, CZ-1 and FM TONE are in every
@@ -120,10 +120,10 @@ build (the sound pool).
 | `FELUCCA_FLASH` | 1 | settings, presets and projects in flash |
 | `FELUCCA_OTA` | 1 | update entry (needs `FELUCCA_FLASH`) |
 | `FELUCCA_CDC` | 1 | USB serial console (with `FELUCCA_UAC`: presented while Options > USB Record is Off, and in SAFE MODE) |
-| `FELUCCA_UAC` | 1 | USB audio recording (Melodee's, docs/USB-AUDIO.md): "ChoralRoot In" (master, CHORD, BASS: 6 channels), 44.1 kHz; no playback; 0: MIDI and the console only |
+| `FELUCCA_UAC` | 1 | USB audio recording (Melodee's, docs/USB-AUDIO.md): "Desert Island In" (master, CHORD, BASS: 6 channels), 44.1 kHz; no playback; 0: MIDI and the console only |
 | `FELUCCA_UART` | 1 | TRS MIDI IN |
-| `FELUCCA_SLICER` | 0 | the SLICER insert and its 32 KB POOL buffer (ChoralRoot: off; the emulator and the host tests: 1) |
-| `FELUCCA_KEYCAPS` | 0 | Felucca's keycaps and key hints (`gfx.c`, `build/gen/ui_keycaps.h`; ChoralRoot: off, no screen draws one) |
+| `FELUCCA_SLICER` | 0 | the SLICER insert and its 32 KB POOL buffer (Desert Island: off; the emulator and the host tests: 1) |
+| `FELUCCA_KEYCAPS` | 0 | Felucca's keycaps and key hints (`gfx.c`, `build/gen/ui_keycaps.h`; Desert Island: off, no screen draws one) |
 | `P5_RAM` | 1 | the P5 engine's sample loop in RAM (`.ram_text`, 3792 B) instead of flash: a quarter less time for the part on the unit; `0`: all code in flash (docs/FX.md "Code in RAM") |
 | `CR_RAM_FX`, `CR_RAM_MASTER`, `CR_RAM_CORE`, `CR_RAM_CZ`, `CR_RAM_FM6` | 0 | measurement builds: one stage's functions linked at RAM (the same instructions; `firmware/src/cr_ram.h`, `tools/ram_code.py`). RAMTEXT holds FX + MASTER + CORE, or one engine; the build stops under 512 B spare |
 | `CR_RAM_VA`, `CR_RAM_NOTE` | 1 | the VA's render (3y177) and the tick's note path (`trk_note_on` and what it calls, `trk_note_off`, FM TONE's `quad_note_on`: 3y216) in RAM, 9046 + 5542 B; `0`: from flash, to measure against |
@@ -131,7 +131,7 @@ build (the sound pool).
 | `FELUCCA_GRAIN` | 1 | the GRAIN engine (engine 8, 0.22: grains over material it renders itself; two 32 KB buffers of POOL); 0: engine 8 a retired slot |
 | `FELUCCA_PROPHET` | 1 | Melodee's Prophet-5 engine (engine 16, docs/PROPHET.md); `FELUCCA_P5_FACTORY` its factory programs |
 
-ChoralRoot is all-synth: with the defaults the image has no samples and no Felucca sequencer (measured 2026-10-07:
+Desert Island is all-synth: with the defaults the image has no samples and no Felucca sequencer (measured 2026-10-07:
 `.text` 490104 -> 270312 B, `.bss` 90512 -> 72976 B (RAM 92.4 -> 74.5 %), POOL 330116 -> 294740 B (95.9 -> 85.7 %);
 docs/INTEGRATION.md "All-synth"). A user sound saved on a retired engine (DIGITAL 1, SAMPLE 4, DRUM 10; PHASE, LOFI,
 VOICE, TRIO, NOISE, PHYS since 0.18) loads as the INIT sound on the VA (a DIGITAL one converted to FM6 until 3y232);
@@ -139,7 +139,7 @@ one saved on ANALOG (0, retired in 0.14) plays on the VA with its macros.
 
 ## Samples
 
-ChoralRoot does not use them: its image has no SAMPLE engine (it left the tree in 3y232), and a release carries no
+Desert Island does not use them: its image has no SAMPLE engine (it left the tree in 3y232), and a release carries no
 sample attribution. `tools/build.py`'s generate step still writes `build/gen/felucca_samples.h` (no firmware file
 includes it now). The CC0 instrument samples that Felucca's SAMPLE engine used are in `assets/samples-cc0/` (Versilian
 Studios, see `ATTRIBUTION.txt` there); `tools/fetch_cc0.py` downloads them again from the source repositories.
@@ -166,7 +166,7 @@ order of the file (`PAR_JOBS=1`: one after another).
 sound records, the keys and knobs, TRS MIDI, USB audio, the update entry and loader (FM-1 and SMK-37), the
 command-line installer, the speaker EQ, the themes and text, the audio ISR's overload protection, the modulation
 matrix, FM6 and the regression suite below. (Felucca's own tests, of its UI, editor, projects, sequencer and retired
-engines, left the tree with their sources in 3y232; ChoralRoot's are in `tests/run_cr_tests.sh`.)
+engines, left the tree with their sources in 3y232; Desert Island's are in `tests/run_cr_tests.sh`.)
 
 The last line is the verdict: `ALL HOST TESTS PASSED` (exit 0) or `HOST TESTS FAILED` (exit 1), with the
 sections that failed and the ones skipped (an optional tool missing: node, Pillow) listed above it. A
@@ -185,23 +185,23 @@ does the same for the cost files.
 From the command line (needs `pip3 install python-rtmidi`):
 
 ```
-python3 tools/fm1_install.py build/choralroot.fwsc --backup ~/fm1-backups/   # back up first, then install
+python3 tools/fm1_install.py build/desert-island.fwsc --backup ~/fm1-backups/   # back up first, then install
 python3 tools/fm1_install.py --info          # identity of the connected FM-1 (FM-1_920 after the install)
 python3 tools/fm1_install.py --backup FILE   # save what is stored on the FM-1 (a directory: a dated file name)
-python3 tools/fm1_install.py --restore FILE  # write a backup back (ChoralRoot restarts afterwards)
+python3 tools/fm1_install.py --restore FILE  # write a backup back (Desert Island restarts afterwards)
 python3 tools/fm1_install.py --rescan-midi   # macOS: the FM-1 is on USB but "not found" (its MIDI port offline in
                                              # CoreMIDI after a restart; the tool says so): Audio MIDI Setup's Rescan MIDI
 ```
 
-**Backup and restore.** A backup is one JSON file (`choralroot-backup-YYYYMMDD.json`, Felucca's format
+**Backup and restore.** A backup is one JSON file (`desert-island-backup-YYYYMMDD.json`, Felucca's format
 `felucca-backup` version 1) with everything stored on the FM-1: the settings, the 32 user sounds and their VA patches,
-the 10 loops and the FM6 patch bank (no samples: ChoralRoot has none). Felucca and ChoralRoot answer the same SysEx
-(`web/EDITOR_PROTOCOL.md`, "ChoralRoot: backup and restore"; `firmware/src/cr_backup.c`); the stock firmware does
+the 10 loops and the FM6 patch bank (no samples: Desert Island has none). Felucca and Desert Island answer the same SysEx
+(`web/EDITOR_PROTOCOL.md`, "Desert Island: backup and restore"; `firmware/src/cr_backup.c`); the stock firmware does
 not. The web installer backs up before it installs (a "Skip the backup" box for an FM-1 that cannot be, or when one is
-saved already), offers the backup back after installing ChoralRoot over another firmware, and has Back up / Restore
+saved already), offers the backup back after installing Desert Island over another firmware, and has Back up / Restore
 buttons; the return to the stock V15 backs up first too. `PACKAGE --backup F --restore F` does the same from the
 command line. A restore writes what the connected firmware uses: a Felucca backup restores its settings, user preset
-banks and FM6 patches on ChoralRoot (its songs and samples stay in the file, reported skipped), a ChoralRoot backup
+banks and FM6 patches on Desert Island (its songs and samples stay in the file, reported skipped), a Desert Island backup
 restores the same on Felucca (the VA patches and loops stay in the file). Each part is checked before anything is written and committed
 torn-write safe; stop a playing loop first (the FM-1 answers busy and the restore waits); each flash write holds the
 sound for about 45 ms. Tests: `tests/cr_backup_test.c` (in `tests/run_cr_tests.sh`), `web/test_backup.mjs`,
@@ -211,18 +211,18 @@ Or install your own build from the web installer (Chrome or Edge): make a local 
 `localhost` (Web MIDI needs a secure context):
 
 ```
-python3 web/make_site.py build/choralroot.fwsc dev build/site && python3 -m http.server 8000 --directory build/site
+python3 web/make_site.py build/desert-island.fwsc dev build/site && python3 -m http.server 8000 --directory build/site
 # open http://localhost:8000/ (the landing page) or http://localhost:8000/webapp/installer/ (the installer)
 ```
 
-`make_site.py` reads the identity from the package (`FM-1_9xx`; ChoralRoot's `FM-1_920`) and refuses a package
+`make_site.py` reads the identity from the package (`FM-1_9xx`; Desert Island's `FM-1_920`) and refuses a package
 without Felucca's own loader. Felucca's released installer (<https://hugelton.github.io/Felucca/webapp/installer/>)
-installs Felucca, not ChoralRoot.
+installs Felucca, not Desert Island.
 
 **Which firmware it installs over** (`docs/INSTALL-COMPAT.md`). After the handshake both installers ask the running
 firmware for its version (the backup protocol's INFO) and classify it (`web/fm1ota.js` `classifyFirmware`,
 `tools/fm1_install.py` `classify_firmware`, one table): the official M-VAVE firmware (`FM-1_0NN`), Felucca 1.0 or
-later (`FELUCCA v1.x`), Melodee and ChoralRoot are installed over; Sloop, the Felucca 0.x betas (`FELUCCA 0.9-BETA`),
+later (`FELUCCA v1.x`), Melodee and Desert Island are installed over; Sloop, the Felucca 0.x betas (`FELUCCA 0.9-BETA`),
 Sloop's rescue mode (`FM-1_000`) and any 9xx firmware that does not say what it is are refused (exit 8; the page
 says why and shows an "I understand the risk" box, then asks once more). `--force` / that box install anyway. The
 return to the official V15 is never refused. `--info` prints the version and the verdict.
@@ -327,7 +327,7 @@ A respin of the SMK build on the same FM-1 base adds `.N` after `-smk37` (`0.24-
    tag's tree).
 2. `git tag vX.Y-smk37 && git push origin vX.Y-smk37`. release.yml builds the three models in fm1-build as above
    (`tools/hub_build.sh` checks their sha256s against `web/releases-smk37.json` when it lists the version), signs
-   the six packages and their apps, creates the release `vX.Y-smk37` ("ChoralRoot X.Y-smk37 for the SMK-37") with
+   the six packages and their apps, creates the release `vX.Y-smk37` ("Desert Island X.Y-smk37 for the SMK-37") with
    them, `SHA256SUMS`, the licences and `SMK37.md`, and starts
    pages.yml for the FM-1's current version (the first entry of `web/releases.json`, as it is) from the SMK tag: the
    FM-1 site stays as it was, and `webapp/smk37/` offers the new build. Since 0.29.2-smk37 (SMK-37 owners have

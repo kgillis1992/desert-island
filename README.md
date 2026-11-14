@@ -1,4 +1,4 @@
-# ChoralRoot FM-1
+# Desert Island FM-1
 
 A Telepathic Orchid-style chord instrument as a firmware for the **M-VAVE FM-1**: one hand plays
 roots, the other shapes chords; voicing, Key Mode, performance modes, bass, a looper — with the
@@ -11,7 +11,7 @@ and M-VAVE.
 **The manual:** [docs/MANUAL.md](docs/MANUAL.md) (the first five minutes, every button, knob and Options entry, the
 looper, the sound editor, MIDI and USB, updating and recovery, a quick-reference table).
 
-**M-Vave SMK-37:** ChoralRoot also runs on the SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play):
+**M-Vave SMK-37:** Desert Island also runs on the SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play):
 genkigenki's port, tested by SMK-37 owners. Install it from the
 [SMK-37 installer](https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/) (Chrome or Edge), try it first in the
 [SMK-37 emulator](https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/emu/), and see the
@@ -49,7 +49,7 @@ an install"); from 0.16 on it comes back in update mode (below), except during t
 
 ```
 pip3 install python-rtmidi
-python3 tools/fm1_install.py choralroot-X.Y.fwsc --backup .   # back up to ./choralroot-backup-YYYYMMDD.json, install
+python3 tools/fm1_install.py choralroot-X.Y.fwsc --backup .   # back up to ./desert-island-backup-YYYYMMDD.json, install
 python3 tools/fm1_install.py --info          # identity of the connected FM-1 (FM-1_920 after the install)
 python3 tools/fm1_install.py --restore FILE  # a backup back onto the FM-1
 python3 tools/fm1_install.py --sounds        # the 32 user sounds; --export-sound N FILE / --import-sound N FILE /
@@ -64,27 +64,27 @@ the FM-1's pools per engine and its ten loop slots next to a library (this brows
 Keep, Swap, Rename, Delete, Undo, a back-up, and an on-screen keyboard over Web MIDI. `manager.html?sim=1` runs it
 against a simulated FM-1, no device needed.
 
-**Switching firmwares:** to go from ChoralRoot to another firmware or back, use [M-Flasher](https://github.com/jvitkauskas/m-flasher) with the [M-Bootloader](https://github.com/jvitkauskas/m-bootloader)
+**Switching firmwares:** to go from Desert Island to another firmware or back, use [M-Flasher](https://github.com/jvitkauskas/m-flasher) with the [M-Bootloader](https://github.com/jvitkauskas/m-bootloader)
 (Windows, macOS, Linux): M-Flasher works through the chip's USB download mode whatever runs on the FM-1, backs up the
-whole flash first and installs any firmware's `.fwsc` package, ChoralRoot's included; the M-Bootloader adds download
-mode from the keys (REC while switching on) and a recovery menu. Back up in ChoralRoot's installer first: no other
-firmware can use ChoralRoot's user sounds, loops or settings; reinstall ChoralRoot and press Restore to bring them
+whole flash first and installs any firmware's `.fwsc` package, Desert Island's included; the M-Bootloader adds download
+mode from the keys (REC while switching on) and a recovery menu. Back up in Desert Island's installer first: no other
+firmware can use Desert Island's user sounds, loops or settings; reinstall Desert Island and press Restore to bring them
 back. No detour through the stock firmware is needed ([the manual](docs/MANUAL.md#switching-firmwares)).
 
 **Back to the stock firmware completely:** M-VAVE's own updater, M-Updater, from M-VAVE's
 [downloads page](https://www.m-vave.com/download): it reflashes the firmware and its factory presets. (The installer's
 "Return to official V15" section, or `python3 tools/fm1_install.py FM-1.fwsc --backup .`, writes the V15 firmware
 without the presets.) Backups move between firmwares too: a Felucca backup restores its settings,
-user sounds and FM6 patches on ChoralRoot (its samples stay in the file: ChoralRoot is all-synth), and back (BUILDING.md, "Backup and restore").
+user sounds and FM6 patches on Desert Island (its samples stay in the file: Desert Island is all-synth), and back (BUILDING.md, "Backup and restore").
 
-**Over which firmware:** the stock firmware, Felucca 1.0 or later, Melodee and ChoralRoot. The installers refuse
+**Over which firmware:** the stock firmware, Felucca 1.0 or later, Melodee, ChoralRoot and Desert Island. The installers refuse
 Sloop, the Felucca 0.x betas and firmwares they cannot identify: an FM-1 has been bricked by an install over Sloop,
 and Felucca 0.9-beta to 1.0 bricked several (the loader wrote correctly both times; the cause is still open;
 [docs/INSTALL-COMPAT.md](docs/INSTALL-COMPAT.md)). **Bubba Machine** takes only M-VAVE's own package, so the
-installers cannot go over it either. Over any of these, install ChoralRoot with M-Flasher and the M-Bootloader
+installers cannot go over it either. Over any of these, install Desert Island with M-Flasher and the M-Bootloader
 (above): M-Flasher writes through the chip's download mode, not through the other firmware's updater.
 
-**SAFE MODE.** If ChoralRoot crashes twice in a row within 30 s of starting (switching it off and on does not count),
+**SAFE MODE.** If Desert Island crashes twice in a row within 30 s of starting (switching it off and on does not count),
 it starts in SAFE MODE (a yellow screen, "Safe mode" on the top line): it plays its factory sounds and ignores what is
 stored in the flash (settings, user sounds, FM6 bank, loops), which stays untouched. Options > Flash Data (OCT+ twice)
 erases that data and restarts; switching off and on tries the stored data again. Installing and Backup still work in
@@ -96,7 +96,7 @@ SAFE MODE, so you can save a backup first. Only if SAFE MODE itself crashes twic
 stays black and the FM-1 is in update mode: open the installer and press Install, it finishes the write. The same on
 purpose, whatever state the firmware is in: **hold OCT- (alone) while switching on**, three flashes, open the
 installer, Install (or switch off and on to start the firmware again: nothing was written). The OCT- gesture is new
-in 0.16. From 0.18 on, the same without switching off: **hold OCT-, OCT+ and HOME for 5 seconds** while ChoralRoot
+in 0.16. From 0.18 on, the same without switching off: **hold OCT-, OCT+ and HOME for 5 seconds** while Desert Island
 runs (a countdown from 2 s; let go to cancel). The two OCT keys alone are PANIC and nothing else: they no longer
 lead to the chip's USB boot when held.
 One long flash instead of three: switch off for 10 seconds and try once more; one long flash again means no update
@@ -144,7 +144,7 @@ each part:
 - **Views**: Chord, Keyboard, Notes, Geek Out, Scope, Geek Out 2; Options, one setting per screen.
 - **MIDI**: three streams out over USB (performance on channel 1, bass on 2, the raw chord off by default), MIDI in
   on the parts (USB and TRS), clock both ways.
-  **USB audio recording** (Melodee's, class compliant, no driver): the computer records the FM-1 through **ChoralRoot
+  **USB audio recording** (Melodee's, class compliant, no driver): the computer records the FM-1 through **Desert Island
   In**: the master, the CHORD part and the BASS part as three stereo pairs, at 44.1 kHz, and (0.19, after SLOOP 2.5
   and Felucca 1.1.5) at 48 kHz too when Options > USB Rate offers it; Options > USB Record switches it (Off:
   the serial console instead) ([docs/USB-AUDIO.md](docs/USB-AUDIO.md)).
@@ -202,7 +202,7 @@ each part:
 Open: the Orchid parity passes (M8: the secret-chord map, chromatic Key Mode quantization, Key Mode sevenths and the
 factory patterns, which ship as labelled fallbacks until they are captured from an Orchid).
 [PLAN.md](PLAN.md) is the plan and the interface specification; [design/](design/) holds the screen and
-panel mock-ups (made with the [ChoralRoot FM-1 designer](https://github.com/Quixotic7/MvaveFM1-Designer)).
+panel mock-ups (made with the [Desert Island FM-1 designer](https://github.com/Quixotic7/MvaveFM1-Designer)).
 
 ## Layout
 
@@ -213,10 +213,10 @@ panel mock-ups (made with the [ChoralRoot FM-1 designer](https://github.com/Quix
 | `design/` | the mock-ups (`make_mockups.py` generates the JSON; the PNG sheets are its renders) |
 | `docs/` | the design documents (the editor, the engines, the looper, presets, settings, USB audio, boot safety) and `docs/releases/`, the release notes |
 | `docs/INTEGRATION.md` | how the engine, the screens and Felucca's sound are wired together |
-| `firmware/` | the firmware: Felucca's `hal/`, `src/` and `loader/`, plus ChoralRoot's `src/cr_*.c` |
+| `firmware/` | the firmware: Felucca's `hal/`, `src/` and `loader/`, plus Desert Island's `src/cr_*.c` |
 | `tools/` | Felucca's build, generators, installer; `tools/emu/` the Mac emulator |
 | `tools/emu/web/` | the emulator built for the browser (Emscripten) |
-| `tests/` | host tests; `tests/cr_*` are ChoralRoot's |
+| `tests/` | host tests; `tests/cr_*` are Desert Island's |
 | `web/` | the landing page (`web/site/`), the web installer and `make_site.py` (the GitHub Pages site) |
 | `.github/workflows/` | `release.yml` builds the package on a tag, `pages.yml` publishes the site |
 | `assets/`, `LICENSES/` | the UI font, icons, CC0 samples and their licences |

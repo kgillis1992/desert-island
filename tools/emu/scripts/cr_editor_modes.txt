@@ -1,4 +1,4 @@
-# ChoralRoot: the sound editor's mode-aware glyphs (cr_edit.c ce_cell / ce_band, cr_draw.c CR_G_MORPH CR_G_NOISE, the
+# Desert Island: the sound editor's mode-aware glyphs (cr_edit.c ce_cell / ce_band, cr_draw.c CR_G_MORPH CR_G_NOISE, the
 # filter band's FTYPE morph) on MORPH PAD (OPT + PRESETS: the VA, PRESETS +20: OSC 1 and 2 MORPH). EDIT tap: OSC screen 1, OSC 1 on the
 # knobs; KNOB 1 +3: OSC 1's morph position three detents (the Wave cell's morphed wave changes; shots once the hot block
 # is gone); FILT (SEL): KNOB 3 +2: FTYPE from LP toward BP (the band's curve morphs); MIX (REC): the battery in the

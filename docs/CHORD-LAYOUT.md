@@ -422,7 +422,7 @@ outside are the emulators' computer-keyboard maps and scripts (`KM_KEY`, firmwar
 those send key indices, which the firmware reads through the active layout by itself.
 
 **The change: Options > MIDI Keys** (the owner, 2nd round: "use the same key layouts as on the FM-1 keyboard").
-A channel whose notes press the FM-1's own keys, so another keyboard (or a sequencer) plays ChoralRoot exactly as the
+A channel whose notes press the FM-1's own keys, so another keyboard (or a sequencer) plays Desert Island exactly as the
 keybed does: the chord keys, the roots, the active layout, the SUS window, LOCK, Key Mode, the Full keyboard and its
 shortcuts, the picking maps in layers.
 
@@ -435,7 +435,7 @@ shortcuts, the picking maps in layers.
 | **Held by both** | a key is down while the panel or MIDI holds it (`cu.kheld` from the scan, `cu.kmidi` from MIDI; the press acts at the first, the release at the last), so a key pressed on the keybed and over MIDI at once is one press |
 | **The timing** | the window measures from the message's arrival stamp (`midi_in_ms`, as the clock follower uses), so a DAW's pair 20 ms apart combines as the keybed's does |
 | **The lights, the screen** | as for the keybed: the keys MIDI holds light as held keys, the chord shows |
-| **MIDI out** | what the keys play goes out as the keybed's does (the Perform / Bass / Raw channels). Since MIDI Keys can never be the Perform or Bass channel, a computer that echoes ChoralRoot's output back does not press keys, unless it remaps that output onto the MIDI Keys channel |
+| **MIDI out** | what the keys play goes out as the keybed's does (the Perform / Bass / Raw channels). Since MIDI Keys can never be the Perform or Bass channel, a computer that echoes Desert Island's output back does not press keys, unless it remaps that output onto the MIDI Keys channel |
 | **The SMK-37** | hidden (its keybed is not the FM-1's) |
 | **The emulators** | nothing to add: their Web MIDI and CoreMIDI inputs reach the firmware's MIDI in already; a script's `midi 90 3A 64` presses A#3 |
 
@@ -541,13 +541,13 @@ Found in the code (2026-10-16, origin/main 4ecd5be). "Needs" is the build's work
 | `tools/emu/README.md:80`, `tools/emu/emu.h:9` | "key index = MIDI note - 53" | unchanged |
 | the layout tool (`tools/layout/emu_sheet.mjs`, `layout_web.c`) | drives the browser emulator's panel; no key map of its own; LAYOUT-TOOL.md "the 27 keys always play" | nothing beyond keymap.js |
 | `tools/emu/web/smk/` (the SMK page) | pads | nothing (hidden there) |
-| `web/editor.html` | no keybed; its "chord keys" (lines 1211, 1749: `CHRD`, `VOIC`) are Felucca's sequencer parameters, not ChoralRoot's chord block | **nothing** |
+| `web/editor.html` | no keybed; its "chord keys" (lines 1211, 1749: `CHRD`, `VOIC`) are Felucca's sequencer parameters, not Desert Island's chord block | **nothing** |
 | `web/site/index.html:107 .. 131` | the panel picture's alt text, the keybed SVG (CHORD BLOCK / ROOTS D4 … G5), the chord block SVG, the text on chord types, LOCK and secret chords | a second keybed / chord block picture for FM-1 and a sentence on the Option; the alt text |
-| `web/site/img/panel-main.png`, `design/choralroot-fm1-panels.png` (`design/make_mockups.py`) | the panel with the Classic sticker | done: `web/site/img/panel-main-fm1.png` from `design/site-plate-main-fm1.json` (the 3rd round); the site links it when the firmware ships the layout |
+| `web/site/img/panel-main.png`, `design/desert-island-fm1-panels.png` (`design/make_mockups.py`) | the panel with the Classic sticker | done: `web/site/img/panel-main-fm1.png` from `design/site-plate-main-fm1.json` (the 3rd round); the site links it when the firmware ships the layout |
 | `design/make_mockups.py`, `make_layers_mockups.py`, `make_looper_mockups.py` | the designer sheets' chord block | Classic as they are; the FM-1's are this page's mock-ups |
 | `docs/MANUAL.md` | 3 The keybed (table and drawing), The buttons (LFO), The knobs (KNOB 1 on Full), The lights (B3), 4 Types and extensions, LOCK, Secret chords, Key Mode's Full keyboard, LATCH, 14 Options, 18 Quick reference (Buttons, Keys) | an FM-1 column or paragraph in each; the four Options |
 | `docs/manual/*.png` | `layer-key.png` (the tonic on D4 .. G5), `options.png` (Play Style), `chord.png` | unchanged; new: the Chord Keys option and the FM-1 LOCK layer's footer |
-| Felucca's own UI (`perform.c:7`, `seq.c:390`, `ui_layer.c:7`, `ui_name.c:17`) | Felucca's black-key mutes and naming | not ChoralRoot's keys: nothing |
+| Felucca's own UI (`perform.c:7`, `seq.c:390`, `ui_layer.c:7`, `ui_name.c:17`) | Felucca's black-key mutes and naming | not Desert Island's keys: nothing |
 | `docs/SETTINGS.md` | the block's table, the "every setting" table | `sticky`'s and `raw_sound`'s bits, the four automatic settings |
 | `docs/MANUAL.md` "MIDI in" (15) | the Perform / Bass channels' notes play the sound | a MIDI Keys line: the map 53 .. 79 = F3 .. G5 through the layout |
 

@@ -11,8 +11,8 @@ Faces of the presets (S labels, M values/headers, L big numerals / titles):
   standin     an installed Inter (~/Library/Fonts/Inter.ttc, else Inter in fonts/ next to tools/) with
               -2.5 % tracking: a stand-in for Inter Tight, for previews only.
   inter-tight assets/fonts/InterTight[wght].ttf (SIL OFL 1.1, Google Fonts) at weights 400 / 500 / 600.
-  choralroot  the same font at weight 700: CRX 104 px (the chord charset) and CRB 40 px (ASCII), one phase each,
-              for ChoralRoot's big type (build/gen/cr_fonts.h; firmware/src/cr_gfx.c draws them at any size below)
+  desert-island the same font at weight 700: CRX 104 px (the chord charset) and CRB 40 px (ASCII), one phase each,
+              for Desert Island's big type (build/gen/cr_fonts.h; firmware/src/cr_gfx.c draws them at any size below)
 
 Output (a C header; the glyph / font types live in the renderer, firmware/src/gfx.c):
   AF_<N>_DATA   4-bit alpha, trimmed to the ink box, rows back to back, each glyph a byte-aligned bit stream
@@ -40,7 +40,7 @@ import aa_raster as ar  # noqa: E402
 FONTS = Path(__file__).resolve().parents[1] / "fonts"
 LOCAL_INTER = os.path.expanduser("~/Library/Fonts/Inter.ttc")   # 4.001: 0 Regular, 10 Medium, 12 SemiBold
 # the extra glyphs beyond ASCII: the degree sign, the middle dot and the ellipsis (gfx.c text_fit). Until HISTORY 3y130 also
-# (c) and the umlauts A: O: U: a: o: u: of Felucca's about screen (ui_menu.c, not in ChoralRoot's unit): no string of the unit
+# (c) and the umlauts A: O: U: a: o: u: of Felucca's about screen (ui_menu.c, not in Desert Island's unit): no string of the unit
 # printed them, a sound's name cannot hold them (cr_name.c CN_SET; the stores keep ASCII 32..126), 5.1 KB of flash
 EXTRAS = [0xB0, 0xB7, 0x2026]           # deg . (Latin-1), ...
 CODE = {0x2026: 0x85}                  # characters outside Latin-1 -> their one-byte code in the firmware
@@ -52,7 +52,7 @@ HUFF = [("M", "L")]
 # B_NAME / E_NAME): a sparse face of those glyphs, the space as its range and the rest as extras
 # (ui_test.c checks that every L string is covered)
 L_CHARS = " +-0123456789ABCDEFGHIKLMNOPQRSTUVXY"
-# ChoralRoot FM-1 (firmware/src/cr_draw.c, CR_SCREENS.md): two big faces at weight 700, one phase each (cr_gfx.c
+# Desert Island FM-1 (firmware/src/cr_draw.c, CR_SCREENS.md): two big faces at weight 700, one phase each (cr_gfx.c
 # places and resamples them itself: the chord name's squeeze, any size below the face's):
 #   CRX 104 px  the chord name's root / quality and the meters' numbers: the chord charset (roots, # b, the
 #               qualities m dim sus +, extensions M7 9 JAZZ ..), figures, and PANIC's letters; sparse like L
@@ -61,7 +61,7 @@ CRX_CHARS = " #+-.0123456789?ABCDEFGIJMNPTWZbdimsu"
 CRB_EXTRAS = [0xE8]                    # e grave, CRB only: the KEY layer's Numerals "Solf\xe8ge" (GitHub issue 15)
 HUFF_CR = ("CRX", "CRB")
 # faces whose glyph data the FM-1 keeps in the resource region (HISTORY 3y234, hal/fm1_flash_map.h FL_RES_LO): their
-# AF_<N>_DATA carries AF_RES, a section attribute choralroot.c defines for the device and nothing defines elsewhere
+# AF_<N>_DATA carries AF_RES, a section attribute desert-island.c defines for the device and nothing defines elsewhere
 RES = [("M", "CRX", "CRB")]
 PROPORTIONAL = ("CRX", "CRB")          # proportional figures (the mock-ups' "13", "120"), not tabular
 
@@ -72,7 +72,7 @@ def preset(name):
         return [("S", v + "@400", 12, (32, 126), EXTRAS, 0.0, PHASES),
                 ("M", v + "@500", 15, (32, 126), EXTRAS, 0.0, PHASES),
                 ("L", v + "@600", 28, (32, 32), [ord(c) for c in L_CHARS[1:]], 0.0, PHASES_L)]
-    if name == "choralroot":
+    if name == "desert-island":
         v = str(FONTS.parent / "assets" / "fonts" / "InterTight[wght].ttf")
         return [("CRX", v + "@700", 104, (32, 32), [ord(c) for c in CRX_CHARS[1:]], 0.0, 1),
                 ("CRB", v + "@700", 40, (32, 126), EXTRAS + CRB_EXTRAS, 0.0, 1)]
@@ -263,7 +263,7 @@ def emit(face, tracking, gamma, kern_min):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
-    ap.add_argument("--preset", choices=["standin", "inter-tight", "choralroot"])
+    ap.add_argument("--preset", choices=["standin", "inter-tight", "desert-island"])
     ap.add_argument("--face", action="append", default=[])
     ap.add_argument("--tracking", type=float, default=0.0, help="extra advance per glyph in em")
     ap.add_argument("--gamma", type=float, default=1.0, help="coverage curve; <1 thickens light-on-dark text")
@@ -271,13 +271,13 @@ def main():
     ap.add_argument("--res", default=None, help="faces whose data goes to the resource region (comma list, '' = none; "
                     "default M,CRX,CRB)")
     ap.add_argument("--huff", default=None, help="faces stored Huffman-coded (comma list, '' = none; "
-                    "default M,L, the choralroot preset CRX,CRB)")
+                    "default M,L, the desert-island preset CRX,CRB)")
     a = ap.parse_args()
     if a.res is not None:
         RES[0] = tuple(x for x in a.res.split(",") if x)
     if a.huff is not None:
         HUFF[0] = tuple(x for x in a.huff.split(",") if x)
-    elif a.preset == "choralroot":
+    elif a.preset == "desert-island":
         HUFF[0] = HUFF_CR
     faces = ([parse_face(s) for s in a.face] if a.face else []) or (preset(a.preset) if a.preset else None)
     if not faces:
@@ -285,7 +285,7 @@ def main():
     out = ["/* generated by tools/gen_aa_font.py: 4-bit alpha glyphs (Inter Tight, SIL OFL 1.1, "
            "Copyright 2022 The Inter Project Authors; see assets/fonts/OFL.txt) */",
            "#pragma once", "#include <stdint.h>",
-           "#ifndef AF_RES", "#define AF_RES        /* (choralroot.c: the resource region's section on the FM-1) */",
+           "#ifndef AF_RES", "#define AF_RES        /* (desert-island.c: the resource region's section on the FM-1) */",
            "#endif", ""]
     total = 0
     for f in faces:

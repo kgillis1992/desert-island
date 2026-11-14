@@ -2,7 +2,7 @@
 "format": "choralroot-pack",
 "version": 1,
 "name": "VA factory sounds",
-"author": "ChoralRoot FM-1 firmware (tools/make_packs.py)",
+"author": "Desert Island FM-1 firmware (tools/make_packs.py)",
 "licence": "GPL-3.0-only",
 "engine": 13,
 "sounds": [

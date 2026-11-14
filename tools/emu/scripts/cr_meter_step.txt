@@ -1,4 +1,4 @@
-# ChoralRoot: the sound read-out's stripes move from where they stand (the owner, 2026-10-11): a step of PRESETS /
+# Desert Island: the sound read-out's stripes move from where they stand (the owner, 2026-10-11): a step of PRESETS /
 # ALGORITHM lights or darkens only the stripes between the place shown and the new one; a part's first read-out, and
 # another engine's, fill from none. tools/emu/test_cr.sh (EMU_UI_LOG=0) reads every frame's "fill F of N from A to B"
 # after each "popup:" line, by number.

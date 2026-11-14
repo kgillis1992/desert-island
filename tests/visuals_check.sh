@@ -7,7 +7,7 @@
 #    and labelled layer volume + FX mix controls.
 # 3. Non-home menus: identical Sega theme, fonts, colours, and borders without the
 #    palm-tree/ocean background.
-# 4. Loading screens: Desert Island themed loading screen replaces ChoralRoot stripes.
+# 4. Loading screens: Desert Island themed loading screen replaces Desert Island stripes.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -203,7 +203,7 @@ int main(void)
     assert_sega_menu_no_island("LOOP / RECORD");
     cu.lock = L_NONE;
 
-    /* 5. Verify Desert Island loading screen replaces ChoralRoot stripes */
+    /* 5. Verify Desert Island loading screen replaces Desert Island stripes */
     cr_screen_clear(&cu_scr);
     cu_stripes(&cu_scr);
     assert(!strcmp(cu_scr.title, "DESERT ISLAND"));

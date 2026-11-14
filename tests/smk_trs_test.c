@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot on the M-Vave SMK-37, the TRS jack's MIDI OUT (hal/smk_uart_tx.h, from Skiff; GitHub issue 42), on a
+/* Desert Island on the M-Vave SMK-37, the TRS jack's MIDI OUT (hal/smk_uart_tx.h, from Skiff; GitHub issue 42), on a
  * modelled UART (build with -DBOARD_SMK37=1): the USB-MIDI packets usb.c midi_out_event hands it become the MIDI bytes,
  * in order; the realtime bytes go ahead; a burst bigger than the ring never blocks, never cuts a message and never
  * keeps out what releases a note; Options > TRS MIDI Out Off lets only that through; a UART that never answers stalls

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
-// ChoralRoot's user sounds as files (docs/SOUNDS.md): the 32 slots U01..U32 read from the backup objects that hold
+// Desert Island's user sounds as files (docs/SOUNDS.md): the 32 slots U01..U32 read from the backup objects that hold
 // them (6 7 the banks, 9 the VA patch store, 10 11 the FM6 patch store, 12 13 the CZ-1 tone store, 22 the FM TONE patch
 // store: firmware 0.14 on, read when the FM-1 lists it), one slot exported
 // to a "choralroot-sound" file, a file imported into a slot, a slot renamed or deleted, as new object bytes; only the
@@ -10,7 +10,7 @@ import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectNa
 import { dnsndToQuad, quadToV4, quadToV3, quadToV5, dnQuadMacro } from "./fm1dnsnd.js";
 
 export const SOUND_IDS = [6, 7, 9, 10, 11, 12, 13, 22];   // the legacy objects (0.21's: 32 slots, the engine stores)
-const SOUND_IDS_OPTIONAL = [22];                 // (an older ChoralRoot has no FM TONE store: read as empty)
+const SOUND_IDS_OPTIONAL = [22];                 // (an older Desert Island has no FM TONE store: read as empty)
 export const SOUND_SLOTS = 128;                  // 0.22, the sound pool (docs/PRESETS.md "The pool")
 export const LEGACY_SLOTS = 32;
 // 0.22, the sound pool: ids 50..62, the 13 banks of 10 slots (firmware storage.c sp_*, upool.c); a slot is 384 bytes:
@@ -202,8 +202,8 @@ export function exportSound(objs, slot, { firmware, created } = {}) {
     patch: blob ? { kind, data: sndB64(blob) } : null,
   };
 }
-// choralroot-sound-U05-MY_PAD.json
-export const soundFileName = (slot, name) => `${SOUND_FORMAT}-${sndLabel(slot)}-${String(name || "").replace(/[^A-Za-z0-9-]/g, "_")}.json`;
+// desert-island-sound-U05-MY_PAD.json
+export const soundFileName = (slot, name) => `desert-island-sound-${sndLabel(slot)}-${String(name || "").replace(/[^A-Za-z0-9-]/g, "_")}.json`;
 
 // a sound file (its text or the parsed object) -> {record: Uint8Array(192), name, engine, kind, patch: Uint8Array | null}
 // (a "binding" field, present or not, is not read: the record's two binding bytes are the truth)
@@ -212,7 +212,7 @@ export function readSoundFile(file) {
     try { file = JSON.parse(file); } catch (e) { throw new Error("Not a sound file (not JSON)"); }
   }
   if (file && file.format === "felucca-backup") throw new Error("This is a whole backup, not a sound file: use Restore for it");
-  if (!file || typeof file !== "object" || file.format !== SOUND_FORMAT) throw new Error("Not a ChoralRoot sound file");
+  if (!file || typeof file !== "object" || file.format !== SOUND_FORMAT) throw new Error("Not a Desert Island sound file");
   if (file.version !== 1) throw new Error(`Unsupported sound file version ${file.version}`);
   const record = sndUnB64(file.record, "record");
   if (record.length !== SND_REC) throw new Error(`The sound file's record is ${record.length} bytes, not ${SND_REC}`);
@@ -329,7 +329,7 @@ function sndPutBlob(m, kind, slot, blob, notes = [], quadV6 = true) {
     m.set(p.id, b); return;
   }
   if (kind === "p5") { if (blob) throw new Error("This FM-1 keeps no P5 programs (ChoralRoot 0.22 or later needed)"); return; }
-  if (kind === "grain") { if (blob) throw new Error("This FM-1 keeps no GRAIN sounds (a ChoralRoot with the GRAIN engine needed)"); return; }
+  if (kind === "grain") { if (blob) throw new Error("This FM-1 keeps no GRAIN sounds (a Desert Island with the GRAIN engine needed)"); return; }
   if (kind === "quad" && blob) blob = quadToV3(blob, notes);   // (a firmware before the pool: its store holds versions 1..3, 80 bytes)
   if (kind === "va" && blob) blob = vaToV3(blob, notes);       // (.. and VA versions 1..3: a version 4 or 5 would play INIT there)
   const p = sndPlace(kind, slot), old = m.get(p.id), ok = sndStoreOk(kind, old, p.half), uo = sndUsedOff(kind);
@@ -389,7 +389,7 @@ export function importSound(objs, slot, sound, { quadV6 = true } = {}) {
   // (0.21 has no P5: a record of engine 16 is no record there, up_valid, so the slot would read as empty and the next
   // save would take it: refused, with or without its program)
   if (!m.pool && kind === "p5") throw new Error("This FM-1 keeps no P5 programs (ChoralRoot 0.22 or later needed)");
-  if (!m.pool && kind === "grain") throw new Error("This FM-1 keeps no GRAIN sounds (a ChoralRoot with the GRAIN engine needed)");
+  if (!m.pool && kind === "grain") throw new Error("This FM-1 keeps no GRAIN sounds (a Desert Island with the GRAIN engine needed)");
   const notes = [];
   sndClearSlot(m, slot);
   for (const k of SND_KINDS) sndPutBlob(m, k, slot, k === kind && sound.patch ? sound.patch : null, notes, quadV6);
@@ -424,14 +424,14 @@ function sndRcError(rc, what) {
 const sndSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SND_CHUNK = 256;
 
-// -> {objs: Map id -> Uint8Array}; a firmware without the stores (Felucca, an older ChoralRoot) is refused
+// -> {objs: Map id -> Uint8Array}; a firmware without the stores (Felucca, an older Desert Island) is refused
 export async function readSounds(request, onProgress = () => {}) {
   for (let attempt = 0; ; attempt++) {
     const manifest = bkManifest(await request([BACKUP_CMD.LIST, []], { timeout: 3000, retries: 0 }));
     const listed = new Map(manifest.map((o) => [o.id, o]));
     const pool = POOL_IDS.some((id) => listed.has(id));   // (0.22: the sound pool)
     if (!pool && SOUND_IDS.some((id) => !listed.has(id) && !SOUND_IDS_OPTIONAL.includes(id)))
-      throw new Error("This firmware does not hold the user sounds' patch stores (ChoralRoot needed)");
+      throw new Error("This firmware does not hold the user sounds' patch stores (Desert Island needed)");
     const ids = (pool ? POOL_IDS : SOUND_IDS).filter((id) => listed.has(id));
     const total = ids.reduce((n, id) => n + listed.get(id).size, 0), objs = new Map();
     let done = 0, changed = false;
@@ -707,7 +707,7 @@ export function soundFromDnsnd(parsed) {
   if (!recordValid(record) || !nameValid(name)) throw new Error("The template record is not valid");
   return { record, name, engine: 15, engineName: ENGINE_NAMES[15], kind: "quad", patch: q.blob, notes: q.notes };
 }
-// choralroot-sound-U05-NAME.syx
+// desert-island-sound-U05-NAME.syx
 export const syxFileName = (slot, name) => soundFileName(slot, name).replace(/\.json$/, ".syx");
 // an FM6 / CZ-1 slot with its patch -> {bytes: the .syx, name: the sound's name, fileName}
 export function exportSyx(objs, slot) {
@@ -738,10 +738,10 @@ export function placeSound(objs, slot, sound, f = -1, opts = {}) {
   return importSound(objs, slot, { ...sound, record: withBinding(sound.record, f) }, opts);
 }
 // does this firmware (INFO's version: "ChoralRoot 0.29", "ChoralRoot 0.29-beta1 1-core", "ChoralRoot 0.22 (simulated)")
-// read FM TONE's version 6 (3y202)? 0.29 and later; 0.28 and older, and a version not read as ChoralRoot X.Y, not
+// read FM TONE's version 6 (3y202)? 0.29 and later; 0.28 and older, and a version not read as Desert Island X.Y, not
 export const QUAD_V6_FROM = [0, 29];
 export function quadV6Of(version) {
-  const m = /ChoralRoot\s+(\d+)\.(\d+)/i.exec(String(version || ""));
+  const m = /(?:ChoralRoot|Desert Island)\s+(\d+)\.(\d+)/i.exec(String(version || ""));
   return !!m && (+m[1] > QUAD_V6_FROM[0] || (+m[1] === QUAD_V6_FROM[0] && +m[2] >= QUAD_V6_FROM[1]));
 }
 // slot's binding only (its sound stays): f the factory preset index of its pool, -1 added

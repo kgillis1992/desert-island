@@ -4,7 +4,7 @@ Build the FM-1 emulator with `DESERT_ISLAND=1 sh tools/emu/build.sh`, then run
 `build/host/emu`. For the browser, use
 `DESERT_ISLAND=1 sh tools/emu/web/build_web.sh` and serve `build/emu-web/`.
 The same environment variable controls both builds. Omit it (or set it to `0`)
-for standard ChoralRoot. Build prerequisites and generated headers are described
+for standard Desert Island. Build prerequisites and generated headers are described
 in BUILDING.md under “Host side”; browser builds also require Emscripten.
 
 ## Playing and assigning keys

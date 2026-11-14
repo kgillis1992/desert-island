@@ -1,4 +1,4 @@
-# ChoralRoot: the editor's EXPR screen (docs/VELOCITY.md "Expression"): the MOD group's last screen on every engine, two
+# Desert Island: the editor's EXPR screen (docs/VELOCITY.md "Expression"): the MOD group's last screen on every engine, two
 # lanes, VEL and AT to a destination by an amount (mod.c's matrix slots 3 and 4). An unset slot reads "AMP auto" /
 # "CUT auto"; KNOB 2 or 3 turned on it takes the default (SRC VEL / AT, DST AMP / CUT, AMT 63 / 40) and then the
 # turn. On FM6 (TINE EP, the power-on sound): MOD (SEQ) tap once past its FUNC screens lands on EXPR; KNOB 3 -2: the

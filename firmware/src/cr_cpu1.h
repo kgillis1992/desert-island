@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* ChoralRoot on the FM-1's second core (docs/DUALCORE.md), and the audio ISR's stage profile (cr_dbg).
+/* Desert Island on the FM-1's second core (docs/DUALCORE.md), and the audio ISR's stage profile (cr_dbg).
  * The core's bring-up is hal/fm1_cpu1.{h,S} (after fm1-x0x (GPL-3.0) and Melodee (GPL-3.0), following JieLi's AC79
- * SDK EnableOtherCpu (Apache-2.0)); what runs there, the budgets, the meter and the fail-safes are ChoralRoot's:
+ * SDK EnableOtherCpu (Apache-2.0)); what runs there, the budgets, the meter and the fail-safes are Desert Island's:
  *
  *   power-on (main.c cr_c1_boot, before audio_init; not in SAFE MODE): core 1 started, 20 ms to answer, else held
  *     for the session: cr_dbg.c1 = C1_FAILED, single core, the shared voice budget;
@@ -18,7 +18,7 @@
  * on (fm1_c1_fault_c). The escalation (cr_c1_assess): a first misread is counted and core 1 keeps working; a second
  * misread (a later block that sees new ones), or any fault or stall: C1_GAVE_UP, cr_dbg.c1_fallback = 1. The rails
  * are never raised past 14 / 5 (device safety: hal/fm1_power.h has the reports' evidence for VDC14 5).
- * The persistent fallback (ChoralRoot#9, fm1-x0x#21: some units' misreads hit core 0 too, which none of the above
+ * The persistent fallback (Desert Island#9, fm1-x0x#21: some units' misreads hit core 0 too, which none of the above
  * catches): a crash on core 0 beside a running core 1, a watchdog reset while core 1 ran, or a give-up leave a .noinit
  * record (hal/fm1_cpu1.h fm1_c1_bar); the next boot keeps core 1 off and saves Dual Core Off (cr_c1_bar_boot,
  * cr_settings.c), and the player is told (cr_c1_barred: the message after the splash, Options, GEEK OUT).
@@ -128,7 +128,7 @@ static const char *const CRX_NAME[CRX_N] = {"down", "delay", "reverb", "up"};
 
 #if CR_CPU1
 /* ------------------------------------------------ the platform: the core and the clock --- */
-#ifdef FM1_HAVE_CPU1                 /* the device (hal/fm1_cpu1.h, included before core.h by choralroot.c) */
+#ifdef FM1_HAVE_CPU1                 /* the device (hal/fm1_cpu1.h, included before core.h by desert-island.c) */
 #define CR_PROF_PER_US FM1_TICKS_PER_US   /* TIMER4 ticks (24 MHz) */
 static inline uint32_t cr_prof_now(void) { return fm1_ticks(); }
 static int cr_c1_run(void (*fn)(uint32_t), uint32_t arg) { return fm1_cpu1_run(fn, arg); }
@@ -640,7 +640,7 @@ static uint32_t cr_prof_entry(uint32_t t0, uint32_t per)
 }
 /* main.c, TIMER5's entry (10 kHz, above everything but a fault): the gap since the last one. 100 us, unless the
  * interrupts were masked: then the gap is the masked stretch (to the tick: +-100 us) and pc where it ended (the
- * instruction after the sti: build/choralroot.dis names the section) */
+ * instruction after the sti: build/desert-island.dis names the section) */
 static inline void cr_prof_t5(uint32_t t0, uint32_t pc, uint32_t ms)
 {
     uint32_t gap = t0 - cr_dbg.t5_last;

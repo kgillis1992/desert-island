@@ -1,4 +1,4 @@
-# ChoralRoot: more Key Mode scales (0.36, GitHub issues 34 and 45). In the KEY layer MAJ / MIN pick Major / Minor
+# Desert Island: more Key Mode scales (0.36, GitHub issues 34 and 45). In the KEY layer MAJ / MIN pick Major / Minor
 # when the scale is of the other kind, and step through their own kind at the release when it is already theirs
 # (MIN: Minor Dorian Phrygian ..; MAJ: Major Lydian ..); MIN held with a root keeps the minor scale there is (no
 # step). KNOB 2 walks the whole list (no wrap). 6-Dim's E plays C6 over E.

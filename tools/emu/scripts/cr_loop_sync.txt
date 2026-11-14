@@ -1,4 +1,4 @@
-# ChoralRoot looper, synced: LOOP held, KNOB 1 +2: 2 bars (count-in on); REC: a one-bar count-in (the click, nothing
+# Desert Island looper, synced: LOOP held, KNOB 1 +2: 2 bars (count-in on); REC: a one-bar count-in (the click, nothing
 # played), then 2 bars recorded: D in bar 1, Am in bar 2; it commits by itself and plays. SAVE held while it plays:
 # the global save waits for the stop ("saves at stop": no flash write while a loop plays); LOOP tap stops it -> the
 # settings, the session and slot 1 written to the flash file ("saved").

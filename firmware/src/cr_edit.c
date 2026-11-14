@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the sound editor (design/choralroot-fm1-sound-editor-mockups.json, the normative spec; docs/EDITOR.md;
+/* Desert Island FM-1: the sound editor (design/desert-island-fm1-sound-editor-mockups.json, the normative spec; docs/EDITOR.md;
  * drawn as cr_screen.h CR_K_EDIT8 / CR_K_STACK by cr_draw.c). Included by cr_ui.c (after its sounds, its engine
  * switch and cu_edited): cr_ui.c's gesture engine calls ce_button / ce_owns / ce_leds (CR_EDIT_HOOKS), its knob
  * dispatch ce_knob / ce_select, its screen builder ce_screen.

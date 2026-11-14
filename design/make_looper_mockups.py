@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the looper's PLAY menu and record-mode mock-ups (fm1-panel-design JSON).
 
-  python3 design/make_looper_mockups.py     # writes design/choralroot-fm1-looper-mockups.json
+  python3 design/make_looper_mockups.py     # writes design/desert-island-fm1-looper-mockups.json
 
 docs/LOOPER-MODES.md (2026-10-09, proposal): five record modes (Overwrite, Advance, Overdub, Replace, Step) and one
 PLAY menu (LOOP held, locked open as every layer) under the top line: the slot strip (PRESETS), the mode picker
@@ -24,7 +24,7 @@ from make_mockups import (state, scr, BUTTON_LABELS, ENCODER_LABELS, LAYER_BTN_N
 from make_layers_mockups import g  # noqa: E402
 from make_loop_mockups import dial  # noqa: E402
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-looper-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-looper-mockups.json")
 
 MODES = ["Overwrite", "Advance", "Overdub", "Replace", "Step"]
 USED = [1, 3, 4]                                        # slots 1, 3 and 4 hold loops
@@ -295,7 +295,7 @@ assert len(S) <= 24, "the designer loads at most 24 states (index.html MAX_STATE
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 looper mockups",
+    "name": "Desert Island FM-1 looper mockups",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
     "notes": "The looper's PLAY menu and record modes (docs/LOOPER-MODES.md, proposal 2026-10-09). LOOP held: one red screen "

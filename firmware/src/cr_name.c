@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: naming a sound with the root keys (mock-up state 23), Felucca's ui_name.c idea re-done small.
+/* Desert Island FM-1: naming a sound with the root keys (mock-up state 23), Felucca's ui_name.c idea re-done small.
  * Upper case, at most 12 characters, and a CURSOR (0.22; the owner, 2026-10-13: "Select knob should select character,
  * knob 1 to change the letter at selected index, knob 4 CCW as a backspace, the other knobs 2 and 3 in the name editor
  * should not do anything"; and: "The cursor should always sit at the character you are editing, not the next

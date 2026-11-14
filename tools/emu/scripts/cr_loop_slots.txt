@@ -1,4 +1,4 @@
-# ChoralRoot looper: a slot keeps its loop (docs/LOOPER.md "Slots and the record"): the loop being left is saved to its
+# Desert Island looper: a slot keeps its loop (docs/LOOPER.md "Slots and the record"): the loop being left is saved to its
 # own slot first. 1: a Free take in slot 1 (D, Em: 2 events) plays; LOOP held + PRESETS +1 while it plays: slot 2 at the
 # cycle's end, slot 1 staged and written once the loop stops (slot 2 is empty: the loop ends there).
 # 2: a take in slot 2 (G); LOOP held + PRESETS -1 while it plays: slot 1 at the cycle's end (playing on), slot 2 staged; LOOP

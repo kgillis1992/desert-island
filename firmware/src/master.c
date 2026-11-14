@@ -7,10 +7,10 @@
  * splash. Until then MASTER was felucca_init's 2048 (70 % of the knob's travel) until the main loop's first read,
  * about 430 ms after the audio had started, and from there the smoothed value glided from mid-scale an eighth of the
  * way a UI frame: about 0.4 s more.
- * ChoralRoot's own part of it: its power-on (cr_ui.c cr_ui_init, the main loop's first pass) set MASTER to 2048 once
+ * Desert Island's own part of it: its power-on (cr_ui.c cr_ui_init, the main loop's first pass) set MASTER to 2048 once
  * more; cr_out.c cr_out_init, which it calls next and which opens the engine to the audio ISR, puts the pot's level
  * back (fx.c fx_master_now: master_pot_q12, and Output Clean's eased MASTER, which would otherwise ramp from the
- * default over the first block). What sounded in that window on a ChoralRoot unit: nothing under the splash (the
+ * default over the first block). What sounded in that window on a Desert Island unit: nothing under the splash (the
  * engine takes no key and no MIDI before cr_out_init), then a key held at power-on or struck in the first half second,
  * a MIDI note, at up to the default's level whatever the knob said (docs/AUDIO-QUALITY.md "Round 3").
  * master_knob: the pot x 16, smoothed a UI frame (master_poll). */

@@ -112,18 +112,18 @@ lg[:0x40] = jl_enc(hdr)
 ok, out = review(pkgfile("nofl.fwsc", remark(bytes(lg), "FM-1_920")))
 check("no type-0 entry refused", not ok and "no flash.bin" in out)
 
-real = ROOT / "build" / "choralroot.fwsc"
+real = ROOT / "build" / "desert-island.fwsc"
 if real.exists():
     ok, out = review(str(real))
     rf = Firmware(real.read_bytes())
     i0 = rf.image0()
-    check("build/choralroot.fwsc accepted under rule 2, image0 0x93000 bytes",
+    check("build/desert-island.fwsc accepted under rule 2, image0 0x93000 bytes",
           ok and "rule 2" in out and len(i0) == IMG and rf.product == "FM-1_920")
-    check("build/choralroot.fwsc flash.bin at 0x400, logical[0x400:0x410] == image0[:16]",
+    check("build/desert-island.fwsc flash.bin at 0x400, logical[0x400:0x410] == image0[:16]",
           rf.entries[0]["data_off"] == 0x400 and rf.raw[0x400:0x410] == i0[:16])
-    check("build/choralroot.fwsc image0[0x4000:0x4010] is code, not erased", i0[0x4000:0x4010] != b"\xff" * 16)
+    check("build/desert-island.fwsc image0[0x4000:0x4010] is code, not erased", i0[0x4000:0x4010] != b"\xff" * 16)
 else:
-    print("skip: build/choralroot.fwsc missing (run ./build.sh): the built package is not reviewed")
+    print("skip: build/desert-island.fwsc missing (run ./build.sh): the built package is not reviewed")
 
 V15 = ROOT.parent / "MVaveOfficial" / "V15-FM-1.fwsc"
 if not V15.exists():
@@ -134,7 +134,7 @@ if V15.exists():
           ok and "rule 1" in out and "db1642b2b6fa5c2c" in out and "equals the official" in out)
     if real.exists():
         ok, out = review(str(real), str(V15))
-        check("build/choralroot.fwsc accepted under rule 2 with FM1_V15 = the real V15", ok and "rule 2" in out)
+        check("build/desert-island.fwsc accepted under rule 2 with FM1_V15 = the real V15", ok and "rule 2" in out)
 
 print("transporter shim: " + ("all ok" if not fails else f"{fails} FAILED"))
 sys.exit(1 if fails else 0)

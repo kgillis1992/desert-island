@@ -122,7 +122,7 @@ void emu_fw_init(int demo)
     if (emu_hal.ready == 2u)                      /* --bench: simulated time (set before init) */
         emu_sim = 1;
 
-    /* power-on (choralroot.c's main.c path): the flash (persist_boot), settings, panel, the engine, the sounds */
+    /* power-on (desert-island.c's main.c path): the flash (persist_boot), settings, panel, the engine, the sounds */
     emu_boot_guard();                             /* SAFE MODE: no flash object read or written (core.h ST_BLOCKED) */
     emu_flash_open();
     CR_STAGE(BS_FLASH);
@@ -138,7 +138,7 @@ void emu_fw_init(int demo)
         const char *c = getenv("EMU_CHORUS");
         cho_mono = c && !strcmp(c, "mono");
     }
-    cr_settings_boot();                           /* .. and the settings record (Felucca's fields + ChoralRoot's) */
+    cr_settings_boot();                           /* .. and the settings record (Felucca's fields + Desert Island's) */
     if (emu_hal.keys_classic && crs_last_rc == 0) {   /* the script's "keys classic" on a unit with no record: the
                                                     * defaults with Chord Keys Classic, as if chosen in the Options and
                                                     * saved (no write here: flash still holds no record) */
@@ -184,7 +184,7 @@ void emu_fw_init(int demo)
     atexit(emu_fw_exit);
     usb.up = 1;                                   /* a host is there: MIDI out flows (usb.c midi_out_event) */
     usb.config = 1;
-    (void)demo;                                   /* (--demo was Felucca's 4 patterns: nothing for ChoralRoot) */
+    (void)demo;                                   /* (--demo was Felucca's 4 patterns: nothing for Desert Island) */
     for (i = 0; i < EMU_NB; i++)
         emu_hal.btn_id[i] = panel.btn[i];
     for (i = 0; i < EMU_NE - 1u; i++) {
@@ -353,7 +353,7 @@ static uint32_t real_us(void)
     return (uint32_t)(((uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec) / 1000u);
 }
 
-void emu_fw_frame(void)                           /* main.c's loop body (choralroot.c: the same calls) */
+void emu_fw_frame(void)                           /* main.c's loop body (desert-island.c: the same calls) */
 {
     uint32_t t0, d, ft0 = fm1_ticks();             /* (audio.c ui_ft: the frame's own time, as main.c) */
     fm1_irq_off();

@@ -12,7 +12,7 @@
  * 4. cost: instructions per sample (kernel-counted) of the VA's CLOUD PAD and of the chord and bass parts full (FM6,
  *    the VA) with every slot of both active, against the same with the matrix off; fails above MOD_COST_MAX.
  * 5. demos: LFO -> CUT, VEL -> AMP, MODW -> VIB, LFO -> P5 PWA, AT -> WHEEL DRV as WAVs in DEMO_DIR.
- * Options > Key Touch (cr_touch_*): its law and the Expression slots' defaults. (ChoralRoot's configuration since
+ * Options > Key Touch (cr_touch_*): its law and the Expression slots' defaults. (Desert Island's configuration since
  * 3y232: Felucca's engines and its MIDI channel routing left the tree.) */
 #define main hostsim_main
 #include "hostsim.c"

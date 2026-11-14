@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the motion helpers (PLAN.md section 5 "Motion", docs/INTEGRATION.md section 4). Integer only.
+/* Desert Island FM-1: the motion helpers (PLAN.md section 5 "Motion", docs/INTEGRATION.md section 4). Integer only.
  *
  * cr_draw.c's animations are pure functions of (screen, anim_ms): the screen builder (cr_ui.c) restarts the clock
  * (cr_anim_mark) when something that animates changes (the chord name: the squeeze; a picker's selection: the slide;

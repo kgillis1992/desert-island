@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* ChoralRoot FM-1: the layout tool's preview module (docs/LAYOUT-TOOL.md, step 2: a viewer).
+/* Desert Island FM-1: the layout tool's preview module (docs/LAYOUT-TOOL.md, step 2: a viewer).
  *
  * The WHOLE firmware as the browser emulator builds it (tools/emu/emu_fw.c: the firmware through emu_firmware.h, the
  * HAL of emu_hal_fw.h, the emu_fw_* hooks), compiled to a standalone WebAssembly module (no Emscripten JS runtime),

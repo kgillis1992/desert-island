@@ -1,4 +1,4 @@
-# ChoralRoot: the key layer is a knob row with the keyboard as its band (CR_K_KNOBROW, kr_band 1): KEY (SEL) held
+# Desert Island: the key layer is a knob row with the keyboard as its band (CR_K_KNOBROW, kr_band 1): KEY (SEL) held
 # and released locks it open (Tonic / Scale / Transpose / Single); KNOB 3 +5: Transpose hot, no popup; 900 ms later
 # cool; KNOB 2: minor; KNOB 4: split; E4: the tonic by a root (the keyboard's lit key moves); OCT- closes it.
 wait 300

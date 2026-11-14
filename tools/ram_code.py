@@ -17,7 +17,7 @@ switch moved code without changing it.
                                               of both listings, instruction for instruction (below). Exit 1 if
                                               anything differs that is not explained
 
-DIS is tools/build.py's build/choralroot.dis (the pi32v2 objdump listing); cmp also reads build/choralroot.sym beside
+DIS is tools/build.py's build/desert-island.dis (the pi32v2 objdump listing); cmp also reads build/desert-island.sym beside
 it (objdump -t: which labels are functions).
 
 How code gets to RAM (firmware/src/cr_ram.h has the reasons): the compiler is not told. The sources mark the functions

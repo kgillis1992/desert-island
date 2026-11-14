@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host test of the ChoralRoot screen renderer (firmware/src/cr_draw.c on gfx.c, the LCD a 240 x 240 array as in
+/* Host test of the Desert Island screen renderer (firmware/src/cr_draw.c on gfx.c, the LCD a 240 x 240 array as in
  * tests/ui_test.c), run by tests/run_cr_draw.sh:
  *   cr_draw_test OUTDIR
  * Renders every mock-up state of tests/cr_screens_gen.h (tests/gen_cr_screens.py from
- * design/choralroot-fm1-mockups.json) in the MOD palette, settled (anim cleared, anim_ms 0) and mid-animation (the
+ * design/desert-island-fm1-mockups.json) in the MOD palette, settled (anim cleared, anim_ms 0) and mid-animation (the
  * state's anim at CR_TEST_MID ms), to OUTDIR/ppm/<nn>_<slug>.ppm and <nn>_<slug>_mid.ppm (tests/run_cr_draw.sh
  * makes the PNGs and the contact sheet).
  * Layout lint (gfx.c GFX_HOOK_TEXT, as tests/ui_render.c): the ink box of every text as it lands on the screen; a
@@ -47,7 +47,7 @@ static void hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *
 #define GFX_HOOK_BEGIN() ((void)0)
 #define GFX_HOOK_PIXELS(n) ((void)0)
 
-#define FELUCCA_KEYCAPS 0                        /* as choralroot.c: no Felucca keycaps */
+#define FELUCCA_KEYCAPS 0                        /* as desert-island.c: no Felucca keycaps */
 #include "../firmware/src/gfx.c"
 #include "../firmware/src/cr_gfx.c"
 #include "../firmware/src/core.h"        /* (the compiled classic layouts are core.h eng_page_t / eng_screen_t) */
@@ -1743,7 +1743,7 @@ int main(int argc, char **argv)
         }
     }
 
-    {   /* QUAD's primitives (docs/QUAD.md, design/choralroot-fm1-quad-mockups.json): the algo band, the ade2 band, the
+    {   /* QUAD's primitives (docs/QUAD.md, design/desert-island-fm1-quad-mockups.json): the algo band, the ade2 band, the
          * filter's base-width window, the harm / detune / lfowave glyphs, big / ratio / span-2 cells, the bipolar knob */
         uint16_t bg = swap16(T_BG), orange = swap16(CR_NAMED[CR_COL_ORANGE]), blue = swap16(CR_NAMED[CR_COL_BLUE]);
         uint16_t mid = swap16(T_MID), line = swap16(T_LINE);
@@ -2149,7 +2149,7 @@ int main(int argc, char **argv)
 #undef HS
     }
 
-    {   /* the looper's PLAY menu (CR_K_LOOPMENU, design/choralroot-fm1-looper-mockups.json): the slot strip's selected
+    {   /* the looper's PLAY menu (CR_K_LOOPMENU, design/desert-island-fm1-looper-mockups.json): the slot strip's selected
          * cell red and taller; the playhead where lm_pos puts it, its move composing only the timeline's strips; a
          * struck mark in Replace's span; the step cursor's blink composing only its row's strip */
         int32_t it = -1, ir = -1, is = -1, ix = -1;

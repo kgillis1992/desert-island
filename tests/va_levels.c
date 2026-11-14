@@ -2,12 +2,12 @@
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
 /* The VA presets' levels against the master limiter (docs/INTEGRATION.md Defaults, docs/VA.md): a 6-note chord
  * held (D4 F#4 A4 B4 C#5 E5, as perf.sh (a)'s D6/9maj7) on each VA chord preset, part 0 at LEVEL 92, alone and with
- * the bank's SUB BASS (ANALOG, MONO, D2) on part 1 at 92; ChoralRoot's mix (fx_smooth, voice_fade_steal, MASTER as at
+ * the bank's SUB BASS (ANALOG, MONO, D2) on part 1 at 92; Desert Island's mix (fx_smooth, voice_fade_steal, MASTER as at
  * power-on: 2047); the share of 0.3..5.9 s under the limiter's gain (lim_g < 1), the post-master peak and RMS. The
  * basses: one note held, with TINE EP's chord. Not a pass / fail suite: run it after changing a preset's levels.
  *   cc -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/va_levels tests/va_levels.c -lm && build/host/va_levels
- * With "fm6": the bank's eight FM6 rows (cr_bank.c, by preset name; docs/FM6.md Levels; FM6_POLY 8 as choralroot.c;
- * PIANO, a preset of ChoralRoot's unit only (FELUCCA_SAMPLE 0), as TINE EP with PIANO's macros and sends):
+ * With "fm6": the bank's eight FM6 rows (cr_bank.c, by preset name; docs/FM6.md Levels; FM6_POLY 8 as desert-island.c;
+ * PIANO, a preset of Desert Island's unit only (FELUCCA_SAMPLE 0), as TINE EP with PIANO's macros and sends):
  *   build/host/va_levels fm6
  * With "cz": the bank's six CZ-1 rows (docs/CZ1.md Levels; no trims since 0.19: the engine is 6 dB lower):
  *   build/host/va_levels cz
@@ -31,7 +31,7 @@
 #define FELUCCA_PROPHET 1
 #endif
 #ifndef FM6_POLY
-#define FM6_POLY 8               /* as choralroot.c */
+#define FM6_POLY 8               /* as desert-island.c */
 #endif
 #define main hostsim_main
 #include "hostsim.c"
@@ -82,7 +82,7 @@ static void measure_in(uint32_t chord_e, uint32_t chord_p, int with_bass, uint32
         host_preset(&trk[1], bass_e, bass_p);
         trk[1].p[P_VOICE] = V_MONO;
         trk[1].p[P_LEVEL] = 92;
-        for (i = P_DIST; i <= P_REV; i++)       /* (the bass part's sends: ChoralRoot's FX are part 0's) */
+        for (i = P_DIST; i <= P_REV; i++)       /* (the bass part's sends: Desert Island's FX are part 0's) */
             trk[1].p[i] = trk[0].p[i];
     }
     for (i = 0; i < chord_n; i++)

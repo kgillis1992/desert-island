@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca); the grain player after Felucca's GRAIN,
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* GRAIN: a granular engine over material it renders itself (docs/GRAIN.md; ChoralRoot, FELUCCA_GRAIN; engine 8).
+/* GRAIN: a granular engine over material it renders itself (docs/GRAIN.md; Desert Island, FELUCCA_GRAIN; engine 8).
  *
  * The material: two buffers of GS_N samples at GS_RATE (grain_src.c: 743 ms at 22.05 kHz, 32 KB each, POOL), the
  * sound's sources A and B, each rendered from four knobs (TYPE TONE MOTION SEED) by the generator, deterministic.
@@ -51,7 +51,7 @@
 #define GRAIN_ASYNC 0            /* 1: the renders in slices from the main loop (grain_poll: the unit, the emulator);
                                   * 0: a render completes inside the block that asks for it (a host without a main loop) */
 #endif
-#define GRAIN_NPART 2u           /* parts with a GRAIN patch (ChoralRoot: chord, bass) */
+#define GRAIN_NPART 2u           /* parts with a GRAIN patch (Desert Island: chord, bass) */
 #define GP_NG 16                 /* grains a part */
 #define GP_POLY 8                /* engine_t.poly */
 #define GP_STEP_MAX (2u << 16)   /* the rate's cap: two source samples an output sample */

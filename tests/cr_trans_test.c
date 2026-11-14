@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
 /* Host test of TRANSPOSE (firmware/src/cr_out.c: the part's P_TRANS applied where the engine's streams enter the
- * parts; docs/VA.md, docs/INTEGRATION.md): the sound side through tests/hostsim.c (HOST_CR_OUT), the ChoralRoot engine and
+ * parts; docs/VA.md, docs/INTEGRATION.md): the sound side through tests/hostsim.c (HOST_CR_OUT), the Desert Island engine and
  * cr_out.c as the emulator includes them; the stream callbacks driven directly.
  *   sh tests/run_cr_tests.sh
  * Checks: +12 / -24 / 0 move the part's voices, clamped to 0..127; the MIDI out is not transposed; a P_TRANS change
  * while notes sound keeps them (their note-offs end them) and applies to the next chord; panic; the other part keeps
  * its own; a re-routed note still ends. */
-#define HOST_CR_OUT 1                                /* as choralroot.c: cr_out.c's events_block (below) */
+#define HOST_CR_OUT 1                                /* as desert-island.c: cr_out.c's events_block (below) */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -145,7 +145,7 @@ int main(void)
     CHECK(!ngated(c), "re-routed: the chord part's note ended");
     cr_route.part[CR_STREAM_MAIN] = CR_PART_CHORD;
 
-    /* MIDI in on the parts (cr_out.c midi_event, FELUCCA_SEQ 0: what midi_control.c did for ChoralRoot) */
+    /* MIDI in on the parts (cr_out.c midi_event, FELUCCA_SEQ 0: what midi_control.c did for Desert Island) */
     c->p[P_TRANS] = 0;
     midi_event(0x90u, 0, 60, 90);
     midi_event(0x90u, 0, 64, 90);

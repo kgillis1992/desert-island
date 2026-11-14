@@ -1,4 +1,4 @@
-# ChoralRoot: the KEY layer's Numerals = Solfege (GitHub issue 15): page 2, KNOB 4 is Off / On / Solfege. Solfege
+# Desert Island: the KEY layer's Numerals = Solfege (GitHub issue 15): page 2, KNOB 4 is Off / On / Solfege. Solfege
 # shows the degree the numeral counts (from the tonic, Transpose taken out) as a movable-do syllable in the numeral's
 # place, blue above the chord name: DO RE MI FA SOL LA TI, upper case with a major third and lower with a minor one,
 # the degree sign and "+" as the numeral's, an accidental before it ("#FA"). Display only: the notes are the same.

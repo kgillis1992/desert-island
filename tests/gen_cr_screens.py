@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
-"""The mock-up states as C: design/choralroot-fm1-mockups.json -> tests/cr_screens_gen.h (run by tests/run_cr_draw.sh).
+"""The mock-up states as C: design/desert-island-fm1-mockups.json -> tests/cr_screens_gen.h (run by tests/run_cr_draw.sh).
 
   gen_cr_screens.py [JSON] [OUT.h]
 
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "design" / "choralroot-fm1-mockups.json"
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "design" / "desert-island-fm1-mockups.json"
 OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "tests" / "cr_screens_gen.h"
 
 # the designer's MOD palette: names (and the CHORAL names mapped onto it) and tokens -> cr_col_t
@@ -43,7 +43,7 @@ CELL_GLYPH = {"knob": "KNOB", "bar": "BAR", "wave": "WAVE", "saw": "SAW", "squar
               # the FX layer's of 0.18 (docs/FX.md: the delay's and the reverb's pages)
               "tail": "TAIL", "pre": "PRE", "cut": "CUT", "width": "WIDTH", "spread": "SPREAD", "sync": "SYNC",
               "ping": "PING",
-              # QUAD's (design/choralroot-fm1-quad-mockups.json)
+              # QUAD's (design/desert-island-fm1-quad-mockups.json)
               "harm": "HARM", "detune": "DETUNE", "lfowave": "LFOWAVE", "ratio": "RATIO"}
 LFO_WAVE = {"tri": "TRI", "sine": "SINE", "sin": "SINE", "square": "SQUARE", "saw": "SAW", "ramp": "RAMP", "exp": "EXP",
             "random": "RANDOM"}
@@ -661,8 +661,8 @@ DEVICE_STATES = [
                           "size": 40}}},
 ]
 
-# .. then the sound editor's (design/choralroot-fm1-sound-editor-mockups.json, the normative spec): these states
-EDITOR_SRC = ROOT / "design" / "choralroot-fm1-sound-editor-mockups.json"
+# .. then the sound editor's (design/desert-island-fm1-sound-editor-mockups.json, the normative spec): these states
+EDITOR_SRC = ROOT / "design" / "desert-island-fm1-sound-editor-mockups.json"
 EDITOR_PICK = [1, 3, 4, 6, 8, 9, 11, 15, 16]
 
 
@@ -789,10 +789,10 @@ def editor_states():
     return out + EDITOR_DEVICE
 
 
-# .. and the fx layer's (design/choralroot-fm1-fx-mockups.json, the user-approved spec of the knob row and its glyphs):
+# .. and the fx layer's (design/desert-island-fm1-fx-mockups.json, the user-approved spec of the knob row and its glyphs):
 # the knob rows (2 Reverb, 3 Delay hot, 4 Chorus, 5 Drive off, 5b Spring), the glyph studies (6, 7: edit8) and the
 # same grammar on the perform and bass layers (10, 11)
-FX_SRC = ROOT / "design" / "choralroot-fm1-fx-mockups.json"
+FX_SRC = ROOT / "design" / "desert-island-fm1-fx-mockups.json"
 FX_PICK = ["2", "3", "4", "5", "5b", "6", "7", "10", "11", "12", "13", "14", "15"]   # 12..14: 0.18's Delay 2 and glyph
                                                                                      # studies; 15: the Sends page
 
@@ -808,9 +808,9 @@ def fx_states():
     return out
 
 
-# .. and the layers' (design/choralroot-fm1-layers-mockups.json, the user's 2026-10-07 choices): KEY with the keyboard
+# .. and the layers' (design/desert-island-fm1-layers-mockups.json, the user's 2026-10-07 choices): KEY with the keyboard
 # as the band (1, 3 hot), LOOP stopped with no ring (6), SEQ's layer, the metronome (7; titled METRO until 0.19)
-LAYERS_SRC = ROOT / "design" / "choralroot-fm1-layers-mockups.json"
+LAYERS_SRC = ROOT / "design" / "desert-island-fm1-layers-mockups.json"
 LAYERS_PICK = ["1", "3", "6", "7"]
 
 
@@ -825,9 +825,9 @@ def layers_states():
     return out
 
 
-# .. and the preset model's (design/choralroot-fm1-preset-mockups.json, docs/PRESETS.md): the pool's meter (1), the engine
+# .. and the preset model's (design/desert-island-fm1-preset-mockups.json, docs/PRESETS.md): the pool's meter (1), the engine
 # picker (2), the save dialog (3), an overwritten factory preset with its mark (5), reset to factory (6)
-PRESETS_SRC = ROOT / "design" / "choralroot-fm1-preset-mockups.json"
+PRESETS_SRC = ROOT / "design" / "desert-island-fm1-preset-mockups.json"
 PRESETS_PICK = ["1", "2", "3", "5", "6"]
 
 
@@ -844,10 +844,10 @@ def presets_states():
     return out
 
 
-# .. and the loop indicator's (design/choralroot-fm1-loop-mockups.json, the user's 2026-10-09 call: REC lives in the
+# .. and the loop indicator's (design/desert-island-fm1-loop-mockups.json, the user's 2026-10-09 call: REC lives in the
 # corner dial, the ring only on the count-in / undo screens): the overdub armed (7), REC armed (9a), the first take
 # recording (9b), overdubbing (9c), the count-in with its ring (10)
-LOOP_SRC = ROOT / "design" / "choralroot-fm1-loop-mockups.json"
+LOOP_SRC = ROOT / "design" / "desert-island-fm1-loop-mockups.json"
 LOOP_PICK = ["7", "9a", "9b", "9c", "10"]
 
 
@@ -881,10 +881,10 @@ def main_states(states):
     return out
 
 
-# .. and QUAD's editor screens (design/choralroot-fm1-quad-mockups.json, docs/QUAD.md, the user-approved sheet
-# design/choralroot-fm1-quad-screens.png): states 1..8 (the algo band, big and ratio cells, harm and detune glyphs, the
+# .. and QUAD's editor screens (design/desert-island-fm1-quad-mockups.json, docs/QUAD.md, the user-approved sheet
+# design/desert-island-fm1-quad-screens.png): states 1..8 (the algo band, big and ratio cells, harm and detune glyphs, the
 # ade2 band, the filter's base-width window, the bipolar knob, the lfowave span-2 cell); 10 ENV 3 (three cells)
-QUAD_SRC = ROOT / "design" / "choralroot-fm1-quad-mockups.json"
+QUAD_SRC = ROOT / "design" / "desert-island-fm1-quad-mockups.json"
 QUAD_PICK = [1, 2, 3, 4, 5, 6, 7, 8, 10]
 
 
@@ -898,9 +898,9 @@ def quad_states():
     return out
 
 
-# .. and the looper's PLAY menu (design/choralroot-fm1-looper-mockups.json, docs/LOOPER-MODES.md, the approved sheet
-# design/choralroot-fm1-looper-screens.png): all 12 states, after QUAD (run_cr_draw.sh's compare cuts them from that sheet)
-LOOPER_SRC = ROOT / "design" / "choralroot-fm1-looper-mockups.json"
+# .. and the looper's PLAY menu (design/desert-island-fm1-looper-mockups.json, docs/LOOPER-MODES.md, the approved sheet
+# design/desert-island-fm1-looper-screens.png): all 12 states, after QUAD (run_cr_draw.sh's compare cuts them from that sheet)
+LOOPER_SRC = ROOT / "design" / "desert-island-fm1-looper-mockups.json"
 
 
 def looper_states():
@@ -930,7 +930,7 @@ def main():
     # QUAD, then the looper last)
     if d.get("palette") not in (None, "MOD"):
         print(f"gen_cr_screens: note: the design's palette is {d.get('palette')}; the device draws MOD")
-    out = ["/* generated by tests/gen_cr_screens.py from design/choralroot-fm1-mockups.json: the mock-up states as",
+    out = ["/* generated by tests/gen_cr_screens.py from design/desert-island-fm1-mockups.json: the mock-up states as",
            " * cr_screen_t (firmware/src/cr_screen.h); `anim` is the animation that leads into the state */",
            "#pragma once", "", f"#define CR_NSCREENS {len(d['states'])}u", "",
            "static const cr_screen_t CR_SCREENS[CR_NSCREENS] = {"]

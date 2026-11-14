@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# ChoralRoot FM-1 layout tool: the preview module (docs/LAYOUT-TOOL.md). The whole firmware with the layout API
+# Desert Island FM-1 layout tool: the preview module (docs/LAYOUT-TOOL.md). The whole firmware with the layout API
 # (tools/layout/layout_web.c, -DCR_LAYOUT_PREVIEW) as a standalone WebAssembly module, and its loader:
 #   [CR_VERSION=1.0] sh tools/layout/build_layout.sh
 #   -> build/layout-web/crlayout.wasm   the module
@@ -11,7 +11,7 @@
 # Needs emcc (the Emscripten SDK: ~/emsdk/emsdk_env.sh is sourced when emcc is not on the PATH) and the firmware's
 # generated headers (build/gen: the generate step of tools/build.py runs when they are missing), as
 # tools/emu/web/build_web.sh, whose compiler flags these are. CR_VERSION: the version the firmware shows; default
-# firmware/src/choralroot.c's FELUCCA_VERSION.
+# firmware/src/desert-island.c's FELUCCA_VERSION.
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
@@ -35,11 +35,11 @@ for h in ui_fonts.h ui_icons.h ui_keycaps.h ui_palettes.h felucca_tables.h feluc
 done
 if [ -n "${CR_VERSION:-}" ]; then
     case "$CR_VERSION" in
-        ChoralRoot*) VER=$CR_VERSION ;;
-        *) VER="ChoralRoot $(printf %s "$CR_VERSION" | tr A-Z a-z)" ;;
+        ChoralRoot*|"Desert Island"*) VER=$CR_VERSION ;;
+        *) VER="Desert Island $(printf %s "$CR_VERSION" | tr A-Z a-z)" ;;
     esac
 else
-    VER=$(sed -n 's/^#define FELUCCA_VERSION "\([^"]*\)".*/\1/p' firmware/src/choralroot.c | head -1)
+    VER=$(sed -n 's/^#define FELUCCA_VERSION "\([^"]*\)".*/\1/p' firmware/src/desert-island.c | head -1)
 fi
 OUT=build/layout-web
 mkdir -p "$OUT"

@@ -1,4 +1,4 @@
-# ChoralRoot: Key Mode's Snap (0.22, GitHub issue 18): the KEY layer's page 2, KNOB 3: Off / Scale / Chord. With Key
+# Desert Island: Key Mode's Snap (0.22, GitHub issue 18): the KEY layer's page 2, KNOB 3: Off / Scale / Chord. With Key
 # plays Notes (or the Full keyboard) a root out of the scale plays the nearest note of the scale (Scale; ties go
 # down: D#4 plays D) or of the chord sounding (Chord; the scale's when none) instead of nothing; the roots out of the
 # scale glow faint (they play now); the note that sounds is lit on its own keys. Off again: silent and dark, as before.

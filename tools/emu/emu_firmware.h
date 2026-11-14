@@ -3,10 +3,10 @@
  * The sound side through tests/hostsim.c (engines, voices, FX, usb.c MIDI queues; HOST_CR_OUT: without hostsim's
  * stand-ins and helpers, cr_out.c follows), then the emulator's HAL (emu_hal_fw.h), the audio ISR (audio.c),
  * then the instrument's UI.
- * The instrument is ChoralRoot (docs/INTEGRATION.md): its engine (cr_engine.c) ticks in the audio ISR through
+ * The instrument is Desert Island (docs/INTEGRATION.md): its engine (cr_engine.c) ticks in the audio ISR through
  * the mix_block shim below (cr_out.c cr_audio_block, then fx.c's mix), its UI (cr_ui.c) draws cr_draw.c's
- * screens. As choralroot.c: cr_out.c's events_block and midi_event (Felucca's sequencer and retired engines left the
- * tree in 3y232: core.h's defaults are ChoralRoot's), no Felucca keycaps. The hook bodies are in emu_fw.c. */
+ * screens. As desert-island.c: cr_out.c's events_block and midi_event (Felucca's sequencer and retired engines left the
+ * tree in 3y232: core.h's defaults are Desert Island's), no Felucca keycaps. The hook bodies are in emu_fw.c. */
 
 /* ------------------------------------------------ sound, MIDI, sequencer --- */
 #include <stddef.h>
@@ -14,40 +14,40 @@
 #define main hostsim_main
 #define HOST_CR_OUT 1                                 /* (cr_out.c follows: its events_block, midi_event) */
 #ifndef FELUCCA_VA
-#define FELUCCA_VA 1                                  /* as choralroot.c: the VA engine, its patch store */
+#define FELUCCA_VA 1                                  /* as desert-island.c: the VA engine, its patch store */
 #endif
 #ifndef FELUCCA_CZ
-#define FELUCCA_CZ 1                                  /* as choralroot.c: the CZ-1 engine (14), its tone store and banks */
+#define FELUCCA_CZ 1                                  /* as desert-island.c: the CZ-1 engine (14), its tone store and banks */
 #endif
 #ifndef FELUCCA_QUAD
-#define FELUCCA_QUAD 1                                /* as choralroot.c: the QUAD engine (15), its patch store */
+#define FELUCCA_QUAD 1                                /* as desert-island.c: the QUAD engine (15), its patch store */
 #endif
 #ifndef FELUCCA_PROPHET
-#define FELUCCA_PROPHET 1                             /* as choralroot.c: Melodee's Prophet-5 engine (16) */
+#define FELUCCA_PROPHET 1                             /* as desert-island.c: Melodee's Prophet-5 engine (16) */
 #endif
 #ifndef FELUCCA_GRAIN
-#define FELUCCA_GRAIN 1                               /* as choralroot.c: GRAIN (8) over its own material (0.22) */
+#define FELUCCA_GRAIN 1                               /* as desert-island.c: GRAIN (8) over its own material (0.22) */
 #endif
 #ifndef GRAIN_ASYNC
-#define GRAIN_ASYNC 1                                 /* as choralroot.c: its renders from the idle hook (emu_fw_idle) */
+#define GRAIN_ASYNC 1                                 /* as desert-island.c: its renders from the idle hook (emu_fw_idle) */
 #endif
 #ifndef FELUCCA_SLICER
 #define FELUCCA_SLICER 1                              /* (the emulator has the SLICER; the device unit has it off) */
 #endif
 #ifndef CR_FX
-#define CR_FX 1                                       /* as choralroot.c: ChoralRoot's delay and reverb (cr_fx.c) */
+#define CR_FX 1                                       /* as desert-island.c: Desert Island's delay and reverb (cr_fx.c) */
 #endif
 #ifndef CR_CHORUS_MONO
 #define CR_CHORUS_MONO 2                              /* fx.c: the unit's stereo chorus, and 0.18's mono return when
                                                          * asked (EMU_CHORUS=mono: emu_fw.c, tools/emu/classic_exact.sh) */
 #endif
 #ifndef CR_CPU1
-#define CR_CPU1 1                                     /* as choralroot.c: the bass part as the second core's job; here the
+#define CR_CPU1 1                                     /* as desert-island.c: the bass part as the second core's job; here the
                                                          * stub core (firmware/src/cr_cpu1.h) runs it when handed */
 #endif
-#define mix_block fx_mix_block                        /* fx.c's mix; audio.c gets ChoralRoot's below */
+#define mix_block fx_mix_block                        /* fx.c's mix; audio.c gets Desert Island's below */
 #ifndef FM6_POLY
-#define FM6_POLY 8                                    /* as choralroot.c: FM6 capped at 8 voices (docs/FM6.md) */
+#define FM6_POLY 8                                    /* as desert-island.c: FM6 capped at 8 voices (docs/FM6.md) */
 #endif
 #if EMU_SMK37
 #define fm1_in hostsim_fm1_in                         /* (hostsim.c's two-field stand-in; the SMK's is smk_input.h's) */
@@ -61,7 +61,7 @@
 
 /* ------------------------------------------------------- the emulator HAL --- */
 #include "emu_hal_fw.h"
-/* --------------------------------------------- the ChoralRoot engine --- */
+/* --------------------------------------------- the Desert Island engine --- */
 /* cr_engine.h's cr_param_t (the perform parameter enum) and cr_screen.h's (a params column) share a name: the
  * engine's is renamed in this unit (cr_out.c / cr_ui.c call it cr_eparam_t) */
 #define cr_param_t cr_eparam_t
@@ -111,10 +111,10 @@ static uint32_t emu_shed_model(uint32_t all)
 #define FELUCCA_FLASH 1                               /* the file-backed NOR (emu_hal_fw.h, README): settings,
                                                          * user sounds, loops persist (--flash) */
 #ifndef FELUCCA_KEYCAPS
-#define FELUCCA_KEYCAPS 0                             /* as choralroot.c: no Felucca keycaps (gfx.c) */
+#define FELUCCA_KEYCAPS 0                             /* as desert-island.c: no Felucca keycaps (gfx.c) */
 #endif
 #ifndef CV_ROWS
-#define CV_ROWS 120u                                  /* as choralroot.c: gfx.c's canvas is cr_draw.c's three strips */
+#define CV_ROWS 120u                                  /* as desert-island.c: gfx.c's canvas is cr_draw.c's three strips */
 #endif
 #ifndef FELUCCA_VERSION
 #define FELUCCA_VERSION "EMU"                         /* the host tests that build this unit (tests/cr_backup_test.c
@@ -127,7 +127,7 @@ static uint32_t emu_shed_model(uint32_t all)
 #include "../../firmware/src/cr_layout.c"             /* the compiled layouts (build/gen/cr_layouts.h) */
 #include "../../firmware/src/cr_draw.c"               /* (includes cr_screen.h) */
 #include "../../firmware/src/cr_anim.c"
-#define ST_AHEAD 1                                    /* (choralroot.c's: the erase ahead) */
+#define ST_AHEAD 1                                    /* (desert-island.c's: the erase ahead) */
 #include "../../firmware/src/storage.c"               /* (before the sounds: upreset.c's banks, the loop slots) */
 #define CR_TRACE 1                                    /* cr_ui.c: "param: / page: / save: .." lines in the logs */
 #include "../../firmware/src/cr_favs.c"               /* the favourites (before the sounds) */

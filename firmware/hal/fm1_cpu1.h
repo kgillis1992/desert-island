@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The AC79's second core, after fm1-x0x (GPL-3.0) and Melodee (GPL-3.0, github.com/keremimo/melodee), following
- * JieLi's AC79 SDK EnableOtherCpu (Apache-2.0). ChoralRoot's use of it: docs/DUALCORE.md (the bass part's render,
+ * JieLi's AC79 SDK EnableOtherCpu (Apache-2.0). Desert Island's use of it: docs/DUALCORE.md (the bass part's render,
  * one job per audio block; firmware/src/cr_cpu1.h). The job validation and the fault path: ported from Melodee's PR 21
  * "fix(dual-core): raise the core supply and survive CPU1 misreads, faults and stalls" (Kerem Kilic / Melodee, GPL-3.0). */
 /* The AC79's second core (fm1-x0x's docs/plans/2026-10-04-dual-core-and-clock.md), with what Melodee's
@@ -138,7 +138,7 @@ static uint8_t fm1_c1_on;                       /* started and answering: core 0
  * the faulting core's EMU_MSG, its pc and rets */
 static struct { volatile uint32_t count; uint32_t echoes, cpu, dbg, emu, pc, rets; } fm1_c1_fault;
 static volatile uint32_t fm1_c1_stalls;         /* jobs not done in 8 ms */
-/* the bar (docs/DUALCORE.md "Reliability"; ChoralRoot#9, fm1-x0x#21): survives a warm reset (.noinit, as fm1_crash in
+/* the bar (docs/DUALCORE.md "Reliability"; Desert Island#9, fm1-x0x#21): survives a warm reset (.noinit, as fm1_crash in
  * fm1_irq.h), read by cr_cpu1.h cr_c1_bar_boot at the next boot. ran: core 1 was started and answered in this boot;
  * barred: why core 1 must not start at the next boot (0 none, else cr_cpu1.h's C1_BAR_*: 1 crash, 2 hang, 3 gave up) */
 #define FM1_C1_BAR_MAGIC 0x43314241u            /* "C1BA" */
@@ -315,7 +315,7 @@ void fm1_c1_fault_c(uint32_t *f)
         if (fm1_c1_on) {                            /* beside a running core 1: held before the report */
             fm1_cpu1_hold();
             if (fm1_c1_crash_bars(FM1_DBG_MSG))     /* core 0's own kinds: the misread the reports describe
-                                                     * (ChoralRoot#9, fm1-x0x#21); the next boot keeps core 1 off and
+                                                     * (Desert Island#9, fm1-x0x#21); the next boot keeps core 1 off and
                                                      * saves Dual Core Off (cr_cpu1.h cr_c1_bar_boot). Another master's
                                                      * fault (fm1_c1_crash_bars): the report alone */
                 fm1_cpu1_bar(1u /* C1_BAR_CRASH */);

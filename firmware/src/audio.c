@@ -23,7 +23,7 @@ struct felucca_dbg {
 static volatile uint32_t audio_halves, audio_max_us;
 static volatile uint32_t t5_nested_ticks;              /* TIMER4 ticks TIMER5 spent nested in this ISR (main.c) */
 static uint32_t audio_cpu_rem;                         /* keep the fractional IIR step: no low-load bias */
-/* the last second's audio ISR (ChoralRoot's console `cpu`, the GEEK OUT view): the ISR adds each half's render time
+/* the last second's audio ISR (Desert Island's console `cpu`, the GEEK OUT view): the ISR adds each half's render time
  * (us, TIMER5 nested in it left out) and its whole time (ticks, nested included: what the DMA deadline sees);
  * cpu_window() in the main loop closes a window every second (cpu_last) */
 static volatile uint32_t aw_max_us, aw_sum_us, aw_n, aw_max_all;
@@ -72,7 +72,7 @@ static void cpu_window(uint32_t now_ms)          /* once per UI frame: a frame's
 static int16_t scope_buf[SCOPE_N];
 static uint32_t scope_w;
 /* the output is above -60 dBFS somewhere in the scope's last 23 ms: a flash erase now (storage_hw.c st_erase: 45 ms
- * of silence) is a HOLE in something audible (st_holes: ChoralRoot's 73 DEBUG; its rule is that there are none) */
+ * of silence) is a HOLE in something audible (st_holes: Desert Island's 73 DEBUG; its rule is that there are none) */
 static uint32_t st_holes;
 static int audio_loud(void)
 {
@@ -110,7 +110,7 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
 #if FELUCCA_UAC
     /* the USB recording's ring (usb_audio_stream.c): the capture frames in (fx.c ua_stage). TIMER5 serves the
      * endpoint nested in this render (main.c): only this short copy goes without IRQs, stream resets and alternate
-     * changes included, not the synth and FX work (Melodee's). 0.19: when the host runs ChoralRoot In at 48 kHz the
+     * changes included, not the synth and FX work (Melodee's). 0.19: when the host runs Desert Island In at 48 kHz the
      * block is resampled first, with the IRQs on (ua_block48: 34 or 35 frames for the 32); at 44.1 kHz that is one
      * test of the rate and the frames go in as they are */
     if (ua_stage_on) {                                  /* (the computer records: else no IRQ-off section at all) */
@@ -166,7 +166,7 @@ static uint32_t shed_count;
  * fx.c's mix loop, HISTORY 3y42) */
 
 /* end of a half: all = its ticks, TIMER5 nested in it included -> the render alone in us. The deadline sees
- * both, and how far behind its boundary the half started (lag, ChoralRoot: cr_cpu1.h cr_prof_entry; a half that
+ * both, and how far behind its boundary the half started (lag, Desert Island: cr_cpu1.h cr_prof_entry; a half that
  * starts 600 us late and renders 2400 is as late as one of 3000); shed after 2 overloaded halves in a row (out of
  * line: keeps the ISR's render loops as they were) */
 static __attribute__((noinline)) uint32_t shed_check(uint32_t all, uint32_t lag)
@@ -319,7 +319,7 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
         }
         if (fm1_audio_free_half() != half) {
             felucca_dbg.late++;                         /* the DMA moved on while we rendered */
-            cr_prof_whole(us, 1, wall, t5_nested_ticks, HALF_TICKS);   /* (ChoralRoot's worst cases, cr_cpu1.h) */
+            cr_prof_whole(us, 1, wall, t5_nested_ticks, HALF_TICKS);   /* (Desert Island's worst cases, cr_cpu1.h) */
         } else {
             cr_prof_whole(us, 0, wall, t5_nested_ticks, HALF_TICKS);
         }

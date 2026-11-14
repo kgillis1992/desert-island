@@ -1,4 +1,4 @@
-# ChoralRoot FM-1: chord names
+# Desert Island FM-1: chord names
 
 Files: `firmware/src/cr_engine.c` (`cr_chord_name`, the one function every screen names a chord through;
 `crx_name_std`, `crx_figure`), `firmware/src/cr_draw.c` (`cr_name`: how the three strings are drawn),
@@ -10,7 +10,7 @@ cell; `s_sixth_tables`, `s_sixth`: the 6th above a seventh), `tests/cr_draw_test
 
 - **Orchid** names a chord by the buttons held, as the Telepathic Instruments Orchid (ORC-1) does: its manual's
   "Standard Chord Naming Framework" (one extension as a superscript, two in a row, three = `JAZZ`, four = `WTF`;
-  "we don't ... turn a 6 into a 13"), with ChoralRoot's one departure since 0.18: a plain major triad reads `CM`,
+  "we don't ... turn a 6 into a 13"), with Desert Island's one departure since 0.18: a plain major triad reads `CM`,
   because `C` alone is a single note. This is what every version up to 0.19 showed, and it is unchanged, string for
   string (`tests/cr_engine_test.c`: 12 roots x 8 qualities x 16 extension sets against a copy of 0.19's function).
 - **Standard** names the notes that sound, as a lead sheet would: `A9` for A + 7 + 9 (Orchid: `A7 9`), `Aadd9` for

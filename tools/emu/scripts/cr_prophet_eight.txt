@@ -1,4 +1,4 @@
-# ChoralRoot, P5 on two cores (0.22, HISTORY 3y46; docs/PROPHET.md "Voices"): tools/emu/test_cr.sh runs this on a fresh
+# Desert Island, P5 on two cores (0.22, HISTORY 3y46; docs/PROPHET.md "Voices"): tools/emu/test_cr.sh runs this on a fresh
 # unit (Options > Dual Core On, the default since 0.22: the emulator's core 1 runs its job inline), again with
 # EMU_C1=thread (the job on a second thread: the same WAV) and with EMU_C1=nostart (one core: four voices, a P5 bass
 # one). The chord part on P5 place 01, eight notes over MIDI (as cr_dualcore.txt's 13th), a ninth; then the bass part

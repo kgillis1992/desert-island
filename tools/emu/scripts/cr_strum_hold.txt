@@ -1,4 +1,4 @@
-# ChoralRoot: Strum's Hold and the LATCH button (the owner, 2026-10-15: "strum has a hold parameter which will light up
+# Desert Island: Strum's Hold and the LATCH button (the owner, 2026-10-15: "strum has a hold parameter which will light up
 # the lock button, however you can't control this using the lock/hold button like you can elsewhere"). PERF held opens
 # the layer on Strum (SELECT +1 -1 picks it), KNOB 4 turns Hold on, OCT- closes; MAJ + D4 played and released: the
 # strummed chord keeps sounding and LATCH (LFO) is lit by the mode's Hold. A tap on LATCH turns Hold off (the trace

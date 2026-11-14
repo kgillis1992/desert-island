@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * ChoralRoot FM-1: the chord / performance engine, ported from choralroot's d_cr_engine.lua (grid iii).
+ * Desert Island FM-1: the chord / performance engine, ported from choralroot's d_cr_engine.lua (grid iii).
  * Chord tables with their firmware provenance, KEYMAP harmonic quantization, voicing rotation, the
  * Simple / Advanced / Free play styles, Extension Addition, bass behaviours, the note-ownership registry,
  * the Sticky / Hold latch, chord pads, panic, and the strum / slop / arp / pattern / harp scheduler with
@@ -1659,7 +1659,7 @@ static void crx_cat(char *d, const char *s, int max)
  * and Min+Sus secret print as superscript ("C" "5", "Cm" "add4", manual's secret-chord table), followed by
  * the extensions: 7ths first then 6 then 9 ("M7 9", "7 6"); a minor 7th prints "7" (the dominant anomaly,
  * also Cm7 / Cdim7) except on sus ("m7"); 3 extensions = JAZZ, 4 = WTF.
- * ChoralRoot's one departure (the owner, 2026-10-12: "for Major chords, nothing shows, major chords should use capital M
+ * Desert Island's one departure (the owner, 2026-10-12: "for Major chords, nothing shows, major chords should use capital M
  * to differentiate from single notes. So C major would read CM"): a plain major triad, no extension, prints "M" at
  * root size ("C" "M"), so "C" alone is always a single note (CR_Q_NONE). A major triad WITH an extension keeps
  * Orchid's name (C7, CM7, C6, C9, C JAZZ: the figure already says "a chord", and "CM7" must stay the major 7th, never

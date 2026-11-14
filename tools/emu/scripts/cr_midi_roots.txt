@@ -1,4 +1,4 @@
-# ChoralRoot 3y289: Options > MIDI Roots (every note on its channel a root at its own pitch) with the chord keys from
+# Desert Island 3y289: Options > MIDI Roots (every note on its channel a root at its own pitch) with the chord keys from
 # MIDI Keys' pads (notes 36 .. 44 = F3 .. C#4), on the FM-1 layout. tools/emu/test_cr.sh reads the dumps by number:
 #   1 MIDI Keys ch 5, MIDI Roots ch 3 (ch 1 and 2, the parts', skipped)
 #   2 root 48 (C3) over MIDI Roots: C at 48, shown on the home view    3 let go: nothing held, silent

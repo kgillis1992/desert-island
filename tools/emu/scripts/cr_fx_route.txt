@@ -1,4 +1,4 @@
-# ChoralRoot: the FX layer's Routing page, second design (GitHub issue 21; docs/FX.md "The routing", docs/MANUAL.md
+# Desert Island: the FX layer's Routing page, second design (GitHub issue 21; docs/FX.md "The routing", docs/MANUAL.md
 # section 8, cr_draw.c cr_p_route): the signal flow as boxes, the black keys its shortcuts (FM-1's layout).
 # FX held and released: the layer on Sends; SELECT +8: Routing, the last page: Parallel, C D R F (dump 1).
 # A#4 tapped: Chain (dump 2). D#4 held: Delay lifts (dump 3); KNOB 1 +1: C R D F (dump 4, the lifted box mid-move in

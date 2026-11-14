@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// ChoralRoot FM-1: P5's editor as the unit shows it, walked on the browser emulator, as one PNG for the owner
+// Desert Island FM-1: P5's editor as the unit shows it, walked on the browser emulator, as one PNG for the owner
 // (docs/LAYOUT-TOOL.md "Step 4"):
-//   node tools/layout/emu_sheet.mjs design/choralroot-fm1-p5-rows-emulator.png [--preset N] [--cols N]
-// The emulator (build/emu-web/choralroot.wasm: sh tools/emu/web/build_web.sh) is driven by its panel alone: OPT +
+//   node tools/layout/emu_sheet.mjs design/desert-island-fm1-p5-rows-emulator.png [--preset N] [--cols N]
+// The emulator (build/emu-web/desert-island.wasm: sh tools/emu/web/build_web.sh) is driven by its panel alone: OPT +
 // PRESETS to P5 (its pool position N, default 1), EDIT, each group's button, SELECT through every screen x lane the
 // unit's editor has (the layout module's catalog of P5: the compiled rows, design/layouts/designs/p5-rows.json, in OSC
 // .. MOD, MOD's EXPR after them, FX and MIX the platform's); its LCD at each stop, tiled and captioned as
@@ -22,7 +22,7 @@ export async function emuSheet({ preset = 1, cols = 4 } = {}) {
   const m = L.wrap(await globalThis.CRLayoutModule.load(fs.readFileSync(path.join(ROOT, "build/layout-web/crlayout.wasm"))));
   const ver = m.version(), rank = ver.engines.findIndex((e) => e.name === "P5");
   const cat = m.catalog(ver.engines[rank].index);
-  const x = await globalThis.CRLayoutModule.load(fs.readFileSync(path.join(ROOT, "build/emu-web/choralroot.wasm")));
+  const x = await globalThis.CRLayoutModule.load(fs.readFileSync(path.join(ROOT, "build/emu-web/desert-island.wasm")));
   const tap = (b) => { x.web_buttons(1 << B[b]); x.web_step(100); x.web_buttons(0); x.web_step(300); };
   const rgba = () => {
     const fb = new Uint16Array(x.memory.buffer, x.web_fb(), 240 * 240), o = new Uint8ClampedArray(240 * 240 * 4);

@@ -1,14 +1,14 @@
-# ChoralRoot FM-1 — FM6
+# Desert Island FM-1 — FM6
 
-FM6 is ChoralRoot's six-operator FM engine (engine 12). Since 0.13 it is **Melodee's** FM6 (Kerem Kilic's fork of
+FM6 is Desert Island's six-operator FM engine (engine 12). Since 0.13 it is **Melodee's** FM6 (Kerem Kilic's fork of
 Felucca, <https://github.com/keremimo/melodee>, GPL-3.0): it renders DX7 voices sample for sample as Dexed renders
-them, imports and exports DX7 SysEx, keeps a 32-voice bank, and plays up to 16 voices (ChoralRoot: 8, below). This
+them, imports and exports DX7 SysEx, keeps a 32-voice bank, and plays up to 16 voices (Desert Island: 8, below). This
 is phase 1 of 3 of the Melodee platform work (phase 2 brings the CZ-1 engine, docs/CZ1.md; phase 3 USB audio, docs/USB-AUDIO.md).
 
 | file | what | from |
 | --- | --- | --- |
 | `firmware/src/fm6_core.c` | the synthesis: envelopes in the log domain with the DX7 attack curve, key level / rate scaling, velocity, the 32 algorithms, the LFO, pitch EG, bend, portamento, the controllers; MODERN (MSFA), MARK I (the DX7's log-sine tables) and OPL resolution; the function settings (`fm6_fn`) | Melodee, as it is |
-| `firmware/src/eng_fm6.c` | the engine: the patch per part, the macros, Dexed's voice handling (`alloc`, `legato`, `mono_key`, `fm6_ghost`), the DC filter (`post`), the factory presets; ChoralRoot's deep pages and patch blob | Melodee + ChoralRoot's additions |
+| `firmware/src/eng_fm6.c` | the engine: the patch per part, the macros, Dexed's voice handling (`alloc`, `legato`, `mono_key`, `fm6_ghost`), the DC filter (`post`), the factory presets; Desert Island's deep pages and patch blob | Melodee + ChoralRoot's additions |
 | `firmware/src/eng_fm6_rom.h` | Melodee's 16 factory voices (F9..F24) | Melodee |
 | `tools/gen_fm6_patches.py` | Felucca's 8 factory voices (F1..F8) -> `build/gen/felucca_fm6.h` | Felucca (= Melodee's) |
 | `tools/gen_tables.py` | the FM6 tables Dexed computes at start (sine, 2^x, frequency, MARK I / OPL, detune, LFO, portamento) | Melodee's FM6 part |
@@ -21,7 +21,7 @@ Melodee and, through it, MSFA (Apache-2.0) and Dexed (GPL-3.0-or-later).
 
 ## The voice model (core.h, voice.c, engines.c)
 
-Melodee's, merged into ChoralRoot's platform (ChoralRoot's additions all kept: the steal fade and deferred start
+Melodee's, merged into Desert Island's platform (Desert Island's additions all kept: the steal fade and deferred start
 `voice_fade_steal` / `vsq`, `render2` + `part_side`, the VA, the retired slots, `FELUCCA_*`):
 
 - `NVOICE` 16 voice slots per part, `NPOLY` 8 (an engine without its own cap), `VBUDGET` 16 units shared by all
@@ -33,11 +33,11 @@ Melodee's, merged into ChoralRoot's platform (ChoralRoot's additions all kept: t
   (CC 4, 2, 65; CC 5 sets the portamento time) and `bend_raw` (FM6 bends by its own range); `mono_stack[NVOICE]`.
 - `engines.c` `eng_state[ENG_STATE_NPART]` in the pool: one union a part of (until 0.18, `FELUCCA_PHYS`) PHYS's voice slots, WHEEL's part and voices
   and FM6's 16 voices and controllers, cleared at every engine switch (`eng_state_clear`). `ENG_STATE_NPART` is `NPART`
-  with Felucca's sequencer and 2 in ChoralRoot's units (`FELUCCA_SEQ 0`: only the chord and the bass part ever get a
+  with Felucca's sequencer and 2 in Desert Island's units (`FELUCCA_SEQ 0`: only the chord and the bass part ever get a
   note); a part above it has no state and its engine is silent, as the VA's `VA_NPART`. DRUM, GRAIN and SLICE keep their
-  own state (not built by ChoralRoot). The VA's per-voice state is `[VA_POLY]` now (not `[NVOICE]`).
+  own state (not built by Desert Island). The VA's per-voice state is `[VA_POLY]` now (not `[NVOICE]`).
 - `voice.c`: an engine with `alloc` takes its voice and steals it in place as Dexed does (FM6 starts a stolen voice
-  without KEY SYNC: no click); every other engine keeps ChoralRoot's fade-and-defer. A voice that `done` ends renders
+  without KEY SYNC: no click); every other engine keeps Desert Island's fade-and-defer. A voice that `done` ends renders
   one more block faded out only for FM6 (Dexed's); the others end at once, as before. `fx.c` saturates a part's
   sum where LEVEL or PAN would overflow (Melodee's; no effect below that).
 
@@ -48,8 +48,8 @@ to 44566cd's); `perf.sh (f)` (a VA chord and bass) writes the same WAV.
 
 ## Polyphony and CPU
 
-`FM6_POLY` (eng_fm6.c, default Dexed's 16) is **8 in ChoralRoot** (`choralroot.c`, the emulator, `tests/regress.c`):
-ChoralRoot's chords use at most 7 notes, and at 16 Dexed's long release tails of the chord changes cost too much.
+`FM6_POLY` (eng_fm6.c, default Dexed's 16) is **8 in Desert Island** (`desert-island.c`, the emulator, `tests/regress.c`):
+Desert Island's chords use at most 7 notes, and at 16 Dexed's long release tails of the chord changes cost too much.
 Device estimates from `tools/emu/perf.sh` (avg / worst block of the 2.9 ms budget):
 
 | scenario | before (Felucca's FM6, 6 voices) | Melodee's FM6 at 16 | at 8 (shipped) |
@@ -106,7 +106,7 @@ this takes the recording row's spare from 12 % of the half to about 20 .. 30 %.
 
 Every part has its patch (`fm6_patch`: the 155-byte DX7 single voice) and its function settings (`fm6_fn`: bend up /
 down / step, portamento mode / time / glissando, wheel, foot, breath and aftertouch range and target, Dexed's velocity
-scaling, ENGINE MODERN / MARK I / OPL). In ChoralRoot **the function settings belong to the sound**: a factory sound
+scaling, ENGINE MODERN / MARK I / OPL). In Desert Island **the function settings belong to the sound**: a factory sound
 loads Dexed's defaults (MARK I, bend 3), a user sound its own; they travel in the blob.
 
 The blob (`eng_deep_t.blob_size` 128: no cap was raised):
@@ -146,7 +146,7 @@ UI frame by `fm6_service`):
 | `F0 43 2n 00 F7` / `F0 43 2n 09 F7` (dump requests) | the part's voice / the bank as a dump (device: `ota_wire_send`) |
 
 The FM6 part: the part the sound editor shows if it plays FM6, else the chord part, else the bass part (the channel
-does not choose: ChoralRoot's parts are not channels). The dumps out are built in the receive buffer (`fm6_rx`, the
+does not choose: Desert Island's parts are not channels). The dumps out are built in the receive buffer (`fm6_rx`, the
 frame just served), so FM6 needs one 4 KiB buffer, not Melodee's two. No STORE page (no web editor either): a bank
 dump fills the bank, PTCH loads from it, SAVE keeps an edited voice in a user slot.
 
@@ -175,7 +175,7 @@ has no mixer screen (LEVEL is on the stack).
 ## Levels (the bank)
 
 The eight FM6 rows keep their names and places (cr_bank.c): TINE EP F1, FM BELL F2, PIANO (F1 through the macros,
-ChoralRoot's), FM PAD F5, FM ORGAN F7, MARIMBA F6, FM PLUCK F8, FM BASS F3 (Felucca's originals are F1..F8: 1:1).
+Desert Island's), FM PAD F5, FM ORGAN F7, MARIMBA F6, FM PLUCK F8, FM BASS F3 (Felucca's originals are F1..F8: 1:1).
 Measured with `tests/va_levels.c fm6` (a 6-note chord at LEVEL 92, alone / with SUB BASS; the share of the hold under
 the limiter, the peak and RMS after the master):
 
@@ -196,12 +196,12 @@ Both engines are MSFA's scaling, so the levels agree within 0.2 dB; no row reach
 
 - Dexed's rendering (Felucca: msfa's core, CTL-sample blocks, its own voice handling): 64-sample Dexed blocks, MARK I
   as the default resolution, Dexed's voice choice, MONO hand-over, portamento, controllers, DC filter.
-- 16 voices (ChoralRoot 8) at one budget unit (Felucca: 6 voices at one of the 8).
+- 16 voices (Desert Island 8) at one budget unit (Felucca: 6 voices at one of the 8).
 - F9..F24 (Melodee's voices) and B1..B32 (was B1..B27; Felucca's bank is imported, B n stays B n).
-- The function settings per part (Felucca had none), in ChoralRoot the sound's.
+- The function settings per part (Felucca had none), in Desert Island the sound's.
 - The platform bend (±2 st, RPN 0) does not move FM6: it bends by its own BEND range (`bend_raw`).
-- DX7 SysEx in and out (Felucca: the web editor's FM6 protocol, which ChoralRoot does not answer).
-- Deep pages and the user-slot blob (ChoralRoot's).
+- DX7 SysEx in and out (Felucca: the web editor's FM6 protocol, which Desert Island does not answer).
+- Deep pages and the user-slot blob (Desert Island's).
 
 ## Memory
 
@@ -229,7 +229,7 @@ they repeat (`FM6_MKI_LOG_H`, `FM6_OPL_LOG_H`): the same RAM (`.bss` where it wa
   U01 across a relaunch.
 
 `tests/run_tests.sh` (Felucca's units, every flag at its default) passes. Felucca's web editor and its backup, which
-ChoralRoot's unit does not build, are tested there as they behave on this platform:
+Desert Island's unit does not build, are tested there as they behave on this platform:
 
 - `tests/backup_test.c` (Felucca's `editor_backup.c`): the handler stages an object in its 3584-byte project scratch,
   and Melodee's 3612-byte bank does not fit. It lists and reads the bank (id 8) whole, empties it (an object of length

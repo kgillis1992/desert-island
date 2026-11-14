@@ -142,7 +142,7 @@ def main():
     (out / "README.txt").write_text(README + "\n".join(said) + "\n")
 
 
-README = """P5, the owner's crackle (ChoralRoot FM-1, HISTORY 3y44; docs/PROPHET.md "The crackle")
+README = """P5, the owner's crackle (Desert Island FM-1, HISTORY 3y44; docs/PROPHET.md "The crackle")
 
 The owner, on the unit (74eae04 with all 200 programs, Options > Dual Core On):
   "On P5 though, preset 16 I was able to create some kind of glitch by using minor + 6 + 9 then playing chord again

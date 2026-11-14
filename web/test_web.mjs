@@ -7,7 +7,7 @@
 //   the user preset bank / librarian, library files, live pushes, older-firmware fallback, the v3 tracks
 //   and the mixer, the v5 drum grid in steps and user presets), its tab layout and ja/en strings,
 //   and the user-sample pipeline byte for byte against tools/sampleio.py
-// - fm1pkg.js: productOf and logicalImage on build/choralroot.fwsc (skipped without a build)
+// - fm1pkg.js: productOf and logicalImage on build/desert-island.fwsc (skipped without a build)
 // - fm1ota.js: a full install and an unplug during the write against a simulated FM-1
 
 import { execFileSync } from "node:child_process";
@@ -1080,7 +1080,7 @@ function samplesMatch() {
 
 /* ------------------------------------------------------- packages: JS == Python --- */
 async function packages() {
-  const pkg = join(HERE, "../build/choralroot.fwsc");      /* (Felucca's build/felucca.fwsc: never there, skipped) */
+  const pkg = join(HERE, "../build/desert-island.fwsc");      /* (Felucca's build/felucca.fwsc: never there, skipped) */
   if (!existsSync(pkg)) {
     console.log("packages: skipped (run ./build.sh first)");
     return;
@@ -1190,7 +1190,7 @@ async function updater() {
   ok(e7 && e7.code === "model" && dev7.upgrades === 0, "fm1ota.js: another SMK model's package without anyModel -> 'model', nothing sent");
   const got8 = await new Updater(dev7.access).install(image, "SMK-37 Pro_920", null, true);
   ok(got8 === "SMK-37 Pro_920" && dev7.bad === 0, "fm1ota.js: ... with anyModel (the same keyboard): installed");
-  const dev9 = new FakeFM1(image, { identity: "SMK-37 Pro_920", name: "ChoralRoot FM-1", loader: "ota-SMK-37 Pro_900", afterWrite: "SMK-37 Pro_920" });
+  const dev9 = new FakeFM1(image, { identity: "SMK-37 Pro_920", name: "Desert Island FM-1", loader: "ota-SMK-37 Pro_900", afterWrite: "SMK-37 Pro_920" });
   dev9.boot("ota-SMK-37 Elite_900", "Felucca Update");
   const got9 = await new Updater(dev9.access).resume(image, null, { package: "SMK-37 Pro_920", anyModel: true });
   ok(got9 === true && dev9.bad === 0, "fm1ota.js: resume an SMK write on another model's loader with anyModel");
@@ -1223,7 +1223,7 @@ async function updater() {
   ok(e2 && e2.code === "notfound", "fm1ota.js: no device -> error code 'notfound'");
 }
 
-/* which firmware ChoralRoot is installed over (docs/INSTALL-COMPAT.md; tests/install_test.py GUARD_CASES, the same) */
+/* which firmware Desert Island is installed over (docs/INSTALL-COMPAT.md; tests/install_test.py GUARD_CASES, the same) */
 function firmwareGuard() {
   const cases = [
     ["FM-1_015", null, "allow", "stock"], ["FM-1_014", null, "allow", "stock"],
@@ -1240,7 +1240,7 @@ function firmwareGuard() {
     ["FM-1_52000201", null, "allow", "remotefm1"], ["FM-1_52000200", null, "allow", "remotefm1"], ["FM-1_5200", null, "allow", "remotefm1"],
     ["FM-1_5201", null, "refuse", "unknown"], ["FM-1_520002", null, "refuse", "unknown"], ["FM-1_520", null, "refuse", "unknown"],
     ["FM-1_4600", null, "refuse", "unknown"], ["FM-1_46000120", null, "refuse", "unknown"], ["ota-FM-1_52000201", null, "loader", "loader"],
-    // the M-Vave SMK-37 (SMK37.md): the official firmware, ChoralRoot and the other ports on the SMK board layer;
+    // the M-Vave SMK-37 (SMK37.md): the official firmware, Desert Island and the other ports on the SMK board layer;
     // ChanceTheMaker's SMK firmwares (SMK-37_9NN) have their own updater
     ["SMK-37 Pro_016", null, "allow", "stock"], ["MKE-P37_016", null, "allow", "stock"],
     ["SMK-37 Pro_920", "ChoralRoot 0.22", "allow", "choralroot"], ["SMK-37 Pro_900", "FELUCCA v1.6", "allow", "smk"],

@@ -29,13 +29,13 @@
  * has ended keeps its control path running as Dexed keeps its voices computing (fm6_ghost), so its next note
  * starts where Dexed's would. Their state lives in the part's engine state (engines.c eng_state).
  *
- * ChoralRoot (docs/FM6.md): Melodee's engine as it is, and around it what ChoralRoot's sounds need: deep pages for
+ * Desert Island (docs/FM6.md): Melodee's engine as it is, and around it what Desert Island's sounds need: deep pages for
  * the sound editor (eng_deep_t FM6_DEEP: the operators, ALGO, the operator envelopes and the pitch EG, the LFO, the
  * function settings), and the patch blob (fm6_blob_*: the voice 7-bit packed with the function settings, 128
  * bytes) that a user slot keeps (upool.c). The function settings are the patch's here:
- * a factory sound loads Dexed's, a user sound its own. ChoralRoot's PIANO (FELUCCA_SAMPLE 0) is factory preset 25
+ * a factory sound loads Dexed's, a user sound its own. Desert Island's PIANO (FELUCCA_SAMPLE 0) is factory preset 25
  * (F1 through the macros: the pool's 25, docs/PRESETS.md), and its presets 2, 5, 7, 8 take the names the curated bank
- * showed (FM BELL, FM PAD, FM ORGAN, FM PLUCK). No web editor (editor_fm6.c is Felucca's, not in ChoralRoot's unit), no STORE page. */
+ * showed (FM BELL, FM PAD, FM ORGAN, FM PLUCK). No web editor (editor_fm6.c is Felucca's, not in Desert Island's unit), no STORE page. */
 #include "fm6_core.c"
 #include "felucca_fm6.h"         /* tools/gen_fm6_patches.py: FM6_INIT, FM6_FACTORY[FM6_NFACTORY] (F1..F8) */
 
@@ -278,7 +278,7 @@ static void fm6_load_slot(uint32_t tr, uint32_t s)
     fm6_slot[tr % NTRK] = (uint8_t)s;
 }
 
-/* ChoralRoot: a user slot's patch (upool.c): fm6_user_pending = the slot + 1 being loaded (upreset.c up_values),
+/* Desert Island: a user slot's patch (upool.c): fm6_user_pending = the slot + 1 being loaded (upreset.c up_values),
  * fm6_store_read its blob (0 = there is one) */
 static uint8_t fm6_user_pending;
 static int (*fm6_store_read)(uint32_t k, uint8_t *blob);
@@ -297,7 +297,7 @@ static void quad_track_loaded(const track_t *t); /* eng_quad.c: QUAD's patch on 
 static void p5_track_loaded(track_t *t);         /* eng_prophet_test.c: PROPHET's program on the same load paths */
 #endif
 
-/* a sound load put a PTCH value in (a preset, a user preset, undo, an engine change): its patch. ChoralRoot: a user
+/* a sound load put a PTCH value in (a preset, a user preset, undo, an engine change): its patch. Desert Island: a user
  * slot's own patch and function settings (its blob), else the PTCH slot's with Dexed's function settings; a user slot
  * of before the blobs (Felucca's PTCH numbering, B1 = 8): its bank patch at today's B number (B1 = 24) */
 #if FELUCCA_GRAIN
@@ -594,7 +594,7 @@ static uint32_t fm6_alloc(track_t *t, uint32_t note)
     if (!P)
         return 0;
     k = best = P->pt.rr % FM6_POLY;
-    for (i = 0; i < FM6_POLY; i++) {                     /* (Dexed's 16; ChoralRoot may cap it: FM6_POLY) */
+    for (i = 0; i < FM6_POLY; i++) {                     /* (Dexed's 16; Desert Island may cap it: FM6_POLY) */
         int32_t sc = (fm6_playing(t, k) ? 0 : 4) + (t->v[k].gate ? 0 : 2) + (P->v[k].played && t->v[k].note == note);
         if (sc > bs || (sc == bs && t->v[k].age < t->v[best].age)) {
             best = k;
@@ -1124,7 +1124,7 @@ _Static_assert(NELEM(N_FM6_PATCH) == FM6_NSLOT + 1u, "a PTCH name per slot");
 /* {ALG, FB, MLVL, MRAT, MEG, VMOD, DTUN, PTCH}: F1..F8 (Felucca's) as they are, DTUN on the pad; F9..F24
  * (Melodee's) as they are */
 #define FM6_PR(name, ptch, mono, fx) {name, {0, 0, 0, 0, 0, 0, 0, ptch}, {0, 0, 127, 0}, 0, mono, fx}
-#define FM6_NM(felucca, choralroot) choralroot
+#define FM6_NM(felucca, desertisland) desertisland
 static const preset_t FM6_PRESETS[] = {
     {"TINE EP", {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 127, 0}, 0, 0, FX(0, 45, 25, 35), PAT(6)},
     {FM6_NM("BELL", "FM BELL"), {0, 0, 0, 0, 0, 0, 0, 1}, {0, 0, 127, 0}, 0, 0, FX(0, 10, 30, 70), PAT(7)},
@@ -1150,7 +1150,7 @@ static const preset_t FM6_PRESETS[] = {
     FM6_PR("STEEL DRUM", 21, 0, FX(0, 0, 30, 40)),
     FM6_PR("SAW BASS", 22, 1, FX(20, 0, 10, 10)),
     FM6_PR("TUBULAR", 23, 0, FX(0, 0, 30, 80)),
-    /* PIANO (ChoralRoot: F25, the FM6 pool's 25, docs/PRESETS.md; SAMPLE's PIANO retired): TINE EP's patch (F1) as a piano hybrid,
+    /* PIANO (Desert Island: F25, the FM6 pool's 25, docs/PRESETS.md; SAMPLE's PIANO retired): TINE EP's patch (F1) as a piano hybrid,
      * through the macros only: the modulators an octave up (MRAT +1: the even partials of a struck string instead of
      * the tine's), brighter (MLVL +10), their envelopes faster (MEG -16: a hammer transient that mellows), more
      * velocity on the brightness (VMOD +2), a little feedback grit (FB +1) and the carriers slightly apart (DTUN 12:
@@ -1161,7 +1161,7 @@ static const preset_t FM6_PRESETS[] = {
 #undef FM6_NM
 _Static_assert(FM6_NROM == 16u, "FM6: the presets name F9..F24");
 
-/* ------------------------------------------------ ChoralRoot: the patch blob --- */
+/* ------------------------------------------------ Desert Island: the patch blob --- */
 /* A user slot's FM6 sound (upool.c) and the editor's snapshot (cr_ui.c's picker) carry the track's patch as a
  * blob of eng_deep_t.blob_size = 128 bytes:
  *   0..111    the voice as the 128-byte packed record (VMEM, fm6_pack), 7-bit packed (fm6_pack7: eight 7-bit bytes in
@@ -1269,7 +1269,7 @@ static void fm6_blob_preset(track_t *t, uint32_t k)       /* factory preset k: i
     fm6_load_slot(tr, (uint32_t)clamp(FM6_PRESETS[k].e[7], 0, FM6_NSLOT - 1));
 }
 
-/* ------------------------------------------------- ChoralRoot: deep pages --- */
+/* ------------------------------------------------- Desert Island: deep pages --- */
 /* The sound editor's sections (cr_edit.c builds its screens from these titles, docs/EDITOR.md):
  *   OSC     OP 1..OP 6     LEVEL COARSE FINE DETUNE           (a stack of the six operators)
  *           OP 1+..OP 6+   MODE VSENS AMS RSCL                 (ratio / fixed, velocity, amplitude modulation, rate
@@ -1488,7 +1488,7 @@ static const engine_t ENG_FM6 = {
     .note_on = fm6_note_on,
     .render = fm6_render,
     .knob = {P_E2, P_E3, P_E4, P_E7},
-    .poly = FM6_POLY,                                    /* Dexed's 16 (ChoralRoot: FM6_POLY): a voice takes one
+    .poly = FM6_POLY,                                    /* Dexed's 16 (Desert Island: FM6_POLY): a voice takes one
                                                           * budget unit */
     .block = fm6_block,
     .ownenv = 1,

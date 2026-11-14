@@ -1,7 +1,7 @@
-# Which firmware ChoralRoot installs over
+# Which firmware Desert Island installs over
 
 An FM-1 that ran **Sloop** (a fork of Felucca 0.9-beta) ended in the chip's ROM boot mode (black screen, the
-computer shows a USB disk "WL82 UBOOT1.00", USB 4C4A:8057) after ChoralRoot was installed over it. A Reddit guide
+computer shows a USB disk "WL82 UBOOT1.00", USB 4C4A:8057) after Desert Island was installed over it. A Reddit guide
 records the same symptom after **Felucca 0.9-beta -> 1.0.1**: the flash dump showed the new firmware written
 byte for byte, and the device came back once the old data (0x97000.., 0xFC000..) was erased. This page is what the
 host checks found, and the policy the installers follow (`web/fm1ota.js` `classifyFirmware`,
@@ -9,13 +9,13 @@ host checks found, and the policy the installers follow (`web/fm1ota.js` `classi
 
 ## Policy
 
-| running firmware | how it is recognised (handshake identity / INFO version) | install ChoralRoot? |
+| running firmware | how it is recognised (handshake identity / INFO version) | install Desert Island? |
 |---|---|---|
 | official M-VAVE firmware (V15 and older) | `FM-1_001`..`FM-1_099` (V15: `FM-1_015`); no INFO | **allowed** |
 | Bubba Machine | the MIDI port "FM-1 Bubba Machine" (its handshake: `FM-1_003`); no INFO | **refused**, also with `--force` / the override ("Bubba Machine" below) |
 | Felucca 1.0 or later | `FM-1_9XY`, INFO `FELUCCA v1.0`, `v1.0.1`, `v1.1-rc1` ... | **allowed** |
 | Melodee | `FM-1_9...`, INFO `MELODEE v0.11.1` ... | **allowed** |
-| ChoralRoot | `FM-1_920`, INFO `ChoralRoot 0.12` ... | **allowed** |
+| Desert Island | `FM-1_920`, INFO `ChoralRoot 0.12` ... | **allowed** |
 | RemoteFM1 0.2 and later | `FM-1_52XXYYZZ` (release X.Y.Z, two digits each: 0.2.1 `FM-1_52000201`), dev builds `FM-1_5200`; no INFO | **allowed** (RemoteFM1 below) |
 | Sloop | INFO `FELUCCA SLOOP 2.2` (dev build), `FELUCCA 2.2 BETA` (release build) | **refused** |
 | Sloop's rescue mode | `FM-1_000` | **refused** |
@@ -24,15 +24,15 @@ host checks found, and the policy the installers follow (`web/fm1ota.js` `classi
 | a device in update mode | `ota-FM-1_...` | the install / resume finishes the write |
 
 The 9xx identities cannot tell the firmwares apart: every Felucca-based build derives `FM-1_9XY` from its release
-number (Felucca 0.9-beta `FM-1_909`, Felucca 1.0 `FM-1_910`, Sloop 2.0 `FM-1_920`, which is ChoralRoot's own), and
+number (Felucca 0.9-beta `FM-1_909`, Felucca 1.0 `FM-1_910`, Sloop 2.0 `FM-1_920`, which is Desert Island's own), and
 the dev builds are all `FM-1_900`. So after the handshake both installers send the backup protocol's INFO
 (`web/EDITOR_PROTOCOL.md`; read-only) and classify by its text. The stock firmware does not answer INFO, which is
 fine: it is recognised by its `FM-1_0NN` identity.
 
 A refusal says:
 
-> Installing over *NAME* is not supported: An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for ChoralRoot. Return to the official V15 firmware with the installer you used
-> for *NAME* first, then install ChoralRoot. If an FM-1 is already dark (black screen, a "WL82 UBOOT1.00" USB disk):
+> Installing over *NAME* is not supported: An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for Desert Island. Return to the official V15 firmware with the installer you used
+> for *NAME* first, then install Desert Island. If an FM-1 is already dark (black screen, a "WL82 UBOOT1.00" USB disk):
 > https://github.com/Quixotic7/MvaveFM1Unbricker
 
 Overrides: `tools/fm1_install.py --force` (exit code 8 without it); on the page an "I understand the risk" box that
@@ -58,7 +58,7 @@ the loader's three short ones), and MvaveFM1Unbricker `info` printed `Flash ID 0
 (Reddit r/MVaveFM1, u/novorapidd). The chip is a different maker's 1 MiB SPI NOR: same type and capacity bytes
 (`60 14`), a different manufacturer byte (`B3`, not Puya's `85`).
 
-What ChoralRoot does on a chip it does not know (`hal/fm1_flash_map.h FL_JEDEC_OK`, read once at power-on in
+What Desert Island does on a chip it does not know (`hal/fm1_flash_map.h FL_JEDEC_OK`, read once at power-on in
 `cr_shim.c persist_boot`): it runs **RAM-only**. Nothing is read from or written to the flash: no settings, no
 sounds, no loops, no unit ID, and `main.c` skips the update session (`if (flash_ok) ota_session()`), so an installer
 sends UPGRADE and the unit never asks for the first block. The update loader and the boot stub never check the chip;
@@ -93,7 +93,7 @@ installers tell it apart by that port name (`classify_firmware(identity, info, p
 info, port)`); the same identity on the FM-1's own port "FM-1" is still the stock firmware. Its updater
 (`hal/fm1/fm1_update.c` there) speaks M-VAVE's protocol, but it takes only a package whose update loader is
 M-VAVE's own (`usb_hid_ota.bin`, header CRC 0xEBAA, data CRC 0x5881, 0x4DE1 bytes) and whose `flash.bin` head
-0x0000..0x3FFF is the unit's: ChoralRoot's, Felucca's and every Felucca-family package carry the Felucca loader, so it
+0x0000..0x3FFF is the unit's: Desert Island's, Felucca's and every Felucca-family package carry the Felucca loader, so it
 refuses them after the first reads, erases its staging area and writes nothing. That is the "no way back to any other
 firmware" a player meets. So the installers refuse an install over it at once, also with `--force` or the override
 (exit 8), and say the way out:
@@ -102,7 +102,7 @@ firmware" a player meets. So the installers refuse an install over it at once, a
   the page's "Return to official V15", or Bubba Machine's own installer ("Firmware de fabrica"). On the owner's unit
   (Bubba Machine 0.8.0-beta, 2026-10-17): 74 reads (the package's header, the loader, the head), Bubba restarts into
   M-VAVE's loader `ota-FM-1_015`, which writes V15; "done: the FM-1 runs FM-1_015", the port "FM-1" again. Then
-  ChoralRoot installs over V15 as usual.
+  Desert Island installs over V15 as usual.
 - Bubba Machine keeps its own data in the settings area, which no installer rewrites: back on V15 the presets may
   read garbled, as after Felucca (System > Reset Patches; MvaveFM1Unbricker `repair-settings`).
 - If Bubba no longer starts: holding OCT- and OCT+ for 5 s (or four failed starts) puts the chip in its ROM boot mode,
@@ -116,10 +116,10 @@ Host evidence (2026-10-07; Sloop f2b44c2 built from a scratch copy with this rep
 1. **The loader that writes is the incoming package's, not the running firmware's.** `firmware/src/ota.c`
    `ota_stage` (identical in Sloop, Felucca 0.9-beta, 1.0, Melodee and here, apart from identity text) reads the
    package's `ota.bin`, accepts it if it is the official loader (known CRCs) or carries `FELUCCA-LOADER-1`, and
-   stages *that* loader at 0xE0000. So Sloop -> ChoralRoot was written by ChoralRoot's (= Felucca 1.0's) loader, and
+   stages *that* loader at 0xE0000. So Sloop -> Desert Island was written by Desert Island's (= Felucca 1.0's) loader, and
    Felucca 0.9-beta -> 1.0.1 by 1.0.1's. Harness A (Sloop's step 1 with our package): `ota test passed`,
    "staged body == the package's loader ok".
-2. **The write is correct.** B (our loader, Sloop installed -> ChoralRoot): `rc 0, 1148 requests, 133 sector
+2. **The write is correct.** B (our loader, Sloop installed -> Desert Island): `rc 0, 1148 requests, 133 sector
    erases`, "app area == the new package's flash.bin ok", "flash head [0, 0x4000) untouched ok", `loader test passed`.
    C (Sloop's own loader with our package, the hypothetical path): all 14 checks ok incl. Sloop's added CRC pass.
    D (our loader writing Sloop) and E (our step 1 with Sloop's package): passed.
@@ -131,20 +131,20 @@ Host evidence (2026-10-07; Sloop f2b44c2 built from a scratch copy with this rep
    comments only, `fm1pkg_make.py` docstring and one assertion. Sloop's loader is *newer* than 1.0's: it adds a CRC
    check of everything served (3 passes), no-"success" keeps the record, and a JEDEC check (0x856014) that drops the
    update if the flash chip differs. Melodee's equals Felucca 1.0's.
-5. **What does go to ROM boot: the new firmware's boot guard.** ChoralRoot (and Felucca 1.0) `main.c` `fm1_cstart`:
+5. **What does go to ROM boot: the new firmware's boot guard.** Desert Island (and Felucca 1.0) `main.c` `fm1_cstart`:
    a `.noinit` boot guard counts boots that crash or hang (watchdog) within 30 s; at the second it calls
    `fm1_enter_uboot()`, i.e. "WL82 UBOOT1.00". Unlike Sloop's guard it is not cleared on power-on, so a firmware that
    crashes on every boot lands there every time and looks bricked. (Reworked since: see "Mitigation" below.) The Reddit fix (erase 0x97000+0x8000 and
    0xFC000+0x2000, then 1.0.2 boots; later traced to 1.0.x converting 0.9 DIGITAL sounds to FM6 at boot) fits this.
 6. **The data that stays.** Neither loader touches 0x93000.. (data). Sloop's store has the same layout as Felucca's
    (settings 0xFC000, projects 0x97000.., user preset banks 0xDC000.., samples 0xA0000..) plus its own
-   `OBJ_AUTOSAVE` = object 7 at 0x9F000 / 0xFE000, which is exactly ChoralRoot's `OBJ_FM6BANK` (object 7, same
-   sectors). ChoralRoot's boot (`cr_shim.c` `persist_boot`: `cr_bank_boot` = user preset banks with the DIGITAL ->
+   `OBJ_AUTOSAVE` = object 7 at 0x9F000 / 0xFE000, which is exactly Desert Island's `OBJ_FM6BANK` (object 7, same
+   sectors). Desert Island's boot (`cr_shim.c` `persist_boot`: `cr_bank_boot` = user preset banks with the DIGITAL ->
    FM6 conversion inherited from Felucca 1.0, the FM6 bank; `cr_settings_boot`) reads Sloop's objects. The FM6 bank
    path rejects a foreign payload (magic, version, size checks); the user-preset DIGITAL conversion and the settings
    import are the Felucca 1.0 code that crashed on 0.9-beta data.
 
-7. **Host boot on old data: no crash.** ChoralRoot's emulator, built with ASan and UBSan from three trees (the
+7. **Host boot on old data: no crash.** Desert Island's emulator, built with ASan and UBSan from three trees (the
    v0.11 tag, HEAD and the working tree), booted for 33 s on 1 MiB images filled by Sloop's own code (32 user records
    on every Sloop engine including DIGITAL, PER3 settings, 4 FUN4 projects, the OBJ 7 autosave, samples in all 3
    slots) and by Felucca 0.9-beta's. It also ran 61 s of preset and algorithm browsing, and a second power-on. Every run
@@ -156,7 +156,7 @@ Host evidence (2026-10-07; Sloop f2b44c2 built from a scratch copy with this rep
    - Static stack: the worst boot path is about 3.2 KB of a 24 KB stack.
 
 **Conclusion.** Not the loader: Sloop's loader handles our package correctly (and is not the one used), the write
-is byte-correct, the formats match. Not reproducible on the host either: ChoralRoot boots on Sloop's and 0.9-beta's
+is byte-correct, the formats match. Not reproducible on the host either: Desert Island boots on Sloop's and 0.9-beta's
 data in the emulator. The cause is unknown. Sloop therefore stays **refused** (unknown is refused). The message names
 the observed outcome, not a mechanism.
 
@@ -215,7 +215,7 @@ plug it **straight into the computer** with a cable known to carry data (no hub)
 
 ### If an FM-1 is dark (a user's checklist)
 
-**First, on a ChoralRoot with the boot stub** (from 0.16 on; 0.15 and older do not have it, and
+**First, on a Desert Island with the boot stub** (from 0.16 on; 0.15 and older do not have it, and
 no other firmware does): switch off, **hold OCT- alone, switch on**. Three short flashes of the key LEDs (the first
 key column), the screen black: the FM-1 is in update mode (`ota-FM-1` on USB-MIDI, "in update mode" in
 `fm1_install.py --info`); open the installer and press Install. A unit whose install was interrupted does this
@@ -239,7 +239,7 @@ at all: no stub runs; go on below.
    flash record at 0xE4F00 both present and valid, and still no `ota-FM-1` at any power-on. So the SPL does not run the
    loader from the flash record on a cold boot: nothing the app or the loader leaves in flash brings a half-written
    unit back, and none of steps 1-3 below can work on it because no code of ours runs. Official V15 was written through
-   the Transporter, the unit power-cycled to stock, then ChoralRoot installed normally on a full battery.
+   the Transporter, the unit power-cycled to stock, then Desert Island installed normally on a full battery.
 
 1. **Leave it switched on, on USB, for 2 minutes** and watch. A unit in ROM boot stays black and shows the
    "WL82 UBOOT1.00" disk (USB 4C4A:8057) the whole time. A unit whose firmware crashes and restarts flashes its
@@ -260,10 +260,10 @@ at all: no stub runs; go on below.
 
 ## Several FM-1s (the unit ID, 2026-10-14, HISTORY 3y66)
 
-Every FM-1 calls itself the same: the port "ChoralRoot FM-1", the identity `FM-1_920`, and on a restart into update
+Every FM-1 calls itself the same: the port "Desert Island FM-1", the identity `FM-1_920`, and on a restart into update
 mode "Felucca Update" / `ota-FM-1_900`. With two units on one computer a tool that takes the first port that answers
 can talk to the wrong one, and an install that finds the unit again "by name" after its restarts can follow the other.
-ChoralRoot therefore gives each unit an ID.
+Desert Island therefore gives each unit an ID.
 
 **The unit ID.** 8 hex digits, `A1B2C3D4`: the CRC-32 (zlib's) of the SPI flash's 128-bit unique ID. The firmware
 reads that ID once at power-on, right after the JEDEC id it already checks, with the same sequence the JieLi AC79 SDK
@@ -275,7 +275,7 @@ and a flash that answers sixteen equal bytes has none. The update loader and the
 images are byte for byte as before). Shown on the unit under **Options > Version**: the line under the version reads
 `unit ID A1B2C3D4` (`no unit ID` without one).
 
-**Over SysEx.** INFO (`cr_backup.c CRB_INFO`) appends a tagged field after ChoralRoot's `42 01 03` and `43 01 03`:
+**Over SysEx.** INFO (`cr_backup.c CRB_INFO`) appends a tagged field after Desert Island's `42 01 03` and `43 01 03`:
 `49 08` and the ID's 8 hex digits in ASCII. Without an ID the reply is as before. The hosts of before read the version
 up to its NUL (`fm1_install.py device_info`, `fm1backup.js deviceInfo`) and `editor.html` Felucca's fields from the
 start, so they are unaffected; the new hosts walk the tags after Felucca's 7 bytes (`unit_id_of`, `unitIdOf`).
@@ -285,14 +285,14 @@ start, so they are unaffected; the new hosts walk the tags after Felucca's 7 byt
 ```sh
 python3 tools/fm1_install.py --info                         # every FM-1: identity, port, version, unit ID
 python3 tools/fm1_install.py --info --unit a1b2c3d4         # that one (any case)
-python3 tools/fm1_install.py build/choralroot.fwsc --unit A1B2C3D4 --backup ~/fm1-backups/
+python3 tools/fm1_install.py build/desert-island.fwsc --unit A1B2C3D4 --backup ~/fm1-backups/
 python3 tools/fm1_install.py --sounds --unit A1B2C3D4       # --unit goes with every command
 ```
 
 - `--info` asks every candidate port and prints each FM-1 (one FM-1: the lines of before plus `unit ID: ...`). A unit
-  without an ID is listed too, with why: update mode, the stock firmware, another firmware, a ChoralRoot from before
-  the ID. Two FM-1s whose ports have the same name (as CoreMIDI may list them) appear as `ChoralRoot FM-1` and
-  `ChoralRoot FM-1 [2]`.
+  without an ID is listed too, with why: update mode, the stock firmware, another firmware, a Desert Island from before
+  the ID. Two FM-1s whose ports have the same name (as CoreMIDI may list them) appear as `Desert Island FM-1` and
+  `Desert Island FM-1 [2]`.
 - `--unit ID`: before the first port a command takes, every candidate port is asked; only the one whose INFO carries
   the ID is used. None: exit 3 with the IDs that answered; two ports with it: exit 9. Every port taken again later (a
   backup and then the install, a wait after a restart) is checked by its ID.
@@ -302,7 +302,7 @@ python3 tools/fm1_install.py --sounds --unit A1B2C3D4       # --unit goes with e
   still there beside a new one: it stops (exit 9) before anything is written; the FM-1 then waits in update mode:
   unplug the other FM-1s and run the install again without `--unit`. After the write the FM-1 is the port whose INFO
   carries the ID again, printed (`unit ID A1B2C3D4: the same FM-1 after the restart`). A package whose firmware has no
-  ID (the official V15, an older ChoralRoot) is followed as the one new port of a name no other port has, and said so;
+  ID (the official V15, an older Desert Island) is followed as the one new port of a name no other port has, and said so;
   otherwise exit 5 and the advice to check with `--info`.
 - With `--unit` nothing rescans MIDI (CoreMIDI's `MIDIRestart` restarts every MIDI port of the computer, the other
   FM-1s' too): `--rescan-midi --unit` is refused, and the advice for a port CoreMIDI keeps offline is to unplug and
@@ -328,7 +328,7 @@ after a power cycle and after an install; two units show different IDs; and how 
 ## Reproducing the loader checks (manual; needs a Sloop checkout, not run in CI)
 
 The loader harness (`tests/ldr_test.c`, `tests/ota_test.c`, in `tests/run_tests.sh`) drives a loader / the app's
-step 1 against a package on the host. To run Sloop against ChoralRoot:
+step 1 against a package on the host. To run Sloop against Desert Island:
 
 ```sh
 SP=$(mktemp -d); rsync -a --exclude .git ../sloop-fm1/ $SP/sloop/        # do not build inside Sloop's checkout
@@ -337,10 +337,10 @@ SP=$(mktemp -d); rsync -a --exclude .git ../sloop-fm1/ $SP/sloop/        # do no
 CC="cc -O1 -Wall -Wno-unused-function"
 (cd $SP/sloop && $CC -o $SP/sloop_ldr tests/ldr_test.c && $CC -o $SP/sloop_ota tests/ota_test.c)
 $CC -o $SP/cr_ldr tests/ldr_test.c && $CC -DOWN_PKG=1 -o $SP/cr_ota tests/ota_test.c
-$SP/sloop_ota build/choralroot.fwsc                                     # A: Sloop's step 1, our package
-$SP/cr_ldr $SP/sloop/build/felucca.fwsc build/choralroot.fwsc           # B: our loader over Sloop (the real path)
-$SP/sloop_ldr $SP/sloop/build/felucca.fwsc build/choralroot.fwsc        # C: Sloop's loader, our package
-$SP/cr_ldr build/choralroot.fwsc $SP/sloop/build/felucca.fwsc           # D: our loader, Sloop's package
+$SP/sloop_ota build/desert-island.fwsc                                     # A: Sloop's step 1, our package
+$SP/cr_ldr $SP/sloop/build/felucca.fwsc build/desert-island.fwsc           # B: our loader over Sloop (the real path)
+$SP/sloop_ldr $SP/sloop/build/felucca.fwsc build/desert-island.fwsc        # C: Sloop's loader, our package
+$SP/cr_ldr build/desert-island.fwsc $SP/sloop/build/felucca.fwsc           # D: our loader, Sloop's package
 $SP/cr_ota $SP/sloop/build/felucca.fwsc                                 # E: our step 1, Sloop's package
 ```
 

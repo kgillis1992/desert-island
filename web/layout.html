@@ -12,7 +12,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>ChoralRoot FM-1 · layout designer</title>
+<title>Desert Island FM-1 · layout designer</title>
 <style>
   @font-face { font-family: "Inter Tight"; src: url(../../InterTight.woff2) format("woff2");
                font-weight: 100 900; font-display: swap; }
@@ -178,7 +178,7 @@
 <body>
 <main>
   <div class="top">
-    <a class="home" href="../../">&larr; ChoralRoot FM-1</a>
+    <a class="home" href="../../">&larr; Desert Island FM-1</a>
     <span class="small" id="fw">loading the firmware&hellip;</span>
   </div>
   <h1>Layout designer</h1>
@@ -1372,7 +1372,7 @@ function selftest() {
   const figs = [...$("sheet").querySelectorAll("figure canvas")];
   res.push(figs.length === st.tiles.length && figs.length > 0 &&   // 3: the sheet has every screen x lane, none blank
            figs.every((c) => inkCount(c.getContext("2d").getImageData(0, 0, SCREEN, SCREEN).data) > 500));
-  res.push($("lint").children.length > 0 && /ChoralRoot/.test($("fw").textContent) && $("i-cells").children.length === 4);   // 4
+  res.push($("lint").children.length > 0 && /ChoralRoot|Desert Island/.test($("fw").textContent) && $("i-cells").children.length === 4);   // 4
   const host = $("selftest");
   host.hidden = false;
   host.dataset.result = res.map((r) => (r ? 1 : 0)).join("");

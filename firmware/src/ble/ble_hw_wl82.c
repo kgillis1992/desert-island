@@ -135,7 +135,7 @@ enum { UPD_CONN = 1, UPD_CHM = 2 };
 static struct {
     uint8_t state, gen;                /* gen: moves on every state change (a callback may stop / restart the link) */
     uint8_t rx_next, rx_sn, rx_seen, rx_any;
-    uint32_t rx_us;                     /* ChoralRoot 3y245: ble_hw_time_us of the last RX interrupt in this link */
+    uint32_t rx_us;                     /* Desert Island 3y245: ble_hw_time_us of the last RX interrupt in this link */
     uint8_t win_wide, upd, sca;
     uint16_t interval, last_evt, wide_from, upd_instant, chm_instant;
     struct ble_hw_conn_upd u;
@@ -728,7 +728,7 @@ static void hw_tx_service(void)
  * AdvA there (payload at RXPTR, the sheet's layout) or at offset 8 (the 2 header bytes at RXPTR) holds a packet to us.
  * To tell a new packet from an old one without CNTL, every RX buffer's first 40 bytes and its RXAHDR / RXDHDR /
  * RXSTAT are zeroed when armed. RAM only: no column read (op 2) on this path (see hw_adv_program's note). */
-/* ChoralRoot 3y245: EVTCOUNT alone keeps a link alive only this long after the last RX interrupt. On the FM-1 with
+/* Desert Island 3y245: EVTCOUNT alone keeps a link alive only this long after the last RX interrupt. On the FM-1 with
  * both cores the receiver went deaf while EVTCOUNT kept following the events: the link layer saw a reception in every
  * event, its supervision timer never ran, and the unit stayed "connected" to a Mac that had dropped it, never
  * advertising again. A healthy link takes ~50 RX interrupts a second (7.5 ms, a Mac). */
@@ -1209,7 +1209,7 @@ void ble_wl82_event_irq(void)           /* IRQ 45, via isr_ble_event */
 static void ble_hw_wl82_attach(void)
 {
 #if FELUCCA_DUAL && FELUCCA_DUALCFG
-    fm1_ble_irq_attach(BLE_HW_IRQ_PRIO);       /* (ChoralRoot: below the audio (3) and TIMER5 (4), always nested;
+    fm1_ble_irq_attach(BLE_HW_IRQ_PRIO);       /* (Desert Island: below the audio (3) and TIMER5 (4), always nested;
                                                 * Melodee's dualcfg.flat option is not carried) */
 #else
     fm1_ble_irq_attach(BLE_HW_IRQ_PRIO);

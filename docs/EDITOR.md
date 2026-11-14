@@ -1,9 +1,9 @@
-# ChoralRoot FM-1 — the sound editor
+# Desert Island FM-1 — the sound editor
 
 The dense sound editor, as approved in the mock-ups (2026-10-06). Normative sources:
-`design/make_editor_mockups.py` → `design/choralroot-fm1-sound-editor-mockups.json` (16 states, rendered in
-`design/choralroot-fm1-sound-editor-screens.png`) and the main walk-through's states 21–23
-(`design/choralroot-fm1-mockups.json`: the editor's first view, the engine picker, the save dialog). The screen
+`design/make_editor_mockups.py` → `design/desert-island-fm1-sound-editor-mockups.json` (16 states, rendered in
+`design/desert-island-fm1-sound-editor-screens.png`) and the main walk-through's states 21–23
+(`design/desert-island-fm1-mockups.json`: the editor's first view, the engine picker, the save dialog). The screen
 kinds are specified in `../ChoralRootFM1Designer/FORMAT.md` ("Sound editor panels"). Firmware: `cr_edit.c` (the
 editor, being built), drawing its parameters from `cr_pages.c` and the engines' deep pages (`eng_deep_t`, docs/VA.md).
 `PLAN.md` §3–§6 has the rest of the instrument.
@@ -250,7 +250,7 @@ VOICE), `tests/cr_layout_test.c` (the tables), `tests/run_cr_draw.sh` (`tests/cr
 `tests/cr_prophet_test.c`, `web/test_layout.mjs` (the unit's frames against the emulator's, and against the design
 loaded in the layout tool).
 
-### FM TONE (docs/QUAD.md; the user-approved screens design/choralroot-fm1-quad-screens.png)
+### FM TONE (docs/QUAD.md; the user-approved screens design/desert-island-fm1-quad-screens.png)
 
 Built from FM TONE's screen plan (`eng_quad.c` `QUAD_SCREENS`), not from the title rules:
 

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The AC79's second core, after fm1-x0x (GPL-3.0) and Melodee (GPL-3.0, github.com/keremimo/melodee), following
- * JieLi's AC79 SDK EnableOtherCpu (Apache-2.0). ChoralRoot's use of it: docs/DUALCORE.md (the bass part's render,
+ * JieLi's AC79 SDK EnableOtherCpu (Apache-2.0). Desert Island's use of it: docs/DUALCORE.md (the bass part's render,
  * one job per audio block; firmware/src/cr_cpu1.h). */
 /* The AC79's second core: its entry, as the AC79 SDK's cpu.a/startup.S.o (and Melodee's dual-core
  * audio) have it: interrupts off, no interrupt configuration, its own user and supervisor stacks,

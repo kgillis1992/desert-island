@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host test of the backup / restore SysEx handler (firmware/src/cr_backup.c, web/EDITOR_PROTOCOL.md "ChoralRoot:
+/* Host test of the backup / restore SysEx handler (firmware/src/cr_backup.c, web/EDITOR_PROTOCOL.md "Desert Island:
  * backup and restore"): the firmware as the emulator builds it (tools/emu/emu_firmware.h: tests/hostsim.c's sound
- * side, the ChoralRoot UI, storage.c on emu_hal_fw.h's RAM NOR), requests fed to crb_handle as the main loop would,
+ * side, the Desert Island UI, storage.c on emu_hal_fw.h's RAM NOR), requests fed to crb_handle as the main loop would,
  * the replies taken at CRB_SEND.
  *   sh tests/run_cr_tests.sh
  * Checks: INFO; LIST of every object (settings, the FM6 bank, the CZ-1 banks, the sound pool's 13 banks (50..62), the
@@ -10,7 +10,7 @@
  * everything onto an erased flash (PUT) gives a LIST and bytes identical to the backup and reloads the mirrors; a CRC
  * error, a short object, a malformed record are refused with nothing written; a playing loop answers busy (3) and the
  * commit goes through once it stops; stale sessions (the UI's buffer, a USB reset, 15 s); Felucca's objects: a PER4
- * settings record becomes PER5 with ChoralRoot's defaults, the FM6 bank as it is (Felucca 1.0's 27-slot FM6 bank too,
+ * settings record becomes PER5 with Desert Island's defaults, the FM6 bank as it is (Felucca 1.0's 27-slot FM6 bank too,
  * imported at the next boot), ids 0 / 2..7 / 32..34 refused, the SMP_* commands unanswered; 0.21's sound objects
  * retired (HISTORY 3y231: 0.22 .. 0.29 took ids 6, 7, 9..13, 22 into the pool and had 80 IMPORT; now a PUT begin of
  * them answers rc 1 and writes nothing, LIST never names them, 80 gets no reply, a power-on never reads 0.21's
@@ -359,21 +359,21 @@ int main(void)
                   "16 x FF: no ID, no tag, 'no unit ID'");
     }
     {   /* Options > Version (HISTORY 3y64): the value line holds 23 characters (cr_screen.h value[24]); a version
-         * longer drops its leading "ChoralRoot ", one that fits shows whole, one too long even then is cut. INFO
+         * longer drops its leading "Desert Island ", one that fits shows whole, one too long even then is cut. INFO
          * above keeps CR_VERSION whole */
         char d[sizeof ((cr_screen_t *)0)->value], o[sizeof d];
         uint32_t ok = sizeof d == 24u;
-        cu_version_text(d, "ChoralRoot 0.22-beta1 1-core", sizeof d);   /* (28: the single-core beta) */
+        cu_version_text(d, "Desert Island 0.22-beta1 1-core", sizeof d);   /* (31: the single-core beta) */
         ok &= !strcmp(d, "0.22-beta1 1-core");
-        cu_version_text(d, "ChoralRoot 0.22", sizeof d);
-        ok &= !strcmp(d, "ChoralRoot 0.22");
-        cu_version_text(d, "ChoralRoot 0.22-beta1 1", sizeof d);        /* (23: fits exactly) */
-        ok &= !strcmp(d, "ChoralRoot 0.22-beta1 1");
-        cu_version_text(d, "ChoralRoot 0.22-beta12 1-core and more", sizeof d);
+        cu_version_text(d, "Desert Island 0.22", sizeof d);
+        ok &= !strcmp(d, "Desert Island 0.22");
+        cu_version_text(d, "Desert Island 0.22-beta", sizeof d);        /* (23: fits exactly) */
+        ok &= !strcmp(d, "Desert Island 0.22-beta");
+        cu_version_text(d, "Desert Island 0.22-beta12 1-core and more", sizeof d);
         ok &= !strcmp(d, "0.22-beta12 1-core and ");
         opt_text(O_VERSION, o, sizeof o);
         ok &= !strcmp(o, CR_VERSION);
-        CHECK(ok, "Options > Version: 'ChoralRoot 0.22-beta1 1-core' (28) shows '0.22-beta1 1-core', 'ChoralRoot 0.22' "
+        CHECK(ok, "Options > Version: 'Desert Island 0.22-beta1 1-core' (31) shows '0.22-beta1 1-core', 'Desert Island 0.22' "
                   "and a 23-character one whole, a longer one cut at 23; this build's '%s' as it is", CR_VERSION);
     }
     t_begin(2); t_b(0); t_b(0);
@@ -627,9 +627,9 @@ int main(void)
         CHECK(t_put(1, per4, n4) == 0, "Felucca: a PER4 settings record is taken");
         CHECK(st_load(OBJ_SETTINGS, rd, sizeof *rd) == (int)sizeof *rd && rd->magic == PERSIST_MAGIC &&
               rd->panel.magic == PANEL_MAGIC && rd->cr.magic == CRS_MAGIC && rd->cr.bpm == 120,
-              "Felucca: stored as PER5, Felucca's fields kept, ChoralRoot's block the defaults");
-        CHECK(CRS_DUALCORE(&rd->cr), "Felucca: a PER4 record: Dual Core On (the default of ChoralRoot's block since 0.22)");
-        {   /* a 0.14 / 0.15 backup's settings (ChoralRoot's block v11: bit 6 of view clear = On, the default there, set
+              "Felucca: stored as PER5, Felucca's fields kept, Desert Island's block the defaults");
+        CHECK(CRS_DUALCORE(&rd->cr), "Felucca: a PER4 record: Dual Core On (the default of Desert Island's block since 0.22)");
+        {   /* a 0.14 / 0.15 backup's settings (Desert Island's block v11: bit 6 of view clear = On, the default there, set
              * = Off): Dual Core Off on 0.16 whatever the bit says, the view and its lock kept; a 0.16 one (v12, set =
              * On) keeps what it says (cr_settings_import, docs/SETTINGS.md) */
             static persist_t pv;

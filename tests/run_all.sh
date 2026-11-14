@@ -5,7 +5,7 @@
 #   CR_VERSION=X.Y sh tests/run_all.sh      the browser emulator built as that version: CR_VERSION goes to
 #                                           tools/emu/web/build_web.sh alone, as in the documented list (the other
 #                                           suites run without it: test_cr.sh checks the version against
-#                                           choralroot.c only then)
+#                                           desert-island.c only then)
 # Nothing is left out and there is no quick mode: every suite is the documented command, run whole. Each suite's
 # output goes to build/scratch/logs/NAME.log; one line per suite (PASS / FAIL, seconds), then the lines to read
 # (the stub's, the size line, the goldens, the lint, test_cr's ok count), then the verdict. Exit 0 only when every
@@ -53,7 +53,7 @@
 #     (and says "skip: build/emu-web missing" when not): run_tests waits for web_emu_build, so the site is checked
 #     with the emulator in it and never while the files are being copied; the same for build/layout-web (the site's
 #     webapp/layout/): run_tests waits for layout_build too;
-#   - the layout tool's test compares its frames with the browser emulator's (build/emu-web/choralroot.wasm) and
+#   - the layout tool's test compares its frames with the browser emulator's (build/emu-web/desert-island.wasm) and
 #     skips that when the file is missing: it waits for web_emu_build. Its files are its own (build/layout-web-test,
 #     a Chromium profile named by its process), it measures no real time, so it runs beside the others.
 # Several of the tests measure real time against simulated devices (install_test.py, the web tests), so the two

@@ -2,14 +2,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only
      Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
      SMK-37 port: Copyright (C) 2026 M. Geisler (genkigenki/makkuro) -->
-<!-- The SMK-37 installer (SMK37.md): ChoralRoot's builds for the M-Vave SMK-37 Pro, SMK-37 Elite, MKE-P37 and
+<!-- The SMK-37 installer (SMK37.md): Desert Island's builds for the M-Vave SMK-37 Pro, SMK-37 Elite, MKE-P37 and
      Starrykey 37 Play, around the update protocol of fm1ota.js. Linked from the landing page (make_site.py {{SMK}},
      since 0.29.2-smk37: SMK-37 owners have tested the builds), never from the FM-1 installer. web/make_site.py writes it to webapp/smk37/index.html
      and inlines the libraries at LIB and the metadata at META: the versions of web/releases-smk37.json, newest first,
      each with its three models' packages (standard and single core) under ../../firmware/smk37/, their sha256 and
      identities. Install picks the connected keyboard's model (a Starrykey 37 Play, or another name of the SMK-37: the
      Pro's package), checks the package's sha256 and identity before any write, and refuses an FM-1, another SMK
-     firmware's updater and a firmware the installers do not install over. A keyboard already in ChoralRoot's update
+     firmware's updater and a firmware the installers do not install over. A keyboard already in Desert Island's update
      mode (an interrupted install) is finished with its loader's model's package. EMU: make_site.py's link to the SMK-37
      browser emulator beside it (webapp/smk37/emu/), when the site has it. -->
 <html lang="en">
@@ -17,7 +17,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>ChoralRoot SMK-37 · installer</title>
+<title>Desert Island SMK-37 · installer</title>
 <style>
   @font-face { font-family: "Inter Tight"; src: url(../../InterTight.woff2) format("woff2");
                font-weight: 100 900; font-display: swap; }
@@ -82,7 +82,7 @@
 </head>
 <body>
 <main>
-  <h1>ChoralRoot<br>for the SMK-37</h1>
+  <h1>Desert Island<br>for the SMK-37</h1>
   <p class="sub" data-t="sub"></p>
   <div class="stripes"><i></i><i></i><i></i></div>
 
@@ -143,13 +143,13 @@ const TEXT = {
     riskTitle: "Before you install",
     risk1: "SMK-37 owners have tested these builds, but the maintainer has no SMK-37: the project has not tried them on a unit itself. Report what you find on GitHub.",
     risk2: "Have M-Flasher (github.com/jvitkauskas/m-flasher) and M-VAVE's stock package for your model at hand: M-Flasher with the M-Bootloader is the way to switch to another firmware; M-VAVE's own updater, M-UPGRADE, restores the stock firmware completely.",
-    risk3: "The first start clears the stock firmware's settings and any other firmware's data in ChoralRoot's flash areas. The keyboard's calibration, Bluetooth pairing and key areas are never written.",
+    risk3: "The first start clears the stock firmware's settings and any other firmware's data in Desert Island's flash areas. The keyboard's calibration, Bluetooth pairing and key areas are never written.",
     risk4: "Keep the USB cable connected and the computer awake until the keyboard has restarted.",
     risk5: "Installing other firmware is at your own risk.",
     accept: "I have read this, I have M-Flasher and M-VAVE's stock package for my model, and I install at my own risk.",
     acceptFirst: "Tick the box above first.",
-    skipBackup: "Skip the backup (a keyboard running ChoralRoot is backed up to a file first)",
-    install: "Install ChoralRoot {version}",
+    skipBackup: "Skip the backup (a keyboard running Desert Island is backed up to a file first)",
+    install: "Install Desert Island {version}",
     std: "Standard (two cores)",
     one: "Single core (if the standard one crashes or freezes)",
     nomidi: "This browser has no Web MIDI. Use Chrome or Edge on a computer.",
@@ -159,9 +159,9 @@ const TEXT = {
     notsmk: "The connected device is not an SMK-37 (it reports {detail}). Nothing was written.",
     several: "More than one keyboard is connected: unplug the others and press Install again. Nothing was written.",
     model: "The keyboard and the package are for different devices. Nothing was written. ",
-    other: "This keyboard runs one of ChanceTheMaker's SMK firmwares (Felucca SMK, Sloop SMK, Melodee SMK, Doom). They have their own updater, which takes only their packages, so ChoralRoot cannot be installed over them from here. Nothing was written.",
+    other: "This keyboard runs one of ChanceTheMaker's SMK firmwares (Felucca SMK, Sloop SMK, Melodee SMK, Doom). They have their own updater, which takes only their packages, so Desert Island cannot be installed over them from here. Nothing was written.",
     foreign: "The keyboard is in the update mode of another firmware: nothing was written. Finish that update with its own updater: ",
-    refused: "ChoralRoot is not installed over this firmware: {detail}. Switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher): M-Flasher installs ChoralRoot's package through the chip's download mode. Nothing was written.",
+    refused: "Desert Island is not installed over this firmware: {detail}. Switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher): M-Flasher installs Desert Island's package through the chip's download mode. Nothing was written.",
     loadfail: "The package could not be downloaded: ",
     badpkg: "The package is not the one this page lists (its checksum or identity differ). Nothing was written.",
     backup: "Backing up the keyboard: ",
@@ -184,7 +184,7 @@ const TEXT = {
     leave: "The install is still running.",
     error: "Error: ",
     interrupted: "The install did not finish. Switch the keyboard on again (hold OCTAVE- while switching on if it does not show the update mode: OCTAVE-'s light flashes three times) and press Install again: it continues where it stopped. To give up, install M-VAVE's stock package with M-UPGRADE.",
-    doneTitle: "ChoralRoot is installed.",
+    doneTitle: "Desert Island is installed.",
     doneText: "The keyboard restarted with it. Report what you find in the project's issues; SMK37.md lists what to test.",
     notesTitle: "This build",
     docLink: "SMK37.md: the controls, what to test, building it yourself",
@@ -226,7 +226,7 @@ const pkgOf = (rel, key) => {
 function render() {
   const rel = cur();
   if (!rel) { $("rel").textContent = "No SMK-37 build is published yet."; $("go").disabled = true; return; }
-  $("rel").innerHTML = `<b>ChoralRoot ${esc(rel.version)}</b> · ${esc(rel.date || "")}${rel.title ? " · " + esc(rel.title) : ""}`;
+  $("rel").innerHTML = `<b>Desert Island ${esc(rel.version)}</b> · ${esc(rel.date || "")}${rel.title ? " · " + esc(rel.title) : ""}`;
   $("go").textContent = t("install").replace("{version}", rel.version);
   $("go").disabled = writing || !$("accept").checked;
   $("versions").innerHTML = releases.length > 1 ? releases.map((r, i) =>
@@ -260,7 +260,7 @@ async function fetchPackage(rel, key) {
   log(`package ${p.url.split("/").pop()}: ${p.product}, sha256 ok`);
   return { image: logicalImage(raw), product: p.product };
 }
-async function takeBackup(dev) {                 // a keyboard running ChoralRoot: its data to a file; others: nothing
+async function takeBackup(dev) {                 // a keyboard running Desert Island: its data to a file; others: nothing
   const link = new BackupConnection(dev.input, dev.output);
   try {
     const req = (r, o) => link.request(r, o), info = await deviceInfo(req);
@@ -325,7 +325,7 @@ $("go").addEventListener("click", async () => {
         try { await takeBackup(all[0]); }
         catch (e) { log(`backup: ${e.message}`); if (!confirm(t("noBackupConfirm"))) throw coded("cancelled"); }
       }
-      log(`install: ChoralRoot ${rel.version} ${oneCore ? "(single core) " : ""}for ${id.text}`);
+      log(`install: Desert Island ${rel.version} ${oneCore ? "(single core) " : ""}for ${id.text}`);
       await up.install(p.image, p.product, step, m.any);
       okDone = true;
     }

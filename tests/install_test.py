@@ -6,7 +6,7 @@ The fake device is the one in web/test_web.mjs: identity on the handshake,
 then "device asks, host answers" reads of the logical image. Run from the repo root:
   python3 tests/install_test.py
 Also checks logical_image/product_of against web/fm1pkg.js (needs node and
-build/choralroot.fwsc, skipped otherwise). stuck() and midi_side(): MIDI calls that never return (a simulated
+build/desert-island.fwsc, skipped otherwise). stuck() and midi_side(): MIDI calls that never return (a simulated
 backend's; the tool's own worker processes with tests/fake_rtmidi as their rtmidi: no CoreMIDI, no real port)."""
 import io
 import os
@@ -209,13 +209,13 @@ class BackupSide:
             return [1, len(self.peak)] + [b for v in self.peak for b in I.bk_u32(v)]
         if cmd == I.BK_USB and getattr(self, "usb", None) is not None and not a:   # (0.19; None: "unsupported")
             return [1, len(self.usb)] + [b for v in self.usb for b in I.bk_u32(v)]
-        if cmd == I.BK_SCREEN and self.version.startswith("ChoralRoot") and len(a) == 1 and a[0] <= 1:
+        if cmd == I.BK_SCREEN and self.version.startswith(("ChoralRoot", "Desert Island")) and len(a) == 1 and a[0] <= 1:
             self.log.append(f"screen {a[0]}")
             return [0]
-        if cmd == I.BK_SELECT and self.version.startswith("ChoralRoot") and len(a) in (3, 4):
+        if cmd == I.BK_SELECT and self.version.startswith(("ChoralRoot", "Desert Island")) and len(a) in (3, 4):
             self.log.append(f"select {a[0]} {a[1]} {a[2] | (a[3] << 7 if len(a) > 3 else 0)}")
             return [2 if a[2] > 60 else 0]
-        if cmd == I.BK_RESTART and self.version.startswith("ChoralRoot"):
+        if cmd == I.BK_RESTART and self.version.startswith(("ChoralRoot", "Desert Island")):
             self.restarts += 1
             return [0]
         return None
@@ -260,7 +260,7 @@ def cli(args, dev, answer=True):
 
 # ------------------------------------------------------------------- tests ---
 
-# which firmware ChoralRoot is installed over (docs/INSTALL-COMPAT.md): identity + INFO version -> verdict.
+# which firmware Desert Island is installed over (docs/INSTALL-COMPAT.md): identity + INFO version -> verdict.
 # The same cases run through web/fm1ota.js classifyFirmware below (against_js_guard) and in web/test_installer.mjs.
 GUARD_CASES = [
     ("FM-1_015", None, "allow", "stock"),                       # the official V15
@@ -278,7 +278,7 @@ GUARD_CASES = [
     ("FM-1_905", "FELUCCA 0.5 BETA", "refuse", "felucca-beta"),
     ("FM-1_900", "FELUCCA SLOOP 2.2", "refuse", "sloop"),        # Sloop's dev build (ui.c FELUCCA_VERSION)
     ("FM-1_922", "FELUCCA 2.2 BETA", "refuse", "felucca-beta"),  # Sloop --release 2.2 (0.9-era build.py)
-    ("FM-1_920", "FELUCCA 2.0 BETA", "refuse", "felucca-beta"),  # Sloop 2.0: ChoralRoot's identity, told apart by INFO
+    ("FM-1_920", "FELUCCA 2.0 BETA", "refuse", "felucca-beta"),  # Sloop 2.0: Desert Island's identity, told apart by INFO
     ("FM-1_000", None, "refuse", "sloop"),                      # Sloop's rescue mode
     ("FM-1_900", None, "refuse", "unknown"),                    # a 9xx firmware without the backup protocol
     ("FM-1_920", None, "refuse", "unknown"),
@@ -295,7 +295,7 @@ GUARD_CASES = [
     ("FM-1_4600", None, "refuse", "unknown"),                   # FIZZ (fm1-base, another firmware): not ours to judge
     ("FM-1_46000120", None, "refuse", "unknown"),
     ("ota-FM-1_52000201", None, "loader", "loader"),
-    # the M-Vave SMK-37 (SMK37.md): the official firmware, ChoralRoot and the other ports on the SMK board layer;
+    # the M-Vave SMK-37 (SMK37.md): the official firmware, Desert Island and the other ports on the SMK board layer;
     # ChanceTheMaker's SMK firmwares (SMK-37_9NN) have their own updater
     ("SMK-37 Pro_016", None, "allow", "stock"),
     ("MKE-P37_016", None, "allow", "stock"),
@@ -328,8 +328,8 @@ def guard():
     bad = [(i, v, n, I.classify_firmware(i, v, n)[:2]) for i, v, n, verdict, kind in PORT_CASES
            if I.classify_firmware(i, v, n)[:2] != (verdict, kind)]
     ok(not bad, f"classify_firmware with the port's name: {len(PORT_CASES)} cases (Bubba Machine){'; wrong: ' + repr(bad) if bad else ''}")
-    ok(I.family("ChoralRoot 0.22 1-core") == "choralroot" and I.backup_name("ChoralRoot 0.22 1-core").startswith("choralroot-backup-"),
-       "the single-core package's version (ChoralRoot 0.22 1-core): family choralroot, its backup file named as ChoralRoot's")
+    ok(I.family("ChoralRoot 0.22 1-core") == "choralroot" and I.backup_name("ChoralRoot 0.22 1-core").startswith("desert-island-backup-"),
+       "the single-core package's version (ChoralRoot 0.22 1-core): family choralroot, its backup file named as Desert Island's")
     raw = package("FM-1_920")
     image = I.logical_image(raw)
     p = pkgfile("cr_guard.fwsc", raw)
@@ -586,9 +586,9 @@ def errors():
 
 
 def against_js():
-    clean = ROOT / "build/choralroot.fwsc"
+    clean = ROOT / "build/desert-island.fwsc"
     if not shutil.which("node") or not clean.exists():
-        print("logical image vs fm1pkg.js: skipped (needs node and build/choralroot.fwsc)")
+        print("logical image vs fm1pkg.js: skipped (needs node and build/desert-island.fwsc)")
         return
     js = ("import { logicalImage, productOf } from %r; import { readFileSync } from 'node:fs';"
           "const p = readFileSync(process.argv[1]); process.stderr.write(productOf(p));"
@@ -598,7 +598,7 @@ def against_js():
     ok(I.logical_image(raw) == r.stdout and I.product_of(raw) == r.stderr.decode(),
        f"logical_image / product_of == fm1pkg.js ({clean.name}, {I.product_of(raw)})")
     ok(I.LOADER_MARK in raw, f"{clean.name} carries the Felucca loader marker")
-    for f in sorted((ROOT / "build").glob("choralroot-smk37*.fwsc")):   # (the SMK packages, when built: SMK37.md)
+    for f in sorted((ROOT / "build").glob("desert-island-smk37*.fwsc")):   # (the SMK packages, when built: SMK37.md)
         r = subprocess.run(["node", "--input-type=module", "-e", js, str(f)], capture_output=True, check=True)
         raw = f.read_bytes()
         ok(I.deinterleave(raw) == r.stdout and I.product_of(raw) == r.stderr.decode(),
@@ -633,9 +633,9 @@ def backups():
     rc, out, err = cli(["--backup", str(path)], dev)
     f = json.loads(path.read_text()) if path.exists() else {}
     ok(rc == 0 and f.get("firmware") == "ChoralRoot 0.1" and [o["id"] for o in f["objects"]] == I.CR_IDS and
-       "VA patches" in out and "loop slot 10" in out, "--backup: ChoralRoot's 17 objects to a file")
+       "VA patches" in out and "loop slot 10" in out, "--backup: Desert Island's 17 objects to a file")
     rc, out, err = cli(["--backup", str(TMP)], dev)
-    ok(rc == 0 and list(TMP.glob("choralroot-backup-*.json")), "--backup DIR: a dated choralroot-backup-YYYYMMDD.json")
+    ok(rc == 0 and list(TMP.glob("desert-island-backup-*.json")), "--backup DIR: a dated desert-island-backup-YYYYMMDD.json")
     blank = BackupSide("ChoralRoot 0.1", I.CR_IDS, busy=1)
     dev = FakeFM1(b"", identity="FM-1_920", bk=lambda _i: blank)
     rc, out, err = cli(["--restore", str(path), "--yes"], dev)
@@ -644,18 +644,18 @@ def backups():
     rc, out, err = cli(["--restore", str(path)], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: BackupSide("ChoralRoot 0.1", I.CR_IDS)), answer=False)
     ok(rc == 1 and "cancelled" in out, "--restore: answer no -> nothing written")
 
-    # Felucca's backup restored on ChoralRoot, ChoralRoot's on Felucca (the settings cut back to PER4)
+    # Felucca's backup restored on Desert Island, Desert Island's on Felucca (the settings cut back to PER4)
     fel = BackupSide("FELUCCA 1.0", I.FELUCCA_IDS, {0: fill(3584, 7), 1: per(572, I.PER4, 8), 2: fill(3584, 9), 6: fill(3080, 10)}.items())
     fpath = TMP / "fel.json"
     rc, out, err = cli(["--backup", str(fpath)], FakeFM1(b"", identity="FM-1_910", bk=lambda _i: fel))
     onto = BackupSide("ChoralRoot 0.1", I.CR_IDS)
     rc2, out, err = cli(["--restore", str(fpath), "--yes"], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: onto))
     ok(rc == 0 and rc2 == 0 and onto.objs[1] == fel.objs[1] and onto.objs[6] == fel.objs[6] and 0 not in onto.objs and
-       "current music" in out and "project 1" in out, "Felucca backup -> ChoralRoot: settings and banks; music and projects kept in the file")
+       "current music" in out and "project 1" in out, "Felucca backup -> Desert Island: settings and banks; music and projects kept in the file")
     back = BackupSide("FELUCCA 1.0", I.FELUCCA_IDS, {1: per(572, I.PER4, 11)}.items())
     rc, out, err = cli(["--restore", str(path), "--yes"], FakeFM1(b"", identity="FM-1_910", bk=lambda _i: back))
     ok(rc == 0 and back.objs[1] == I.PER4.to_bytes(4, "little") + cr_objs[1][4:572] and back.objs[6] == cr_objs[6] and 9 not in back.objs
-       and back.restarts == 0, "ChoralRoot backup -> Felucca: settings cut back to PER4, banks; VA patches and loops kept in the file")
+       and back.restarts == 0, "Desert Island backup -> Felucca: settings cut back to PER4, banks; VA patches and loops kept in the file")
 
     # install with --backup: the backup first, then the install; --restore after it
     raw = package("FM-1_920")
@@ -667,7 +667,7 @@ def backups():
     bpath = TMP / "before.json"
     rc, out, err = cli([p, "--yes", "--backup", str(bpath), "--restore", str(bpath)], dev)
     ok(rc == 0 and bpath.exists() and dev.identity == "FM-1_920" and dev.bad == 0 and cr2.objs.get(6) == fel2.objs[6] and cr2.restarts == 1,
-       "PACKAGE --backup F --restore F: backed up, installed, restored onto ChoralRoot")
+       "PACKAGE --backup F --restore F: backed up, installed, restored onto Desert Island")
     dev = FakeFM1(image)                          # the stock firmware: no backup protocol
     rc, out, err = cli([p, "--yes", "--backup", str(TMP / "x.json")], dev)
     ok(rc == 7 and dev.upgrades == 0 and "backup protocol" in err, "PACKAGE --backup on the stock firmware: exit 7, nothing written")
@@ -1221,10 +1221,10 @@ def sounds():
        not any(isinstance(x, int) for x in side.log), "--sounds: 32 slots, names, engines, patch / no patch / retired (ANALOG; PHASE since 0.18), invalid -> (empty)")
 
     rc, out, err = cli(["--export-sound", "1", str(TMP)], dev)
-    f1 = TMP / "choralroot-sound-U01-MY_PAD.json"
+    f1 = TMP / "desert-island-sound-U01-MY_PAD.json"
     snd = I.read_sound_file(f1.read_text()) if f1.exists() else None
     ok(rc == 0 and snd and snd[0] == pad and snd[1] == "MY PAD" and snd[2] == 13 and snd[3] == ("va", vpad),
-       "--export-sound 1 DIR: choralroot-sound-U01-MY_PAD.json, record and VA patch")
+       "--export-sound 1 DIR: desert-island-sound-U01-MY_PAD.json, record and VA patch")
     f3 = TMP / "long.json"
     rc, out, err = cli(["--export-sound", "3", str(f3)], dev)
     snd3 = I.read_sound_file(f3.read_text()) if f3.exists() else None
@@ -1442,10 +1442,10 @@ def syx():
        "sound_from_syx: template records (engines 12 / 14), the names TINE EP / BRASS 1")
     blank = bytearray(vced)
     blank[145:155] = b"\x01" * 10
-    ok(I.sound_from_syx("fm6", bytes(blank))[1] == "FM6 VOICE" and I.syx_file_name(5, "MY PAD") == "choralroot-sound-U05-MY_PAD.syx",
+    ok(I.sound_from_syx("fm6", bytes(blank))[1] == "FM6 VOICE" and I.syx_file_name(5, "MY PAD") == "desert-island-sound-U05-MY_PAD.syx",
        "an empty name -> FM6 VOICE; syx_file_name")
 
-    # the CLI against a simulated ChoralRoot
+    # the CLI against a simulated Desert Island
     objs = {6: sound_bank({0: sound_rec(12, "TINE 2", seed=2), 1: sound_rec(14, "HORN", seed=3),
                            2: sound_rec(13, "MY PAD", seed=1), 3: sound_rec(12, "NO BLOB", seed=4)}),
             7: sound_bank({}), 9: sound_store("va", 0, {2: va_blob(1)}), 10: sound_store("fm6", 0, {0: blob}),
@@ -1457,7 +1457,7 @@ def syx():
 
     dev, side = device()
     rc, out, err = cli(["--export-syx", "1", str(TMP)], dev)
-    f1 = TMP / "choralroot-sound-U01-TINE_2.syx"
+    f1 = TMP / "desert-island-sound-U01-TINE_2.syx"
     ok(rc == 0 and f1.exists() and f1.read_bytes() == s, "--export-syx of an FM6 slot: 163 bytes, the voice")
     fc = TMP / "horn.syx"
     rc, out, err = cli(["--export-syx", "2", str(fc)], dev)
@@ -1786,7 +1786,7 @@ def midi_side():
         o = I.Updater(I.MidiBackend()).open(None, "FM-1 fake")
         ok(o and o.send(bytes([0x90, 60, 100])) and not o.lost and o.close() is None and len(I.Worker.live) == 1,
            "MIDI worker: an output alone, a note sent (uac_check.py's use)")
-        os.environ["FAKE_RTMIDI_NAME"] = "ChoralRoot fake"      # fm1_sample_upload.py looks for Felucca / ChoralRoot
+        os.environ["FAKE_RTMIDI_NAME"] = "Desert Island fake"      # fm1_sample_upload.py looks for Felucca / Desert Island
         fresh()
         try:
             import fm1_sample_upload as S
@@ -2169,8 +2169,8 @@ class FakeBus:
         return None
 
 
-def cr_unit(uid, image=b"", name="ChoralRoot FM-1", version="ChoralRoot 0.22", objs=(), uid_after=None):
-    """a ChoralRoot FM-1 with its unit ID (None: a ChoralRoot from before it); after an install it runs FM-1_920
+def cr_unit(uid, image=b"", name="Desert Island FM-1", version="ChoralRoot 0.22", objs=(), uid_after=None):
+    """a Desert Island FM-1 with its unit ID (None: a Desert Island from before it); after an install it runs FM-1_920
     again under the same name, with uid_after's ID ("": none) or its own"""
     side = BackupSide(version, I.CR_IDS, objs, uid=uid)
     dev = FakeFM1(image, identity="FM-1_920", name=name, after_write="FM-1_920", name_after=name,
@@ -2205,23 +2205,23 @@ def units():
     ok(bytes(a[:a.index(0)]).decode() == "ChoralRoot 0.22" and I.device_info(type("B", (), {"request": lambda s, *x: a})())
        == ("ChoralRoot 0.22", "choralroot") and I.device_info(type("B", (), {"request": lambda s, *x: a})(), with_id=True)
        == ("ChoralRoot 0.22", "choralroot", "A1B2C3D4"), "device_info: the version to the NUL as before; with_id the ID too")
-    ok(I.port_labels(["ChoralRoot FM-1", "IAC", "ChoralRoot FM-1"]) == ["ChoralRoot FM-1", "IAC", "ChoralRoot FM-1 [2]"]
-       and I.port_index(["ChoralRoot FM-1", "IAC", "ChoralRoot FM-1"], "ChoralRoot FM-1 [2]") == 2 and
-       I.port_index(["ChoralRoot FM-1"], "ChoralRoot FM-1 [2]") is None and I.port_base("ChoralRoot FM-1 [2]") ==
-       "ChoralRoot FM-1" and I.port_labels(["A", "B"]) == ["A", "B"],
+    ok(I.port_labels(["Desert Island FM-1", "IAC", "Desert Island FM-1"]) == ["Desert Island FM-1", "IAC", "Desert Island FM-1 [2]"]
+       and I.port_index(["Desert Island FM-1", "IAC", "Desert Island FM-1"], "Desert Island FM-1 [2]") == 2 and
+       I.port_index(["Desert Island FM-1"], "Desert Island FM-1 [2]") is None and I.port_base("Desert Island FM-1 [2]") ==
+       "Desert Island FM-1" and I.port_labels(["A", "B"]) == ["A", "B"],
        "port_labels: a name two ports share, the second 'NAME [2]'; one port's name as it is; port_index, port_base")
 
     # --info: every FM-1, each with its ID; a stock one without
     A, B = cr_unit("A1B2C3D4"), cr_unit("0F0E0D0C")
     S = FakeFM1(b"", identity="FM-1_015", name="FM-1")
     rc, out, err = cli(["--info"], FakeBus(A, B, S))
-    ok(rc == 0 and out.count("FM-1_920  [running]") == 2 and "port: ChoralRoot FM-1  version: ChoralRoot 0.22\nunit ID: A1B2C3D4"
-       in out and "port: ChoralRoot FM-1 [2]  version: ChoralRoot 0.22\nunit ID: 0F0E0D0C" in out and
+    ok(rc == 0 and out.count("FM-1_920  [running]") == 2 and "port: Desert Island FM-1  version: ChoralRoot 0.22\nunit ID: A1B2C3D4"
+       in out and "port: Desert Island FM-1 [2]  version: ChoralRoot 0.22\nunit ID: 0F0E0D0C" in out and
        "FM-1_015  [running]  port: FM-1\nunit ID: none (no INFO answer" in out and
        "3 FM-1s connected (unit IDs A1B2C3D4, 0F0E0D0C, none)" in out and A.upgrades == B.upgrades == 0,
        "--info: three FM-1s, two of one port name: each with its port, version and unit ID (the stock one: none)")
     rc, out, err = cli(["--info"], FakeBus(cr_unit("A1B2C3D4")))
-    ok(rc == 0 and out == "FM-1_920  [running]  port: ChoralRoot FM-1  version: ChoralRoot 0.22\nunit ID: A1B2C3D4\n"
+    ok(rc == 0 and out == "FM-1_920  [running]  port: Desert Island FM-1  version: ChoralRoot 0.22\nunit ID: A1B2C3D4\n"
        "Desert Island can be installed over ChoralRoot 0.22\n", "--info, one FM-1: the lines of before and its unit ID")
     rc, out, err = cli(["--info", "--unit", "0f0e0d0c"], FakeBus(A, B, S))
     ok(rc == 0 and "unit ID: 0F0E0D0C" in out and "A1B2C3D4" not in out.split("\n", 1)[1] and "FM-1_015" not in out,
@@ -2236,7 +2236,7 @@ def units():
     got = {o["id"]: o["data"] for o in f["objects"] if o["size"]}
     import base64
     ok(rc == 0 and base64.b64decode(got.get(6, "")) == fill(3080, 2) and "unit 0F0E0D0C: ChoralRoot 0.22 (FM-1_920) on port "
-       "ChoralRoot FM-1 [2]" in out, "--backup --unit (the second of two of one port name): its objects, said which")
+       "Desert Island FM-1 [2]" in out, "--backup --unit (the second of two of one port name): its objects, said which")
     rc, out, err = cli(["--restore", str(path), "--yes", "--unit", "A1B2C3D4"], FakeBus(A, B))
     ok(rc == 0 and A.side.objs[6] == fill(3080, 2) and A.side.restarts == 1 and not B.side.log and B.side.restarts == 0,
        "--restore --unit: written to that FM-1 alone (the other: nothing written, no restart)")
@@ -2267,7 +2267,7 @@ def units():
     ok(rc == 0 and "note: 2 FM-1s are connected" in out and "user sounds on ChoralRoot 0.22" in out,
        "two FM-1s, no --unit: --sounds (a read) reads the first, as with one, and says that two are there")
     rc, out, err = cli([p, "--yes"], FakeBus(cr_unit("A1B2C3D4", image), FakeFM1(image, identity="FM-1_015")))
-    ok(rc == 9 and "unit ID none" in err, "a ChoralRoot and a stock FM-1, no --unit: an install refused (the stock one: no ID)")
+    ok(rc == 9 and "unit ID none" in err, "a Desert Island and a stock FM-1, no --unit: an install refused (the stock one: no ID)")
 
     # an install with --unit: update mode only from the one new port, the ID checked when it is back
     for target in ("second", "first"):
@@ -2311,7 +2311,7 @@ def units():
        "install --unit, a firmware without the ID under the other FM-1's port name: not taken (exit 5, --info to check)")
 
     # never a MIDI rescan with --unit: refused as an option, and the advice for an offline port is the replug
-    seen = {"midi": [["ChoralRoot FM-1", True]], "usb": ["ChoralRoot FM-1"]}
+    seen = {"midi": [["Desert Island FM-1", True]], "usb": ["Desert Island FM-1"]}
     A, B = cr_unit("A1B2C3D4", image), cr_unit("0F0E0D0C", image)
     bus = FakeBus(A, B, known=seen)
     rc, out, err = ucli(["--rescan-midi", "--unit", "A1B2C3D4"], bus)

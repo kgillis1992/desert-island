@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the screen's view-model. The firmware fills one cr_screen_t every frame from the engine and the
+/* Desert Island FM-1: the screen's view-model. The firmware fills one cr_screen_t every frame from the engine and the
  * UI state; firmware/src/cr_draw.c renders it and never reads engine state. It mirrors the "screen" object of the
- * designer's JSON (../ChoralRootFM1Designer/FORMAT.md, design/choralroot-fm1-mockups.json): one panel kind, the
+ * designer's JSON (../ChoralRootFM1Designer/FORMAT.md, design/desert-island-fm1-mockups.json): one panel kind, the
  * top line, the one-line footer, the ring and the message. tests/gen_cr_screens.py converts the 24 mock-up states
  * into a table of these (tests/cr_screens_gen.h). See CR_SCREENS.md.
  *
@@ -14,7 +14,7 @@
 
 #define CR_ONE 256u                 /* Q8 fractions: pct, ring, squeeze, phase */
 
-/* colours: ChoralRoot's seven (fixed RGB565 in cr_draw.c, not per palette), then the palette's tokens */
+/* colours: Desert Island's seven (fixed RGB565 in cr_draw.c, not per palette), then the palette's tokens */
 enum {
     CR_COL_NONE,                    /* the field's default (as the designer's colOf fallback) */
     CR_COL_WHITE, CR_COL_RED, CR_COL_BLUE, CR_COL_YELLOW, CR_COL_ORANGE, CR_COL_GREEN, CR_COL_GREY, CR_COL_BLACK,

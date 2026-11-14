@@ -1,4 +1,4 @@
-# ChoralRoot: the same chord as cr_sound.txt with the power-on sound (the timbre reference)
+# Desert Island: the same chord as cr_sound.txt with the power-on sound (the timbre reference)
 wait 300
 wait 300
 wait 700

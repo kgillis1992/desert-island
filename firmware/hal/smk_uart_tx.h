@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 illuminus5 (Skiff, github.com/illuminus5/skiff, GPL-3.0-only: its firmware/hal/smk_uart_tx.h of
- * Skiff 2.2, commit 76b5f9c), brought to ChoralRoot by finlaysteven1-netizen (ChoralRootFM1 issue 42); modified for
- * ChoralRoot 2026-11-06 (LICENSING.md): the packet's bytes (smk_uart_tx_pkt, from the issue's usb.c midi_out_trs), the
+ * Skiff 2.2, commit 76b5f9c), brought to Desert Island by finlaysteven1-netizen (ChoralRootFM1 issue 42); modified for
+ * Desert Island 2026-11-06 (LICENSING.md): the packet's bytes (smk_uart_tx_pkt, from the issue's usb.c midi_out_trs), the
  * option, the messages that always get in, a host test (tests/smk_trs_test.c) */
 /* SMK-37: the TRS jack is MIDI OUT, UART1 TX on PC7 (the FM-1's UART1 is MIDI IN on PH8, fm1_uart.h, which the SMK
- * never sets up: PH8 is a key-matrix row there, choralroot.c FELUCCA_UART). Set up as the stock firmware does (the
+ * never sets up: PH8 is a key-matrix row there, desert-island.c FELUCCA_UART). Set up as the stock firmware does (the
  * SMK-37 hardware notes, github.com/genkigenki/fm1-to-smk37 docs/01-hardware.md section 9): IOMAP_CON3 bit 7 clear and
  * [23:20] = 1 (UT1 TX onto its output), PC7 pull-up and pull-down, output low, input enabled; UART1 at 31250 baud from
  * PLL48M, TX only, no IRQ. PC7 is the FM-1's LCD CS; the SMK's LCD is on PC8 / PB5..7 and its pad LEDs on PC10
@@ -15,7 +15,7 @@
  *                             the audio ISR, the ring's only producer). Everything USB MIDI OUT sends, with or without
  *                             a USB host: the parts' notes, wheels, pedal, all-notes-off, and the clock (Options >
  *                             MIDI Clock: OUT). SysEx (backups, sound dumps) goes its own way (usb.c sx_out_q), never
- *                             here, and there is no MIDI thru (ChoralRoot has none)
+ *                             here, and there is no MIDI thru (Desert Island has none)
  *   smk_uart_tx_tick()        TIMER5 (10 kHz, above the audio ISR: the only consumer): the next byte once the last has
  *                             gone (TPND), or after a timeout, so a UART that never answers stalls nothing
  *   smk_ut_off                Options > TRS MIDI Out (cr_ui.c; the session's byte 25, cr_settings.h smk_trs_off):

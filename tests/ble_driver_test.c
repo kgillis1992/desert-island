@@ -97,7 +97,7 @@ static void ble_app_central_keys(const struct ble_keys *k) { (void)k; }
 #define MIDI_EVT 300u                   /* the app's note (after the Mac's discovery, and its pairing) */
 
 enum { C_WAITS, C_MAC, C_SILENT };      /* the central: answers our FEATURE_REQ / asks first (blell8) / never answers */
-enum { O_QUIRK = 1, O_LOSS = 2, O_OLDPOL = 4, O_DEAF = 8 };   /* run options (O_DEAF: ChoralRoot 3y245) */
+enum { O_QUIRK = 1, O_LOSS = 2, O_OLDPOL = 4, O_DEAF = 8 };   /* run options (O_DEAF: Desert Island 3y245) */
 #define DEAF_EVT 600u                   /* O_DEAF: from this event the engine hears nothing, EVTCOUNT still moves */
 
 static struct {
@@ -833,7 +833,7 @@ int main(void)
     run(C_MAC, O_QUIRK, 0xFFFFFFFFu - 10u * 24000000u, 2100u, "§8.2 engine, TIMER4 wraps 10 s in");
     run(C_SILENT, O_QUIRK, 5000u, 2100u, "§8.2 engine, the central silent");
     run(C_MAC, O_QUIRK | O_OLDPOL, 1000u, 300u, "§8.2 engine, the previous drivers' polarity (bit0 = 1 = loaded)");
-    run(C_MAC, O_QUIRK | O_DEAF, 1000u, 2100u, "§8.2 engine, a Mac, the FM-1 deaf after a while (ChoralRoot 3y245)");
+    run(C_MAC, O_QUIRK | O_DEAF, 1000u, 2100u, "§8.2 engine, a Mac, the FM-1 deaf after a while (Desert Island 3y245)");
     printf("%s\n", fails ? "BLE driver: FAILED" : "BLE driver: all passed");
     return fails != 0;
 }

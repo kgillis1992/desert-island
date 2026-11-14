@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host test of ChoralRoot In at 48 kHz (0.19; docs/USB-AUDIO.md "48 kHz"): firmware/src/usb.c with FELUCCA_UAC=1 as
+/* Host test of Desert Island In at 48 kHz (0.19; docs/USB-AUDIO.md "48 kHz"): firmware/src/usb.c with FELUCCA_UAC=1 as
  * tests/cr_usbaudio_test.c builds it (which keeps the 44.1 kHz stream: its "golden" digest says that rate is bit for
  * bit what it was). The SIE is never touched. After SLOOP 2.5's tests/uac_test.c (its sine fit and its three 48 kHz
  * tests), for six channels and with the spectrum.

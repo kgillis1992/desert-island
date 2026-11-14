@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: what gfx.c's canvas does not have, drawn on its canvas (cv_px, cv_w, cv_h, cv_oy). Included
+/* Desert Island FM-1: what gfx.c's canvas does not have, drawn on its canvas (cv_px, cv_w, cv_h, cv_oy). Included
  * after gfx.c (one compilation unit). Integer only, no allocation.
  *   - anti-aliased shapes blended into what the canvas holds: fractional rectangles, discs, arcs (round caps,
  *     dashes: the ring's dotted circle), polylines with round joins (dashes: the arp's hop), quadratic curves;
@@ -11,7 +11,7 @@
  * Coordinates are the screen's (cr_draw sets cv_oy = -the strip's top row); positions in 1/16 px (Q4) or 1/256 px
  * (Q8) where they say so; scales in Q12 (4096 = 1:1); angles in 1/65536 turn, 0 at 3 o'clock, clockwise (as the
  * canvas). cr_clip limits every cr_* draw (not gfx.c's own) to a rectangle of the screen. */
-#include "cr_fonts.h"                     /* AF_CRX 104 px, AF_CRB 40 px (tools/gen_aa_font.py --preset choralroot) */
+#include "cr_fonts.h"                     /* AF_CRX 104 px, AF_CRB 40 px (tools/gen_aa_font.py --preset desert-island) */
 
 #define CR_GLYPH_MAX 8192u                /* the largest glyph, bw x bh (CRX: 'W' 104 x 76; tests/cr_draw_test.c) */
 #define CR_KMAX 16u                       /* source pixels under one destination pixel, per axis (scale >= 1/14) */

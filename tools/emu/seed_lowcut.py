@@ -4,7 +4,7 @@
 (docs/AUDIO-QUALITY.md "Left behind"; tools/emu/test_persist.sh).
 
   python3 tools/emu/seed_lowcut.py FLASH VALUE [--per4]   set it in both copies (--per4: and make the object what
-                                                          Felucca 1.0 writes: PER4, without ChoralRoot's block);
+                                                          Felucca 1.0 writes: PER4, without Desert Island's block);
                                                           prints the copies changed
   python3 tools/emu/seed_lowcut.py FLASH                  print the value in the newest valid copy (or "none")
 The object: sectors 0xFC000 / 0xFD000, a 32-byte header (magic "FELU", type, slot, seq, len, the payload's CRC-32 at

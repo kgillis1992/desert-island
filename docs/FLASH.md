@@ -4,11 +4,11 @@ The firmware slot is fixed: XIP 573 440 B, flash 0x5000 .. 0x91000 (the boot stu
 docs/BOOT-SAFETY.md). The GRAIN engine, built on its own branch (claude/grain-engine-f724f9), fills the slot to 99.3 %
 when merged with main: the owner chose a diet over growing the slot ("Lets roll with the diet"). The rules of the
 diet: the sound and the screens stay as they are, proven bit for bit (the 313 golden renders of `tests/regress.c` then,
-279 since 3y232: ChoralRoot's engines alone; and the engines' own tests; the 313 pixel-exact draw goldens of `tests/run_cr_draw.sh`); a table computed at run
+279 since 3y232: Desert Island's engines alone; and the engines' own tests; the 313 pixel-exact draw goldens of `tests/run_cr_draw.sh`); a table computed at run
 time must not cost the audio ISR anything (the heavy pads have no headroom on the unit: docs/INTEGRATION.md
 "Measured on the unit"); a table moved from flash to RAM or POOL needs room there, so shrinking is preferred to
 moving; one change a commit, its size line before and after in the commit message; costs on the unit counted from
-the listing (`build/choralroot.dis`, about 205 instructions a microsecond), not estimated.
+the listing (`build/desert-island.dis`, about 205 instructions a microsecond), not estimated.
 
 The baseline: main 646abb5 (v0.23 + HISTORY 3y123; main 54467ac, v0.24-beta1, builds to the same bytes of XIP, RAM and POOL), `XIP 552 860 B of 573 440 (96.4 %), RAM 78 752 (80.1 %), POOL
 239 180 (69.5 %)`.
@@ -97,12 +97,12 @@ SUS Window, LOCK on LFO), Full K Shorts and MIDI Keys, against main 355fd58: XIP
 POOL 306 196 B unchanged. The design estimated +2.5 .. 4.5 KB of XIP and about 160 B of RAM. Nothing in the audio ISR
 but MIDI in's channel check (`crm_key`) and the queue's post.
 
-## What the flash holds, and what ChoralRoot leaves alone (HISTORY 3y231, 2026-11-06)
+## What the flash holds, and what Desert Island leaves alone (HISTORY 3y231, 2026-11-06)
 
 An inventory of the 1 MiB on an FM-1, from `firmware/hal/fm1_flash_map.h`, `storage.c`, `cr_ui.c cu_flash_erase` and
-docs/BOOT-SAFETY.md. "Linked" sizes are from `nm -S` on build/choralroot.elf.
+docs/BOOT-SAFETY.md. "Linked" sizes are from `nm -S` on build/desert-island.elf.
 
-| flash | what | ChoralRoot |
+| flash | what | Desert Island |
 | --- | --- | --- |
 | 0x00000..0x03FFF | the head (SPL, isd_config) | never written |
 | 0x04000..0x92FFF | the stub, the app slot (body 0x5000..0x90FFF, 573 440 B), the marker's sector 0x91000 (its last 32 B), 0x92000 (cfg) | the update loader only |
@@ -127,7 +127,7 @@ So 28 KB were never used (0x93000..0x96FFF, 0xE5000..0xE7FFF) and 64 KB are free
 0.22 .. 0.29.2 copied them into the pool once; nothing reads them now). 0x93000..0x9EFFF, one contiguous 48 KB run in
 the plain XIP window, is the resource region since 3y234 (docs/BOOT-SAFETY.md "The resource region"): free now are
 0xB2000..0xB3FFF, 0xDC000..0xDFFFF (24 KB) and 0xE5000..0xE7FFF (12 KB) (0xA0000..0xA1FFF holds Bluetooth since 3y236). On the SMK-37 the same retirement frees 0x9D000..0xA8FFF and
-0xB0000..0xB3FFF (storage.c's SMK map); its stock VM is ChoralRoot's store there.
+0xB0000..0xB3FFF (storage.c's SMK map); its stock VM is Desert Island's store there.
 
 **Felucca's code that is still in the tree.** Nothing unused is linked: the image is a unity build, so a static
 function or table nothing calls is dropped by the compiler (Felucca's factory patterns, its sequencer, the retired
@@ -137,5 +137,5 @@ parts), the CDC serial console (about 1.2 KB of flash and 2.3 KB of RAM, shown o
 MODE). **Gone in 3y232**: the DIGITAL -> FM6 converter (`fm4_convert.c`: 2 800 B of XIP on the FM-1, 2 784 on the
 SMK-37; a DIGITAL record loads as the VA's init sound, as the other retired engines' do) and the 38 Felucca files never
 built into the firmware (~15 400 lines: its UI, sequencer, editor, projects and the retired engines) with the Felucca
-host tests that compiled them; `tests/hostsim.c` builds in ChoralRoot's configuration (core.h's defaults) and
+host tests that compiled them; `tests/hostsim.c` builds in Desert Island's configuration (core.h's defaults) and
 `tools/emu/test_retired.sh` makes its pre-0.18 images with v0.29.2's tree (`git archive`).

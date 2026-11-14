@@ -1,4 +1,4 @@
-# ChoralRoot: user presets (docs/PRESETS.md). SAVE tap (TINE EP, a factory preset): the dialog, Save as new; OCT+: the
+# Desert Island: user presets (docs/PRESETS.md). SAVE tap (TINE EP, a factory preset): the dialog, Save as new; OCT+: the
 # naming screen, the typing keys lit (white roots, D#4 space, F#4 delete), the other black roots dark; D4 E4 F4 +
 # OCT+: U01 "ADG", FM6 26. SAVE again (a user preset: Overwrite by default) + OCT+: U01 rewritten, its name and place
 # kept (Overwrite never renames). SAVE, SAVE held 1 s: "delete?" (the place huge in red); OCT- keeps it; held again,

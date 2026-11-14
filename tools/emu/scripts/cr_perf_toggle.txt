@@ -1,4 +1,4 @@
-# ChoralRoot: perform on / off (docs/INTEGRATION.md). PERF (ARP) tap: perform on, its LED lit (no message), tap
+# Desert Island: perform on / off (docs/INTEGRATION.md). PERF (ARP) tap: perform on, its LED lit (no message), tap
 # again: off, the LED dim. PERF held: the layer; SELECT +3 picks Arpeggiate (on); a PERF tap in the layer: off / on (the
 # label "perform - off / on", the layer stays); OCT+ closes it (as OCT-: nothing to confirm there), perform still on;
 # PERF held: open again; PERF held again: the Bass PERF layer (after 0.34); HOME: closed. MAJ + D4 held: the arp steps (notes out climb); PERF tap: off, the

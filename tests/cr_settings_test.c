@@ -32,10 +32,10 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
     return 0;
 }
 #define __attribute__(x)
-#define FELUCCA_CZ 1                               /* ChoralRoot's object list: the session's object (OBJ_SESSION) */
+#define FELUCCA_CZ 1                               /* Desert Island's object list: the session's object (OBJ_SESSION) */
 #define FELUCCA_QUAD 1
-#define ST_AHEAD 1                                 /* (choralroot.c's: the erase ahead) */
-#define ST_RETIRED 1                               /* (ChoralRoot's, with its pool: 0.21's objects retired, 3y231) */
+#define ST_AHEAD 1                                 /* (desert-island.c's: the erase ahead) */
+#define ST_RETIRED 1                               /* (Desert Island's, with its pool: 0.21's objects retired, 3y231) */
 #include "../firmware/src/storage.c"
 #undef __attribute__
 
@@ -83,10 +83,10 @@ static void t_defaults(void)
 }
 
 /* a fresh unit's Play Style (the owner, 2026-10-12: his unit came up Advanced): every way cr_settings_boot can come
- * without a ChoralRoot record of its own gives the defaults, Simple, in the record and in the engine it is applied
+ * without a Desert Island record of its own gives the defaults, Simple, in the record and in the engine it is applied
  * to: no record at all (st_load fails: a zeroed persist_t), erased flash read as a block (0xFF), a Felucca / Melodee
  * PER1..PER4 record (settings_import zeroes the block), another firmware's bytes where the block would be (no CRS1
- * magic), a ChoralRoot block cut short or with a bad checksum. Only a valid ChoralRoot record that says Advanced
+ * magic), a Desert Island block cut short or with a bad checksum. Only a valid Desert Island record that says Advanced
  * gives Advanced */
 static void t_fresh_playstyle(void)
 {
@@ -703,7 +703,7 @@ static void t_flash(void)
        "flash: after a torn save the previous copy is in charge");
     ok(st_save(OBJ_SETTINGS, &s, sizeof s) == 0 && st_load(OBJ_SETTINGS, &r, sizeof r) == (int)sizeof r &&
        cr_settings_import(&r, &r, sizeof r) == 1 && r.bpm == 160, "flash: the next save wins");
-    /* the quiet writes (storage.c "erase ahead"; its states and its schedule: tests/storage_test.c): in ChoralRoot's
+    /* the quiet writes (storage.c "erase ahead"; its states and its schedule: tests/storage_test.c): in Desert Island's
      * object list the session and the favourites; NOT the settings (3y52, the owner's decision of 2026-10-14: their
      * previous copy is the calibration's fallback) and no store */
     ok(st_ahead_ix(OBJ_SETTINGS) < 0 && st_ahead_ix(OBJ_SESSION) == 1 && st_ahead_ix(OBJ_FAVS) == 2 &&

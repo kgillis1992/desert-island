@@ -1,4 +1,4 @@
-# ChoralRoot looper: a Split Bass bass-side note is recorded as one and plays back on the bass part (0.18; docs/LOOPER.md
+# Desert Island looper: a Split Bass bass-side note is recorded as one and plays back on the bass part (0.18; docs/LOOPER.md
 # "What is recorded"). 120 BPM, Free takes of one bar (2 s). The dump's "loopv:" line: the loop's voices by part, its
 # bass-side events, the notes on the engine's main / bass streams.
 # A. The Full keyboard, Single = Split Bass (the split at F4): F3 (bass side), A4 (chord side), E4 (bass side), half a

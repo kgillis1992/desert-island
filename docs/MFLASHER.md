@@ -16,7 +16,7 @@ sh tools/mflasher/verify.sh
    - **Linux (x86_64):** `m-flasher-0.11.0-linux-x86_64.tar.gz`
 2. Connect the FM-1 directly to your computer with a USB data cable and open M-Flasher.
 3. Back up your unit first in M-Flasher before writing anything.
-4. Select the firmware package (`.fwsc`) you want to switch to (for example, ChoralRoot or M-VAVE's official FM-1 firmware) and start the flash.
+4. Select the firmware package (`.fwsc`) you want to switch to (for example, Desert Island or M-VAVE's official FM-1 firmware) and start the flash.
 5. Wait until M-Flasher reports completion before disconnecting the cable.
 
 If a custom firmware install fails or leaves the unit unable to boot, put the FM-1 into download mode, open M-Flasher, and restore your backup or flash a working firmware package (or restore the bootloader via **Flash bootloader**).

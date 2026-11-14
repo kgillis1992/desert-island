@@ -499,7 +499,8 @@ static cr_di_env_t cr_di_env[CR_DI_NPART];
 #define CR_DI_OCH_SET(l, n, v) (cr_di_ono[l][n] = (uint8_t)((cr_di_ono[l][n] & 0xE0u) | (v)))
 #define CR_DI_OPART_SET(l, n, v) (cr_di_ono[l][n] = (uint8_t)((cr_di_ono[l][n] & 31u) | ((v) << 5)))
 
-static void cr_di_env_block(void)
+/* Once per block, not per sample: kept out of the audio interrupt so the interrupt's own loops stay as they were. */
+__attribute__((noinline)) static void cr_di_env_block(void)
 {
     uint32_t p;
     for (p = 0; p < CR_DI_NPART; p++) {

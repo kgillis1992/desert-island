@@ -221,8 +221,8 @@ static void di_draw_chord_slots(const cr_di_screen_t *s, int top)
 {
     /* A dark backing behind the rows and their 1 px gaps, so the list reads
      * as one menu column instead of tiles floating over the sky. */
-    if (top < CR_TH_KEY_Y)
-        cv_rect(0, 0 - top, CR_TH_SLOTS_X + CR_TH_SLOTS_W + 2, CR_TH_KEY_Y, CR_TH_BG_DARK);
+    if (top < CR_TH_LIST_H)
+        cv_rect(0, 0 - top, CR_TH_SLOTS_X + CR_TH_SLOTS_W + 2, CR_TH_LIST_H, CR_TH_BG_DARK);
     for (int i = 0; i < DI_SLOT_COUNT; i++) {
         int y = CR_TH_SLOTS_Y + i * CR_TH_SLOT_STEP;
         const cr_di_slot_t *slot = &s->settings.slots[i];
@@ -539,8 +539,8 @@ void cr_di_screen_draw(const cr_di_screen_t *s)
     cv_scroll = 0;
     for (int top = 0; top < CR_TH_H; top += CR_TH_STRIP_H) {
         cv_begin(CR_TH_W, CR_TH_STRIP_H, CR_TH_BG_DARK);
-        di_draw_island_bg(top);
-        di_draw_chord_slots(s, top);
+        di_draw_island_bg(top - CR_TH_LIST_DY);
+        di_draw_chord_slots(s, top - CR_TH_LIST_DY);
         di_draw_key_box(s, top);
         di_draw_layer_boxes(s, top);
         cv_blit(0, top);

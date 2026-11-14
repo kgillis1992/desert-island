@@ -1,4 +1,4 @@
-# ChoralRoot: the PERF layer's top half animates while notes play (the owner, 2026-10-10). PERF held: the layer opens
+# Desert Island: the PERF layer's top half animates while notes play (the owner, 2026-10-10). PERF held: the layer opens
 # on its picker; SELECT +3: Arpeggiate (on). MAJ + D4 held: the picker stays for 2 s after the last detent of SELECT
 # (the mode's name is read), then the band is the arp: the chord's name, the notes, the sounding one hopping; the knob
 # row under it unchanged (two shots a hop apart: only the band's rows differ). KNOB 1 turned: its cell hot, the arp

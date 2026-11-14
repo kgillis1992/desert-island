@@ -1,4 +1,4 @@
-# ChoralRoot: hold PERF (/ = ARP): the Perform picker (locked open; OCT- closes it); SELECT +3 (the roots play the
+# Desert Island: hold PERF (/ = ARP): the Perform picker (locked open; OCT- closes it); SELECT +3 (the roots play the
 # chord in PERF): Arpeggiate;
 # then Am7 (MIN = F2, m7 = 3, A4 = G) arpeggiated; released, the arp's Hold keeps it going; PERF tapped off:
 # silent within 2 s

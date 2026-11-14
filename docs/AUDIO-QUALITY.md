@@ -33,7 +33,7 @@ Levels are the Q15 sample before the DAC word's `<< 7` unless said otherwise, in
 
 ## Short answers
 
-- **The signal path is the same Felucca chain in ChoralRoot and Sloop.** At equal part level the same patch gives
+- **The signal path is the same Felucca chain in Desert Island and Sloop.** At equal part level the same patch gives
   the same output to 0.1 dB and the same spectrum (PHASE BRASS, a dry note: 0.17 -17.9 dB rms, 38.9 dB under the total
   above 2 kHz; Sloop -17.8 and 39.0).
 - **What can explain the report on 0.17**: (1) level: at the same MASTER position 0.17's single notes are a median
@@ -50,20 +50,20 @@ Levels are the Q15 sample before the DAC word's `<< 7` unless said otherwise, in
 - **What was wrong all the same, and is what 0.19 changes**: the output chain distorted more than it should (a chord
   with the bass in gain reduction all of the time, about 4 % of distortion; a tanh over the whole range; MASTER in
   front of a 16-bit path, so a low MASTER left a quiet note with a quarter of its bits), and a setting of Felucca's
-  that ChoralRoot cannot show could be left running by another firmware ([Left behind](#left-behind)).
+  that Desert Island cannot show could be left running by another firmware ([Left behind](#left-behind)).
 - **Not fixed by 0.19's output chain**: the level against Sloop (a decision about the part level and the sounds'
   trims, [Open questions](#open-questions-and-proposals)). The chorus's mono return was not either; the third round
   made it stereo ([Round 3](#round-3-the-hold-the-chorus-in-stereo-the-click-master-at-power-on)).
 
-## Part 1: ChoralRoot main, 0.17 and Sloop, stage by stage
+## Part 1: Desert Island main, 0.17 and Sloop, stage by stage
 
-By reading, and by rendering all three on the host (ChoralRoot through its key matrix with `tests/master_measure.c`;
+By reading, and by rendering all three on the host (Desert Island through its key matrix with `tests/master_measure.c`;
 Sloop with a harness that feeds notes to its `voice.c` at its keys' velocity; every render's captured input through a
 copy of the master equal to the firmware's output bit for bit). The scripts and the raw tables (1600 lines) are the
 measurement's scratch (`build/scratch/part1/RESULTS.txt` of the 0.19 worktree), not in the tree. Paths under
 `firmware/src/`.
 
-| # | Stage | ChoralRoot main / 0.17 | Sloop | Effect of the difference |
+| # | Stage | Desert Island main / 0.17 | Sloop | Effect of the difference |
 | --- | --- | --- | --- | --- |
 | 1 | per-voice level | `VOICE_FS` 24000 (`dsp.c`) | the same | none |
 | 2 | velocity | 100, linear | 100, linear | none |
@@ -79,10 +79,10 @@ measurement's scratch (`build/scratch/part1/RESULTS.txt` of the 0.19 worktree), 
 | 12 | master sum, MASTER | `((mix + wet) >> 2) * master >> 10`; `(k10 * k10) >> 8` | the same | none |
 | 13 | DC blocker | 2 Hz | the same | none |
 | 14 | LOWCUT / BASS+ | 0 on a new unit; **no control** | 0; its menu has it | see [Left behind](#left-behind) |
-| 15 | limiter | `LIM_T` 18000, the gain eased over 64 samples (`fx_smooth`) | 18000, 4-sample attack, the gain at once | at equal input within 2 dB, ChoralRoot's the cleaner |
-| 16 | clip | a tanh over the whole range (`softclip`) | `knee()`: linear to 16384, tanh above | ChoralRoot adds -45 .. -52 dB to a single note where Sloop adds nothing |
+| 15 | limiter | `LIM_T` 18000, the gain eased over 64 samples (`fx_smooth`) | 18000, 4-sample attack, the gain at once | at equal input within 2 dB, Desert Island's the cleaner |
+| 16 | clip | a tanh over the whole range (`softclip`) | `knee()`: linear to 16384, tanh above | Desert Island adds -45 .. -52 dB to a single note where Sloop adds nothing |
 | 17 | DAC word | `<< 7`: the word's top 6 dB unused, no dither | the same | none |
-| 18 | DAC set-up (`hal/fm1_audio.h`) | | identical in Felucca, Sloop, Melodee, x0x and ChoralRoot, write for write | none |
+| 18 | DAC set-up (`hal/fm1_audio.h`) | | identical in Felucca, Sloop, Melodee, x0x and Desert Island, write for write | none |
 
 Measured, the same MASTER position:
 
@@ -100,7 +100,7 @@ Measured, the same MASTER position:
 | all sounds, a chord, above 2 kHz | -17.4 | -19.3 | -18.3 |
 | the power-on sound, a single note | -52.6 / -53.8 | the same | -11.7 / -26.8 |
 
-ChoralRoot's sound set is not darker than Sloop's. Its power-on sound is: TINE EP at D4 is close to a sine, Sloop's
+Desert Island's sound set is not darker than Sloop's. Its power-on sound is: TINE EP at D4 is close to a sine, Sloop's
 RHODES is not. A first impression, not "all the engines".
 
 The master: one note is already over the limiter's threshold on 33 of Sloop's 68 sounds (2 of 168 on 0.17); a chord
@@ -111,7 +111,7 @@ on the shared BRASS with the bass is 19.3 dB over it on Sloop (15.8 dB of gain r
 
 1. **Level** (measured). 6 dB from LEVEL 92, the rest from Sloop's trims. Every engine. The reporter's own guess. A
    quieter source is commonly judged duller (inference: the ear's response at lower levels).
-2. **Mono** (measured). The width of Sloop's chorus and reverb on headphones; 0.18 made ChoralRoot's delay and
+2. **Mono** (measured). The width of Sloop's chorus and reverb on headphones; 0.18 made Desert Island's delay and
    reverb stereo, the chorus's return is still mono on main.
 3. **The mono chorus's comb** (level measured, comb computed, audibility inferred): on every sound with a chorus
    send, not on the bass part (send 0): "mid to high, bass fine".
@@ -122,7 +122,7 @@ on the shared BRASS with the bass is 19.3 dB over it on Sloop (15.8 dB of gain r
 - **The FX amounts, the tails, the reverb's tone**: Sloop is as wet; FX on against off never lowers the energy above
   2 kHz by more than 0.3 dB on any of the three. Switching the FX off on 0.17 makes it drier and takes the comb away,
   not brighter.
-- **The limiter and the clip**: see above. What ChoralRoot's tanh adds to a single note is real but 0.3 .. 0.6 %,
+- **The limiter and the clip**: see above. What Desert Island's tanh adds to a single note is real but 0.3 .. 0.6 %,
   low order (inference: not "harsh").
 - **The DAC**: below.
 - **The identical stages**: 1, 2, 5, 12, 13, 17, 18.
@@ -137,13 +137,13 @@ firmware's source; the stock firmware's package is opaque); no firmware drives a
 or a volume. Whatever filter the DAC has is fixed on the board and the same for every firmware: it cannot be the
 difference to Sloop. The HAL is untouched.
 
-**The power-on pop** (HISTORY 3y267, 3y268) is not in the samples: ChoralRoot's output is digital zero from power-on,
+**The power-on pop** (HISTORY 3y267, 3y268) is not in the samples: Desert Island's output is digital zero from power-on,
 and FM1-Base starts ALNK0 the same way; no firmware drives an amplifier enable. It was the I2S clocks' start coming
 late: the DAC popped when its clocks first came 1.5 s or more after power-on (after the splash). `fm1_main` now
 starts the audio about 0.1 s after power-on, right after the stock supplies, and the pop is gone.
 
 Two facts from this: the samples are right-aligned in the 32-bit word (not "left-justified" as the HAL's comment
-says), and **the word has 6 dB above what ChoralRoot, Felucca and Sloop send** (`OUT_SHIFT` 7: the Q15 sample's full
+says), and **the word has 6 dB above what Desert Island, Felucca and Sloop send** (`OUT_SHIFT` 7: the Q15 sample's full
 scale is half the 24-bit word's). fm1-x0x has an option that uses it ("LOUD: 6 dB more at the headphones and line
 out", `fm1-x0x/firmware/src/app/engine.c`). See [Proposed](#proposed-not-built-in).
 
@@ -175,19 +175,19 @@ are level (LEVEL, the trims) and stereo returns.
 
 ## Left behind
 
-**Felucca's SPEAKER setting survived a flash to ChoralRoot, and ran with no way to see it or switch it off.**
+**Felucca's SPEAKER setting survived a flash to Desert Island, and ran with no way to see it or switch it off.**
 
-Felucca's settings (`panel.c` `settings {magic, palette, lowcut, zoom}`) are the head of the flash object ChoralRoot
+Felucca's settings (`panel.c` `settings {magic, palette, lowcut, zoom}`) are the head of the flash object Desert Island
 keeps its own block in (`settings_persist.c` `persist_t`, object 0 at 0xFC000 / 0xFD000; no installer erases the data
 sectors). `lowcut` is Felucca's MENU > SPEAKER: 1 LOWCUT (two high-passes near 110 Hz), 2 BASS+ (near 220 Hz, plus
-harmonics made from the bass, `fx.c spk_bass`), in the master, on everything, the USB recording included. ChoralRoot
+harmonics made from the bass, `fx.c spk_bass`), in the master, on everything, the USB recording included. Desert Island
 read it (`settings_import`), applied it (`settings_init`: `fx_lowcut = settings.lowcut % 3`), wrote it back with every
 save (`settings_export`), carried it in a backup and a restore (`cr_backup.c`), and did not clear it with Options >
 Reset Settings. Its own UI never had the entry.
 
 - **Who can have it**: a unit that ran **Felucca 1.0 or later** (a PER4 object, the same layout) with SPEAKER at
-  LOWCUT or BASS+ and was then flashed with ChoralRoot. Current Sloop and current Melodee write the object at another
-  size, which ChoralRoot rejects (defaults); their older builds wrote sizes it accepts. fm1-x0x uses another storage
+  LOWCUT or BASS+ and was then flashed with Desert Island. Current Sloop and current Melodee write the object at another
+  size, which Desert Island rejects (defaults); their older builds wrote sizes it accepts. fm1-x0x uses another storage
   magic.
 - **What it did** (0.18's emulator on a seeded flash against a clean one, a CZ-1 chord with the bass, the same
   script; `tools/emu/seed_lowcut.py`):
@@ -202,32 +202,32 @@ Reset Settings. Its own UI never had the entry.
 
 - **Does it explain the report?** No, as it stands: it thins the bass, and the report says the bass is good. It is a
   defect of its own, found while looking.
-- **0.19**: ChoralRoot holds the stage off. `cr_settings_boot` sets `settings.lowcut` and `fx_lowcut` to 0 before
+- **0.19**: Desert Island holds the stage off. `cr_settings_boot` sets `settings.lowcut` and `fx_lowcut` to 0 before
   anything applies them (the flash object, a rejected one, and the copy in RAM that survives a reset all go through
   it); the next write of the object stores 0, so the flash is clean for whatever firmware comes next; a restore
   (`cr_backup.c crb_commit`) stores 0; Reset Settings clears it. Felucca's own builds and tests are unchanged
   (`panel.c`, `settings_persist.c` untouched). In both Output modes. `tools/emu/test_persist.sh` boots on flash images
-  seeded with BASS+ in a ChoralRoot object and LOWCUT in a Felucca one.
+  seeded with BASS+ in a Desert Island object and LOWCUT in a Felucca one.
 - **On 0.17 / 0.18 today**: Reset Settings does not clear it and neither does switching off. What does: restoring a
   backup whose settings object has it off (a backup made on the affected unit carries it), or flashing Felucca,
-  setting MENU > SPEAKER to OFF there, and flashing ChoralRoot again. Updating to 0.19 clears it.
+  setting MENU > SPEAKER to OFF there, and flashing Desert Island again. Updating to 0.19 clears it.
 
-Everything else ChoralRoot can inherit from another firmware's flash, read from the code:
+Everything else Desert Island can inherit from another firmware's flash, read from the code:
 
-| Value | Object | Written compatibly by | ChoralRoot | A foreign value's effect on the sound | Can be left behind |
+| Value | Object | Written compatibly by | Desert Island | A foreign value's effect on the sound | Can be left behind |
 | --- | --- | --- | --- | --- | --- |
 | `lowcut` | settings (0) | Felucca 1.0+, older Sloop / Melodee | used, not shown, not checked (until 0.19) | the table above | **yes: fixed in 0.19** |
 | Felucca's palette, `zoom` (LEDs) | settings | Felucca, older Melodee | read, overridden or unused | none | yes, harmless |
 | the panel calibration | settings | Felucca, older Melodee / Sloop | used, shown (Calibrate), validated | none (a wrong table swaps controls) | yes, intended |
 | `bold` (Hold Time) | settings | Felucca 1.0 | used, shown, validated; Reset clears | none | yes, visible |
 | favourites | settings | Felucca, Melodee | not used, passed through | none | yes, inert |
-| ChoralRoot's block, the session | settings, 18 | ChoralRoot only | own magic and checksum | (cannot be made by another firmware) | no |
+| Desert Island's block, the session | settings, 18 | Desert Island only | own magic and checksum | (cannot be made by another firmware) | no |
 | user sounds (32 slots) | 5, 6 | Felucca, Sloop, older Melodee | appear as user presets after the factory ones; validated, clamped | only when picked | yes, visible |
 | FM6 bank voices | 7 | Felucca 1.0, Melodee | bank voices; validated | only for a sound that points at one | yes, not silent |
-| Felucca / Sloop projects (track levels, sends, filters, patterns, tempo, tune) | 1 .. 4 | Felucca, Sloop, Melodee | **never read as projects**: `project.c` is not in ChoralRoot's unit; the same sectors are ChoralRoot's sound stores, whose own magic rejects them | none: the parts' parameters come from the tables' defaults | bytes stay, never interpreted |
+| Felucca / Sloop projects (track levels, sends, filters, patterns, tempo, tune) | 1 .. 4 | Felucca, Sloop, Melodee | **never read as projects**: `project.c` is not in Desert Island's unit; the same sectors are Desert Island's sound stores, whose own magic rejects them | none: the parts' parameters come from the tables' defaults | bytes stay, never interpreted |
 | samples, slices, motion, song chain, MIDI and tune globals | in projects and sample slots | Felucca | not built | none | no |
 
-`lowcut` is the only value another firmware can leave that changes ChoralRoot's sound without being seen.
+`lowcut` is the only value another firmware can leave that changes Desert Island's sound without being seen.
 
 ## Sloop 2.6 and Felucca 1.5.1 (the second round)
 
@@ -247,14 +247,14 @@ scripts and raw tables are scratch (`build/scratch/part1/` of the round's worktr
 | part level, trims (`preset_trim.h`, `tools/level_presets.py`) | LEVEL 104; a trim for each of 68 sounds | LEVEL 104; **153 sounds**, the 68 old trims unchanged, the 85 new ones made the same way: BS.1770 integrated loudness of a phrase that fits the sound to **-15 LUFS** at the default LEVEL (held chords -16), in half dB, clamped to LEVEL 127: 35 of 153 sit at the clamp (+11.5 dB) and are still under the target | the same 68 sounds: a single note the same to 0.1 dB (median; -0.7 at most), a chord 0.9 dB **quieter** (the limiter no longer overshoots). The 85 new sounds are a median 3.4 dB quieter than the old 68 on a single note |
 | mix line | `((x >> 4) * gl) >> 8` | the same | none |
 | new stages, all off or at 0 until asked | | per-track INSERT and FILTER, TEXTURE, the metronome, punch-in FREEZE, send throws | none on a plain note (bit for bit when off, by their comments) |
-| kick voice (`drum_synth.c`) | level steps at a block's edge | the level glides exactly to its target (`a0 + r (i + 1) / CTL`) | "a whistle on the kicks": tones at 1.4 / 2.8 kHz gone. (ChoralRoot has no drum voice.) |
+| kick voice (`drum_synth.c`) | level steps at a block's edge | the level glides exactly to its target (`a0 + r (i + 1) / CTL`) | "a whistle on the kicks": tones at 1.4 / 2.8 kHz gone. (Desert Island has no drum voice.) |
 | chorus, reverb, delay | two taps L / R; stereo FDN; mono delay | the same (a FREEZE path added) | none |
 | `OUT_SHIFT`, dither, the DAC set-up | 7, none | the same | none |
 | USB audio | 44.1 kHz | 48 kHz too (a polyphase FIR), a full-level tap with its own limiter | not this document's |
 
 ### The same renders, Sloop 2.6
 
-Every factory sound (2.6: 153; FX as loaded, no bass, velocity 100, MASTER full), medians; ChoralRoot's from the
+Every factory sound (2.6: 153; FX as loaded, no bass, velocity 100, MASTER full), medians; Desert Island's from the
 same sweep of this tree (Classic reproduces the first round's main to 0.1 dB):
 
 | RMS / K-weighted, dB | 0.17 | main Classic | main Clean | Sloop 2.2 (68) | Sloop 2.6, the same 68 | Sloop 2.6, all 153 |
@@ -282,7 +282,7 @@ with 2.2):
 The first round's 9.4 / 5.6 / 13.8 dB (0.17 against 2.2) become 7.7 / 4.0 / 13.8 dB against 2.6: the single-note gap
 is smaller only because 2.6's 85 new sounds are quieter ones; on the sounds both versions have it is the same 9.4 dB,
 and the chords' gap is 1 dB smaller because Sloop's limiter no longer overshoots. Sloop is still as bright as
-ChoralRoot's set and no brighter on a single note; its chords have 3.6 dB more above 2 kHz than Classic's (median).
+Desert Island's set and no brighter on a single note; its chords have 3.6 dB more above 2 kHz than Classic's (median).
 
 **The master's own work.** One note is over Sloop 2.6's threshold on 76 of 153 sounds (0.17: 2 of 168; Clean: 0 of
 135), a chord on 142. Its own loud chords (CZ BRASS, SYN BRASS, RHODES, each with the bass) run 9.7 to 18.7 dB of gain
@@ -293,14 +293,14 @@ content there, "top"):
 | --- | --- | --- | --- | --- |
 | Sloop's CZ BRASS + bass, FX, as it plays (19 dB over) | -23.3 / -17.1 | -26.5 / -24.6 | | |
 | Sloop's RHODES + 808 (the power-on pair, 17 dB over) | -25.9 / -25.6 | -29.3 / -29.2 | | |
-| **the same input for all four**: ChoralRoot's VA chord6 + bass, FX | -30.2 / -27.2 | -33.2 / -32.8 | -29.4 / -25.0 | -52.6 / -53.5 |
+| **the same input for all four**: Desert Island's VA chord6 + bass, FX | -30.2 / -27.2 | -33.2 / -32.8 | -29.4 / -25.0 | -52.6 / -53.5 |
 | the same: WHEEL | -29.3 / -27.9 | -31.4 / -30.9 | -28.4 / -26.2 | -40.2 / -39.1 |
 | the same: CZ-1 | -27.1 / -14.7 | -31.2 / -28.5 | -28.2 / -17.1 | -42.1 / -40.8 |
 | the same: CZ-1, velocity 127 | -27.0 / -16.8 | -30.7 / -28.5 | -28.1 / -18.6 | -40.0 / -39.4 |
 | all sounds, a 6-note chord, median dist | -29.5 | -35.1 | -33.4 / -32.5 | -69.4 |
 | the transient test, the kick 6 / 12 dB over ([below](#the-look-ahead)) | -19.7 / -13.0 | -19.8 / -13.4 | -20.6 / -13.8 | -22.9 / -14.0 |
 
-(The same input: ChoralRoot's captured mix put through each master at its own input line; Sloop's and Classic's
+(The same input: Desert Island's captured mix put through each master at its own input line; Sloop's and Classic's
 thresholds are the same 18000, Clean has 5.7 dB more room. "dist" counts a limiter's fast gain movement as well as
 what it bends: on the kicks it is nearly all gain movement, in every chain.)
 
@@ -313,7 +313,7 @@ On the same loud chord Sloop 2.6's master is 2 to 4 dB cleaner overall than 2.2'
   2.2. **Against 2.6 it is the other way round above 2 kHz**: at the same input Sloop 2.6 leaves 5 to 11 dB less
   there than 0.17's master, and as each firmware ships its loud chords Sloop 2.6's -25 .. -29 dB in the top stands
   against 0.17's -17 .. -26 dB.
-- "At equal input within 2 dB, ChoralRoot's the cleaner" (the stage table's row 15): within 1 dB of 2.2 either way;
+- "At equal input within 2 dB, Desert Island's the cleaner" (the stage table's row 15): within 1 dB of 2.2 either way;
   2 to 4 dB behind 2.6.
 - "Sloop: limiter 18000, 4-sample attack, the gain at once", "one int16 ... the same Felucca chain": the chain of
   2.2. 2.6's limiter is described above.
@@ -327,23 +327,23 @@ the chorus's two taps, the stereo reverb, the knee at 16384, `OUT_SHIFT`, the DA
 19 commits. **None touches the limiter, the soft clip, the threshold, `OUT_SHIFT`, the DC blocker, the mix line, a
 voice's level or velocity, or adds dither, a loudness option or a look-ahead**: `master_out` is v1.0.1's line for
 line, `dsp.c` and `hal/fm1_audio.h` are identical. Upstream still has the gain that re-attacks on every peak, which
-ChoralRoot smoothed (`fx_smooth`) before 0.17.
+Desert Island smoothed (`fx_smooth`) before 0.17.
 
-| Commit (version) | What | Why (theirs) | ChoralRoot |
+| Commit (version) | What | Why (theirs) | Desert Island |
 | --- | --- | --- | --- |
 | db70550 (1.0.2) | USB LEVEL FIXED: MASTER after the master for the DAC, the full level to USB (`fx_usb_fixed`, `usb_fixed_dac`) | #42: record with the speaker turned down | **has it** (`fx.c`; its comment says "Felucca 1.0.5": it is 1.0.2's) |
 | db70550 (1.0.2) | BASS+: the low-pass 4 poles instead of 2 (`spk_bass`) | #42: it cancelled up to 6 dB of 300 .. 600 Hz | **has it** (held off since 0.19) |
 | 7414269 (1.0.5.2) | `rev_clear` cleared one int16 too few of ROOM's all-pass | PR #121: a faint click after a REVERB TYPE change | does not have it; **not on the unit** (Felucca's reverb is not built: `CR_FX` 1). Two lines if a `CR_FX=0` build is ever shipped |
-| 276f72a (1.1.5) | MASTER read before the audio starts (`master.c master_boot`), polled under the splash | #137: MASTER was 2048 (70 % of the knob) until the first read after the splash, then a glide: keys sounded loud with the knob down | did not have it; **ported in the third round** ([MASTER at power-on](#master-at-power-on): `master.c`; nothing sounds under ChoralRoot's splash, the window was the half second after it) |
+| 276f72a (1.1.5) | MASTER read before the audio starts (`master.c master_boot`), polled under the splash | #137: MASTER was 2048 (70 % of the knob) until the first read after the splash, then a glide: keys sounded loud with the knob down | did not have it; **ported in the third round** ([MASTER at power-on](#master-at-power-on): `master.c`; nothing sounds under Desert Island's splash, the window was the half second after it) |
 | 276f72a (1.1.5) | the metronome (`click.c`): after the master, after the USB tap, a hard clamp | "never through the limiter, never into a recording" | has its own (`cr_out.c cr_click_mix`), at the same place |
 | 276f72a (1.1.5) | USB audio at 48 kHz (`uac_fir.h`) | | the USB agent's |
 | 88f1030 (1.4) | BASS+ harmonics x 1.5 instead of x 3 | #180: the limiter pulled the mix down up to 16 dB on each kick | does not have it; dormant (BASS+ is held off). **Take the one line if BASS+ ever gets a control** |
 | 88f1030 (1.4) | HALL: a stereo 8-line FDN at 22.05 kHz, the default reverb | ROOM's combs ring | has something else (`cr_fx.c`) |
 | 88f1030 (1.4) | SPREAD: POLY voices left and right of PAN | #148 | the VA has its own stereo; the other engines none. A feature |
-| 88f1030 (1.4), 129a4cf (1.5), a4d7ca2 (1.5.1) | FX-layer flanger / phaser, LFO 2 SYNC, ENV SYNC, per-track INSERT, dotted delay times, send throws, ANALOG's SYNC / SUB / filter types | features | not built or not applicable (FX layer, sequencer and ANALOG are not ChoralRoot's); INSERT would cost POOL |
+| 88f1030 (1.4), 129a4cf (1.5), a4d7ca2 (1.5.1) | FX-layer flanger / phaser, LFO 2 SYNC, ENV SYNC, per-track INSERT, dotted delay times, send throws, ANALOG's SYNC / SUB / filter types | features | not built or not applicable (FX layer, sequencer and ANALOG are not Desert Island's); INSERT would cost POOL |
 | db70550, 2da8a71, 276f72a, f21d6d6 | drum kits, SAMPLE / GRAIN / SLICE fixes ("no click" on an empty slot), FM6 bank storage | | not built (no drum, sample or slice engine); storage only |
 
-For the owner: **the power-on MASTER (#137)** is the one fix on the live path ChoralRoot lacked (taken in the third
+For the owner: **the power-on MASTER (#137)** is the one fix on the live path Desert Island lacked (taken in the third
 round); nothing upstream helps the limiter, the clip or the level.
 
 ### Verdict
@@ -353,7 +353,7 @@ round); nothing upstream helps the limiter, the clip or the level.
   20 dB on the same input, and by more as each ships (it has 5.7 dB more room and its sounds are not driven into
   it): the median chord leaves -69 dB where Sloop 2.6's leaves -35. On a single note Classic's tanh adds 0.3 .. 0.6 %
   where Sloop's and Clean's chains add nothing.
-- **Level.** At the same MASTER ChoralRoot is under Sloop 2.6 by a median 6.3 dB (Classic) or 8.8 dB (Clean) on a
+- **Level.** At the same MASTER Desert Island is under Sloop 2.6 by a median 6.3 dB (Classic) or 8.8 dB (Clean) on a
   single note, 3.0 / 4.9 dB on a chord, 13.8 / 16.2 dB on the power-on sound; on its loudest chords it is level with
   Sloop 2.6 (Classic) or 1 to 2 dB over it (Clean). The gap is a matter of the quiet end: the part LEVEL (6 dB) and
   the trims, which 0.19's output chain does not touch.
@@ -400,7 +400,7 @@ mix + wet  --x 0.75 (CLN_TRIM), kept in Q17-->  DC blocker  -->  a delay of 32 s
 | the limiter | a safety. The peak is held 200 ms, held again by every peak within 1.2 dB of it, a hit's 40 ms ([Round 3](#the-hold); until then: 40 ms (a period of 25 Hz), again within 0.3 dB), then released over 186 ms; the gain glides in a straight line over the 32 samples before the peak comes out of the delay ([The look-ahead](#the-look-ahead); before it: eased down over 1.5 ms after the peak); applied as an exact product (`clean_gain`) | Classic's gain moved with every period of a bass note (0.46 dB at 40 Hz in the test; Clean's: 0.000 dB). `(x >> 4) * g >> 11` dropped four bits and shifted the sample by up to 16 while limiting |
 | MASTER | last, after the knee, into the 24-bit word | the knob turns the level down and nothing else: the limiter's work no longer depends on it, and a low setting keeps the resolution |
 | bits | the chain's samples are Q17 (the two bits Classic's `>> 2` shifts out are kept: the default trim is `x 3`, nothing lost); the DAC word gets the 7 bits under the Q15 sample (`out_frac`, added in `audio.c`) | the buffers are int32 and the DAC takes 24 bits: no dither is needed, the bits are simply not thrown away |
-| LOWCUT / BASS+ | not in the Clean chain | ChoralRoot holds them off (above); if they get a control, they go in |
+| LOWCUT / BASS+ | not in the Clean chain | Desert Island holds them off (above); if they get a control, they go in |
 | USB audio | the master pair is the Q15 sample as before, taken after the limiter: the same delayed, limited signal the DAC gets. USB Level = Master: after MASTER (as before). Fixed: the full level, taken after the knee and before MASTER (`clean_split`, then `clean_post` in `usb_fixed_dac`); the DAC word is the same either way | against Classic the recording's master pair is 2.5 dB lower on a single note and up to 1.4 dB higher on a loud chord, and peaks at the limiter's ceiling, -2.0 dBFS (Classic's tanh kept it under -3.5 dB; before the look-ahead an overshoot could reach full scale); the two part pairs (pre-master) are unchanged (superseded by the third round: in Clean they are delayed 32 frames with the master pair, [The click and the recording's stems](#the-click-and-the-recordings-stems)) |
 
 ### Before and after
@@ -481,7 +481,7 @@ is down when the peak comes out.
    copied out as it is.
 
 One block of look-ahead and the linear glide between blocks are **Sloop 2.6's design** (`lim_block`; GPL-3.0,
-credited in `fx.c` and `LICENSING.md`). No code was taken. ChoralRoot's own: the block's peak kept from block to
+credited in `fx.c` and `LICENSING.md`). No code was taken. Desert Island's own: the block's peak kept from block to
 block instead of Sloop's scan of the whole delay every block (128 compares a block less), the hold and release of
 the first round (40 ms, 186 ms, restarted within 0.3 dB; Sloop: 35 ms, 46 ms, 0.5 dB), the exact 32-bit product in
 two halves instead of a 64-bit one, the exact glide without a divide, the mean over several blocks for a longer
@@ -611,7 +611,7 @@ clamp above the Q15 sample. Not enabled.
 
 ### The cost on the unit
 
-Counted in `build/choralroot.dis` (`python3 tools/fx_loops.py build/choralroot.dis master_block clean_block
+Counted in `build/desert-island.dis` (`python3 tools/fx_loops.py build/desert-island.dis master_block clean_block
 clean_post17`, then the listing read for what a pass runs), at 205 instructions a microsecond, 128 frames a half:
 
 | | instructions a frame | a half |
@@ -649,9 +649,9 @@ output chain and for any sound without a chorus send: [What Classic's guarantee 
 
 - **The DAC word's upper 6 dB.** `CR_OUT_MAKEUP=1 ./build.sh` (`fx.c CLN_MAKEUP` 5461) gives Clean's 2.5 dB trim back
   after the knee, with MASTER, in the 24-bit word: a single note as loud as Classic, loud chords 3 .. 4 LU louder,
-  the limiter as idle as in the tables above. The word then peaks 2.5 dB above anything ChoralRoot has sent
+  the limiter as idle as in the tables above. The word then peaks 2.5 dB above anything Desert Island has sent
   (-5.5 dBFS of the DAC with the look-ahead: the limiter's ceiling times the make-up, exactly; up to -3.5 before it). fm1-x0x ships +6 dB as an option on the same hardware; nobody has heard this unit's
-  headphone and speaker stages up there with ChoralRoot. Not the default, and not complete: with it USB's master pair
+  headphone and speaker stages up there with Desert Island. Not the default, and not complete: with it USB's master pair
   (a Q15 sample) clips above full scale in USB Level = Master, and the SCOPE view's sample wraps (both to be handled
   if it is adopted). No register, rail or clock is involved; `OUT_SHIFT` and the HAL are untouched.
 - **The HAL's comments** (`hal/fm1_audio.h`: "codec control lines", "24-bit left-justified") are wrong as found
@@ -687,7 +687,7 @@ closed in docs/CZ1.md ("Level", "The second round"). What matters to the output 
 
 ## FM TONE's level (0.23, 2026-10-16)
 
-The owner after 0.22: FM TONE ("the new Digitone Engine") "is quite a bit louder than the other engines". ChoralRoot
+The owner after 0.22: FM TONE ("the new Digitone Engine") "is quite a bit louder than the other engines". Desert Island
 has no per-sound trims of the kind Sloop's `preset_trim.h` holds (`cr_bank.c CB_TRIM` is empty on this unit since
 CZ-1's -6 dB of 0.19, above): an engine's level is its own, set against the others'. Measured with
 `tests/va_levels.c loud` (every sound of FM TONE, the VA, FM6, CZ-1 and P5) and `dnsnd` (the 256 Digitone factory
@@ -901,7 +901,7 @@ the wet at the send's gain, 100 Hz .. 10 kHz, every moment of the LFO's turn), a
 
 Two taps left and right on the one line and the LFO taken once a block with the read points a line across it are
 **Sloop 2.6's design** (its `fx.c fx_buses`; GPL-3.0-only; credited in `cr_fx.c` and `LICENSING.md`). No code was
-taken. ChoralRoot's own: the quarter turn and its width parameter (`xfp[XP_CWIDTH]`: 0 = both ears the left tap, 127
+taken. Desert Island's own: the quarter turn and its width parameter (`xfp[XP_CWIDTH]`: 0 = both ears the left tap, 127
 = a quarter; no knob yet), a line that ends exactly on the next block's first point, the return straight into the
 mix, and no work at all while nothing is sent and the line is empty.
 
@@ -933,7 +933,7 @@ by the look-ahead, 32 samples.
   instructions a frame: **9 us a half, only while the computer records through Clean**). The line starts empty with
   each recording and each change of the chain, as the master's does: a recording's first 0.73 ms of the part pairs is
   silence. The test: the master pair against the CHORD pair of a dry note, lag 0 at correlation 1.0000 in both modes.
-  Classic: no delay, none added. **Not run on a host or the unit** (the test stages the frames as `choralroot.c`
+  Classic: no delay, none added. **Not run on a host or the unit** (the test stages the frames as `desert-island.c`
   does, without USB).
 - **SCOPE** reads the block after the master and the click, as before: it shows what the DAC gets, the click now
   where it sounds. Nothing to change.
@@ -945,10 +945,10 @@ until the main loop's first read of the pot, about 430 ms after the audio had st
 glided from mid-scale an eighth of the way a frame. Its fix reads the pot before `audio_init` (`master.c
 master_boot`) and follows it under the splash.
 
-**What ChoralRoot did, traced**: `main.c` as Felucca's (2048, `audio_init`, 30 + 400 ms of splash). Nothing sounds
+**What Desert Island did, traced**: `main.c` as Felucca's (2048, `audio_init`, 30 + 400 ms of splash). Nothing sounds
 under the splash: the engine takes no key and no MIDI before `cr_out_init` (`cr_ready`), and there is no boot chime,
 no restored chord (the session restores no sounding note) and no click. Then the loop's first pass read the pot (one
-step of the smoothing, from mid-scale) and ran ChoralRoot's power-on, `cr_ui_init`, which **set MASTER to 2048
+step of the smoothing, from mid-scale) and ran Desert Island's power-on, `cr_ui_init`, which **set MASTER to 2048
 again** and opened the engine. From there MASTER glided to the pot over the next 20 to 30 frames, 0.3 to 0.5 s. So
 on a unit: a key struck (or a MIDI note arriving) in the first half second after the splash sounded at up to the
 default's level whatever the knob said: with the knob low, loud; with it at the top, 6 dB quiet and rising. (A key
@@ -956,7 +956,7 @@ already down at power-on is not a press and plays nothing: seen in the emulator.
 code, an eighth of the way a frame; nobody timed it on a unit.)
 
 **The port**: `firmware/src/master.c` (Felucca's two functions; `main.c` calls `master_boot` before `audio_init`,
-`master_poll` every 10 ms under the splash and in the loop). ChoralRoot's own part: `cr_out.c cr_out_init`, which
+`master_poll` every 10 ms under the splash and in the loop). Desert Island's own part: `cr_out.c cr_out_init`, which
 `cr_ui_init` calls right after its default and which opens the engine, puts the pot's level back
 (`fx.c fx_master_now`), and Clean's eased MASTER (`cln_mq`, a ramp over a block) is set with it, so the first block
 does not ramp from the default. No line of `cr_ui.c` changed. The emulator runs the same two functions on its own
@@ -971,7 +971,7 @@ before the audio starts as Felucca's does (the code falls back to the old behavi
 
 ### What it all costs
 
-Counted in `build/choralroot.dis` against 778a6ad's:
+Counted in `build/desert-island.dis` against 778a6ad's:
 
 | | before | 0.19 |
 | --- | --- | --- |
@@ -1017,7 +1017,7 @@ Counted in `build/choralroot.dis` against 778a6ad's:
   `cr_ui.c` and the one in `cr_settings.c` are in docs/FX.md; not added here (those files were another agent's).
   (Added in 0.21: docs/FX.md "The chorus, stereo".)
 - docs/USB-AUDIO.md does not yet say that the part pairs are 0.73 ms late with the master pair in Clean.
-  (Superseded: it does, under "ChoralRoot In: the channels", with what a change of Output does to a running
+  (Superseded: it does, under "Desert Island In: the channels", with what a change of Output does to a running
   recording's part pairs.)
 
 ## Open questions and proposals

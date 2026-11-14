@@ -15,7 +15,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>ChoralRoot FM-1 · installer</title>
+<title>Desert Island FM-1 · installer</title>
 <style>
   @font-face { font-family: "Inter Tight"; src: url(../../InterTight.woff2) format("woff2");
                font-weight: 100 900; font-display: swap; }
@@ -149,8 +149,8 @@
 </head>
 <body>
 <main>
-  <div class="topbar"><a class="home" href="../../">← ChoralRoot FM-1</a> <a class="mgr" href="manager.html">Device manager →</a></div>
-  <h1>ChoralRoot <span class="nw">FM-1</span></h1>
+  <div class="topbar"><a class="home" href="../../">← Desert Island FM-1</a> <a class="mgr" href="manager.html">Device manager →</a></div>
+  <h1>Desert Island <span class="nw">FM-1</span></h1>
   <p class="sub">Web installer · identity FM-1_920</p>
   <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
   <p class="demo" id="demo-note" hidden data-t="demoNote"></p>
@@ -293,7 +293,7 @@
       Each package also holds three JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0).</p>
     <p><a href="../../firmware/LICENSING.md">Licences</a>: <a href="../../firmware/LICENSE">GPL-3.0</a>,
       <a href="../../firmware/LICENSES/Apache-2.0.txt">Apache-2.0</a>, <a href="../../firmware/LICENSES/">all</a>.</p>
-    <p>M-VAVE and FM-1 are trademarks of their respective owners. ChoralRoot is not affiliated with Telepathic Instruments, M-VAVE or Cuvave.</p>
+    <p>M-VAVE and FM-1 are trademarks of their respective owners. Desert Island is not affiliated with Telepathic Instruments, M-VAVE or Cuvave.</p>
   </footer>
 </main>
 <script type="module">
@@ -306,46 +306,46 @@ const TEXT = {
     warn: "Charge the FM-1 fully first (it writes on its battery), keep the computer awake, and do not unplug the USB cable while writing.",
     install: "Install",
     direct: "Connect the USB cable directly to the computer. No probe or Transporter is needed.",
-    over: "Installing over the stock firmware, Felucca 1.0 or later, Melodee or ChoralRoot replaces it; the FM-1 reports FM-1_920 afterwards. Over Sloop, Bubba Machine, the Felucca 0.x betas and other firmwares the installer stops: switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher), which install any firmware's package, ChoralRoot's included. An interrupted install is resumed by pressing Install again.",
-    backupFirst: "Install first saves a backup of what is stored on the FM-1 (user sounds, loops, settings, FM6 patches) to a file on this computer. Felucca and ChoralRoot can be backed up; the stock firmware cannot.",
+    over: "Installing over the stock firmware, Felucca 1.0 or later, Melodee or Desert Island replaces it; the FM-1 reports FM-1_920 afterwards. Over Sloop, Bubba Machine, the Felucca 0.x betas and other firmwares the installer stops: switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher), which install any firmware's package, Desert Island's included. An interrupted install is resumed by pressing Install again.",
+    backupFirst: "Install first saves a backup of what is stored on the FM-1 (user sounds, loops, settings, FM6 patches) to a file on this computer. Felucca and Desert Island can be backed up; the stock firmware cannot.",
     skipBackup: "Skip the backup (I already saved one, or the FM-1 runs the stock firmware)",
     bkTitle: "Back up and restore",
     bkText: "A backup is one .json file holding everything stored on the FM-1: the settings, the 32 user sounds with their VA, FM6 and CZ-1 patches, the 10 loops, the FM6 patch bank and the CZ-1 banks. Restore writes it back; each part is checked before anything is written, and the FM-1 restarts at the end. Stop any loop first. Each flash write holds the sound for about 45 ms.",
-    bkAcross: "Across firmwares: a Felucca backup restores its settings, user sounds and FM6 patches on ChoralRoot; a ChoralRoot backup restores the same on Felucca. What the other firmware cannot use (Felucca's songs and samples, ChoralRoot's VA patches and loops) stays in the file.",
+    bkAcross: "Across firmwares: a Felucca backup restores its settings, user sounds and FM6 patches on Desert Island; a Desert Island backup restores the same on Felucca. What the other firmware cannot use (Felucca's songs and samples, Desert Island's VA patches and loops) stays in the file.",
     backupGo: "Back up", restoreFile: "Backup file (.json)", restoreGo: "Restore",
     backup: "Saving a backup ", backupSaved: "Backup saved: ",
     noBackup: "The FM-1 cannot be backed up from this page (the stock firmware, or an older Felucca).",
-    poolStepConfirm: "This FM-1 runs ChoralRoot {from}. ChoralRoot {version} no longer moves the 32 sounds of ChoralRoot 0.21 and older into the user slots. To keep them: Cancel, install {via} first (Other versions), switch the FM-1 on once, then install {version}. Install {version} now without those sounds?",
+    poolStepConfirm: "This FM-1 runs Desert Island {from}. Desert Island {version} no longer moves the 32 sounds of ChoralRoot 0.21 and older into the user slots. To keep them: Cancel, install {via} first (Other versions), switch the FM-1 on once, then install {version}. Install {version} now without those sounds?",
     noBackupConfirm: "The FM-1 could not be backed up. Install anyway, without a backup? Its user sounds, loops and settings may be lost.",
-    restoreOffer: "ChoralRoot is installed. Restore the backup just saved onto it now (settings, user sounds, FM6 patches)?",
+    restoreOffer: "Desert Island is installed. Restore the backup just saved onto it now (settings, user sounds, FM6 patches)?",
     restoreConfirm: "Restore this backup onto the FM-1? What it holds replaces what is stored on the FM-1, and the FM-1 restarts afterwards.",
     restoring: "Restoring ", restoreBusy: "Stop the loop on the FM-1 to continue the restore",
     restored: "Restored: ", restoreSkipped: " (not used by this firmware, kept in the file: ", badBackup: "Not a usable backup file: ",
     cancelled: "Cancelled. Nothing was written.",
     brick: "If an install fails and the FM-1 no longer starts, see \"Device not found?\" below.",
     forceRisk: "I understand the risk: install over this firmware anyway",
-    forceConfirm: "Install ChoralRoot over {name} anyway? This is not supported, and an install like it has left an FM-1 that no longer starts (recovery: github.com/Quixotic7/MvaveFM1Unbricker). Continue only if you can recover the FM-1 yourself.",
+    forceConfirm: "Install Desert Island over {name} anyway? This is not supported, and an install like it has left an FM-1 that no longer starts (recovery: github.com/Quixotic7/MvaveFM1Unbricker). Continue only if you can recover the FM-1 yourself.",
     darkTitle: "Device not found?",
     darkCable: "Check the USB cable (a data cable, directly on the computer, not through a hub), close other apps that use MIDI, switch the FM-1 on and press Install again.",
-    darkRescue: "After an interrupted install (ChoralRoot with the boot stub: from 0.16 on; 0.15 and older do not have it): switch the FM-1 off, hold OCT- alone and switch it on. The key LEDs flash three times, the screen stays black, and the FM-1 is in update mode: press Install. A unit whose install was interrupted does this by itself at power-on; on a working unit the key does the same, and switching off and on starts the firmware again. One long flash instead of three: switch off for 10 seconds and try once more; if it is one long flash again, no update loader is stored and the FM-1 is the USB disk below until it is switched off.",
+    darkRescue: "After an interrupted install (Desert Island with the boot stub: from 0.16 on; 0.15 and older do not have it): switch the FM-1 off, hold OCT- alone and switch it on. The key LEDs flash three times, the screen stays black, and the FM-1 is in update mode: press Install. A unit whose install was interrupted does this by itself at power-on; on a working unit the key does the same, and switching off and on starts the firmware again. One long flash instead of three: switch off for 10 seconds and try once more; if it is one long flash again, no update loader is stored and the FM-1 is the USB disk below until it is switched off.",
     darkText: "If the FM-1's screen stays black and the computer shows a USB disk named \"WL82 UBOOT1.00\" (USB ID 4C4A:8057) instead of the FM-1, the FM-1 is in the chip's ROM boot mode: the firmware on it does not start, and this page cannot reach it. Do not format that disk. Recovery tools and a guide that put the official V15 back over the same USB cable:",
     darkTransporter: "If it does not show up as WL82 UBOOT1.00 either, the hardware route is the FM-1 Transporter (an RP2040 board on the USB lines):",
-    beta: "ChoralRoot {version} is a first public beta; please report problems on GitHub. Installing firmware is at your own risk: the authors accept no responsibility if your FM-1 is damaged or misbehaves.",
+    beta: "Desert Island {version} is a first public beta; please report problems on GitHub. Installing firmware is at your own risk: the authors accept no responsibility if your FM-1 is damaged or misbehaves.",
     stockBack: "Recommended: M-VAVE's M-Updater. Here instead (no presets): get the official FM-1 V15 firmware from M-VAVE and select the unmodified FM-1.fwsc. The browser checks the file locally; it is not sent to a server.",
     // ---- the versions (web/releases.json), the check of what is on the FM-1, an interrupted install, the end
     demoNote: "Demo: this page shows a state with made-up device data. Nothing is sent to an FM-1 and nothing is downloaded; the buttons that talk to an FM-1 do nothing.",
     nomidiNote: "This browser cannot install: it has no Web MIDI. Open this page in Chrome or Edge on a computer. Safari and Firefox cannot; Chrome on Android has Web MIDI and may work with a USB adapter, but is not tested.",
     midiAsk: "The browser asks once for permission to use MIDI devices: allow it. The page talks only to the FM-1, and the firmware comes from this site.",
-    kept: "Updating ChoralRoot keeps your saved sounds, loops and settings. What is not saved is not kept: from 0.18 on the FM-1 saves by hand, so hold SAVE first. Install takes about two minutes.",
-    installV: "Install ChoralRoot {version}",
-    installV1: "Install ChoralRoot {version} (single core)",
+    kept: "Updating Desert Island keeps your saved sounds, loops and settings. What is not saved is not kept: from 0.18 on the FM-1 saves by hand, so hold SAVE first. Install takes about two minutes.",
+    installV: "Install Desert Island {version}",
+    installV1: "Install Desert Island {version} (single core)",
     advTitle: "Advanced",
     hwTitle: "Hardware fallback",
     varStd: "Standard", varStdSub: "both cores, recommended",
     var1: "Single core", var1Sub: "for an FM-1 that crashes or freezes with Standard",
     hwNote: "Choose Single core only if your FM-1 crashes or freezes with Standard. It is the same firmware running on one of the FM-1's two processor cores: every sound and feature is there, and your settings, sounds and loops stay when you switch between the two. With one core, big chords with the bass on can run out of voices sooner. Options > Dual Core on the FM-1 then reads \"1 core build\".",
     cn1core: "On your FM-1: {name}. Install writes the Standard package (both cores) back; to stay on one core, choose Single core under Advanced.",
-    dnLine1: "ChoralRoot {version} (single core) is installed.",
+    dnLine1: "Desert Island {version} (single core) is installed.",
     chOthers: "Other versions",
     betaShow: "Show beta releases",
     betaNote: "Beta releases are previews: they may have bugs, and the latest stable release can replace them at any time.",
@@ -360,44 +360,44 @@ const TEXT = {
     chBackFull: "Going back in full",
     chNotes: "Full notes", chFile: "Download {file}", chSource: "Source at {tag}",
     planBack: "Going back to {version}: ",
-    planOld: "ChoralRoot {version} is not the newest version ({newest} is).",
-    planBeta: "ChoralRoot {version} is a beta release, not the latest stable one ({newest} is). ",
+    planOld: "Desert Island {version} is not the newest version ({newest} is).",
+    planBeta: "Desert Island {version} is a beta release, not the latest stable one ({newest} is). ",
     toNewest: "Back to {version}, the newest",
     cnGo: "What is on my FM-1?",
     cnTesting: "Looking for the FM-1 (nothing is written) …",
     cnCr: "On your FM-1: {name}.",
     cnSame: "On your FM-1: {name}, the version selected. Installing it again is allowed; nothing that is saved changes.",
-    cnOther: "On your FM-1: {name}. ChoralRoot can be installed over it; Install saves a backup first when that firmware can give one.",
+    cnOther: "On your FM-1: {name}. Desert Island can be installed over it; Install saves a backup first when that firmware can give one.",
     cnLoader: "The FM-1 is in update mode ({identity}): an update was interrupted, or update mode was started on purpose. Press Install: it finishes the write.",
     cnUnitId: " Unit ID {id} (also under Options > Version on the FM-1).",
     cnSeveral: "{n} FM-1s are connected: {list}. Install, Back up, Restore and the Sounds work with one FM-1 at a time on this page: unplug the others first. (tools/fm1_install.py --unit ID picks one by its unit ID; the device manager asks which one.)",
-    badhash: "The file for ChoralRoot {version} is not the released one (its SHA-256 does not match). Nothing was written. Reload the page.",
+    badhash: "The file for Desert Island {version} is not the released one (its SHA-256 does not match). Nothing was written. Reload the page.",
     intTitle: "The install stopped. The FM-1 is not lost.",
     intEarly: "If it stopped before \"Switching to update mode\", nothing was written and the FM-1 runs what it ran: replug the USB cable and press Install again.",
     intOn: "If it stopped while writing and the FM-1 stayed on: it is still in update mode (a black screen) and waits. Replug the USB cable and press Install again; the write is done again from the start.",
     intOff: "If the FM-1 was switched off or its battery ran out: switch it on. Three short flashes of the key lights and a black screen mean update mode: press Install again. This works when the FM-1 already ran ChoralRoot 0.16 or later (the boot stub); the first install over another firmware is unprotected during its first second.",
     intDark: "One long flash, no flash, or a USB disk named WL82 UBOOT1.00:",
-    dnLine: "ChoralRoot {version} is installed.",
+    dnLine: "Desert Island {version} is installed.",
     dnLead: "The FM-1 restarted and answered with its identity. \"What is on my FM-1?\" above reads the version back; so does Options > Version on the FM-1.",
     dnMatch: "Read back: the FM-1 runs {name}.",
-    dnDiffer: "Read back: the FM-1 runs {name}, not ChoralRoot {version}.",
+    dnDiffer: "Read back: the FM-1 runs {name}, not Desert Island {version}.",
     darkGesture: "From ChoralRoot 0.18 on, update mode without switching off: hold OCT-, OCT+ and HOME for five seconds (a countdown; let go to cancel).",
-    darkSafe: "A yellow screen that says Safe mode: ChoralRoot crashed twice while starting and now runs without what is stored on the FM-1, which stays untouched. Back up and Install both work in SAFE MODE; switching off and on tries the stored data again.",
+    darkSafe: "A yellow screen that says Safe mode: Desert Island crashed twice while starting and now runs without what is stored on the FM-1, which stays untouched. Back up and Install both work in SAFE MODE; switching off and on tries the stored data again.",
     flTitle: "The files",
     flText: "For the command-line tool (python3 tools/fm1_install.py FILE) and for checking: every version this page installs, its SHA-256, its notes and its source. The page checks the SHA-256 itself before it writes.",
     licAll: "Every package offered here is under the same licences (GPL-3.0; the parts listed below), and the source of each version is the repository at that version's tag: the links are with the files above.",
-    bubba: "Your FM-1 runs {name}. Its updater takes only M-VAVE's official package, so ChoralRoot cannot be installed over it directly; nothing was written. Switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher): M-Flasher installs ChoralRoot's package (choralroot-X.Y.fwsc) through the chip's download mode.",
+    bubba: "Your FM-1 runs {name}. Its updater takes only M-VAVE's official package, so Desert Island cannot be installed over it directly; nothing was written. Switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher): M-Flasher installs Desert Island's package (choralroot-X.Y.fwsc) through the chip's download mode.",
     stockTitle: "Return to official V15", stockFile: "Official FM-1.fwsc", stockGo: "Back up and return to official V15",
-    stockWarn: "To switch to another firmware, use M-Flasher with the M-Bootloader (github.com/jvitkauskas/m-flasher): it backs up the whole flash and installs any firmware's package. To restore the official firmware completely, use M-VAVE's own updater (M-Updater, from M-VAVE's downloads): it reflashes everything, the factory presets included. This page's return writes the V15 firmware only: the FM-1 comes back without M-VAVE's presets. Either way the stock firmware cannot use ChoralRoot's user sounds, loops or settings: they are saved to a backup file first; to bring them back, reinstall ChoralRoot and press Restore.",
+    stockWarn: "To switch to another firmware, use M-Flasher with the M-Bootloader (github.com/jvitkauskas/m-flasher): it backs up the whole flash and installs any firmware's package. To restore the official firmware completely, use M-VAVE's own updater (M-Updater, from M-VAVE's downloads): it reflashes everything, the factory presets included. This page's return writes the V15 firmware only: the FM-1 comes back without M-VAVE's presets. Either way the stock firmware cannot use Desert Island's user sounds, loops or settings: they are saved to a backup file first; to bring them back, reinstall Desert Island and press Restore.",
     stockRecovery: "Resume an interrupted update: I already saved a backup to this computer",
     stockNeedBackup: "An FM-1 in update mode cannot be backed up. Tick the resume box only if you already saved a backup.",
     stockValid: "Official V15 verified",
-    stockConfirm: "Has the backup file been saved to this computer? Continue to install the official V15. The stock firmware cannot open ChoralRoot's data.",
+    stockConfirm: "Has the backup file been saved to this computer? Continue to install the official V15. The stock firmware cannot open Desert Island's data.",
     stockError: "Cannot validate the official firmware: ",
     stockDnLine: "The FM-1 now runs the official V15 ({identity}).",
-    stockDnSaved: "ChoralRoot's user sounds, loops and settings are in the backup file saved before the write: {file}.",
-    stockDnEarlier: "No backup was saved in this run: ChoralRoot's user sounds, loops and settings are in the backup file you saved earlier.",
-    stockDnBack: "To come back: install ChoralRoot with the Install button at the top of this page, then press Restore and choose that backup file.",
+    stockDnSaved: "Desert Island's user sounds, loops and settings are in the backup file saved before the write: {file}.",
+    stockDnEarlier: "No backup was saved in this run: Desert Island's user sounds, loops and settings are in the backup file you saved earlier.",
+    stockDnBack: "To come back: install Desert Island with the Install button at the top of this page, then press Restore and choose that backup file.",
     stockIntTitle: "The return to the official V15 stopped.",
     stockIntEarly: "If it stopped before \"Switching to update mode\", nothing was written and the FM-1 runs what it ran: replug the USB cable and press the button again.",
     stockIntOn: "If it stopped while writing and the FM-1 stayed on: it is in update mode (a black screen) and waits. Replug the USB cable, tick \"Resume an interrupted update\" above and press the button again, with the same official file selected.",
@@ -410,7 +410,7 @@ const TEXT = {
     notfound: "FM-1 not found. Check the USB cable (a data cable), close other apps that use MIDI, and press Install again.",
     model: "The connected device is not an FM-1.",
     several: "Several FM-1s are connected, and this page does not pick one: nothing was written. Unplug the others and press again (or use tools/fm1_install.py --unit ID, or the device manager, which asks which one). Connected: ",
-    other: "This keyboard runs one of ChanceTheMaker's SMK firmwares (Felucca SMK, Sloop SMK, Melodee SMK, Doom). They have their own updater, which takes only their packages, so ChoralRoot cannot be installed over them from here. Nothing was written.",
+    other: "This keyboard runs one of ChanceTheMaker's SMK firmwares (Felucca SMK, Sloop SMK, Melodee SMK, Doom). They have their own updater, which takes only their packages, so Desert Island cannot be installed over them from here. Nothing was written.",
     foreign: "The device is in the update mode of another firmware: nothing was written. Finish that update with its own updater: ",
     lost: "The USB connection was lost. Replug it and press Install again.",
     noloader: "The FM-1 in update mode was not found. Replug the USB cable and press Install again (it stays in update mode until it is finished).",
@@ -419,15 +419,15 @@ const TEXT = {
     badreq: "The FM-1 asked for data outside the package. Replug the USB cable and press Install again.",
     badpkg: "The file to install is damaged. Reload the page.",
     leave: "Writing. Do not close the page.",
-    license: "ChoralRoot FM-1: GPL-3.0, no warranty. Source:",
+    license: "Desert Island FM-1: GPL-3.0, no warranty. Source:",
     sndTitle: "Sounds",
-    sndText: "Each of the 32 user sounds (U01 to U32) can be saved as its own small .json file: the sound and, for a VA, FM6 or CZ-1 sound, its patch. Import puts a sound file into any slot (edit the name in the file to rename the sound), Rename and Delete change one slot. Only the parts that change are written; the FM-1 keeps playing. Needs ChoralRoot.",
+    sndText: "Each of the 32 user sounds (U01 to U32) can be saved as its own small .json file: the sound and, for a VA, FM6 or CZ-1 sound, its patch. Import puts a sound file into any slot (edit the name in the file to rename the sound), Rename and Delete change one slot. Only the parts that change are written; the FM-1 keeps playing. Needs Desert Island.",
     sndAll: "Back up (above) saves everything at once: all the sounds, the loops and the settings. The Sounds are for single sounds, to keep, share or move between slots.",
     sndReadGo: "Read sounds",
     sndColSlot: "Slot", sndColName: "Name", sndColEngine: "Engine", sndColPatch: "Patch", sndColPool: "Preset",
     sndEmpty: "empty", sndNoPatch: "no patch", sndOver: "over {at} {name}", sndAdded: "added",
     sndExport: "Export", sndImport: "Import", sndRename: "Rename", sndDelete: "Delete",
-    sndNeedCr: "The Sounds need ChoralRoot on the FM-1 (this firmware does not keep its sounds this way). Back up and Restore work on it.",
+    sndNeedCr: "The Sounds need Desert Island on the FM-1 (this firmware does not keep its sounds this way). Back up and Restore work on it.",
     sndReading: "Reading the sounds ", sndRead: "Sounds read: {n} of 32 slots used.",
     sndWriting: "Writing ", sndBusy: "Stop the loop on the FM-1 to continue writing the sound",
     sndExported: "Sound saved: ", sndImported: "Imported into ", sndRenamed: "Renamed ", sndDeleted: "Deleted ",
@@ -489,7 +489,7 @@ const lockInstaller = (on) => {
 };
 window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = t("leave"); } });
 
-// ---- backup / restore (fm1backup.js: Felucca's protocol; ChoralRoot answers it with its own objects) ----
+// ---- backup / restore (fm1backup.js: Felucca's protocol; Desert Island answers it with its own objects) ----
 const coded = (code, detail = "") => Object.assign(new Error(code + (detail ? ": " + detail : "")), { code, detail });
 const pct = (d, total) => `${Math.round(d / Math.max(1, total) * 100)}%`;
 function saveJson(obj, name) {                  // -> the file name (the browser's download)
@@ -590,7 +590,7 @@ function renderSounds() {
     btn(s, "rename", t("sndRename"), s.used) + btn(s, "delete", t("sndDelete"), s.used) + "</td></tr>").join("");
 }
 function showSounds(objs) { sndTable = parseSoundObjects(objs).slots; $("snd-table").hidden = false; renderSounds(); }
-// connect, require ChoralRoot, read the sounds (the table shown), then fn({req, info, objs, read}); locked meanwhile
+// connect, require Desert Island, read the sounds (the table shown), then fn({req, info, objs, read}); locked meanwhile
 async function soundsRun(fn) {
   if (DEMO || writing) return;
   lockInstaller(true);
@@ -602,7 +602,7 @@ async function soundsRun(fn) {
     const link = await openBackup(up);
     try {
       const req = (r, o) => link.request(r, o), info = await deviceInfo(req);
-      if (!info || info.family !== "choralroot") { sayK("sndNeedCr"); log(`sounds: ${info ? info.version : "no INFO answer"}: not ChoralRoot`); return; }
+      if (!info || info.family !== "choralroot") { sayK("sndNeedCr"); log(`sounds: ${info ? info.version : "no INFO answer"}: not Desert Island`); return; }
       const read = async () => { const r = await readSounds(req, (d, n) => sayK("sndReading", pct(d, n))); showSounds(r.objs); return r.objs; };
       await fn({ req, info, read, objs: await read() });
     } finally { link.close(); }
@@ -723,12 +723,12 @@ const SC = " (single core)";
 const hasOne = (r) => !!(r && r.pkg_1core && r.sha256_1core);
 const cur = () => (oneCore && hasOne(sel) ? { ...sel, pkg: sel.pkg_1core, sha256: sel.sha256_1core, size: sel.size_1core, one: true } : sel);
 const nameOf = (r) => r.version + (r.one ? SC : "");
-const unitOne = () => !!(unit && !unit.loader && /^ChoralRoot\s+\S+\s+1-core\b/i.test(unit.version || ""));
+const unitOne = () => !!(unit && !unit.loader && /^(?:ChoralRoot|Desert Island)\s+\S+\s+1-core\b/i.test(unit.version || ""));
 const unitName = () => String(unit.name || "").replace(/\s+1-core\b/i, SC);   // "ChoralRoot 0.22 1-core" -> "... (single core)"
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const dateText = (iso) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ""); return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : ""; };
 const fileOf = (r) => String(r.pkg || "").split("/").pop();
-const unitVersion = () => { const m = unit && !unit.loader && /^ChoralRoot\s+(\S+)/i.exec(unit.version || ""); return m ? m[1] : null; };
+const unitVersion = () => { const m = unit && !unit.loader && /^(?:ChoralRoot|Desert Island)\s+(\S+)/i.exec(unit.version || ""); return m ? m[1] : null; };
 // "0.21" < "0.22-beta1" < "0.22-beta2" < "0.22": a suffixed version comes before the same version without one
 const verNum = (v) => {
   const m = /^(\d+(?:\.\d+)*)(?:-[A-Za-z]*(\d*))?/.exec(String(v)) || ["", "0"];
@@ -744,7 +744,7 @@ const verCmp = (a, b) => {
 // A development build (no tag) counts as later
 const POOL_VIA = "0.29.2";
 const needsPoolStep = (unitV, rel) => !!unitV && verCmp(unitV, "0.22-beta1") < 0 && (!rel.tag || verCmp(rel.version, POOL_VIA) > 0);
-const ready = (meta) => say(`ChoralRoot ${meta.version} · ${meta.product}`);
+const ready = (meta) => say(`Desert Island ${meta.version} · ${meta.product}`);
 const bullets = (list, cls = "news") => (list && list.length ? `<ul class="${cls}">${list.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : "");
 const linksOf = (r) => {
   const out = [];
@@ -806,7 +806,7 @@ function showUnit() {                            // the answer of "What is on my
 }
 function renderPick() {                          // the version over the button, the button, the other versions, the notes
   const v = sel.version, back = goingBack(sel);
-  $("rel").innerHTML = `<b>ChoralRoot ${esc(v)}</b>${sel.date ? " · " + dateText(sel.date) : ""}` +
+  $("rel").innerHTML = `<b>Desert Island ${esc(v)}</b>${sel.date ? " · " + dateText(sel.date) : ""}` +
     (!sel.tag ? ` <span class="tag">${t("chDev")}</span>` : sel === newest ? ` <span class="tag rec">${t("chNewest")}</span>` :
       isBeta(sel) ? ` <span class="tag beta">${t("chBeta")}</span>` : ` <span class="tag old">${t("chOld")}</span>`) +
     (unitVersion() === v ? ` <span class="tag has">${t("chHas")}</span>` : "");
@@ -824,7 +824,7 @@ function renderPick() {                          // the version over the button,
   if (unitAsked) showUnit();
 }
 function renderFiles() {
-  $("files").innerHTML = releases.map((r) => `<li><b>ChoralRoot ${esc(r.version)}</b>${r.date ? " · " + dateText(r.date) : ""}<br>${linksOf(r)}` +
+  $("files").innerHTML = releases.map((r) => `<li><b>Desert Island ${esc(r.version)}</b>${r.date ? " · " + dateText(r.date) : ""}<br>${linksOf(r)}` +
     (r.sha256 ? `<br><code>sha256 ${esc(r.sha256)}</code>` : "") +
     (hasOne(r) ? `<br><code>sha256 ${esc(r.sha256_1core)} (${esc(fileOf({ pkg: r.pkg_1core }))})</code>` : "") + "</li>").join("");
   $("older-note").textContent = meta.minimum ? meta.minimum.note : "";
@@ -922,7 +922,7 @@ $("check-go").addEventListener("click", () => checkUnit());
 $("nomidi").hidden = canMidi;
 if (DEMO) {                                      // made-up states; see DEMO above for why nothing can reach an FM-1
   $("demo-note").hidden = false;
-  const on = (v) => ({ verdict: "allow", kind: "choralroot", name: "ChoralRoot " + v, version: "ChoralRoot " + v, identity: meta.product });
+  const on = (v) => ({ verdict: "allow", kind: "choralroot", name: "Desert Island " + v, version: "Desert Island " + v, identity: meta.product });
   if (DEMO === "older") sel = stables[2] || stables[stables.length - 1];
   if (DEMO === "idle" || DEMO === "older") { unit = on((stables[1] || newest).version); unitAsked = true; }
   if (DEMO === "single") { oneCore = true; $("adv").open = true; }   // Advanced open, Single core picked (newest)
@@ -933,14 +933,14 @@ if (DEMO === "writing") { $("bar").value = 58; sayK("write"); $("go").disabled =
 if (DEMO === "interrupted") { $("bar").value = 42; sayK("lost"); $("interrupted").hidden = false; }
 if (DEMO === "done") {
   finishInstall(cur());
-  unit = { verdict: "allow", kind: "choralroot", name: "ChoralRoot " + sel.version, version: "ChoralRoot " + sel.version, identity: meta.product };
+  unit = { verdict: "allow", kind: "choralroot", name: "Desert Island " + sel.version, version: "Desert Island " + sel.version, identity: meta.product };
   $("bar").value = 100; sayK("done");
   unitAsked = true; renderPick();
 }
 if (DEMO === "stockwriting" || DEMO === "stockdone") sayAt(OUT_STOCK, () => {
   $("stock").open = true;
   if (DEMO === "stockwriting") { $("stock-bar").value = 58; sayK("write"); }
-  else { $("stock-bar").value = 100; sayK("done"); stockFinished("FM-1_015", backupFileName("ChoralRoot " + newest.version)); }
+  else { $("stock-bar").value = 100; sayK("done"); stockFinished("FM-1_015", backupFileName("Desert Island " + newest.version)); }
 });
 
 $("go").addEventListener("click", async () => {
@@ -986,7 +986,7 @@ $("go").addEventListener("click", async () => {
           if (!confirm(t("forceConfirm").replace("{name}", fw.name))) { sayK("cancelled"); lockInstaller(false); return; }
           log(`override: installing over ${fw.name} (not supported)`);
         }
-        const fwV = fw.kind === "choralroot" && /^ChoralRoot\s+(\S+)/i.exec(fw.version || "");
+        const fwV = fw.kind === "choralroot" && /^(?:ChoralRoot|Desert Island)\s+(\S+)/i.exec(fw.version || "");
         if (fwV && needsPoolStep(fwV[1], rel)) {  // (0.21 and older: their sounds need POOL_VIA first)
           log(`pool step: ${fwV[1]} -> ${rel.version}: ask (via ${POOL_VIA})`);
           if (!confirm(tv("poolStepConfirm", { from: fwV[1], version: rel.version, via: POOL_VIA }))) {
@@ -1004,10 +1004,10 @@ $("go").addEventListener("click", async () => {
           }
         }
       }
-      log(`install: ChoralRoot ${rel.version} (${fileOf(rel)})`);
+      log(`install: Desert Island ${rel.version} (${fileOf(rel)})`);
       await up.install(pkgImage, meta.product, step);
       okDone = true;
-      // over another firmware: offer its data back (an update of ChoralRoot keeps its own flash)
+      // over another firmware: offer its data back (an update of Desert Island keeps its own flash)
       if (saved && backupFamily(saved.firmware) !== "choralroot" && confirm(t("restoreOffer"))) await restoreArchive(up, saved);
     }
   } catch (e) { failSay(e); halted = began && !okDone && e.code !== "mismatch"; }
@@ -1066,7 +1066,7 @@ function stockShow(scroll) {
 $("stock").addEventListener("toggle", () => {
   if (!$("stock").open && (stockBusy || !$("stock-done").hidden || !$("stock-interrupted").hidden)) $("stock").open = true;
 });
-// the end: what the FM-1 answered with, where ChoralRoot's data are (file: the backup this run saved, "" if none)
+// the end: what the FM-1 answered with, where Desert Island's data are (file: the backup this run saved, "" if none)
 function stockFinished(identity, file) {
   $("stock-done-line").textContent = tv("stockDnLine", { identity });
   $("stock-done-data").textContent = file ? tv("stockDnSaved", { file }) : t("stockDnEarlier");
@@ -1089,7 +1089,7 @@ $("stock-file").addEventListener("change", async () => {
     stock = verified; sayAt(OUT_STOCK, () => sayK("stockValid")); stockShow(false); lockInstaller(false);
   } catch (e) { if (epoch === stockFileEpoch) { sayAt(OUT_STOCK, () => sayK("stockError", e.message)); stockShow(false); } }
 });
-// a backup first (the stock firmware cannot use ChoralRoot's data), as Felucca's installer; then the same two steps as
+// a backup first (the stock firmware cannot use Desert Island's data), as Felucca's installer; then the same two steps as
 // an install. The bar: the first 6 % for the check by the running firmware (74 reads, as the install card counts it),
 // the rest for the write. How many reads the loader of the official package makes is not known before it makes them
 // (it is M-VAVE's own loader, not ours), so the write is measured against the whole image in 512-byte reads, the most

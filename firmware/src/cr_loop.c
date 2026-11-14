@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the semantic looper (cr_loop.h, docs/LOOPER.md). The grid version's d_cr_loop.lua and
+/* Desert Island FM-1: the semantic looper (cr_loop.h, docs/LOOPER.md). The grid version's d_cr_loop.lua and
  * design.md section 14, with bar sync, the count-in, quantize on commit and beat-relative time added.
  *
  * Time: lp->t counts ticks (CRL_PPQN per quarter) of the engine's tempo, derived from the ms clock with the

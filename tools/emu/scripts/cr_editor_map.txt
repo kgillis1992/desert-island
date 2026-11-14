@@ -1,4 +1,4 @@
-# ChoralRoot: the editor's quick modulation mapping (docs/EDITOR.md "Quick modulation mapping") on an INIT VA sound
+# Desert Island: the editor's quick modulation mapping (docs/EDITOR.md "Quick modulation mapping") on an INIT VA sound
 # (LUSH PAD, EDIT held: the picker, KNOB 2: init, OCT+: kept; its matrix empty). FILT (SEL): ENV held + KNOB 1 +2:
 # "mod: ENV2 -> CUT +12 slot 1" (ENV 2: none shown yet), the hot cell "ENV2 +12" in yellow, the release no tap (FILT
 # stays); the Cutoff's mark (yellow). LFO held + KNOB 2 +1: LFO1 -> RES slot 2 (a red mark on Reso); LFO held + KNOB 1

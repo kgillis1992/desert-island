@@ -3,7 +3,7 @@
 /* FM TONE's pops, looked for in the host render (docs/QUAD.md "Pops"), as tests/cz_pops.c looks for CZ-1's.
  *
  * A run: one FM TONE sound on part 0 as a player has it at power-on (LEVEL 104, the sends 0, its DRIVE: the preset's,
- * cr_ui.c cu_drive_load; the preset's voice mode), ChoralRoot's mix (fx_smooth, voice_fade_steal, Output Clean, MASTER
+ * cr_ui.c cu_drive_load; the preset's voice mode), Desert Island's mix (fx_smooth, voice_fade_steal, Output Clean, MASTER
  * 2047), one of the scenarios below on a 4-, 5- or 6-note chord at a root and a velocity. Each run in a fork()ed child.
  * Looked at: the dry mix before the master (fx.c mix_l / mix_r: linear, 32768 = full scale at MASTER's top):
  *   jump   a sample-to-sample step above FLOOR that is at least 4 times the largest step the signal itself makes
@@ -35,7 +35,7 @@
 #define FELUCCA_CZ 1
 #define FELUCCA_QUAD 1
 #ifndef FM6_POLY
-#define FM6_POLY 8               /* as choralroot.c */
+#define FM6_POLY 8               /* as desert-island.c */
 #endif
 #define main hostsim_main
 #include "hostsim.c"

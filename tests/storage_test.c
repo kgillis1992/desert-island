@@ -47,10 +47,10 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
     }
     return 0;
 }
-#define FELUCCA_CZ 1                   /* (ChoralRoot's map: the session and the favourites exist; storage.c without
+#define FELUCCA_CZ 1                   /* (Desert Island's map: the session and the favourites exist; storage.c without
                                         * core.h here) */
 #define FELUCCA_QUAD 1
-#define ST_AHEAD 1                     /* ChoralRoot's erase ahead (choralroot.c sets it) */
+#define ST_AHEAD 1                     /* Desert Island's erase ahead (desert-island.c sets it) */
 #include "../firmware/src/storage.c"
 
 /* 74eae04's writer, word for word (0.22's first builds and everything before them: one erase a save): what an OLDER

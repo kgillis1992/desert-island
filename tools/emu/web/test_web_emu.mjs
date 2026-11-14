@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Headless checks of the browser emulator (node >= 20, no browser needed for the functional part):
 //   node tools/emu/web/test_web_emu.mjs [--no-native] [--no-page]
-// 1. build/emu-web/choralroot.wasm instantiated with the worklet's stub imports: boots, draws, plays a script of
+// 1. build/emu-web/desert-island.wasm instantiated with the worklet's stub imports: boots, draws, plays a script of
 //    tools/emu/scripts (cr_dmaj.txt: MAJ + D4, KNOB 1, MAJ + M7 + D4) through the same exports the worklet uses,
 //    checks its LED expectations, the sound, the chord screen, the MIDI out, the flash dirty counter, the speed.
 // 2. Determinism against the native emulator: build/host/emu --headless on the same script (shots removed) with
@@ -27,7 +27,7 @@ const ok = (c, msg) => { console.log(`  ${c ? "ok  " : "FAIL"}  ${msg}`); if (!c
 // ---------------------------------------------------------------- the module, as worklet.js loads it ---
 let stdout = "";
 async function load() {
-  const bytes = fs.readFileSync(path.join(OUT, "choralroot.wasm"));
+  const bytes = fs.readFileSync(path.join(OUT, "desert-island.wasm"));
   let mem;
   const wasi = {
     clock_time_get: (id, prec, out) => { new DataView(mem.buffer).setBigUint64(out, 0n, true); return 0; },
@@ -169,7 +169,7 @@ function runScript(ex, events, log) {
 const rms = (pcm) => Math.sqrt(pcm.reduce((s, v) => s + (v / 32768) ** 2, 0) / Math.max(1, pcm.length));
 
 // ===================================================================================================== 1 ===
-console.log("browser emulator: build/emu-web/choralroot.wasm");
+console.log("browser emulator: build/emu-web/desert-island.wasm");
 const ex = await load();
 console.log(`  version: ${(() => { const m = new Uint8Array(ex.memory.buffer, ex.web_version()); return Buffer.from(m.subarray(0, m.indexOf(0))).toString(); })()}`);
 const w0 = ex.web_lcd_writes();

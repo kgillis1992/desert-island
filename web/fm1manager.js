@@ -113,11 +113,11 @@ export function managerNotesSummary(notes, firmware = "", many = true) {
     const k = MG_DOWN.find(([re]) => re.test(n));
     if (k) counts.set(k[1], (counts.get(k[1]) || 0) + 1); else other++;
   }
-  const v6 = !other, fw = /ChoralRoot\s+\d+\.\d+/i.exec(String(firmware || ""));
+  const v6 = !other, fw = /(?:ChoralRoot|Desert Island)\s+\d+\.\d+/i.exec(String(firmware || ""));
   const what = [...counts].map(([k, c]) => (many ? `${k} (${c})` : k));
   if (other) what.push(many ? `other changes (${other})` : "other changes");
-  return ` Your FM-1 runs ${fw ? fw[0] : "an older ChoralRoot"}, so ${many ? "these were written without" : "it was written without"} ` +
-    `what it cannot play: ${what.join(", ")}. Install ${v6 ? "0.29 or later" : "the newest ChoralRoot"} and place again for the whole sound.`;
+  return ` Your FM-1 runs ${fw ? fw[0] : "an older Desert Island"}, so ${many ? "these were written without" : "it was written without"} ` +
+    `what it cannot play: ${what.join(", ")}. Install ${v6 ? "0.29 or later" : "the newest Desert Island"} and place again for the whole sound.`;
 }
 // several sounds (a pack): each as a new sound (added, or back over its factory position when the file names one); stops at the last free slot (-> placed, skipped counts)
 export function managerPlaceAll(objs, sounds, opts = {}) {
@@ -407,7 +407,7 @@ export function makePack(files, { name = "My sounds", author = "", created = new
   return { format: PACK_FORMAT, version: 1, name, author, created, licence: null, sounds };
 }
 export const packFileName = (name, created = new Date()) =>
-  `choralroot-pack-${String(name).replace(/[^A-Za-z0-9-]/g, "_")}-${created.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
+  `desert-island-pack-${String(name).replace(/[^A-Za-z0-9-]/g, "_")}-${created.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
 // every user record on the device as one pack (pool order: engine by engine)
 export function userSoundsPack(objs, opts = {}) {
   const pools = managerPools(objs, { empty: false }), files = [];
@@ -438,10 +438,10 @@ export function keepLoop(objs, slot, { firmware = null, created } = {}) {
   return { format: LOOP_FORMAT, version: 1, firmware, created: created || new Date().toISOString(), slot, sig: h.sigName,
     len: h.len, ppqn: h.ppqn, bars: h.bars, nlayers: h.nlayers, nev: h.nev, data: mgB64(bytes) };
 }
-export const loopFileName = (slot, created = new Date()) => `${LOOP_FORMAT}-${slot}-${created.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
+export const loopFileName = (slot, created = new Date()) => `desert-island-loop-${slot}-${created.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
 export function readLoopFile(file) {
   if (typeof file === "string") { try { file = JSON.parse(file); } catch (_) { throw new Error("Not a loop file (not JSON)"); } }
-  if (!file || file.format !== LOOP_FORMAT) throw new Error("Not a ChoralRoot loop file");
+  if (!file || file.format !== LOOP_FORMAT) throw new Error("Not a Desert Island loop file");
   if (file.version !== 1 || typeof file.data !== "string") throw new Error("Unsupported loop file");
   const bytes = mgUnB64(file.data), h = loopHeader(bytes);
   if (!h || !h.valid || bytes.length > 3664) throw new Error("The loop file's record is not a valid loop");
@@ -469,7 +469,7 @@ export async function readManagerObjects(request, onProgress = () => {}) {
   const manifest = bkManifest(await request([BACKUP_CMD.LIST, []], { timeout: 3000, retries: 0 }));
   const listed = new Map(manifest.map((o) => [o.id, o]));
   const pool = POOL_IDS.some((id) => listed.has(id));   // (0.22: the sound pool; the legacy objects are not listed then)
-  if (!pool && [6, 7, 9, 10, 11, 12, 13].some((id) => !listed.has(id))) throw new Error("This firmware does not hold ChoralRoot's user sounds (ChoralRoot needed)");
+  if (!pool && [6, 7, 9, 10, 11, 12, 13].some((id) => !listed.has(id))) throw new Error("This firmware does not hold Desert Island's user sounds (Desert Island needed)");
   const want = MANAGER_IDS.filter((id) => (pool ? !SOUND_IDS.includes(id) : !POOL_IDS.includes(id)));
   const ids = want.filter((id) => listed.has(id)), objs = new Map(want.map((id) => [id, mgEmpty()]));
   const total = ids.reduce((n, id) => n + listed.get(id).size, 0); let done = 0;
@@ -590,7 +590,7 @@ export function libraryItemsFromDnSyx(name, bytes) {
 export const isDnsndName = (name) => /\.(dnsnd|dn2pst|dn2snd)$/i.test(name);
 export function readPack(pack) {
   if (typeof pack === "string") pack = JSON.parse(pack);
-  if (!pack || pack.format !== PACK_FORMAT || pack.version !== 1 || !Array.isArray(pack.sounds)) throw new Error("Not a ChoralRoot pack");
+  if (!pack || pack.format !== PACK_FORMAT || pack.version !== 1 || !Array.isArray(pack.sounds)) throw new Error("Not a Desert Island pack");
   for (const s of pack.sounds) readSoundFile(s);
   return pack.sounds;
 }
@@ -642,8 +642,8 @@ export class LibraryStore {
   async remove(key) { await this.open(); if (this.db) return this.tx("readwrite", (s) => s.delete(key)); this.mem.delete(key); }
 }
 
-// ---- audition. ChoralRoot answers no editor command (PRESET 8, UP_LOAD 20: no reply, docs EDITOR_PROTOCOL.md
-// "ChoralRoot: backup and restore"); what it takes over MIDI is a program change: on the chord channel the position in
+// ---- audition. Desert Island answers no editor command (PRESET 8, UP_LOAD 20: no reply, docs EDITOR_PROTOCOL.md
+// "Desert Island: backup and restore"); what it takes over MIDI is a program change: on the chord channel the position in
 // the chord part's CURRENT engine's pool (0 INIT), on the bass channel 0 OFF then position + 1 (cr_ui.c
 // cu_midi_poll). So a row is auditioned by its pool position, which plays that row only when the unit is on its engine.
 export const AUDITION_NOTE = "The FM-1 takes a program change as a position in its current engine's pool: set the FM-1 to this engine (OPT + PRESETS) to hear this row.";
@@ -651,7 +651,7 @@ export function auditionMessages(row, { bass = false } = {}) {
   if (!row || row.pos === undefined) return [];
   return bass ? [[0xC1, Math.min(127, row.pos + 1)]] : [[0xC0, Math.min(127, row.pos)]];
 }
-// SysEx 76 SELECT (ChoralRoot, firmware in progress 2026-10-10): part (0 chord, 1 bass), engine, pool position -> rc (0 ok,
+// SysEx 76 SELECT (Desert Island, firmware in progress 2026-10-10): part (0 chord, 1 bass), engine, pool position -> rc (0 ok,
 // 1 bad engine, 2 bad position, 3 busy): the part switches to that engine and loads the position live. An older firmware
 // does not answer: -> {unsupported: true} (the page falls back to the program change)
 export const SELECT_CMD = 76;
@@ -728,11 +728,11 @@ export function simObjects(count = 6, pool = false) {   // (pool: the 0.22 sound
 // ---- several FM-1s (docs/DEVICE-MANAGER.md "Several FM-1s", docs/INSTALL-COMPAT.md): the manager opens one, by its unit ID
 // the port pairs whose name holds `port`: each input with the output of its name, the k-th input of a name with the
 // k-th output of it (two FM-1s may have ports of one name) -> [{input, output}]
-// the port names an FM-1 running ChoralRoot can have (GitHub issue 32): the firmware's own "ChoralRoot FM-1", and the
+// the port names an FM-1 running Desert Island can have (GitHub issue 32): the firmware's own "Desert Island FM-1", and the
 // name macOS keeps for a USB device it saw first with another firmware ("FM-1": CoreMIDI remembers a device's name by its
 // location, so a unit updated from the stock firmware, or swapped for another FM-1 on the same port, keeps it); the
-// page then asks the INFO it needs and refuses anything that does not answer as ChoralRoot (deviceInfo)
-export const MANAGER_PORT_RE = /choralroot|fm-1|felucca|sloop|melodee/i;
+// page then asks the INFO it needs and refuses anything that does not answer as Desert Island (deviceInfo)
+export const MANAGER_PORT_RE = /choralroot|desert island|fm-1|felucca|sloop|melodee/i;
 export function managerPorts(access, port) {
   const hit = (n) => (port instanceof RegExp ? port.test(n) : n.includes(port));
   const live = (m) => [...m.values()].filter((p) => p.name && hit(p.name) && p.state !== "disconnected");
@@ -751,7 +751,7 @@ export function pickUnit(units, { remembered = null, ask = () => null } = {}) {
   const known = remembered && units.find((u) => u.unitId === remembered);
   if (known) return known;
   if (units.length === 1 && !remembered) return units[0];
-  const lines = units.map((u, k) => `${k + 1}   ${u.unitId ? "unit ID " + u.unitId : "no unit ID"}   ${u.version || "no answer (not ChoralRoot?)"}`);
+  const lines = units.map((u, k) => `${k + 1}   ${u.unitId ? "unit ID " + u.unitId : "no unit ID"}   ${u.version || "no answer (not Desert Island?)"}`);
   const head = remembered && !units.some((u) => u.unitId === remembered)
     ? `The FM-1 with unit ID ${remembered} is not connected. ` : "";
   const a = ask(`${head}${units.length === 1 ? "One FM-1 is" : `${units.length} FM-1s are`} connected. Which one should the device ` +

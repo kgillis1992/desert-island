@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """What a function costs on the unit, from the build's own disassembly: its size and every loop's body.
 
-    ./build.sh && python3 tools/fx_loops.py build/choralroot.dis xd_run xr_run xf_up xf_down xf_block
+    ./build.sh && python3 tools/fx_loops.py build/desert-island.dis xd_run xr_run xf_up xf_down xf_block
 
 A loop is a backward branch: its body's instructions, how many touch memory, how many multiply. Times the loop's
 passes a half (128 frames: 128 for the delay, 64 for the reverb at its half rate) and divided by ~205 (the unit's

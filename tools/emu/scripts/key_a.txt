@@ -1,4 +1,4 @@
-# The power-on screen (ChoralRoot's idle stripes), then the root key A (D4) held 300 ms: its LED lit, sound out.
+# The power-on screen (Desert Island's idle stripes), then the root key A (D4) held 300 ms: its LED lit, sound out.
 # sh tools/emu/test.sh runs it:  build/host/emu --headless --script tools/emu/scripts/key_a.txt --frames 80
 wait 500
 expect silence              # nothing sounds at power-on

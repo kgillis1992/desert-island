@@ -109,9 +109,9 @@ set -- $(gn "$G3" 5)
     ok "the relaunch: as last SAVED (137 BPM, the tonic D), with the Options as they were left (Advanced, LEDs Stock)" \
     || bad "manual run 4: $(gk "$G4" 1) / $(gs "$G4" 1)"
 
-# a fresh unit's Play Style (the owner's unit came up Advanced): run 1's flash (Advanced saved in a ChoralRoot record)
+# a fresh unit's Play Style (the owner's unit came up Advanced): run 1's flash (Advanced saved in a Desert Island record)
 # made into what another firmware leaves: (a) a Felucca / Melodee PER4 settings object, the same fields without
-# ChoralRoot's block (settings_persist.c: magic PER4, 192 bytes shorter), (b) the settings sectors erased (0xFF: no
+# Desert Island's block (settings_persist.c: magic PER4, 192 bytes shorter), (b) the settings sectors erased (0xFF: no
 # record; what SAFE MODE's Flash Data leaves, test_cr.sh). Both power on with the defaults: Simple, 120 BPM
 P4=$OUT/persist_per4_flash.bin
 ER=$OUT/persist_erased_flash.bin
@@ -141,7 +141,7 @@ print(n)" "$FLASH" "$P4" "$ER")
 "$EMU" --headless --flash "$ER" --script "$S/persist_check.txt" >"$OUT/persist_erased.log" 2>&1 || bad "erased run: exit status"
 [ "${n4:-0}" -ge 1 ] && [ "$(st "$OUT/persist_per4.log")" = 0 ] && [ "$(bpm "$OUT/persist_per4.log")" = 120 ] &&
     grep -q "record: defaults" "$OUT/persist_per4.log" &&
-    ok "a Felucca PER4 settings record (no ChoralRoot block, $n4 copies): the defaults: Play Style Simple, 120 BPM" \
+    ok "a Felucca PER4 settings record (no Desert Island block, $n4 copies): the defaults: Play Style Simple, 120 BPM" \
     || bad "PER4 record: $n4 copies, style $(st "$OUT/persist_per4.log") bpm $(bpm "$OUT/persist_per4.log")"
 [ "$(st "$OUT/persist_erased.log")" = 0 ] && [ "$(bpm "$OUT/persist_erased.log")" = 120 ] && grep -q "record: defaults" "$OUT/persist_erased.log" &&
     ok "the settings sectors erased (no record): the defaults: Play Style Simple, 120 BPM" \
@@ -209,7 +209,7 @@ favs = pa[fav:cr] == pb[fav:cr]
 record = pa[cr:] != pb[cr:] and pb[cr:cr + 4] == b'CRS1'
 print(int(outside), int(panel), int(favs), int(record), fav - 4 - 16)" "$OUT/persist_reset_before.bin" "$RF")
 [ "$(echo "$kept" | cut -d' ' -f1-4)" = "1 1 1 1" ] &&
-    ok "the flash: everything outside the settings object and the session byte for byte as before the reset (saved sounds, patches, banks, loops); in it the panel calibration table ($(echo "$kept" | cut -d' ' -f5) B) and the favourites unchanged, the ChoralRoot record rewritten" \
+    ok "the flash: everything outside the settings object and the session byte for byte as before the reset (saved sounds, patches, banks, loops); in it the panel calibration table ($(echo "$kept" | cut -d' ' -f5) B) and the favourites unchanged, the Desert Island record rewritten" \
     || bad "the reset touched more than the record (outside, panel, favourites, record): $kept"
 
 # the VA patch store (firmware/src/va_store.c, docs/VA.md): run 1 edits a VA sound's patch on its deep page and saves
@@ -408,7 +408,7 @@ grep -q '^picker: open part 0 ' "$OUT/persist_roots_2.log" && ! grep -q '^engine
     ok "roots run 2: the picker's roots still play after a relaunch (D4 sounded, no engine switch): $OUT/persist_roots.ppm" \
     || bad "roots run 2: $(grep '^picker: open' "$OUT/persist_roots_2.log")"
 
-# Options > Hold Time alone (Felucca's HOLD, the record's `bold`: outside ChoralRoot's block, watched by the poll as
+# Options > Hold Time alone (Felucca's HOLD, the record's `bold`: outside Desert Island's block, watched by the poll as
 # cr_settings.c crs_hold_seen): run 1 sets 600 ms and nothing else, saved once; run 2 (the same file) opens Options on
 # Hold Time: 600 ms on every frame (the UI log's item / value), nothing saved again
 HFLASH=$OUT/persist_hold_flash.bin
@@ -680,7 +680,7 @@ want_f="on 0 amt 35 45 25 2 sends 0 0 0 18 bass-send 8"
     ok "Options > Reset Settings from FM TONE on both parts: a new unit's sounds, no drive anywhere" \
     || bad "FM TONE drive, the reset: $(qd "$Q2" 5) / $(dl "$Q2" 'session chord:' 5)"
 # Felucca's SPEAKER setting left behind (0.19, docs/AUDIO-QUALITY.md "Left behind"): a unit that ran Felucca with
-# MENU > SPEAKER at LOWCUT or BASS+ kept that master stage under ChoralRoot, which has no control for it. A ChoralRoot
+# MENU > SPEAKER at LOWCUT or BASS+ kept that master stage under Desert Island, which has no control for it. A Desert Island
 # settings object with the field at 2 (BASS+), and a Felucca PER4 object with it at 1 (LOWCUT): both power on with the
 # stage off, and the next write of the object stores 0
 LCF=$OUT/persist_lowcut_flash.bin
@@ -703,7 +703,7 @@ lc() { LC_ALL=C grep -a '^  master:' "$1" | tail -1 | sed 's/.*lowcut //'; }
     || bad "lowcut after a save: flash $(python3 tools/emu/seed_lowcut.py "$LCF"), $(lc "$OUT/persist_lowcut_3.log")"
 "$EMU" --headless --flash "$LC4" --script "$S/persist_check.txt" >"$OUT/persist_lowcut_4.log" 2>&1 || bad "lowcut run 4: exit status"
 [ "${n4:-0}" -ge 1 ] && [ "$(lc "$OUT/persist_lowcut_4.log")" = "0/0 found 1" ] && grep -q "record: defaults" "$OUT/persist_lowcut_4.log" &&
-    ok "a Felucca PER4 object with SPEAKER at LOWCUT ($n4 copies): found, held off; ChoralRoot's defaults" \
+    ok "a Felucca PER4 object with SPEAKER at LOWCUT ($n4 copies): found, held off; Desert Island's defaults" \
     || bad "lowcut 1 in a PER4 object: $n4 copies, $(lc "$OUT/persist_lowcut_4.log")"
 # ---- the session and a removed trim row (0.19, docs/CZ1.md "Level"): a part's trim is its sound's in THIS firmware's
 # table (cr_bank.c CB_TRIM), not what the session held. Run 1 (trim_set.txt, a fresh flash): CZ-1 BRASS 1 on the chord

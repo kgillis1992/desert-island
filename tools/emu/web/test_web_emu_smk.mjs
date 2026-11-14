@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Headless checks of the SMK-37 browser emulator (node >= 20; no browser for the functional part):
 //   node tools/emu/web/test_web_emu_smk.mjs [--no-page]
-// 1. build/emu-web-smk37/choralroot-smk37.wasm (sh tools/emu/web/build_web.sh) instantiated with the worklet's stub
+// 1. build/emu-web-smk37/desert-island-smk37.wasm (sh tools/emu/web/build_web.sh) instantiated with the worklet's stub
 //    imports: boots and draws; MAJ's pad and C4 held: the chord C major sounds (notes 60 64 67), the screen's chord
 //    name is "C M", the pad lights; a key struck soft and loud goes out at a lower and a higher velocity (the keys' two
 //    contacts through the factory curve, hal/smk_input.h, Key Touch Dynamic); K1 turns the volume down; SCALE (KEY)
@@ -27,7 +27,7 @@ let fails = 0;
 const ok = (c, msg) => { console.log(`  ${c ? "ok  " : "FAIL"}  ${msg}`); if (!c) fails++; return c; };
 
 async function load() {
-  const bytes = fs.readFileSync(path.join(OUT, "choralroot-smk37.wasm"));
+  const bytes = fs.readFileSync(path.join(OUT, "desert-island-smk37.wasm"));
   let mem;
   const out = { text: "" };
   const wasi = {
@@ -73,7 +73,7 @@ const noteOns = (pkts) => pkts.filter((p) => (p & 15) === 9 && ((p >>> 8) & 0xf0
 const FS = 44100, ms = (t) => Math.round((t * FS) / 1000);
 
 console.log("the module (SMK-37)");
-if (!ok(fs.existsSync(path.join(OUT, "choralroot-smk37.wasm")), "build/emu-web-smk37/choralroot-smk37.wasm (sh tools/emu/web/build_web.sh)")) process.exit(1);
+if (!ok(fs.existsSync(path.join(OUT, "desert-island-smk37.wasm")), "build/emu-web-smk37/desert-island-smk37.wasm (sh tools/emu/web/build_web.sh)")) process.exit(1);
 async function run(script) {                  // the chord: MAJ's pad, then C4; returns what the checks need
   const d = await load();
   const { ex } = d;

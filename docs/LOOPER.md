@@ -1,4 +1,4 @@
-# ChoralRoot FM-1 — the looper
+# Desert Island FM-1 — the looper
 
 `firmware/src/cr_loop.[ch]` (portable C99, no libc, no allocation; host tests `tests/cr_loop_test.c`), driven by
 `cr_out.c` in the audio ISR and by `cr_ui.c` (gestures, screens, LEDs, flash slots). Grid reference:
@@ -220,7 +220,7 @@ depended on Quantize beyond the step's size. `tools/emu/scripts/cr_loop_stepfaul
 ## The PLAY menu (`cr_ui.c cu_loopmenu`, `CR_K_LOOPMENU`)
 
 LOOP held past HOLD_MS opens it and locks it (OCT- / OCT+ / HOME / LOOP held again close it; a LOOP tap still plays /
-stops; in step entry OCT+ is a rest and OCT- a step back). Mock-ups: `design/choralroot-fm1-looper-screens.png`
+stops; in step entry OCT+ is a rest and OCT- a step back). Mock-ups: `design/desert-island-fm1-looper-screens.png`
 (generator `make_looper_mockups.py`; drawn before 0.18: its knob row is the one of 0.17).
 
 | control | what |
@@ -269,7 +269,7 @@ layers, below PANIC.
 
 Orchid's red ring runs round the edge only where the loop is the whole screen — the count-in and the undo screen
 (calibration uses it too, as its progress). Every other loop state lives in a small **corner dial** in the top line
-(`design/choralroot-fm1-loop-screens.png`, states 2-7 and 9a-9c; 2026-10-09: before, REC armed drew the ring round
+(`design/desert-island-fm1-loop-screens.png`, states 2-7 and 9a-9c; 2026-10-09: before, REC armed drew the ring round
 every screen, layer, picker and popup until the take ended): a 16 px dial at the right end, the top line's right text
 ("Oct +1", "Arp", "ready", "2.3", "Dub 3.2") moved left of it. Its looks (`cr_draw.c cr_dial`, `cr_screen_t.dial_mode`):
 
@@ -615,7 +615,7 @@ and is when its slot is left), `test_cr.sh` (`cr_save_hold.txt`: SAVE held saves
 SAVE held while playing waits for the stop).
 
 Flash: storage.c's commit record and A/B copies (its hooks, header and CRC; `storage.c` unedited), on user
-sample slot 3's 80 KiB (0xC8000..0xDBFFF; ChoralRoot has no SAMPLE engine (`FELUCCA_SAMPLE 0`) and its backup no
+sample slot 3's 80 KiB (0xC8000..0xDBFFF; Desert Island has no SAMPLE engine (`FELUCCA_SAMPLE 0`) and its backup no
 sample objects, so nothing else writes it; a Felucca build's `eng_sample.c` ignores non-sample data): slot k copy c at `0xC8000 + (2k + c) * 4 KiB`, header type `0x4C30 + k`. Payload (little-endian):
 
 ```

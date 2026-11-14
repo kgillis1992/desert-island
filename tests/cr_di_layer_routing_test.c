@@ -2,13 +2,13 @@
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
 /* Host test of Desert Island's separate chord and lead note output (firmware/src/cr_out.c: the layers beside the
  * engine's three streams), on the firmware as the emulator builds it: the sound side through tests/hostsim.c
- * (HOST_CR_OUT), the engine, cr_out.c and the input module as choralroot.c includes them; the layers driven directly
+ * (HOST_CR_OUT), the engine, cr_out.c and the input module as desert-island.c includes them; the layers driven directly
  * and through a cr_di_input_t wired to them.
  *   sh tests/run_cr_tests.sh
  *
  * What is checked, and why each one can fail:
  *  1. the default: the two outputs separate (chord keys on the chord part, lead keys on the second part), MIDI off,
- *     nothing sounding, and the streams' own routing table untouched. ChoralRoot's behaviour is what it was;
+ *     nothing sounding, and the streams' own routing table untouched. Desert Island's behaviour is what it was;
  *  2. separate outputs: the same pitch on both layers is two notes, on two parts, that end separately;
  *  3. ownership: a repeated note-on is no retrigger; two layers on one part and one note start the part's voice once
  *     and end it when the last of them lets go; a note-off for a note not held does nothing;
@@ -23,7 +23,7 @@
  *     a note above 127 is masked. */
 
 #define CR_DESERT_ISLAND 1
-#define HOST_CR_OUT 1                                /* as choralroot.c: cr_out.c's events_block (below) */
+#define HOST_CR_OUT 1                                /* as desert-island.c: cr_out.c's events_block (below) */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main

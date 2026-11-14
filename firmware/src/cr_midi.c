@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: MIDI in, the pure part (no firmware state; tests/cr_midi_test.c). cr_out.c includes it and does
+/* Desert Island FM-1: MIDI in, the pure part (no firmware state; tests/cr_midi_test.c). cr_out.c includes it and does
  * the plumbing (docs/INTEGRATION.md section 2):
  *   crm_clock_*   the clock-in tempo follower: 24 PPQN pulses (ms stamps) -> BPM 20..300, averaged over four beats
- *   crm_map       a channel message on the CHORD / BASS channels -> what ChoralRoot does with it
+ *   crm_map       a channel message on the CHORD / BASS channels -> what Desert Island does with it
  *   crm_cc_*      the CCs on the sounds' parameters (Options > MIDI CC; docs/MANUAL.md section 15 "MIDI in"): which
  *                 CCs, the editor's blocks, the 0..127 scaling both ways, the echo guard (HISTORY 3y269) */
 #include <stdint.h>

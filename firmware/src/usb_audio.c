@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
- * ChoralRoot changes (the PCM16-only capture, SAFE MODE, the console's presentation, the playback function removed;
+ * Desert Island changes (the PCM16-only capture, SAFE MODE, the console's presentation, the playback function removed;
  * 0.19: the second rate, 48 kHz, chosen by the host's SET_CUR as in SLOOP 2.5 / Felucca 1.1.5)
  * Copyright (C) 2026 ChoralRoot FM-1 contributors */
 /* Melodee's usb_audio.c (Melodee 0.11.1). USB0 full-speed isochronous service, included by usb.c after the SIE
@@ -8,7 +8,7 @@
  * The AC79 usb_phy.h defines bit 14 as ISOCHRONOUS in TX/RX CSR. As in the
  * SDK and the MIDI endpoints, MaxP is written as 0xFF and TX bit 13 (direction)
  * stays clear: an exact MaxP turns on double packet buffering, and then every
- * other OUT packet never reaches its buffer (Melodee's playback; ChoralRoot
+ * other OUT packet never reaches its buffer (Melodee's playback; Desert Island
  * has the recording only). All SIE access stays in TIMER5, including
  * SET_INTERFACE and reset handling; register access goes through
  * hal/fm1_usb.h. */

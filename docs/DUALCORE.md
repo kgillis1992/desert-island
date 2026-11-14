@@ -24,7 +24,7 @@ was written). What the new default means, and for whom:
 The owner, 2026-10-13: "lets add option for single-core to the installer in-case users have dual-core issues."
 Melodee (another FM-1 firmware) found that on some FM-1s the second core misreads shared memory and those units
 crash; it ships a Standard (dual-core) and a Single core package, and its installer offers Single core under
-Advanced / Hardware fallback. ChoralRoot does the same from 0.22:
+Advanced / Hardware fallback. Desert Island does the same from 0.22:
 
 - **`choralroot-X.Y.fwsc`, Standard**: as above (Dual Core an Option, On by default).
 - **`choralroot-X.Y-1core.fwsc`, Single core**: the same firmware built with **`CR_SINGLE_CORE=1`**. Core 1 is
@@ -35,11 +35,11 @@ Advanced / Hardware fallback. ChoralRoot does the same from 0.22:
   package"); KNOB 1 changes nothing there, so the record keeps what it held for the Standard package. Reset Settings
   says no "restart". Nothing else differs: the same identity (FM-1_920), the same settings, session, favourites,
   sounds, loops and backup formats (`CR_SINGLE_CORE` appears only in `cr_cpu1.h`, `cr_ui.c`, `cr_ui.h`).
-- **The version** reads **`ChoralRoot X.Y 1-core`** on the splash, in Options > Version and over SysEx (INFO: what
+- **The version** reads **`Desert Island X.Y 1-core`** on the splash, in Options > Version and over SysEx (INFO: what
   `fm1_install.py --info`, the installer and the device manager read). A word after a space, so every parser that
-  reads the first word after "ChoralRoot" (the installer's `unitVersion`, `fm1ota.js classifyFirmware`,
+  reads the first word after "Desert Island" (the installer's `unitVersion`, `fm1ota.js classifyFirmware`,
   `fm1backup.js backupFamily`, `fm1_install.py classify_firmware` / `family`, `cz_pop_check.py`) sees the version
-  and the family unchanged; the installer shows it as "ChoralRoot X.Y (single core)".
+  and the family unchanged; the installer shows it as "Desert Island X.Y (single core)".
 
 **When to use it**: an FM-1 that crashes, freezes or restarts with Standard (with Dual Core On), especially one that
 does so before Options can be reached. The installer offers it under **Advanced > Hardware fallback** for a release
@@ -56,13 +56,13 @@ standard build's but `.bss` is about 3 KB smaller); `./build.sh --release X.Y` b
 
 **What core 1 runs** (0.22): the bass part's render, as since 0.15, and, with P5 on the chord part, a share of the
 chord part's voices: at most four P5 voices a core, eight on the chord part (docs/PROPHET.md "Voices", "Two cores,
-eight voices"). With Dual Core Off, or core 1 not running, ChoralRoot runs on one core, as the stock firmware does,
+eight voices"). With Dual Core Off, or core 1 not running, Desert Island runs on one core, as the stock firmware does,
 with the shared budget of 8 voices (P5: four, and a P5 bass one).
 
-The FM-1's chip (JieLi AC79 / WL82) has two pi32v2 cores. With Dual Core On, ChoralRoot starts the second one at
+The FM-1's chip (JieLi AC79 / WL82) has two pi32v2 cores. With Dual Core On, Desert Island starts the second one at
 power-on and, in every audio block, hands it the BASS part's render (part 1) while core 0 renders the CHORD part
 (part 0). With core 1 alive each of the two parts has its own voice budget: 8 voices (16 units: FM6 16) for the chord
-part and the looper, 8 for the bass part. If core 1 does not answer, ChoralRoot runs on one core, with the shared
+part and the looper, 8 for the bass part. If core 1 does not answer, Desert Island runs on one core, with the shared
 budget of 8 voices, as it does with Dual Core Off.
 
 ## The bring-up (`firmware/hal/fm1_cpu1.{h,S}`)
@@ -124,7 +124,7 @@ allocation, stealing and the budget bookkeeping are done on core 0, before the h
 2. core 0 hands part 1's render to core 1 (`cr_c1_split = 1`, `cr_c1_run(c1_part1_job)`): `track_render_x(trk[1])`
    into `c1_buf` / `c1_side`;
 3. core 0 renders part 0 into `part_buf`, then waits (`fm1_cpu1_wait`, 8 ms at most);
-4. core 0 mixes part 0, part 1, then parts 2..3 (silent in ChoralRoot), the FX buses and the master, in the order of
+4. core 0 mixes part 0, part 1, then parts 2..3 (silent in Desert Island), the FX buses and the master, in the order of
    one core: **the samples are one core's, bit for bit**.
 
 What core 1 touches: `trk[1]` (its voices, its LFO value, its patch, P_E0..7 during an engine fade, its bend), its
@@ -133,7 +133,7 @@ engine's state (`eng_state[1]`, the engines' per-part arrays, FM6's second scrat
 scope, the FX buffers, the looper or the UI. Shared scratch found and split: FM6's operator buses (`fm6_core.c`),
 the modulation matrix's state (`mod.c`). Blocks that stay on core 0 alone (`c1_split_ok`): PHYS on part 0 (its render
 draws from the shared generator on a model change) and VOICE on both parts (one breath-noise generator): neither
-engine is in ChoralRoot's image since 0.18 (`FELUCCA_PHYS` / `FELUCCA_VOICE` 0), so every block splits.
+engine is in Desert Island's image since 0.18 (`FELUCCA_PHYS` / `FELUCCA_VOICE` 0), so every block splits.
 
 What runs where (0.22: with P5 on the chord part, part 0's render is shared: core 1's job is part 1's render and a
 share of part 0's voices, and core 0 renders the rest of them before it waits; docs/PROPHET.md "How a block is
@@ -279,7 +279,7 @@ updates) only with interrupts off; idle, core 1 runs from RAM. So the flash is n
 
 With core 1 alive (`cr_dualcore_active()`): part 1 has its own VBUDGET (16 units) and part 0 with parts 2..3 another;
 `voice_room` / `voice_alloc` count and steal only within the part's own budget. The chord part's budget is shared with
-the looper's loop voices, which play on part 0. The bass part is MONO in ChoralRoot (voice mode 1 whatever the preset),
+the looper's loop voices, which play on part 0. The bass part is MONO in Desert Island (voice mode 1 whatever the preset),
 so its budget matters for MIDI notes and the loop on the BASS channel. With core 1 off (the default: Options > Dual
 Core Off), failed or given up: the shared 16 units of all parts, as before (Felucca, `tests/regress.c`: `CR_CPU1 0`).
 
@@ -324,7 +324,7 @@ the rendering: with one shared budget of 8 voices the bass's voice counts agains
 releasing chord voice is given up a little sooner; in (j) the 9th voice is given up). One core's worst half stays
 under half the budget (43 % in (g)); on the emulator the bass job runs inline, so "On" there is still one core's block.
 
-What this says: ChoralRoot's bass part is MONO, so core 1's job is small (~50-70 us a half on average, up to ~260 in
+What this says: Desert Island's bass part is MONO, so core 1's job is small (~50-70 us a half on average, up to ~260 in
 (g)); the chord part is the big stage and stays on core 0. The win today is the budget (an 8-note chord and the bass
 both whole), not CPU: about 5-8 % of a half. A split that also moves part of the chord part (or the FX) to core 1
 would be the next step if the CPU is ever short.
@@ -578,7 +578,7 @@ is full: its count is one 7-bit byte; 35 on the branch that added it, appended a
 prints the reason in words), then (0.22, PEAK's values 70..78) **the last crash's record** (`hal/fm1_irq.h fm1_crash`,
 `.noinit`: what the crash screen shows for 4 s, kept until a power-off: `crash_count`, `crash_vec`, `crash_pc`,
 `crash_rets`, `crash_emu`, `crash_dbg`, `crash_uptime_ms`; `--debug` prints it as one line, with the PC to look up in
-`build/choralroot.dis`) and this boot's `boot_reset` (P3_RST_SRC bits 0..7, the core reset as bit 8) and `boot_stage`
+`build/desert-island.dis`) and this boot's `boot_reset` (P3_RST_SRC bits 0..7, the core reset as bit 8) and `boot_stage`
 (the breadcrumb the last reset left, in words): what a reporter could not tell us before (ChoralRootFM1#9 has no
 crash record). GEEK OUT: `c1 ok 123 · stk 1064 · rej 0`
 (and `· flt n` once there is a fault); given up: `c1 gave up · Options>Dual Core` (the switch; 30 of the
@@ -592,7 +592,7 @@ the record a crash beside core 1 leaves, then 72 RESTART's soft reset; `core1_fa
 list: it leaves Dual Core Off). Any other build answers "unsupported"
 (the byte 127) and `tools/core1_fault_test.py` refuses to run. `build.py` passes no arbitrary defines, so to build it
 set the default in `firmware/src/cr_cpu1.h` to 1 (`#define CR_CORE1_TEST 1`), `./build.sh`, keep the package
-(`build/choralroot-core1test.fwsc`), set it back to 0 and rebuild. The user runs it on the device, not the agents.
+(`build/desert-island-core1test.fwsc`), set it back to 0 and rebuild. The user runs it on the device, not the agents.
 
 Host tests: `tests/cr_cpu1_test.c` section 4 (the mailbox validation; the escalation's states and through the audio
 blocks, the rails never above 14 / 5; the boot rails On / Off; the rails' steps on a mock P33: one step a write, VDC14 first, never lower, capped at 14 / 5;

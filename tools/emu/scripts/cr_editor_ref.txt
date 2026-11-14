@@ -1,4 +1,4 @@
-# ChoralRoot: cr_editor_steps.txt without the knobs (the reference render: the same chord on the stored sound)
+# Desert Island: cr_editor_steps.txt without the knobs (the reference render: the same chord on the stored sound)
 wait 100                      # (+ 200 ms of the engine change below: the same timeline)
 btn GLO down
 wait 100

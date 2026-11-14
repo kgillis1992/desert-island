@@ -5,19 +5,19 @@
 // One file format ("felucca-backup" version 1) for every firmware that speaks the protocol; each firmware lists its
 // own objects (BACKUP_LIST) and a restore writes the objects of the file that the connected firmware lists:
 //   Felucca     0 the music now, 1 settings, 2..5 projects, 6 7 user preset banks, 8 the FM6 bank, 32..34 samples
-//   ChoralRoot  1 settings, 6 7 user sound banks, 8 the FM6 bank, 9 the VA patches, 10 11 the FM6 patches (user sounds
+//   Desert Island  1 settings, 6 7 user sound banks, 8 the FM6 bank, 9 the VA patches, 10 11 the FM6 patches (user sounds
 //               1-16, 17-32: voice + function settings), 12 13 the CZ-1 tones (user sounds 1-16, 17-32), 14..21 the
 //               CZ-1 banks A..H, 22 the FM TONE patches (0.14), 23 the favorites (0.22: the marks on sounds; a
 //               firmware before it does not list 23, so a restore there leaves it in the file), 40..49 loop slots (no samples: the
 //               all-synth firmware has no SAMPLE engine; ChoralRoot 0.1 archives with 32 33 restore without them)
-// so a Felucca archive restores its settings, banks and FM6 bank on ChoralRoot (its samples are reported skipped), and
-// a ChoralRoot archive those (its settings record cut back to Felucca's) on Felucca; the rest stays in the file.
+// so a Felucca archive restores its settings, banks and FM6 bank on Desert Island (its samples are reported skipped), and
+// a Desert Island archive those (its settings record cut back to Felucca's) on Felucca; the rest stays in the file.
 export const BACKUP_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 32, 33, 34];   // Felucca's archive (8: the FM6 patch bank)
 const BACKUP_IDS_V1 = BACKUP_IDS.filter((id) => id !== 8);              // Felucca before FM6, and its archives
 const idsOf = (n) => (n === BACKUP_IDS.length ? BACKUP_IDS : n === BACKUP_IDS_V1.length ? BACKUP_IDS_V1 : null);
 export const CR_LOOP_IDS = Array.from({ length: 10 }, (_, k) => 40 + k);
 export const CR_CZ_BANK_IDS = Array.from({ length: 8 }, (_, k) => 14 + k);
-export const CR_BACKUP_IDS = [1, 6, 7, 8, 9, 10, 11, 12, 13, ...CR_CZ_BANK_IDS, 22, 23, ...CR_LOOP_IDS];  // ChoralRoot's (9:
+export const CR_BACKUP_IDS = [1, 6, 7, 8, 9, 10, 11, 12, 13, ...CR_CZ_BANK_IDS, 22, 23, ...CR_LOOP_IDS];  // Desert Island's (9:
                                          // the VA patches, 10 11: the FM6 patches, 12 13: the CZ-1 tones, 14..21: the
                                          // CZ-1 banks, 22: the FM TONE patches, 23: the favorites, 40..49: loops)
 const KNOWN = new Set([...BACKUP_IDS, ...CR_BACKUP_IDS]);
@@ -84,7 +84,7 @@ const BK_RC = { 1: "Invalid archive object", 2: "Archive data failed validation"
 function bkCheck(rc) {
   if (rc) { const e = new Error(BK_RC[rc] || `Archive error ${rc}`); e.rc = rc; throw e; }
 }
-// BACKUP_LIST's reply -> [{id, size, crc}]: any firmware's list (distinct ids; Felucca's, ChoralRoot's or unknown ones)
+// BACKUP_LIST's reply -> [{id, size, crc}]: any firmware's list (distinct ids; Felucca's, Desert Island's or unknown ones)
 export function bkManifest(a) {
   if (a[0] !== 1) throw new Error("Unsupported archive protocol");
   bkCheck(a[1]);
@@ -155,7 +155,7 @@ export async function captureBackup(request, firmware, onProgress = () => {}) {
   const file = { format: "felucca-backup", version: 1, firmware, created: new Date().toISOString(), objects };
   readBackup(file); return file;
 }
-// the settings record across firmwares: ChoralRoot's (PER5) is Felucca's (PER4) + its own 192-byte block at the end
+// the settings record across firmwares: Desert Island's (PER5) is Felucca's (PER4) + its own 192-byte block at the end
 const PER4 = 0x50455234, PER5 = 0x50455235, CR_BLOCK = 192;
 function adaptObject(o, dev) {
   if (o.id !== 1 || !dev.size || o.size === dev.size || o.size !== dev.size + CR_BLOCK) return o;
@@ -220,9 +220,9 @@ export async function restoreBackup(request, file, onProgress = () => {}, opts =
   }
   return { ...archive, restored, skipped };
 }
-// the unit's ID in ChoralRoot's INFO reply (cr_backup.c CRB_INFO, docs/INSTALL-COMPAT.md "Several FM-1s"): after the
+// the unit's ID in Desert Island's INFO reply (cr_backup.c CRB_INFO, docs/INSTALL-COMPAT.md "Several FM-1s"): after the
 // version's NUL, Felucca's 7 bytes (no engines), the tagged fields (tag, length, value): 42 01 03, 43 01 03, then 49 08
-// and the ID's 8 hex digits -> "A1B2C3D4"; null without that tag (a ChoralRoot from before it, SAFE MODE)
+// and the ID's 8 hex digits -> "A1B2C3D4"; null without that tag (a Desert Island from before it, SAFE MODE)
 export function unitIdOf(a) {
   let p = a.indexOf(0);
   if (p < 0) return null;
@@ -232,7 +232,7 @@ export function unitIdOf(a) {
   }
   return null;
 }
-// INFO -> {version, family, unitId (ChoralRoot's, or null)}; null when the firmware does not answer (stock, an update loader)
+// INFO -> {version, family, unitId (Desert Island's, or null)}; null when the firmware does not answer (stock, an update loader)
 export async function deviceInfo(request) {
   let a;
   try { a = await request([BACKUP_CMD.INFO, []], { timeout: 1500, retries: 0 }); } catch (_) { return null; }
@@ -240,13 +240,13 @@ export async function deviceInfo(request) {
   const family = backupFamily(version);
   return { version, family, unitId: family === "choralroot" ? unitIdOf(a) : null };
 }
-// ChoralRoot: restart after a restore, so everything restored loads from flash (its settings wait for it)
+// Desert Island: restart after a restore, so everything restored loads from flash (its settings wait for it)
 export async function restartDevice(request) {
   const a = await request([BACKUP_CMD.RESTART, []], { timeout: 2000, retries: 0 });
   bkCheck(a[0]);
 }
 export const backupFileName = (firmware, date = new Date()) =>
-  `${backupFamily(firmware) === "other" ? "fm1" : backupFamily(firmware)}-backup-${date.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
+  `${({ other: "fm1", choralroot: "desert-island" })[backupFamily(firmware)] || backupFamily(firmware)}-backup-${date.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
 
 // Installer connection: no editor page or watcher owns this input simultaneously.
 export class BackupConnection {

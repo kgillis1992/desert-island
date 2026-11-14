@@ -240,18 +240,18 @@ ok(/manager_select|selectOnUnit/.test(readFileSync(join(HERE, "manager.html"), "
   const info = await deviceInfo(withId.request), old = await deviceInfo(makeSimFM1(new Map()).request);
   ok(info.unitId === "A1B2C3D4" && info.version === "ChoralRoot 0.22" && info.family === "choralroot" && old.unitId === null && old.version === "ChoralRoot 0.15",
      "deviceInfo: the unit's ID from INFO's tag 49 08 (a firmware before it: null; the version as before)");
-  const P = "ChoralRoot FM-1", port = (name, state = "connected") => ({ name, state });
+  const P = "Desert Island FM-1", port = (name, state = "connected") => ({ name, state });
   const ins = [port(P), port("IAC Bus 1"), port(P), port(P, "disconnected")], outs = [port("IAC Bus 1"), port(P), port(P)];
   const acc = { inputs: new Map(ins.map((x, i) => [i, x])), outputs: new Map(outs.map((x, i) => [i, x])) };
   const pairs = managerPorts(acc, P);
   ok(pairs.length === 2 && pairs[0].input === ins[0] && pairs[0].output === outs[1] && pairs[1].input === ins[2] && pairs[1].output === outs[2],
      "managerPorts: two FM-1s with ports of one name: two pairs, the k-th input with the k-th output (a disconnected port left out)");
   {   // issue 32: a Mac keeps the name it first saw for the device ("FM-1"): the manager's match takes it, and only FM-1 names
-    const ins2 = [port("FM-1"), port("IAC Bus 1"), port("ChoralRoot FM-1")], outs2 = [port("FM-1"), port("IAC Bus 1"), port("ChoralRoot FM-1")];
+    const ins2 = [port("FM-1"), port("IAC Bus 1"), port("Desert Island FM-1")], outs2 = [port("FM-1"), port("IAC Bus 1"), port("Desert Island FM-1")];
     const acc2 = { inputs: new Map(ins2.map((x, i) => [i, x])), outputs: new Map(outs2.map((x, i) => [i, x])) };
     const pairs2 = managerPorts(acc2, MANAGER_PORT_RE);
     ok(pairs2.length === 2 && pairs2[0].input === ins2[0] && pairs2[1].input === ins2[2] && !managerPorts(acc2, MANAGER_PORT_RE).some((p) => p.input === ins2[1]),
-       "managerPorts: MANAGER_PORT_RE takes \"FM-1\" (the name macOS kept) and \"ChoralRoot FM-1\", never IAC");
+       "managerPorts: MANAGER_PORT_RE takes \"FM-1\" (the name macOS kept) and \"Desert Island FM-1\", never IAC");
   }
   const A = { unitId: "A1B2C3D4", version: "ChoralRoot 0.22" }, B = { unitId: "0F0E0D0C", version: "ChoralRoot 0.22" }, C = { unitId: null, version: "ChoralRoot 0.21" };
   const asked = [];
@@ -276,7 +276,7 @@ ok(html.indexOf('id="lib"') < html.indexOf('id="dev"') && html.includes("Place �
   "page: Library left, FM-1 right (Place →, ← Keep), multi-select, drag and drop, the 30-sound simulator");
 ok(html.includes("managerPorts(midiAccess, PORT)") && html.includes("const PORT = MANAGER_PORT_RE") && html.includes("pickUnit(units, { remembered: unitId") && html.includes("unit ID ${unitId}"),
    "page: several FM-1s: the pairs of the port name, which one asked by its unit ID, the ID in the header");
-ok(html.includes('"ChoralRoot FM-1"') && html.includes("onstatechange") && html.includes('get("sim")') && html.includes('SIM_ARG === "1"') && html.includes('SIM_ARG === "pool"'), "page: the port name, hot-plug, ?sim=1, ?sim=pool");
+ok(html.includes('"Desert Island FM-1"') && html.includes("onstatechange") && html.includes('get("sim")') && html.includes('SIM_ARG === "1"') && html.includes('SIM_ARG === "pool"'), "page: the port name, hot-plug, ?sim=1, ?sim=pool");
 ok(html.includes('id="replace"') && html.includes('id="restore-factory"') && html.includes("replaceFactory(libSel(), devRows()[to].pos)"), "page: Replace factory, Restore factory order, several dropped onto a factory row");
 ok(!/<link\s/i.test(html) && !/src="http/.test(html), "page: no external assets");
 const strip = (src) => src.replace(/^export\s+/gm, "").replace(/^import .*?;\n/gm, "");
@@ -307,7 +307,7 @@ ok(site.includes('"manager.html"') && site.includes("fm1manager.js") && site.inc
   const s3 = new ManagerSession(back.request);
   await s3.read();
   ok(arc.firmware === "ChoralRoot 0.22 1-core" && r.restored.length > 0 && !r.skipped.length && sameObjs(s1.objs, s2.objs) && sameObjs(s1.objs, s3.objs) &&
-     backupFileName(info.version).startsWith("choralroot-backup-"),
+     backupFileName(info.version).startsWith("desert-island-backup-"),
      `1-core: its backup restores on the standard package (${r.restored.length} objects, none skipped) and back, every object the same`);
 }
 
@@ -396,7 +396,7 @@ ok(site.includes('"manager.html"') && site.includes("fm1manager.js") && site.inc
       ok(t.length < 260 && /runs ChoralRoot 0\.28/.test(t) && /own sends \(128\)/.test(t) && /DRIVE before the filter \(61\)/.test(t) &&
          /new filter types \(2\)/.test(t) && /Install 0\.29 or later/.test(t) && !/S5/.test(t) &&
          /it was written without .*own sends/.test(one) && managerNotesSummary([], "x") === "" &&
-         /other changes \(1\)\..*the newest ChoralRoot/.test(managerNotesSummary(["X: an LFO dest: none"], "ChoralRoot 0.21")),
+         /other changes \(1\)\..*the newest Desert Island/.test(managerNotesSummary(["X: an LFO dest: none"], "ChoralRoot 0.21")),
          "status line: 128 sounds' notes -> one summary line, counted per kind (" + t.length + " chars)");
     }
     const pa = managerPlaceAll(o0, [item, lib[1].file], { firmware: "ChoralRoot 0.22 (simulated)" });

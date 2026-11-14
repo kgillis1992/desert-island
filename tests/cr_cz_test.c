@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host test of ChoralRoot's CZ-1 (Melodee's engine, docs/CZ1.md) on the firmware as the emulator builds it
- * (tools/emu/emu_firmware.h: hostsim's sound side, the ChoralRoot UI, storage.c on emu_hal_fw.h's RAM NOR):
+/* Host test of Desert Island's CZ-1 (Melodee's engine, docs/CZ1.md) on the firmware as the emulator builds it
+ * (tools/emu/emu_firmware.h: hostsim's sound side, the Desert Island UI, storage.c on emu_hal_fw.h's RAM NOR):
  *   sh tests/run_cr_tests.sh
  * Checks: the engine's place (14, after the VA in the picker order), Casio's 64 tones (valid, A-1 BRASS 1 .. H-8
  * TYPHOON, the PRESETS names); every factory tone through the 144-byte blob and back, a bad blob = the init tone;

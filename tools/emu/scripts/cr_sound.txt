@@ -1,4 +1,4 @@
-# ChoralRoot: PRESETS +1: the sound meter, the next sound on part 0; then a chord (compared with cr_dmaj's)
+# Desert Island: PRESETS +1: the sound meter, the next sound on part 0; then a chord (compared with cr_dmaj's)
 wait 300
 knob PRESETS +1
 wait 300

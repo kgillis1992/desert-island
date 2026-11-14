@@ -3,7 +3,7 @@
 // fm1sounds.js (docs/SOUNDS.md) with synthetic objects: the slot table (valid / invalid records, matching and stale
 // blobs), export -> file -> import round trips, rename, delete, empty objects created with their headers, only the
 // changed objects written (the stores before the bank), the file checks, and the reads / writes against a simulated
-// ChoralRoot (busy retries, a refused commit that stops before the bank, a device that changes during the read).
+// Desert Island (busy retries, a refused commit that stops before the bank, a device that changes during the read).
 //   node web/test_sounds.mjs
 import { CR_BACKUP_IDS, BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc } from "./fm1backup.js";
 import { SOUND_IDS, ENGINE_NAMES, PATCH_SIZE, patchKindOf, parseSoundObjects, exportSound, soundFileName, readSoundFile,
@@ -110,7 +110,7 @@ ok(f1.format === "choralroot-sound" && f1.version === 1 && f1.firmware === "Chor
    f1.patch.kind === "va" && f1.patch.data === b64(blobs.va1), "export: U01 -> the file of the doc (record, VA patch)");
 ok(exportSound(src, 6).patch === null && exportSound(src, 4).patch === null, "export: no blob / no patch kind -> patch null");
 ok(throwsMsg(() => exportSound(src, 5), /U05 is empty/) && throwsMsg(() => exportSound(src, 33), /1\.\.32/), "export: an empty slot, slot 33 refused");
-ok(soundFileName(5, "MY PAD") === "choralroot-sound-U05-MY_PAD.json" && soundFileName(12, "a/b.c-d") === "choralroot-sound-U12-a_b_c-d.json",
+ok(soundFileName(5, "MY PAD") === "desert-island-sound-U05-MY_PAD.json" && soundFileName(12, "a/b.c-d") === "desert-island-sound-U12-a_b_c-d.json",
    "export: file names");
 const s1 = readSoundFile(JSON.stringify(f1));
 ok(same(s1.record, recs6[0]) && s1.name === "MY PAD" && s1.engine === 13 && s1.kind === "va" && same(s1.patch, blobs.va1), "file: JSON text -> record, name, patch");
@@ -215,7 +215,7 @@ ok(same(s1.record, recs6[0]) && s1.name === "MY PAD" && s1.engine === 13 && s1.k
   const good = exportSound(src, 1), j = (o) => JSON.stringify(o);
   const mut = (f) => { const o = JSON.parse(j(good)); f(o); return o; };
   ok(throwsMsg(() => readSoundFile(j({ format: "felucca-backup", version: 1, objects: [] })), /whole backup, not a sound file/), "file: a felucca-backup file -> a whole backup");
-  ok(throwsMsg(() => readSoundFile("{nope"), /not JSON/) && throwsMsg(() => readSoundFile(j({ format: "other" })), /Not a ChoralRoot sound file/) &&
+  ok(throwsMsg(() => readSoundFile("{nope"), /not JSON/) && throwsMsg(() => readSoundFile(j({ format: "other" })), /Not a Desert Island sound file/) &&
      throwsMsg(() => readSoundFile(mut((o) => { o.version = 2; })), /version 2/), "file: not JSON, another format, version 2");
   ok(throwsMsg(() => readSoundFile(mut((o) => { o.record = "@@@"; })), /record is not base64/), "file: bad base64");
   ok(throwsMsg(() => readSoundFile(mut((o) => { o.record = b64(new Uint8Array(191)); })), /191 bytes, not 192/), "file: wrong record length");
@@ -235,7 +235,7 @@ ok(same(s1.record, recs6[0]) && s1.name === "MY PAD" && s1.engine === 13 && s1.k
 }
 
 /* ------------------------------------------------- the FM-1: read / write (simulated) --- */
-// test_backup.mjs's device(), with ChoralRoot's ids; opt.failCommit: rc 2 at that id's commit
+// test_backup.mjs's device(), with Desert Island's ids; opt.failCommit: rc 2 at that id's commit
 function device(objs, opt = {}) {
   const ids = opt.ids || CR_BACKUP_IDS;
   const d = { objs: new Map(objs), log: [], staged: null, busy: opt.busy || 0, gets: 0 };
@@ -285,7 +285,7 @@ const crExtra = [[1, Uint8Array.from({ length: 764 }, (_, i) => i & 255)], [40, 
   ok(once.log.filter((x) => x === "list").length === 2, "read: a CRC mismatch (the FM-1 changed): read again once");
   const always = device([...source()], { changeOnGet: { id: 9, times: 9 } });
   ok(await athrowsMsg(() => readSounds(always.request), /changed during the read/), "read: a second mismatch -> the FM-1 changed during the read");
-  ok(await athrowsMsg(() => readSounds(device([[6, bank(recs6)]], { ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 32, 33, 34] }).request), /ChoralRoot needed/),
+  ok(await athrowsMsg(() => readSounds(device([[6, bank(recs6)]], { ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 32, 33, 34] }).request), /Desert Island needed/),
      "read: Felucca's list (no stores) refused");
 
   // import U03 (CZ-1) into U01: VA, FM6, CZ-1 half 0, then bank 0; one busy answer retried
@@ -402,11 +402,11 @@ const FX = {
 
   // export: the slot's patch as .syx; other slots refused
   const ef = exportSyx(rf.objs, 7), ec = exportSyx(src, 3);
-  ok(same(ef.bytes, one) && ef.name === "TINE EP" && ef.fileName === "choralroot-sound-U07-TINE_EP.syx", "syx: exportSyx of the imported FM6 slot = the voice's .syx");
+  ok(same(ef.bytes, one) && ef.name === "TINE EP" && ef.fileName === "desert-island-sound-U07-TINE_EP.syx", "syx: exportSyx of the imported FM6 slot = the voice's .syx");
   ok(ec.bytes.length === 295 && same(parseSyx(ec.bytes).tones[0], blobs.cz3), "syx: exportSyx of a CZ-1 slot -> its tone");
   ok(throwsMsg(() => exportSyx(src, 1), /only FM6 and CZ-1/) && throwsMsg(() => exportSyx(src, 20), /no FM6 patch/) &&
      throwsMsg(() => exportSyx(src, 5), /U05 is empty/), "syx: exportSyx refuses VA, an FM6 slot without its blob, an empty slot");
-  ok(syxFileName(5, "MY PAD") === "choralroot-sound-U05-MY_PAD.syx", "syx: file names");
+  ok(syxFileName(5, "MY PAD") === "desert-island-sound-U05-MY_PAD.syx", "syx: file names");
 }
 
 /* ------------------------------------------------------- the binding (docs/SOUNDS.md "The binding") --- */
@@ -545,7 +545,7 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      over.objs.get(22).subarray(16 + 9 * 80, 16 + 10 * 80).every((x) => !x), "quad: a VA sound over U10 clears its QUAD bit and bytes");
   const d = deleteSound(r.objs, 10);
   ok(d.changed.map((c) => c.id).join() === "22,6" && !parseSoundObjects(d.objs).slots[9].used, "quad: delete clears the QUAD store's bit, then the bank");
-  // an older ChoralRoot (no object 22): read, the QUAD store empty
+  // an older Desert Island (no object 22): read, the QUAD store empty
   const old = device([...source()], { ids: CR_BACKUP_IDS.filter((id) => id !== 22) });
   const { objs: oo } = await readSounds(old.request);
   ok(oo.get(22).length === 0 && parseSoundObjects(oo).slots[0].name === "MY PAD", "quad: a firmware without object 22 reads (no QUAD store)");

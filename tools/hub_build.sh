@@ -146,7 +146,7 @@ fi
 for f in "${names[@]}" "${docs[@]}"; do
     [ -s "$rel/$f" ] || { echo "::error::$rel/$f is missing"; exit 1; }
 done
-if [ -e "$rel/ATTRIBUTION.txt" ]; then          # (FELUCCA_SAMPLE=1 only; ChoralRoot ships no samples)
+if [ -e "$rel/ATTRIBUTION.txt" ]; then          # (FELUCCA_SAMPLE=1 only; Desert Island ships no samples)
     echo "::error::$rel/ATTRIBUTION.txt: a build with samples needs its credit on the release (release.yml)"
     exit 1
 fi

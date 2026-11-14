@@ -47,7 +47,7 @@ static uint32_t st_near, st_prog_us;
 #define st_late_ops fl_late_ops
 #define st_late_max_us fl_late_max_us
 #ifndef ST_NEAR_NOW
-#define ST_NEAR_NOW() 0                           /* (choralroot.c: cr_ui.c cr_erase_near) */
+#define ST_NEAR_NOW() 0                           /* (desert-island.c: cr_ui.c cr_erase_near) */
 #endif
 #if BOARD_SMK37
 static int st_stock_release(void);              /* storage.c: the stock mapping's end marker */

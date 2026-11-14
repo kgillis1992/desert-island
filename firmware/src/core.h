@@ -3,7 +3,7 @@
 /* FELUCCA core types: tracks, voices, engines, parameters.
  * Four tracks, each a synth part: its own engine, preset, parameters, voices and 64-step
  * pattern. The parts share one budget of VBUDGET units of sounding voices (voice.c; the voice model of Melodee,
- * Kerem Kilic's: an FM6 voice is one unit, any other engine's two, so the others keep their shared eight). ChoralRoot
+ * Kerem Kilic's: an FM6 voice is one unit, any other engine's two, so the others keep their shared eight). Desert Island
  * plays parts 1 and 2 (chord and bass: cr_out.c); the formats keep the four.
  * Sections: sizes, parameters, voices and engines, tracks and the song, system. */
 #include <stdint.h>
@@ -16,14 +16,14 @@
                                   * (FM6) takes one, any other two, so the others keep their shared eight. With the
                                   * second core alive (CR_CPU1, cr_cpu1.h) parts 0 and 1 each have their own VBUDGET */
 #ifndef CR_CPU1
-#define CR_CPU1 0                /* ChoralRoot's bass part on the second core (cr_cpu1.h, docs/DUALCORE.md): choralroot.c
+#define CR_CPU1 0                /* Desert Island's bass part on the second core (cr_cpu1.h, docs/DUALCORE.md): desert-island.c
                                   * and the emulator set 1; tests/hostsim.c and tests/regress.c build without */
 #endif
 #define NPART 4                  /* synth parts: tracks 1..4 */
 #define NTRK NPART               /* tracks (the formats and the protocol count these): every track is a part */
 #define NSTEP 64
 #define HALF_FRAMES 128          /* I2S half buffer: 2.9 ms at 44.1 kHz (a key waits 0..1 half, then plays 1 half later) */
-/* Felucca's sequencer and the engines ChoralRoot retired: their sources left the tree (docs/HISTORY.md 3y232). The
+/* Felucca's sequencer and the engines Desert Island retired: their sources left the tree (docs/HISTORY.md 3y232). The
  * switches stay, 0, for the code that still reads them; the engines' numbers stay reserved (engines.c ENG_GONE: the
  * stores hold numbers) and their records load as cr_ui.c cu_load_user says (ANALOG's on the VA, the others' as the VA's
  * init sound). Setting one to 1 is an error. */
@@ -76,13 +76,13 @@
                                   * engine 8; its filter, LFO sync and amount rule are the VA's, va_common.c, in every build) */
 #endif
 #ifndef FELUCCA_VA
-#define FELUCCA_VA 1             /* ChoralRoot's VA engine (eng_va.c, docs/VA.md): engine 13 */
+#define FELUCCA_VA 1             /* Desert Island's VA engine (eng_va.c, docs/VA.md): engine 13 */
 #endif
 #ifndef FELUCCA_CZ
 #define FELUCCA_CZ 1             /* Melodee's CZ-1 engine (eng_cz.c, docs/CZ1.md): engine 14 */
 #endif
 #ifndef FELUCCA_QUAD
-#define FELUCCA_QUAD 1           /* ChoralRoot's QUAD engine (FM TONE: eng_quad.c, docs/QUAD.md): engine 15 */
+#define FELUCCA_QUAD 1           /* Desert Island's QUAD engine (FM TONE: eng_quad.c, docs/QUAD.md): engine 15 */
 #endif
 #if !FELUCCA_VA || !FELUCCA_CZ || !FELUCCA_QUAD
 #error "the VA, CZ-1 and FM TONE are in every build: the sound pool (upool.c) and the engine numbers after them"
@@ -94,12 +94,12 @@
 #define NENGINES (13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD + FELUCCA_PROPHET)   /* SLICE (13), VA, CZ-1,
                                                                                   * QUAD and PROPHET come last: the other
                                                                                   * engines keep their numbers */
-#define ENGI_CZ (13u + FELUCCA_SLICE + FELUCCA_VA)   /* engines.c ENGINES[] (append-only): 14 on ChoralRoot (Melodee: 15) */
+#define ENGI_CZ (13u + FELUCCA_SLICE + FELUCCA_VA)   /* engines.c ENGINES[] (append-only): 14 on Desert Island (Melodee: 15) */
 #if FELUCCA_QUAD
-#define ENGI_QUAD (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ)   /* engines.c ENGINES[]: 15 on ChoralRoot */
+#define ENGI_QUAD (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ)   /* engines.c ENGINES[]: 15 on Desert Island */
 #endif
 #if FELUCCA_PROPHET
-#define ENGI_PROPHET (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD)   /* engines.c ENGINES[]: 16 on ChoralRoot
+#define ENGI_PROPHET (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD)   /* engines.c ENGINES[]: 16 on Desert Island
                                                                                        * (Melodee: 19) */
 #endif
 #define ENGI_DIGITAL 1u          /* reserved: never selectable (eng_ok), its records load as the VA's init sound */
@@ -263,7 +263,7 @@ typedef struct {
 #define PAT(n) .pat = (n)
 
 struct track;
-/* ChoralRoot: deep editing. An engine with more parameters than its eight P_E publishes pages of four
+/* Desert Island: deep editing. An engine with more parameters than its eight P_E publishes pages of four
  * (cr_pages.c shows them after ENGINE / EDIT 1 / EDIT 2 and before ENV; SELECT turns, OPT + SELECT jumps to the
  * next section). Its parameters live in a patch the engine owns (RAM per track); the patch travels with a user
  * slot as a blob (cr_bank.c / the VA patch store), factory presets carry one too. get / set run in the main loop;
@@ -272,7 +272,7 @@ typedef struct {
     const char *title;           /* "OSC 1" (<= 7 chars) */
     param_desc_t col[4];         /* KNOB 1..4; label 0 = an empty column */
 } eng_page_t;
-/* ChoralRoot's editor (cr_edit.c, docs/EDITOR.md §4): an engine's screen plan (eng_deep_t.screens), in place of the
+/* Desert Island's editor (cr_edit.c, docs/EDITOR.md §4): an engine's screen plan (eng_deep_t.screens), in place of the
  * title rules for the groups it has screens for: a screen is one or two pages (rows A, B) under a band, its title and
  * each cell's style */
 enum { ENG_B_NONE, ENG_B_ENV, ENG_B_FILTER, ENG_B_WINDOW, ENG_B_ALGO, ENG_B_ADE2,
@@ -381,7 +381,7 @@ typedef struct {                 /* an engine (engines.c ENGINES[]; the eng_*.c 
      * done() says so (once per control tick, before the render), not at the end of the ADSR's release */
     uint8_t ownenv;
     int (*done)(struct track *t, voice_t *v);
-    const eng_deep_t *deep;      /* ChoralRoot: deep editing pages and the patch blob, 0 = the eight P_E only */
+    const eng_deep_t *deep;      /* Desert Island: deep editing pages and the patch blob, 0 = the eight P_E only */
     /* optional: render with a stereo side (VA's SPREAD / USPREAD): out gets the mid as render() would, side the
      * side, (R - L) / 2, at the same scale; returns 1 if it added to side. voice.c calls it instead of render() and
      * fx.c mix_part plays the part as L = mid - side, R = mid + side (then LEVEL and the pan law as for a mono
@@ -464,7 +464,7 @@ typedef struct track {
     uint8_t engine, preset;      /* engine: what the audio ISR renders */
     uint8_t eng_req;             /* engine the UI asked for (the ISR switches at a block start) */
     uint8_t user;                /* user preset slot + 1 the sound came from (UI), 0 = none */
-    int8_t trim;                 /* a gain after P_LEVEL, LEVEL steps (0.5 dB): ChoralRoot's factory sound's own
+    int8_t trim;                 /* a gain after P_LEVEL, LEVEL steps (0.5 dB): Desert Island's factory sound's own
                                   * (cr_bank.c), set on its load; 0 = none (user sounds, Felucca) */
     voice_t v[NVOICE];
     /* LFO */

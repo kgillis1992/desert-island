@@ -38,9 +38,9 @@ PALETTES = [
     ("ROSE",   (24, 10, 18),    (52, 22, 40),    (252, 232, 242), (244, 114, 182), (255, 214, 110)),
     ("PAPER",  (244, 239, 228), (226, 218, 202), (34, 30, 24),    (10, 84, 70),    (172, 56, 8)),
     ("HI-CON", (0, 0, 0),       (40, 40, 40),    (255, 255, 255), (255, 232, 0),   (0, 230, 255)),
-    # ChoralRoot FM-1's mod palette (PLAN.md section 5): white on black, its red as THEME, its yellow as ACCENT. The
+    # Desert Island FM-1's mod palette (PLAN.md section 5): white on black, its red as THEME, its yellow as ACCENT. The
     # red asked for, (224, 58, 47), misses ink/sel (3.44 < 4.5: BG text on a SEL row) and theme/surf (4.05 < 4.5);
-    # THEME is the nearest red that passes every check. ChoralRoot's screens draw the named red itself
+    # THEME is the nearest red that passes every check. Desert Island's screens draw the named red itself
     # (firmware/src/cr_draw.c CR_RED = (224, 58, 47)); THEME here serves Felucca's pages in this palette. BG is pure
     # black (3y185; through 0.25.1 it was (10, 10, 12), which the backlight showed as a dark grey).
     ("MOD",    (0, 0, 0),       (28, 28, 32),    (246, 243, 234), (248, 96, 48),   (242, 183, 5)),

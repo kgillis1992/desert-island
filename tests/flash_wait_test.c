@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (c) 2026 Julius Vitkauskas */
-/* From felucca-bsp 2d37ec8 (tests/flash_wait_test.c), on ChoralRoot's firmware/hal/fm1_flash_wait.h; run by
+/* From felucca-bsp 2d37ec8 (tests/flash_wait_test.c), on Desert Island's firmware/hal/fm1_flash_wait.h; run by
  * tests/run_tests.sh (docs/HISTORY.md 3y264). */
 /* Host model of chip/fm1_flash_wait.h, the completion wait of fm1_flash.h's erase and page program: a NOR part that
  * stays busy for a set time after the command (or for ever), TIMER4 advancing with each status read, and the

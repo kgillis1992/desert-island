@@ -9,9 +9,9 @@
  *   F0 44 00 00 7n 30 <256 | 288 nibbles> F7 (a tone dump)            -> the part's tone
  * A 128-byte (CZ-101 / 1000) tone gets the CZ-1 line levels, velocity and name it lacks (and the CZ-1 DCW key-follow
  * table), a 144-byte one is kept verbatim. Melodee's banks travel in its backup, not in Casio SysEx (no Casio bank
- * dump exists): ChoralRoot's backup objects 14..21 (cr_backup.c).
+ * dump exists): Desert Island's backup objects 14..21 (cr_backup.c).
  *
- * ChoralRoot: the CZ-1 part is the part the sound editor shows when it plays CZ-1, else the chord part's, else the
+ * Desert Island: the CZ-1 part is the part the sound editor shows when it plays CZ-1, else the chord part's, else the
  * bass part's (as fm6_store.c: the channel does not choose); a tone received marks that sound edited (SAVE keeps it in
  * a user slot, cz_ustore.c). The frames out go through CZ_SEND (the device: ota_wire_send; the host tests capture
  * them). Included after cr_ui.c. */
@@ -59,7 +59,7 @@ static int cz_sx_import(uint32_t tr,const uint8_t *b,uint32_t n)
     if(!cz_patch_valid(data))return 0;
     track_t *t=&trk[tr];load_begin(t,UNDO_SOUND);panic_req|=(uint8_t)(1u<<tr);
     fm1_irq_off();memcpy(cz_patch[tr].raw,data,CZ_BYTES);cz_pgen[tr]++;t->p[P_E0]=t->p[P_E1]=0;t->p[P_E7]=CZ_NATIVE;cz_track_accept(t);fm1_irq_on();load_end(t);sync_reload=1;
-    if(tr<2)cu_edited(tr);                       /* (ChoralRoot: the part's sound, SAVE keeps the tone) */
+    if(tr<2)cu_edited(tr);                       /* (Desert Island: the part's sound, SAVE keeps the tone) */
     ui_message("CZ TONE LOADED");ui.force=1;return 1;
 }
 static void cz_service(void)

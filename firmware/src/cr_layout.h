@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: a compiled layout's records (docs/LAYOUT-TOOL.md "Step 4, the firmware: what was built"). An
+/* Desert Island FM-1: a compiled layout's records (docs/LAYOUT-TOOL.md "Step 4, the firmware: what was built"). An
  * engine's editor screens as the owner designed them in the layout tool, compiled in (rule 4: never loaded on a unit).
  * tools/gen_layout.py writes the tables (build/gen/cr_layouts.h) from the designs of its BUILD list, checked against
  * design/layouts/<engine>.json; nothing here is written by hand. Two forms:

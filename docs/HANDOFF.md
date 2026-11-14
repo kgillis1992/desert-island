@@ -1,4 +1,4 @@
-# Handoff: ChoralRoot FM-1, the current state
+# Handoff: Desert Island FM-1, the current state
 
 The current state only. What was done, when and why (the lettered items 3b .. 3y27, with the owner's words) is in
 [`HISTORY.md`](HISTORY.md): new work is recorded there, at the end; this file changes only when the state does.
@@ -19,7 +19,7 @@ installers recognise Bubba Machine and refuse an install over it with the way ba
 docs/INSTALL-COMPAT.md). The stored format is 0.25.1's. `web/releases.json` lists 0.26.1 first (sha256 f118c4e7...,
 single-core 7fec6a72...), 0.26 with its going-back note; `web/releases-smk37.json` lists 0.26-smk37 first (base 0.26:
 no SMK-37 build of 0.26.1, nothing changed for it). The tree's `FELUCCA_VERSION` is "ChoralRoot 0.26.1"
-(`firmware/src/choralroot.c`): the next release bumps it. The owner's unit runs package C (3y187: 0.26's firmware
+(`firmware/src/desert-island.c`): the next release bumps it. The owner's unit runs package C (3y187: 0.26's firmware
 built as a dev build of 0.25.1, sha256 21307657...; its version line reads ChoralRoot 0.25.1; unit ID 5BD75BE3):
 check with `python3 tools/fm1_install.py --info`.
 
@@ -40,7 +40,7 @@ Read first: `PLAN.md` (§3 .. §5, §7), `docs/INTEGRATION.md`, the area's own d
 
 - The orchestrator designs, briefs and verifies; Opus subagents write the code, each in its own worktree with files
   no other agent has; every report is checked by running the suites.
-- Only the orchestrator flashes (`python3 tools/fm1_install.py build/choralroot.fwsc --yes`), one `--info` before a
+- Only the orchestrator flashes (`python3 tools/fm1_install.py build/desert-island.fwsc --yes`), one `--info` before a
   flash, never from two sessions, never while the owner uses another firmware: "hold off" until he says the unit is
   back. A full battery or USB power, an awake Mac.
 - Never tag or publish unless the owner says "tag it" / "publish"; commit verified batches.
@@ -118,7 +118,7 @@ build). What is behind it, to know when a suite is run alone:
   believing it.
 
 The suites one by one. In a fresh worktree `./build.sh` comes first (Docker running; the site and installer tests
-read `build/choralroot.fwsc`). No counts here: they go stale.
+read `build/desert-island.fwsc`). No counts here: they go stale.
 
 ```
 export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
@@ -182,7 +182,7 @@ release".
 To publish the site again without a new release (a change to the pages): run pages.yml by hand with the current
 version and ref `main`. A local copy of the whole site, as Pages builds it: `python3 tools/fetch_packages.py`
 (the listed packages into `build/scratch/packages/`, checked; needs the network once), then
-`python3 web/make_site.py build/choralroot.fwsc X.Y build/site --require-all`. `fetch_packages.py` falls back to
+`python3 web/make_site.py build/desert-island.fwsc X.Y build/site --require-all`. `fetch_packages.py` falls back to
 `curl -sL` when Python's own download fails (this Mac's Python has no CA certificates) and says which it used. The
 installer page shows its states without an FM-1 with `?demo=idle`, `older`, `single` (Advanced open, Single core
 picked: needs a release with a single-core package), `writing`, `interrupted`, `done`,
@@ -196,7 +196,7 @@ PEAK, worst cases since the last read, cleared by reading: `stale_halves`, the a
 worst half and its stages; `fx_*` the effects' parts; `irq_gap_*` the longest interrupt mask and where; table in
 docs/FX.md); `--stub test|rescue`; `--rescan-midi`; `--screen off|on`;
 `--select PART ENGINE POS`; `--backup` / `--restore`; `--sounds` and the per-sound import / export.
-`tools/uac_check.py` records "ChoralRoot In" and judges by the unit's counters. After restarts in quick succession
+`tools/uac_check.py` records "Desert Island In" and judges by the unit's counters. After restarts in quick succession
 the FM-1's MIDI port can stay offline in CoreMIDI: the tool names it, `--rescan-midi` brings it back. `gh` is not
 installed on the owner's Mac.
 
@@ -253,10 +253,10 @@ installed on the owner's Mac.
    chord; the modulation mark is blue for every source but ENV and LFO (the manual names three colours).
 10. **CI runs no test suite** (`release.yml` builds, `pages.yml` builds the site).
 11. **The emulator's build flags drifted** from the device's: `tools/emu/emu_firmware.h` has `FELUCCA_SLICER` 1
-    (`choralroot.c`: 0) and builds without `FELUCCA_UAC`.
+    (`desert-island.c`: 0) and builds without `FELUCCA_UAC`.
 12. **M7 / M8**: the sticker sheet; Orchid captures (secret-chord map, chromatic Key Mode, factory patterns).
 13. **Hardware checks nobody has done**: the reset-reason bits (console `boot`), SAFE MODE on a real crash, Windows
-    enumeration of "ChoralRoot In", the stub's second attempt (one long flash, UBOOT), the dual-core checklist
+    enumeration of "Desert Island In", the stub's second attempt (one long flash, UBOOT), the dual-core checklist
     (docs/DUALCORE.md), the LED levels' cost (console `inp`).
 14. **The loudness gap to Sloop 2.6** (docs/AUDIO-QUALITY.md "Verdict", "Open questions" 1): at the same MASTER a
     single note is a median 6.3 dB (Classic) / 8.8 dB (Clean) under Sloop 2.6's, a chord 3.0 / 4.9 dB, the power-on
@@ -398,7 +398,7 @@ installed on the owner's Mac.
     the load, not the flash: then `pk_block_us`, the largest stage, and the console's `voices_shed`. **Open by
     design**: from the erase ahead on there is ONE copy of the favourites and of the session until the next save (before: the
     previous version stayed as a fallback against a flash fault); an erase cut by the power so late that the sector
-    already reads 0xFF is not told from a whole one. `ST_AHEAD 0` (`choralroot.c`) is the old writer.
+    already reads 0xFF is not told from a whole one. `ST_AHEAD 0` (`desert-island.c`) is the old writer.
     star is yellow (`cr_draw.c CR_STAR_COL`); favourites in the web Sound Manager (not built, the store supports
     it); the browser's label does not name KNOB 4 (kept so that a screen without a mark is c176dd4's). **The filter
     and the type (HISTORY 3y42) are not on a unit either**: to read there: the SAVE menu's five entries and its four
@@ -415,7 +415,7 @@ installed on the owner's Mac.
     **For the crackle, what 3y44 adds is the reading**:
     78 PEAK's `shed_voices`, `shed_last_voice`, `shed_last_why`, `shed_over_halves`, `shed_last_us`, `voices_faded`,
     `voices_stolen` in `fm1_install.py --debug`. **To do on the unit** with
-    `build/scratch/p5-fav/choralroot-p5-crackle-fix-all200.fwsc` (the name was asked for: for the crackle it counts,
+    `build/scratch/p5-fav/desert-island-p5-crackle-fix-all200.fwsc` (the name was asked for: for the crackle it counts,
     it fixes nothing): `--debug` to clear, make it crackle, `--debug` at once (`stale_halves`, `pk_*`, `irq_gap_us`,
     `flash_holes`, the overload line); record it over USB while it crackles (in the recording: rendered that way;
     only on the output: the DAC replayed a half); the same with Dual Core Off; whether the five-note chord is needed;
@@ -423,7 +423,7 @@ installed on the owner's Mac.
     (stale halves), not the engine.
 
 32. **P5 after the unit's second reading (HISTORY 3y45; docs/PROPHET.md "The unit's second reading")**: nothing of
-    it has been on a unit. The package: `build/scratch/p5-fav/choralroot-p5-i-all200.fwsc`. **To read / hear**:
+    it has been on a unit. The package: `build/scratch/p5-fav/desert-island-p5-i-all200.fwsc`. **To read / hear**:
     (a) the bass part's `pk_part1_us` with Bass off (the idle part: was the wheel's whole block every block, now
     FM6's idle cost; expect the order of FM6's 96 us), with Bass on and a program WITHOUT the UNISON switch (one
     voice: about 500 us by the chord's ratio) and with one that has it (40 of the 200: four voices with Dual Core
@@ -441,7 +441,7 @@ installed on the owner's Mac.
 
 33. **P5 on two cores, the level, Dual Core On by default (HISTORY 3y46; docs/PROPHET.md "Voices", "Two cores, eight
     voices", "Level"; docs/DUALCORE.md)**: built on the host and in the emulators, **nothing of it on a unit**. The
-    package: `build/scratch/p5-fav/choralroot-p5-j-all200.fwsc`. **The owner's unit keeps its own Dual Core
+    package: `build/scratch/p5-fav/desert-island-p5-j-all200.fwsc`. **The owner's unit keeps its own Dual Core
     setting** (the default changed for units without a record only). **To read**: with Dual Core On, a four-, a
     six- and an eight-note chord of ITS PROPHET5, dry and with three sends up, then with a UNISON P5 bass:
     `pk_block_us`, `pk_part0_us` (core 0's share), `pk_part1_us` (core 1's whole job), `pk_wait_us`,
@@ -468,7 +468,7 @@ installed on the owner's Mac.
     (not measured): eight P5 voices with three effects about 2400 .. 2440 us (83 .. 84 %) where the reading was 2632.
     The edges' study: nothing under -90 dBFS, nothing built (numbers for the owner). 78 PEAK 55..61: each core's busy
     time, the joins' waits, `pk_fx_map`. **To read on the unit**: the `all200` package of branch p5-m
-    (`build/scratch/p5-fav/choralroot-p5-m-all200.fwsc`), 4 / 6 / 8 voices of ITS PROPHET5 with the three sends up:
+    (`build/scratch/p5-fav/desert-island-p5-m-all200.fwsc`), 4 / 6 / 8 voices of ITS PROPHET5 with the three sends up:
     `pk_block_us`, `pk_c0_busy_us`, `pk_c1_busy_us`, `pk_fx_join_us`, `pk_fx_map`, `shed_over_halves`. Branch p5-m,
     not pushed; p5-l (CR_SINGLE_CORE) touches the core-1 start path: this branch does not.
 
@@ -481,8 +481,8 @@ installed on the owner's Mac.
   other slot is `ENG_GONE` (PHYS, 9, since 0.18:
   `FELUCCA_PHYS` 0, its files kept); records of retired engines stay and load as stand-ins (docs/PRESETS.md).
 - **P5** (docs/PROPHET.md; shown as "P5", the files and switches say PROPHET): `FELUCCA_PROPHET` (1 in
-  `choralroot.c`; `FELUCCA_PROPHET=0 ./build.sh` is the image without the engine, byte for byte the one before it:
-  `choralroot.bin` sha256 501a9d09.. until the favourites, d43c66e3.. at 40acb01 and after 3y41 (3y40: the favourites
+  `desert-island.c`; `FELUCCA_PROPHET=0 ./build.sh` is the image without the engine, byte for byte the one before it:
+  `desert-island.bin` sha256 501a9d09.. until the favourites, d43c66e3.. at 40acb01 and after 3y41 (3y40: the favourites
   are every engine's);
   code added for P5 in a shared file must stay behind the switch, and even a
   local variable outside it changed the image once), `FELUCCA_P5_FACTORY` (1: Sequential's programs of the shipped

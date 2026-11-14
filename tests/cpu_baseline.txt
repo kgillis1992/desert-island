@@ -1,4 +1,4 @@
-# ChoralRoot host CPU baseline (tests/regress.c): instructions per 44.1 kHz sample, cc -O2 on
+# Desert Island host CPU baseline (tests/regress.c): instructions per 44.1 kHz sample, cc -O2 on
 # the Mac (kernel-counted, ~1 % run to run). The check allows +25 %. Rewritten by BUDGET_UPDATE=1.
 cpu/WHEEL/00_FULL_ORGAN 1450
 cpu/WHEEL/01_JAZZ_PERC 981

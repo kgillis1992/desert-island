@@ -52,7 +52,7 @@
 #define FM1_RF_CAL_FULL 0              /* 1: also TX DC, gain and phase (§4.2 steps 4-6, ~2,000 more reads) */
 #endif
 #ifndef FM1_RF_CAL_FULL_SW
-#define FM1_RF_CAL_FULL_SW 0           /* 1: those steps built in, run when fm1_rf_cal_full is set (ChoralRoot 3y252) */
+#define FM1_RF_CAL_FULL_SW 0           /* 1: those steps built in, run when fm1_rf_cal_full is set (Desert Island 3y252) */
 #endif
 static uint8_t fm1_rf_cal_full;
 #ifndef FM1_RF_CAL_TUNE_US

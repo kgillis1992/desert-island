@@ -57,7 +57,7 @@ def main(src=None, out=None):
                            "patch": {"kind": KIND[eng], "data": p["patch"]} if p["patch"] and eng in KIND else None})
         fname = f"factory-{slug(v['name'])}.json"
         pack = {"format": "choralroot-pack", "version": 1, "name": f"{v['name']} factory sounds",
-                "author": "ChoralRoot FM-1 firmware (tools/make_packs.py)", "licence": "GPL-3.0-only",
+                "author": "Desert Island FM-1 firmware (tools/make_packs.py)", "licence": "GPL-3.0-only",
                 "engine": eng, "sounds": sounds}
         (out / fname).write_text(json.dumps(pack, indent=0) + "\n")
         index.append({"file": fname, "name": pack["name"], "engine": eng, "count": len(sounds),

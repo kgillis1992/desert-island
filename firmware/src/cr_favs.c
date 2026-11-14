@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the favourites (0.22; docs/PRESETS.md "Favourites"): a mark on a SOUND, a bit per sound.
+/* Desert Island FM-1: the favourites (0.22; docs/PRESETS.md "Favourites"): a mark on a SOUND, a bit per sound.
  *
  * What a bit names (cr_ui.c cu_fav_key turns a pool entry into it):
  *   a factory sound      (its engine's index, a stable id): the id is the preset's index in the engine's own table
@@ -14,7 +14,7 @@
  *                        (the same place in the pool): its factory key, so the mark survives Overwrite and Reset
  *   INIT                 nothing: it cannot be a favourite
  * Felucca's favorites.c (a 16 x 32 byte bitmap inside its settings record, ui.c's browser filter) is not compiled into
- * ChoralRoot (ui.c is not part of the unit) and is not used here: its bitmap would have to live in the settings
+ * Desert Island (ui.c is not part of the unit) and is not used here: its bitmap would have to live in the settings
  * record, which never grows, it has no room for engine 16, and it knows P5's programs only by their place.
  *
  * A sound has a TYPE (0.22, the owner 2026-10-13: "Both, Chord, or Bass"): Both (every sound until it is given
@@ -49,7 +49,7 @@
  *
  * When it is written: cr_settings.c crf_poll, as the Options are (the change settled, nothing sounding, no loop
  * playing: a flash erase holds the audio 45 ms), and with the global save and a backup's LIST. Not in SAFE MODE.
- * Main loop only. Needs storage.c (FELUCCA_FLASH with ChoralRoot's object list); without it the marks live in RAM. */
+ * Main loop only. Needs storage.c (FELUCCA_FLASH with Desert Island's object list); without it the marks live in RAM. */
 #define CR_FAVS 1
 #define CRF_VER 2u
 #define CRF_T_USER 0x80u                             /* the section of the user slots 0..31 (and, in RAM, 32..127: crf_off) */
@@ -263,7 +263,7 @@ static int crf_unpack(const uint8_t *in, uint32_t n)
     crf_last_ver = in[0];
     return 0;
 }
-#define CRF_FLASH (FELUCCA_FLASH && FELUCCA_CZ && FELUCCA_QUAD)   /* (storage.c: OBJ_FAVS is in ChoralRoot's list) */
+#define CRF_FLASH (FELUCCA_FLASH && FELUCCA_CZ && FELUCCA_QUAD)   /* (storage.c: OBJ_FAVS is in Desert Island's list) */
 static void crf_boot(void)                           /* power-on, a restored object: flash -> the marks */
 {
     uint8_t b[CRF_PACK_MAX];

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* ChoralRoot FM-1 (Felucca's) boot and main loop: the splash says CHORALROOT and the version; OCT- + OCT+ held at
+/* Desert Island FM-1 (Felucca's) boot and main loop: the splash says DESERT ISLAND and the version; OCT- + OCT+ held at
  * power-on still runs the panel calibration (panel_setup) and saves it (settings_save). Boot order: WDT first, boot-loop guard, fatal vectors,
  * guards; then LCD, input (TIMER5 IRQ, 10 kHz), audio (ALNK0 IRQ).
  * The boot stub runs before all of this (firmware/stub, docs/BOOT-SAFETY.md: app.bin's first 0xEE0 bytes, where the SPL
@@ -205,7 +205,7 @@ static void felucca_init(void)
     ui.force = 1;
 }
 
-/* the power-on splash: with the screens in the unit (choralroot.c) ChoralRoot's (cr_shim.c cr_splash: the idle
+/* the power-on splash: with the screens in the unit (desert-island.c) Desert Island's (cr_shim.c cr_splash: the idle
  * stripes sliding in, the version under them); otherwise (felucca.c) plain text on gfx.c */
 static void splash(void)
 {
@@ -219,8 +219,8 @@ static void splash(void)
 }
 
 #ifdef CR_A_STRIPES
-/* OCT- + OCT+ held at power-on: Felucca's HARDWARE CALIBRATION (ui_input.c panel_setup, which the ChoralRoot unit
- * does not include) runs on ChoralRoot's screens, from the UI frame (cr_ui.c cu_calib_*: press each printed button,
+/* OCT- + OCT+ held at power-on: Felucca's HARDWARE CALIBRATION (ui_input.c panel_setup, which the Desert Island unit
+ * does not include) runs on Desert Island's screens, from the UI frame (cr_ui.c cu_calib_*: press each printed button,
  * turn each knob right, OCT+ keeps, 30 s idle cancels); it saves the table itself (settings_save). */
 static void cr_panel_setup(void) { cc.req = 1; }
 #define panel_setup cr_panel_setup
@@ -254,7 +254,7 @@ static void dbg_boot(void)
 
 #if CR_CPU1 && !BOARD_SMK37
 /* the power-on pop (HISTORY 3y268): stock V15's supplies (hal/fm1_power.h fm1_power_stock: the 1.3 V rail on its
- * DC-DC, VDDIO 3.2 V, the core rails at ChoralRoot's caps) on every boot, first, as FM1-Base's main_fm1.c does
+ * DC-DC, VDDIO 3.2 V, the core rails at Desert Island's caps) on every boot, first, as FM1-Base's main_fm1.c does
  * (Charles Vestal, 5e1e79f) and Melodee 1.6.1. Until 0.32 only a Bluetooth boot set them, just before the audio;
  * every other boot started the I2S clocks on the boot loader's supplies, and the speaker popped under the splash (the
  * spare E81CE2F7, Bluetooth and Dual Core Off, cold starts). Not in SAFE MODE (the boot loader's supplies, as before).
@@ -396,7 +396,7 @@ static void fm1_main(void)
                 song.batt_raw = song.batt_raw ? song.batt_raw + (b - song.batt_raw) / 32 : b;
         }
         master_poll();                                  /* MASTER: the pot, smoothed (master.c) */
-#if defined(CR_A_STRIPES) && FELUCCA_FLASH           /* (ChoralRoot: cr_backup.c is in the unit) */
+#if defined(CR_A_STRIPES) && FELUCCA_FLASH           /* (Desert Island: cr_backup.c is in the unit) */
         cr_update_poll();                               /* OCT- + OCT+ + HOME held 5 s: update mode through the boot
                                                          * stub (cr_backup.c; 0.18: the two OCT keys alone no longer) */
 #else

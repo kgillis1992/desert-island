@@ -38,17 +38,17 @@ OBJ=build/host/emu_obj
 EXE=emu SC=
 if [ "${CR_SINGLE_CORE:-0}" = 1 ]; then EXE=emu_1core SC=-DCR_SINGLE_CORE=1 OBJ=build/host/emu_obj_1core; fi
 mkdir -p "$OUT" "$OBJ" build/emu
-# the version the firmware shows: firmware/src/choralroot.c's FELUCCA_VERSION (the device build's default), or
-# CR_VERSION=X.Y as ./build.sh --release X.Y ("ChoralRoot X.Y"); the same rule as tools/emu/web/build_web.sh
+# the version the firmware shows: firmware/src/desert-island.c's FELUCCA_VERSION (the device build's default), or
+# CR_VERSION=X.Y as ./build.sh --release X.Y ("Desert Island X.Y"); the same rule as tools/emu/web/build_web.sh
 if [ -n "${CR_VERSION:-}" ]; then
     case "$CR_VERSION" in
-        ChoralRoot*) VER=$CR_VERSION ;;
-        *) VER="ChoralRoot $(printf %s "$CR_VERSION" | tr A-Z a-z)" ;;
+        ChoralRoot*|"Desert Island"*) VER=$CR_VERSION ;;
+        *) VER="Desert Island $(printf %s "$CR_VERSION" | tr A-Z a-z)" ;;
     esac
 else
-    VER=$(sed -n 's/^#define FELUCCA_VERSION "\(.*\)".*/\1/p' firmware/src/choralroot.c | head -1)
+    VER=$(sed -n 's/^#define FELUCCA_VERSION "\(.*\)".*/\1/p' firmware/src/desert-island.c | head -1)
 fi
-[ -n "$VER" ] || { echo "build.sh: no FELUCCA_VERSION in firmware/src/choralroot.c"; exit 1; }
+[ -n "$VER" ] || { echo "build.sh: no FELUCCA_VERSION in firmware/src/desert-island.c"; exit 1; }
 # The five units side by side, each through tests/hostcc.sh: compiled again only when its command (the version and
 # every flag are in it) or a file it was compiled from has changed (hashes, not dates; build/gen's headers and the
 # system's are among them); their diagnostics in the order below. HOSTCC_FORCE=1: everything again.

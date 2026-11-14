@@ -130,10 +130,10 @@ static uint32_t st_crc32(const void *p, uint32_t n) { return st_crc_run(0u, p, n
  *     0xB0000..0xB3FFF  free (the same)
  *     0xB4000 / 0xB5000 OBJ_FAVS (0.24 on the SMK)
  *     0xB6000..0xBAFFF  the sound pool's sectors 0..4 (sp_*, below)
- *   FL_SMP 0xC2000..0xE9FFF (USRFLASH, the stock's user area, 40 sectors: ChoralRoot has no samples)
+ *   FL_SMP 0xC2000..0xE9FFF (USRFLASH, the stock's user area, 40 sectors: Desert Island has no samples)
  *     0xC2000..0xD1FFF  OBJ_CZBANK0..+7      0xD2000..0xE5FFF the loop slots (cr_ui.c CRL_FL_BASE, 2 x CRL_SLOTS)
  *     0xE6000..0xE9FFF  the sound pool's sectors 5..8
- *   0xEA000 (USRFLASH's last sector: the stock firmware's end marker, no data of ChoralRoot's)
+ *   0xEA000 (USRFLASH's last sector: the stock firmware's end marker, no data of Desert Island's)
  *   FL_TAIL 0xEB000..0xF1FFF (the free tail after it, 7 of its 9 sectors)
  *     0xEB000..0xF1FFF  the sound pool's sectors 9..15 (0xF2000..0xF3FFF stay free)
  * The pool's 16 floating sectors are three runs (sp_addr): 5 in FL_DATA, 4 at FL_SMP's end, 7 in FL_TAIL. */
@@ -152,7 +152,7 @@ static uint32_t st_crc32(const void *p, uint32_t n) { return st_crc_run(0u, p, n
 #define ST_SMK_POOL1_N 4u
 #define ST_SMK_POOL2 0xEB000u                  /* .. sectors 9..15 in FL_TAIL */
 #define ST_SMK_POOL2_N 7u
-/* every place of ChoralRoot's data on the SMK (base, sectors): the owner check and Options > Flash Data clear these
+/* every place of Desert Island's data on the SMK (base, sectors): the owner check and Options > Flash Data clear these
  * (the owner tag is not one of them) */
 static const uint32_t ST_SMK_REGIONS[][2] = {{ST_SMK_BASE, ST_SMK_SECTORS}, {ST_SMK_HIGH, ST_SMK_HIGH_SECTORS},
                                              {ST_SMK_CZB, ST_SMK_CZB_SECTORS}, {ST_SMK_LOOPS, ST_SMK_LOOP_SECTORS},
@@ -190,9 +190,9 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
 /* The owner of the store. Several FM-1 firmwares are ported to the SMK-37 with the same board layer and this same
  * store area, each with its own object formats: a firmware must never parse another's data. The sector after the
  * objects (0xAF000, the same place in every port) holds "SMK37DATA" + the firmware family (FELUCCA_DATA_FAMILY,
- * build.py; ChoralRoot: CHORAL). Ours: load as ever. None (erased): data written before the tag existed, kept only
+ * build.py; Desert Island: CHORAL). Ours: load as ever. None (erased): data written before the tag existed, kept only
  * with FELUCCA_DATA_UNTAGGED_OK (0 here: the SMK build never had untagged data, so an erased tag with objects
- * present is another firmware's). Another family's: clear every place ChoralRoot keeps data in (the objects, the
+ * present is another firmware's). Another family's: clear every place Desert Island keeps data in (the objects, the
  * CZ-1 banks, the loop slots, the favourites and the sound pool: st_smk_clear) and take the store. Calibration, BT pairing and key_mac are outside
  * them: never touched. Called first in persist_boot (cr_shim.c), before any store read; never in SAFE MODE. */
 #ifndef FELUCCA_DATA_FAMILY
@@ -209,10 +209,10 @@ static uint8_t st_owner_cleared;                /* (the console says so) */
 #endif
 /* The stock firmware's mapping in USRFLASH (global settings at 0xC2000, magic A3 3A; 8 presets from 0xC3000 every
  * 0x5000, 0x29E3 bytes each, the rest erased; the end marker "usrdata\0" at 0xEAFF8, FL_STOCKTAG): the stock firmware
- * trusts the area while the marker is there and never rebuilds it, so after a return to stock ChoralRoot's banks and
+ * trusts the area while the marker is there and never rebuilds it, so after a return to stock Desert Island's banks and
  * loops would be its key, knob and fader mapping (every key one note). So: an intact stock mapping is kept (it reads
  * as empty banks and loops), and the marker is released (its sector erased: the stock firmware rebuilds its factory
- * mapping at its next start) before ChoralRoot's first erase or program in USRFLASH (storage_hw.c st_erase, st_prog)
+ * mapping at its next start) before Desert Island's first erase or program in USRFLASH (storage_hw.c st_erase, st_prog)
  * and at boot when it stands over anything else (st_owner_check: ours, an older build's, another firmware's). */
 static int st_stock_tagged(void)
 {
@@ -246,7 +246,7 @@ static int st_stock_intact(void)                /* the marker over the stock lay
 static int st_stock_release(void)               /* erase the marker's sector, once: later calls find no marker. Not
                                                    * gone (a flash error): -10, and storage_hw.c refuses the USRFLASH
                                                    * write it was asked for, so the stock firmware never trusts a
-                                                   * mapping ChoralRoot has written over */
+                                                   * mapping Desert Island has written over */
 {
     if (!st_stock_tagged())
         return 0;
@@ -256,7 +256,7 @@ static int st_stock_release(void)               /* erase the marker's sector, on
 static inline int st_in_usrflash(uint32_t off) { return off >= FL_SMP_LO && off < FL_SMP_HI; }
 static void st_smk_clear(void)
 {
-    uint32_t r, k, keep = st_stock_intact();   /* the stock mapping: kept until ChoralRoot stores something there */
+    uint32_t r, k, keep = st_stock_intact();   /* the stock mapping: kept until Desert Island stores something there */
     for (r = 0; r < sizeof ST_SMK_REGIONS / sizeof ST_SMK_REGIONS[0]; r++)
         for (k = 0; k < ST_SMK_REGIONS[r][1]; k++) {
             if (keep && st_in_usrflash(ST_SMK_REGIONS[r][0]))
@@ -369,7 +369,7 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
 
 /* ---- erase ahead (see the top) ---- */
 #ifndef ST_AHEAD
-#define ST_AHEAD 0                                 /* (ChoralRoot's unit sets 1: choralroot.c. Off, every save erases
+#define ST_AHEAD 0                                 /* (Desert Island's unit sets 1: desert-island.c. Off, every save erases
                                                     * its copy first, as Felucca's writer always did) */
 #endif
 static inline int st_ahead_ix(uint32_t obj)        /* the objects whose spare copy is erased ahead: 0.., else -1 */

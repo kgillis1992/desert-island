@@ -1,4 +1,4 @@
-# ChoralRoot: ALGORITHM +18: the bass on (DEEP SUB: VA 17, after OFF and INIT), its meter; a chord: a bass note on part 1
+# Desert Island: ALGORITHM +18: the bass on (DEEP SUB: VA 17, after OFF and INIT), its meter; a chord: a bass note on part 1
 wait 300
 knob ALGORITHM +18
 wait 300

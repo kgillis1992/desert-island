@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the ChoralRoot FM-1 sound editor mock-ups as an fm1-panel-design JSON.
+"""Generate the Desert Island FM-1 sound editor mock-ups as an fm1-panel-design JSON.
 
-  python3 design/make_editor_mockups.py     # writes design/choralroot-fm1-sound-editor-mockups.json
+  python3 design/make_editor_mockups.py     # writes design/desert-island-fm1-sound-editor-mockups.json
 
 The companion of make_mockups.py (the main walk-through; its state 21 is this file's state 1): the same format, the
 same `labels` sticker, the MOD palette, and its helpers (state, cell, the stack panel), imported from it. The VA engine
@@ -34,7 +34,7 @@ from make_mockups import (state, cell, wave_cell, editor_screen, stack_panel, os
                           WARM_OSC, OSC_COLS_B, EDITOR_BUTTON_LABELS, BUTTON_LABELS, ENCODER_LABELS, LIT, BLINK,
                           C_BASS)
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-sound-editor-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-sound-editor-mockups.json")
 
 # printed button -> the section it opens in the editor
 SEC_BTN = {"OSC": "FX", "FILT": "SEL", "ENV": "ENV", "LFO": "LFO", "MOD": "SEQ", "FX": "PLAY", "MIX": "REC"}
@@ -361,10 +361,10 @@ assert len(S) <= 24, "the designer loads at most 24 states"
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 sound editor",
+    "name": "Desert Island FM-1 sound editor",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
-    "notes": "The ChoralRoot sound editor, dense version (the main walk-through's state 21 opens it; its state 21 is "
+    "notes": "The Desert Island sound editor, dense version (the main walk-through's state 21 opens it; its state 21 is "
              "state 1 here). Enter: EDIT tap (EDIT blinks while in the editor); exit: EDIT tap or HOME. Root keys still "
              "play (audition), OCT-/OCT+ shift the octave, PERF works as outside. The function buttons become sections "
              "(state buttonLabels): printed FX = OSC, SEL = FILT, ENV = ENV, LFO = LFO, GLO = SHIFT, HOME = HOME (exit), "

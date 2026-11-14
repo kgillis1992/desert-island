@@ -66,7 +66,7 @@ FM1_INLINE void fm1_usb_off(void)
     FM1_USB_IO_CON0 = 0x0Cu;
 }
 
-/* Host (A-device) on USB0 (Melodee 3fe570d; ChoralRoot 3y260, usb_host.c), the sequence of the AC79 SDK's
+/* Host (A-device) on USB0 (Melodee 3fe570d; Desert Island 3y260, usb_host.c), the sequence of the AC79 SDK's
  * usb_h_sie_init(0): D+ / D- digital inputs with their
  * pull-downs (USB_IO_CON0 DPDIE DMDIE DPPD DMPD, no pull-ups), PHY on, SIE out of reset, VBUS valid, CID 0
  * (A-device). The caller waits >= 20 ms after fm1_usb_reset and again after this before touching the SIE, then

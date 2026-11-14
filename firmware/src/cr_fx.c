@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot's delay and reverb (CR_FX 1; docs/FX.md), included by fx.c in the place of Felucca's mono tempo delay and
+/* Desert Island's delay and reverb (CR_FX 1; docs/FX.md), included by fx.c in the place of Felucca's mono tempo delay and
  * its ROOM / SPRING reverb, which stay as they are for Felucca's units (CR_FX 0: its goldens). Both take a mono
  * send bus of fx.c and add a stereo wet to the mix. Since 0.19 the chorus's return is here too (xc_block: two taps
  * on Felucca's line, left and right; SLOOP 2.6's design, credited there and in LICENSING.md).
@@ -493,7 +493,7 @@ XF_AI int32_t xd_sat(int32_t v)
                                                 * index (the loop below reads a whole block before it writes one) */
 /* a buffer (a line, a block's scratch, the caller's block) as a pointer the compiler keeps in a register: told the
  * address (a constant: the global's, or the one caller's argument), it builds it again in every pass of a loop (two to
- * four instructions a sample, build/choralroot.dis) */
+ * four instructions a sample, build/desert-island.dis) */
 XF_AI void *xf_reg(const void *p) { const void *volatile q = p; return (void *)q; }
 /* how many of `left` samples a ring of m + 1 gives from index p before it wraps: the loops below walk a ring in one or
  * two straight pieces (a pointer and an index, no mask in the sample loop) */
@@ -1029,7 +1029,7 @@ static __attribute__((noinline)) void xg_up(xf_hb_t *h, uint32_t *live, const in
  * leaves the sum a comb that stands still: tools/chorus_response.py). Rate, Depth and the send are what they were.
  * Two taps on the one line, left and right, and the LFO taken once a block with the read points a straight line
  * across it (no sine a sample) are the design of SLOOP 2.6's chorus (github.com/isod89/sloop-fm1 firmware/src/fx.c
- * fx_buses; GPL-3.0-only, a fork of Felucca): the design, written anew, no code copied (LICENSING.md). ChoralRoot's
+ * fx_buses; GPL-3.0-only, a fork of Felucca): the design, written anew, no code copied (LICENSING.md). Desert Island's
  * own: the quarter turn and its width parameter, the line ending exactly on the next block's start, the return
  * straight into the mix, and the rest below.
  * xc_live: samples for which the line still holds something. A part that sends nothing costs a look at the block

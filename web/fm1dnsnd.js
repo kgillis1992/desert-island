@@ -600,7 +600,7 @@ function dn2Parse(d, warnings, meta, device) {
     version: DN2_LAYOUT, fileVersion: version, params, confidence, warnings, record: rec.slice(0, DN2_RECORD) };
 }
 
-// ChoralRoot's matrix (mod.c: four slots of SRC, DST, AMT -64..63; the record's P_M1SRC ..): the Digitone II's
+// Desert Island's matrix (mod.c: four slots of SRC, DST, AMT -64..63; the record's P_M1SRC ..): the Digitone II's
 // modulation records (FIZZ's reading, not verified: 24 of 3 bytes at 252, four a source in the order PB VEL MW BR AT KEY,
 // the depth in the first two bytes about 64, the destination's id the third) -> the slots where an equivalent exists.
 // mod.c's sources MS_VEL 3, MS_KEY 4, MS_MODW 6, MS_AT 7 (pitch bend and breath: none); its destinations for an FM TONE
@@ -677,7 +677,7 @@ function dn2ToQuad(parsed) {
     else notes.push(`OVERDRIVE after the filter (OD ROUTING ${P["fx.odRouting"]}): the FM-1 drives the part after its voices`);
   }
   p[Q.SENDS] = 1;                                                                      // (the sends travel with the sound)
-  // portamento (64 ON, syxgrid): the part's GLIDE, TIME mode (FIZZ's PTIM 1:1 on ChoralRoot's voice.c law: TIME 1 + t^2 /
+  // portamento (64 ON, syxgrid): the part's GLIDE, TIME mode (FIZZ's PTIM 1:1 on Desert Island's voice.c law: TIME 1 + t^2 /
   // 8 ticks whatever the interval); the FM-1 glides in MONO and LEGATO, so on the bass part
   let glide = null;
   if (P.portamento === 64) {

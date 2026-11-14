@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
 /* ChoralRoot 0.18's USB descriptors as that release sent them, byte for byte: the device and the configuration with
- * USB Record on (bcdDevice 3.22, 208 bytes: ChoralRoot In at 44.1 kHz only, wMaxPacketSize 640) and with it off (the
+ * USB Record on (bcdDevice 3.22, 208 bytes: Desert Island In at 44.1 kHz only, wMaxPacketSize 640) and with it off (the
  * console: 3.21, 175 bytes). Taken from the tag v0.18 itself: its firmware/src/usb.c, usb_audio.c,
  * usb_audio_stream.c and usb_audio_desc.h built as tests/cr_usbaudio_test.c builds them, get_desc(0x0100) and
  * get_desc(0x0200) printed in both presentations. tests/cr_usbrate_test.c compares what 0.19 sends with Options >

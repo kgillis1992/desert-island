@@ -1,4 +1,4 @@
-# ChoralRoot: the KEY layer's scale keys (the owner, 2026-10-10). In the layer MAJ (A#3) and MIN (G#3) pick the scale
+# Desert Island: the KEY layer's scale keys (the owner, 2026-10-10). In the layer MAJ (A#3) and MIN (G#3) pick the scale
 # at the press, with LOCK off or on, and their LEDs show it: both glow, the selected scale's lit, the six chord keys
 # without a job there dark (B3 stays LOCK). Nothing of it reaches the engine or the LOCK latch: MIN latched before
 # the layer is still the only latched key after it, and a root alone then plays the minor chord.

@@ -62,7 +62,7 @@ static int fm6_fn_ok(const uint8_t *f)                    /* a stored set: every
  * Apache License 2.0: output levels below 20; the static times of the envelope (samples at 44.1 kHz, rates
  * 0..76); the velocity curve; the exponential key-scaling curve; pitch-modulation sensitivity; the pitch
  * envelope's rates and steps (1/32 octave). The sine, 2^x, frequency, MARK I / OPL, detune, LFO and
- * portamento tables are in felucca_tables.h (tools/gen_tables.py; ChoralRoot keeps Felucca's header name) */
+ * portamento tables are in felucca_tables.h (tools/gen_tables.py; Desert Island keeps Felucca's header name) */
 static const uint8_t FM6_LEVELLUT[20] = {0, 5, 9, 13, 17, 20, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 42, 43, 45, 46};
 static const int32_t FM6_STATICS[77] = {
     1764000, 1764000, 1411200, 1411200, 1190700, 1014300, 992250, 882000, 705600, 705600,
@@ -420,7 +420,7 @@ typedef struct fm6_voice {                               /* a voice; operators i
 enum { FM6_P_ADD = 4, FM6_P_FB = 0x40, FM6_P_RUN = 0x80 };   /* plan: bits 0-1 out bus, 4-5 in bus */
 
 /* ------------------------------------------------------ the operators --- */
-/* a render's scratch: the modulator buses and the voice's sum. Two with ChoralRoot's second core (docs/DUALCORE.md:
+/* a render's scratch: the modulator buses and the voice's sum. Two with Desert Island's second core (docs/DUALCORE.md:
  * core 1 renders part 1 while core 0 renders part 0, cr_cpu1.h CR_C1_IDX), one otherwise */
 typedef struct { int32_t bus[2][CTL], sum[CTL]; } fm6_scr_t;
 static fm6_scr_t fm6_scr[1 + CR_CPU1];

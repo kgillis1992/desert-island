@@ -1,12 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-# Build ChoralRoot FM-1 on macOS (see BUILDING.md): build/choralroot.fwsc (identity FM-1_920).
-#   ./build.sh [--release X.Y]      (a release: build/choralroot-X.Y.fwsc, version "ChoralRoot X.Y", and the single-core
-#                                    package choralroot-X.Y-1core.fwsc, "ChoralRoot X.Y 1-core": docs/DUALCORE.md)
-#   CR_SINGLE_CORE=1 ./build.sh     (build/choralroot.fwsc as the single-core package)
+# Build Desert Island FM-1 on macOS (see BUILDING.md): build/desert-island.fwsc (identity FM-1_920).
+#   ./build.sh [--release X.Y]      (a release: build/choralroot-X.Y.fwsc, version "Desert Island X.Y", and the single-core
+#                                    package choralroot-X.Y-1core.fwsc, "Desert Island X.Y 1-core": docs/DUALCORE.md)
+#   CR_SINGLE_CORE=1 ./build.sh     (build/desert-island.fwsc as the single-core package)
 #   DESERT_ISLAND=1 ./build.sh      (opt-in Desert Island profile retaining FM6, VA, WHEEL, FM TONE and FX)
-#   BOARD            target board: fm1 (default) or smk37 (M-Vave SMK-37 -> build/choralroot-smk37.fwsc; SMK37.md)
+#   BOARD            target board: fm1 (default) or smk37 (M-Vave SMK-37 -> build/desert-island-smk37.fwsc; SMK37.md)
 #   MODEL            smk37: pro (default), elite or mke: the model name the keyboard reports
 #   BOARD=smk37 ./build.sh --release X.Y-smk37   (the SMK test build: build/release-smk37/, the three models together)
 #   JIELI_TOOLCHAIN  JieLi Linux toolchain (default: ~/.jieli/toolchain)

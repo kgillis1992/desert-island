@@ -5,7 +5,7 @@
  * another package's flash.bin (as if that firmware were installed).
  *   ldr_test OLD.fwsc NEW.fwsc [SAME_STUB.fwsc OTHER_OLD.fwsc [OLD_STUB.fwsc]]
  *
- * With a NEW that carries ChoralRoot's boot stub and commit marker, the interruption model (docs/BOOT-SAFETY.md
+ * With a NEW that carries Desert Island's boot stub and commit marker, the interruption model (docs/BOOT-SAFETY.md
  * "As built"): the install is cut after EVERY flash operation (each erase, each programmed page), the flash as it
  * then stands is given to the stub's own decision (firmware/stub/stub_core.h, the code the device runs) as the SPL
  * would after a power cycle, and the install is resumed from that state to a bit-exact end. Cases:

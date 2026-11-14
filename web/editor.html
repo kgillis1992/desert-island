@@ -2480,7 +2480,7 @@ const TEXT = {
     installer: "Felucca インストーラー",
     tabSeq: "シーケンサー", tabTracks: "トラック", tabSettings: "設定",
     needDevice: "FM-1 を接続すると編集できます。", smpNone: "このファームウェアにはユーザーサンプルのスロットがありません。",
-    fm6None: "このファームウェアは 6-OP FM の編集コマンドに対応していません（ChoralRoot: FM6 は本体で編集し、パッチはバックアップで移せます）。",
+    fm6None: "このファームウェアは 6-OP FM の編集コマンドに対応していません（Desert Island: FM6 は本体で編集し、パッチはバックアップで移せます）。",
     bankConnect: "FM-1 を接続すると本体のユーザープリセットも扱えます。", bankNone: "このファームウェアにはユーザープリセットがありません。",
     mixer: "ミキサー", mixHelp: "本体の MIXER ページと同じ 4 トラック。フェーダーはレベル。パンはどのトラックも選択を変えずに書き込みます（0.8 のファームウェアでは一瞬そのトラックを選びます）。REC は本体での録音待機の表示です。",
     level: "レベル", pan: "パン", mute: "ミュート", rec: "REC", selectTrack: "選択", selectedTrack: "選択中",
@@ -2575,7 +2575,7 @@ const TEXT = {
     installer: "Felucca installer",
     tabSeq: "Sequencer", tabTracks: "Tracks", tabSettings: "Settings",
     needDevice: "Connect the FM-1 to edit.", smpNone: "This firmware has no user sample slots.",
-    fm6None: "This firmware does not answer the 6-OP FM editor's commands (ChoralRoot: edit FM6 on the device; Backup carries its patches).",
+    fm6None: "This firmware does not answer the 6-OP FM editor's commands (Desert Island: edit FM6 on the device; Backup carries its patches).",
     bankConnect: "Connect the FM-1 to see its user presets too.", bankNone: "This firmware has no user presets.",
     mixer: "Mixer", mixHelp: "The four tracks of the device's MIXER page. The fader is the level. Pan is written to any track without changing the selection (firmware 0.8: by selecting it for a moment). REC shows a track armed for live recording on the device.",
     level: "Level", pan: "Pan", mute: "Mute", rec: "REC", selectTrack: "Select", selectedTrack: "Selected",
@@ -2632,7 +2632,7 @@ function renderPanels() {
   /* the Tracks tab only with a four-track firmware */
   const tracksOk = !dev || hasTracks() || !dev.info;
   /* the 6-OP FM tab: firmware with FM6's editor commands (Felucca / Melodee: INFO tag 46). A firmware without them
-   * (ChoralRoot: its INFO has no editor, FM6 is edited on the device) keeps the tab, which says so (fm6None) */
+   * (Desert Island: its INFO has no editor, FM6 is edited on the device) keeps the tab, which says so (fm6None) */
   const fm6Off = !!dev && !!dev.info && !dev.info.fm6;
   const want = (tab === "tracks" && dev && dev.info && !hasTracks()) ? "sound" : tab;
   for (const b of $("tabs").querySelectorAll("button[data-tab]")) {
@@ -2759,7 +2759,7 @@ async function connect() {
       }
       access.onstatechange = onState;
     }
-    const isF = (p) => /felucca|choralroot/i.test(p.name || "") && p.state !== "disconnected";   // (ChoralRoot 0.14: "ChoralRoot FM-1")
+    const isF = (p) => /felucca|choralroot|desert island/i.test(p.name || "") && p.state !== "disconnected";   // (ChoralRoot 0.14: "Desert Island FM-1")
     const input = [...access.inputs.values()].find(isF);
     const output = [...access.outputs.values()].find(isF);
     if (!input || !output) { sayK("nodevice"); return; }
@@ -2813,7 +2813,7 @@ function disconnect(reasonKey = "disconnected") {
 
 function onState(e) {
   const p = e.port;
-  if (!p || !/felucca|choralroot/i.test(p.name || "")) return;
+  if (!p || !/felucca|choralroot|desert island/i.test(p.name || "")) return;
   if (dev && p.state === "disconnected" && (p.id === dev.input.id || p.id === dev.output.id)) {
     disconnect("lost");
   } else if (!dev && wantConnected && p.state === "connected" && p.type === "output") {

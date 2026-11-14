@@ -2,7 +2,7 @@
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
 /* MEASUREMENT ONLY (GitHub issue 3, "muffled / harsh"; docs/AUDIO-QUALITY.md): what the output chain (fx.c: Options >
  * Output Classic = master_block, 0.18's DC blocker, limiter and soft clip; Clean = clean_block and clean_post, 0.19's)
- * does to a note or a chord as ChoralRoot plays it. Not a test, not run by any suite; nothing in the firmware is
+ * does to a note or a chord as Desert Island plays it. Not a test, not run by any suite; nothing in the firmware is
  * changed. The firmware as the emulator builds it (tools/emu/emu_fw.c: the whole instrument, its UI, a fresh RAM
  * flash), driven as the headless emulator drives it (the 1 ms tick, a UI frame every 15 ms, the audio blocks due),
  * keys through the matrix (emu_hal.keys). The audio is rendered by the ISR's block (emu_firmware.h's mix_block: the

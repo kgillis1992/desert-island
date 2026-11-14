@@ -1,4 +1,4 @@
-# ChoralRoot: the bass Follows the chord's Perform (after 0.34). ALGORITHM +18: the bass on. BASS (ENV) held + ARP: the
+# Desert Island: the bass Follows the chord's Perform (after 0.34). ALGORITHM +18: the bass on. BASS (ENV) held + ARP: the
 # Bass PERF layer on Off; SELECT +1: Follow (Perform on, both parts performing the chord's Strum). ARP held alone: the
 # chord's layer; ARP held again: the bass's (no ENV); again: the chord's, SELECT +3: Arpeggiate. OCT-: closed.
 # MAJ (F3) + D4 held: the chord arps, the bass arps D F# A in its register (38 42 45) with it. Released: silent.

@@ -44,7 +44,7 @@
                               link to it: smk37.html's <!--EMU--> is empty); linked from the SMK page
   src/                        not touched
 
-  web/make_site.py build/choralroot.fwsc VERSION OUT_DIR [EMU_DIR]     (or build/choralroot-X.Y.fwsc X.Y)
+  web/make_site.py build/desert-island.fwsc VERSION OUT_DIR [EMU_DIR]     (or build/choralroot-X.Y.fwsc X.Y)
                    [--packages DIR] [--smk-packages DIR] [--require-all]
 
 The other versions: --packages DIR (or CR_PACKAGES_DIR; build/scratch/packages when it exists) holds their
@@ -55,9 +55,9 @@ listed; a local build offers a version without the single-core choice when that 
 package whose sha256 is not the one in releases.json, or whose identity is not the current package's, always stops
 the build, the single-core package's as the standard one's.
 
-No web editor: Felucca's editor protocol is not in ChoralRoot, so webapp/editor/ is not written (an old one in
+No web editor: Felucca's editor protocol is not in Desert Island, so webapp/editor/ is not written (an old one in
 OUT_DIR is left as it is). The package must be one made by tools/fm1pkg_make.py (Felucca's own loader, no
-vendor files). Its identity (FM-1_9xx; ChoralRoot's is FM-1_920) is read from the package; the device must
+vendor files). Its identity (FM-1_9xx; Desert Island's is FM-1_920) is read from the package; the device must
 report it after the install.
 """
 import argparse
@@ -150,7 +150,7 @@ LAYOUT_LINK = ('<p class="note">Every page of the sound editor, drawn by the fir
 # the landing page's SMK-37 cell ({{SMK}}): only when webapp/smk37/ is written (an SMK-37 build offered)
 SMK_LINK = ('<div class="cell cell-wide">\n'
             '        <a class="btn b-cream" href="webapp/smk37/">Got an M-Vave SMK-37?</a>\n'
-            '        <p class="note">ChoralRoot runs on the SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play) too: '
+            '        <p class="note">Desert Island runs on the SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play) too: '
             'velocity keys, the chord block on the pads, the faders and wheels. Its own installer, packages and browser '
             'emulator; genkigenki\'s port, tested by SMK-37 owners. '
             '<a href="https://github.com/Quixotic7/ChoralRootFM1/blob/main/SMK37.md">SMK-37 notes</a>.</p>\n'
@@ -161,7 +161,7 @@ def check_package(path, raw):
     """the identity of a package the site may publish: FM-1_9xx and Felucca's loader, or the build stops"""
     product = product_of(raw)
     if not re.fullmatch(r"FM-1_9\d\d", product):
-        raise SystemExit(f"{path}: identity {product!r} is not a Felucca / ChoralRoot package (FM-1_9xx)")
+        raise SystemExit(f"{path}: identity {product!r} is not a Felucca / Desert Island package (FM-1_9xx)")
     if b"FELUCCA-LOADER-1" not in raw:              # Felucca loader marker: never publish a package with vendor files
         raise SystemExit(f"{path}: no Felucca loader in it; the site ships only fm1pkg_make.py packages "
                          "(a package patched from an official one carries vendor files)")
@@ -272,9 +272,9 @@ def front(offered, version):
 
 def emu_version(emu):
     """the version the browser emulator in EMU runs: its version.txt (tools/emu/web/build_web.sh writes the firmware's
-    "ChoralRoot X.Y"), None when there is no such file"""
+    "Desert Island X.Y"), None when there is no such file"""
     f = Path(emu) / "version.txt"
-    m = re.fullmatch(r"ChoralRoot\s+(\S+)", f.read_text(encoding="utf-8").strip()) if f.is_file() else None
+    m = re.fullmatch(r"(?:ChoralRoot|Desert Island)\s+(\S+)", f.read_text(encoding="utf-8").strip()) if f.is_file() else None
     return m.group(1) if m else None
 
 
@@ -287,7 +287,7 @@ def emu_line(data, offered, emu):
         return ""
     stable = next((r["version"] for r, _ in offered if not r.get("beta")), None)
     tail = f" (the installer's default is {html_escape(stable)})" if stable and stable != v else ""
-    return f'<p class="note note-beta">It runs ChoralRoot {html_escape(v)}, a beta{tail}.</p>'
+    return f'<p class="note note-beta">It runs Desert Island {html_escape(v)}, a beta{tail}.</p>'
 
 
 def news_html(data, offered, version):
@@ -330,7 +330,7 @@ def firmware_index(data, offered, product, one=None):
                        f'single core (for an FM-1 that crashes or freezes with the standard package)'
                        f'<br><code>sha256 {esc(r["sha256_1core"])}</code>' if v in one else "") + '</li>')
     return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<title>ChoralRoot FM-1 firmware files</title><h1>ChoralRoot FM-1: firmware files</h1>'
+            '<title>Desert Island FM-1 firmware files</title><h1>Desert Island FM-1: firmware files</h1>'
             '<p>The packages the <a href="../webapp/installer/">web installer</a> installs, for the command-line tool '
             '(<code>python3 tools/fm1_install.py FILE</code>). <a href="SHA256SUMS">SHA256SUMS</a> lists the same '
             'checksums.</p><ul>' + "".join(rows) + '</ul>'
@@ -350,7 +350,7 @@ def check_smk_package(path, raw, key):
     """an SMK-37 test package: its model's identity (_9xx) and Felucca's loader, or the build stops"""
     product = product_of(raw)
     if not re.fullmatch(re.escape(SMK_MODELS[key][0]) + r"_9\d\d", product):
-        raise SystemExit(f"{path}: identity {product!r} is not ChoralRoot's {SMK_MODELS[key][0]} package ({SMK_MODELS[key][0]}_9xx)")
+        raise SystemExit(f"{path}: identity {product!r} is not Desert Island's {SMK_MODELS[key][0]} package ({SMK_MODELS[key][0]}_9xx)")
     if b"FELUCCA-LOADER-1" not in raw:
         raise SystemExit(f"{path}: no Felucca loader in it; the site ships only fm1pkg_make.py packages")
     return product
@@ -405,7 +405,7 @@ def smk_site(out, collected, emu=None):
     line to print"""
     data, offered, notes = collected
     emu = Path(emu or os.environ.get("SMK_EMU_DIR") or HERE.parent / "build" / "emu-web-smk37")
-    has_emu = (emu / "index.html").is_file() and (emu / "choralroot-smk37.wasm").is_file()
+    has_emu = (emu / "index.html").is_file() and (emu / "desert-island-smk37.wasm").is_file()
     for line in notes:
         print(line)
     fw, inst = out / "firmware" / "smk37", out / "webapp" / "smk37"
@@ -442,8 +442,8 @@ def smk_site(out, collected, emu=None):
     (fw / "SHA256SUMS").write_text("".join(sums), encoding="utf-8")
     (fw / "index.html").write_text(
         '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<title>ChoralRoot SMK-37 packages</title>'
-        '<h1>ChoralRoot for the SMK-37: packages</h1><p>Tested on SMK-37s by their owners; the maintainer has none '
+        '<title>Desert Island SMK-37 packages</title>'
+        '<h1>Desert Island for the SMK-37: packages</h1><p>Tested on SMK-37s by their owners; the maintainer has none '
         '(<a href="https://github.com/Quixotic7/ChoralRootFM1/blob/main/SMK37.md">SMK37.md</a>). '
         'Install with the <a href="../../webapp/smk37/">SMK-37 installer</a> or '
         '<code>python3 tools/fm1_install.py FILE</code>. <a href="SHA256SUMS">SHA256SUMS</a>; the licences: '
@@ -466,7 +466,7 @@ def smk_site(out, collected, emu=None):
         emu_note = f"webapp/smk37/emu/ ({', '.join(emu_files)})"
     else:
         emu_note = "no webapp/smk37/emu/"
-        print(f"warning: {emu}/index.html or choralroot-smk37.wasm missing: the SMK page is made without its emulator "
+        print(f"warning: {emu}/index.html or desert-island-smk37.wasm missing: the SMK page is made without its emulator "
               "(sh tools/emu/web/build_web.sh builds it)", file=sys.stderr)
     return (f"webapp/smk37/index.html ({len(page)} B, " + ", ".join(r["version"] for r, _ in offered) +
             f"), firmware/smk37/ ({len(sums)} packages, SHA256SUMS, index.html), {emu_note}")
@@ -543,7 +543,7 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
     for n in names:
         shutil.copy(lic / n, fw / "LICENSES" / n)
     (fw / "LICENSES" / "index.html").write_text(    # the pages link this folder: Pages lists no folders
-        '<!doctype html><meta charset="utf-8"><title>ChoralRoot FM-1 licences</title><h1>Licence texts</h1><ul>'
+        '<!doctype html><meta charset="utf-8"><title>Desert Island FM-1 licences</title><h1>Licence texts</h1><ul>'
         + "".join(f'<li><a href="{n}">{n}</a></li>' for n in names)
         + '</ul><p><a href="../LICENSING.md">LICENSING.md</a> · <a href="../LICENSE">LICENSE (GPL-3.0)</a> · '
           '<a href="../">the packages they cover, each with its source</a></p>\n',
@@ -588,7 +588,7 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("pkg", help="the current version's package (build/choralroot.fwsc, or the release's file)")
+    ap.add_argument("pkg", help="the current version's package (build/desert-island.fwsc, or the release's file)")
     ap.add_argument("version", help="its version, e.g. 0.19")
     ap.add_argument("out", help="the folder the site is written to")
     ap.add_argument("emu", nargs="?", help="the browser emulator's folder (default: EMU_DIR, build/emu-web)")

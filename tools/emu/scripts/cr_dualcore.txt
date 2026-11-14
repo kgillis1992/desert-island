@@ -1,4 +1,4 @@
-# ChoralRoot: the second core (docs/DUALCORE.md). Options > Dual Core is On by default since 0.22 (Off from 0.16);
+# Desert Island: the second core (docs/DUALCORE.md). Options > Dual Core is On by default since 0.22 (Off from 0.16);
 # tools/emu/test_cr.sh runs this on a fresh unit, on a flash whose settings say Off (cr_dualcore_opt.txt first: "c1
 # off") and on one set back to On (cr_dualcore_on.txt). GEEK OUT (HOME x3 with a chord held)
 # shows "c1 ok <jobs> . stk <bytes>" and the ISR's stages; then perf.sh (j)'s case: an 8-note VA chord + the bass over

@@ -105,7 +105,7 @@ int main(void)
     }
     assert(settings_import(&p, 3) == 0 && settings_import(&p, -1) == 0);
     assert(settings_import(&p, sizeof p - 1) == 0);
-    p = original; p.magic = 0x50455234u; p.cr.magic = 0x12345678u;   /* PER4: favorites kept, the ChoralRoot block zeroed */
+    p = original; p.magic = 0x50455234u; p.cr.magic = 0x12345678u;   /* PER4: favorites kept, the Desert Island block zeroed */
     assert(settings_import(&p, sizeof p - sizeof p.cr) == 2 && p.favorites.user == (1u << 31) && !p.cr.magic);
     puts("Settings: PER1/PER2/PER3/PER4 migration, palette ids, calibration, HOLD, LEDS and independent feature preservation passed.");
 }

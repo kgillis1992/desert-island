@@ -3,8 +3,8 @@
  * Retains USB host enumeration and input contributed by recursivefieldinstruments (2026). */
 /* USB MIDI host on USB0 (CR_USB_HOST), included by usb.c after the SIE helpers and ep1_tx.
  *
- * ChoralRoot (HISTORY 3y260): Melodee 3fe570d's usb_host.c, ported. The changes: ChoralRoot's switches (CR_USB_HOST,
- * FELUCCA_UAC, FELUCCA_LOADER); host OUT drains ChoralRoot's one MIDI out ring (midi_out_q: the clock and transport
+ * Desert Island (HISTORY 3y260): Melodee 3fe570d's usb_host.c, ported. The changes: Desert Island's switches (CR_USB_HOST,
+ * FELUCCA_UAC, FELUCCA_LOADER); host OUT drains Desert Island's one MIDI out ring (midi_out_q: the clock and transport
  * are in it, in order, where Melodee keeps them in a ring of their own); a session that ends raises usb_midi_lost,
  * and the audio interrupt lets go of every note MIDI holds (Melodee releases the USB notes' owners; 3y261);
  * Options > USB Host is the switch (cr_ui.c), its messages the UI's toasts.

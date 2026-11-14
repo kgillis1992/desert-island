@@ -1,4 +1,4 @@
-# ChoralRoot: FM TONE's filter picker (3y204, the owner 2026-10-31: "when you are in the edit mode, then hold down the
+# Desert Island: FM TONE's filter picker (3y204, the owner 2026-10-31: "when you are in the edit mode, then hold down the
 # SEL key(Filter pages), which should bring up page for filter selection"). FM TONE (01 EP: TYPE LP12), EDIT (OSC):
 # 1. SEL held 700 ms: the FILT group and the picker ("edit: filter picker"; LP12 big); KNOB 1 +1: HP12; SELECT +1:
 #    LP24; SEL up: the picker closes, LP24 kept, no tap (FILT stays on its screen)

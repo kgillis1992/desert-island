@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The audio ISR's worst cases ON THE UNIT, scenario by scenario, over USB alone (docs/DUALCORE.md "Geek Out 2",
-docs/FX.md "What the unit says"): MIDI notes into "ChoralRoot FM-1" and SysEx (76 SELECT for the sounds, 73 DEBUG and
+docs/FX.md "What the unit says"): MIDI notes into "Desert Island FM-1" and SysEx (76 SELECT for the sounds, 73 DEBUG and
 78 PEAK for the figures; tools/fm1_install.py's protocol).
 
   python3 tools/perf_unit.py [--port NAME] [--seconds 20] [--record] [--no-restore] [SCENARIO ...]
@@ -9,7 +9,7 @@ docs/FX.md "What the unit says"): MIDI notes into "ChoralRoot FM-1" and SysEx (7
 A scenario: the chord part's sound and the bass's (76 SELECT: engine, pool position), then an 8-note chord on the
 Perform channel (1) and a bass note on the Bass channel (2), held `--seconds` s and moved up a semitone every 2 s so
 voices are stolen as they are when playing; the counters are read before (78 PEAK's worst cases are "since the last
-read": the read clears them) and after. With --record, ffmpeg records "ChoralRoot In" (the USB recording at the
+read": the read clears them) and after. With --record, ffmpeg records "Desert Island In" (the USB recording at the
 computer's rate, 44.1 kHz unless Options > USB Rate offers 48 and the computer takes it) through the scenario.
 The sounds the parts held are the session's, in RAM: the unit comes back to its saved session at the next power-on,
 or at once with `fm1_install.py --restore` of a backup (--no-restore leaves the last scenario's sounds in place; the
@@ -17,7 +17,7 @@ default is to put the power-on sounds back, FM6 TINE EP and VA DEEP SUB, with SE
 
 Scenarios: idle (nothing played), fm6 (TINE EP + DEEP SUB), va (MORPH PAD + PUNCH BASS: the VA's heaviest), cz (JET
 ROAR + SYNTH.BASS: a CZ-1 chord, its most expensive case), quad (WOBBLE + BASS: FM TONE's), all (the five, in that
-order). Engines: ChoralRoot's numbers (engines.c ENGINES[]): FM6 12, VA 13, CZ-1 14, FM TONE 15; the position: 0
+order). Engines: Desert Island's numbers (engines.c ENGINES[]): FM6 12, VA 13, CZ-1 14, FM TONE 15; the position: 0
 INIT, 1.. the factory presets in the pool's order (docs/PRESETS.md).
 
 What the table says (us of the 2902 us half; the worst since the read before the scenario): block = the largest
@@ -106,9 +106,9 @@ class Notes:
         self.n = n
         self.m = rtmidi.MidiOut()
         ports = self.m.get_ports()
-        names = [p for p in ports if 'ChoralRoot' in p]
+        names = [p for p in ports if 'Desert Island' in p or 'ChoralRoot' in p]
         if not names:
-            raise SystemExit(f'no "ChoralRoot FM-1" MIDI port (ports: {ports})')
+            raise SystemExit(f'no "Desert Island FM-1" MIDI port (ports: {ports})')
         self.m.open_port(ports.index(names[0]))
 
     def chord(self, on, shift):
@@ -176,7 +176,7 @@ def main():
     p.add_argument('scenarios', nargs='*', help='idle fm6 va cz quad, or all (default: all)')
     p.add_argument('--port', help='MIDI port name (default: found as fm1_install.py finds it)')
     p.add_argument('--seconds', type=float, default=20, help='how long each scenario plays (default 20)')
-    p.add_argument('--record', action='store_true', help='record "ChoralRoot In" with ffmpeg through each scenario')
+    p.add_argument('--record', action='store_true', help='record "Desert Island In" with ffmpeg through each scenario')
     p.add_argument('--no-restore', action='store_true', help='leave the last scenario\'s sounds on the parts')
     p.add_argument('--notes', type=int, default=8, help='notes in the chord, 1..8 (default 8)')
     a = p.parse_args()
@@ -203,7 +203,7 @@ def main():
         rec = None
         if a.record:
             rec = subprocess.Popen(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'avfoundation',
-                                    '-i', ':ChoralRoot In', '-t', str(a.seconds + 3), '-f', 'null', '-'])
+                                    '-i', ':Desert Island In', '-t', str(a.seconds + 3), '-f', 'null', '-'])
             time.sleep(1.5)                     # (the stream open and the first packets)
         read(a.port)                            # (clears PEAK)
         if s:

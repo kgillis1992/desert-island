@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* QUAD (FM TONE on the device): a Digitone-style four-operator FM voice (ChoralRoot, FELUCCA_QUAD; docs/QUAD.md).
+/* QUAD (FM TONE on the device): a Digitone-style four-operator FM voice (Desert Island, FELUCCA_QUAD; docs/QUAD.md).
  * Our own code: no Elektron code; the routings, the B LEV law, the HARM series, the ranges are from the Digitone
  * manual (OS 1.44, §11.3-11.12, §9.5, Appendix A, C), the curves where it gives none (DTUN, FDBK, key scaling, the
  * HARM partials) are ours, documented in docs/QUAD.md.
@@ -34,7 +34,7 @@
  * macro is B2's step, the fast hand; the deep column is the pair B1 x QUAD_NRCB + B2, 0..360); quad_block picks a macro
  * change up, a deep set writes the macro back, as the VA. AMP's PAN and DRIVE are the part's P_PAN and P_DIST (not in
  * the patch: the deep page reads and writes the track parameters). The DRIVE is the sound's all the same: a preset's is
- * its preset_t FX() drive, a user sound's its record's P_DIST field, and ChoralRoot loads, saves and never gates it
+ * its preset_t FX() drive, a user sound's its record's P_DIST field, and Desert Island loads, saves and never gates it
  * (cr_ui.c "FM TONE'S DRIVE IS ITS PRESET'S").
  *
  * State: the patch, the macros as last seen, the part's LFO phases (the pool, as the VA's); per voice a quad_voice_t
@@ -43,9 +43,9 @@
 #include "quad_tables.h"
 #include "quad_times.h"          /* the Digitone's envelope and LFO fade times (tools/digitone/make_quad_times.py) */
 #ifndef ENGI_QUAD
-#define ENGI_QUAD 15u            /* engines.c ENGINES[] (append-only): 15 on ChoralRoot (after CZ-1, 14) */
+#define ENGI_QUAD 15u            /* engines.c ENGINES[] (append-only): 15 on Desert Island (after CZ-1, 14) */
 #endif
-#define QUAD_NPART 2u            /* parts with a QUAD patch (ChoralRoot: chord, bass) */
+#define QUAD_NPART 2u            /* parts with a QUAD patch (Desert Island: chord, bass) */
 #define QUAD_POLY 8              /* engine_t.poly (docs/QUAD.md: CPU) */
 #define QUAD_VOICE_US 200u       /* a chord voice at the unit's worst (WOBBLE: part0 1509 us for 8, ~190; DRIVE PRE
                                   * ~+20): engine_t.split, fx.c p5x_assign (3y206) */
@@ -1461,7 +1461,7 @@ static inline void quad_svf_tick(const quad_svf_t *c, int32_t *ic1, int32_t *ic2
     *ic2 = clamp(2 * *v2 - b, -150000, 150000);
 }
 /* COMB+ / COMB- (3y208, FIZZ's E2): a 1024-sample line a voice, FREQ its pitch (the length QE_COMB_LEN by the cut,
- * Q8 samples: ChoralRoot's cutoff law, 30 Hz .. 16 kHz, at most 1022: 43 Hz the lowest), RESO its feedback (0 .. 0.985),
+ * Q8 samples: Desert Island's cutoff law, 30 Hz .. 16 kHz, at most 1022: 43 Hz the lowest), RESO its feedback (0 .. 0.985),
  * SHAPE the damping of what it feeds back; y = x +- g lp(d[n - L]) into the line, out y (1 - g / 2). The lines are
  * LENT, as FIZZ's device build lends them: QUAD_NCOMB (8, 16 KB of POOL) for the two parts' 16 voices; a voice that
  * starts a comb (or is switched to one) takes a free line, and keeps it while it runs a comb and sounds; none free:
@@ -2219,7 +2219,7 @@ static void quad_sends(const track_t *t, int32_t *c, int32_t *d, int32_t *r)
 
 /* --------------------------------------------------------- the engine --- */
 /* the editor's screens (cr_edit.c's screen plan, docs/EDITOR.md §4; the user-approved mock-ups
- * design/choralroot-fm1-quad-screens.png): OSC SYN 1 (+ SYN 1+) under the algorithm, SYN 2; FILT the filter and its
+ * design/desert-island-fm1-quad-screens.png): OSC SYN 1 (+ SYN 1+) under the algorithm, SYN 2; FILT the filter and its
  * envelope, the base-width window; ENV the operator envelopes A / B, their delays and modes, the key scaling, the amp
  * envelope; LFO one screen an LFO (Wave + Phase one double cell). Labels are the mock-ups' */
 #define QS_N ENG_C_NUM

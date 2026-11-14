@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the preset-model mock-ups (fm1-panel-design JSON): presets per engine, one editable pool each.
 
-  python3 design/make_preset_mockups.py     # writes design/choralroot-fm1-preset-mockups.json
+  python3 design/make_preset_mockups.py     # writes design/desert-island-fm1-preset-mockups.json
 
 The user's model (2026-10-07), replacing the curated 48-sound bank + 32 user slots:
   * PRESETS turns through the presets of the CURRENT ENGINE only (its pool: the engine's factory presets plus the
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_mockups import (state, scr, chord, bubbles, save_state, BUTTON_LABELS, ENCODER_LABELS, IDLE_ENC, LIT, BLINK,  # noqa: E402
                           OFF, C_CHORD, C_BASS)
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-preset-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-preset-mockups.json")
 ENGINES = ["ANALOG", "FM6", "VA", "PHASE", "CZ-1", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE"]
 S = []
 
@@ -99,7 +99,7 @@ for _s in S:
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 preset model mockups",
+    "name": "Desert Island FM-1 preset model mockups",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
     "notes": "Presets per engine, one editable pool each: PRESETS turns inside the current engine's pool (1), OPT + PRESETS "

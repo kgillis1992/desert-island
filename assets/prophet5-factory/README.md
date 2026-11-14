@@ -15,7 +15,7 @@ not relicense this data.
 (The text above is Melodee's `assets/prophet5-factory/README.md`, Kerem Kilic, <https://github.com/keremimo/melodee>,
 from which this file and the `.syx` were taken unchanged, less its paragraph on Melodee's own user collection.)
 
-## In ChoralRoot
+## In Desert Island
 
 `tools/gen_prophet_factory.py` checks the file's SHA-256 and turns it into `build/gen/melodee_prophet_factory.h` at
 build time: the programs that `shipped.txt` (beside this file) names, packed, and their PRESETS names: the factory
@@ -25,6 +25,6 @@ it: the 200). A program's number in `shipped.txt` is its place in the `.syx`, 1.
 alone and none of this data in the image.
 
 The programs are Sequential's (Sequential LLC, 2020-2025). They are included as sound data for compatibility with the
-instrument; no licence is granted for them by this project. A ChoralRoot release carries exactly the 115 that
+instrument; no licence is granted for them by this project. A Desert Island release carries exactly the 115 that
 `shipped.txt` lists (the owner's decision, 2026-10-13: his favourites), not the other 85, which the site does not offer
 either (docs/PROPHET.md "Open decisions" 2).

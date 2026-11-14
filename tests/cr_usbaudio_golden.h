@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* The 44.1 kHz stream as a digest: every byte and every length of every packet ChoralRoot In sends over three
+/* The 44.1 kHz stream as a digest: every byte and every length of every packet Desert Island In sends over three
  * simulated runs (the I2S fast, slow, and fast with the host not reading for 50 ms), with noise in all six channels.
  * It uses only what the stream had before 48 kHz came (ua_reset, ua_audio, ua_sof, ua_transmit, the ua struct), so
  * the same file builds against the tree of 0.18 / f402608: the digest in tests/cr_usbaudio_test.c ("golden") was

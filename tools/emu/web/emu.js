@@ -294,7 +294,7 @@
         x.send();
       })
     : fetch(url).then((r) => { if (!r.ok) throw new Error(url + ": " + r.status); return r.arrayBuffer(); });
-  const wasmP = getBytes("choralroot.wasm");
+  const wasmP = getBytes("desert-island.wasm");
 
   // before Start: the device boots here, silently, to show its screen (?demo: MAJ + D4 held, for screenshots)
   (async () => {

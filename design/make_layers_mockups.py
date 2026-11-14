@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the knob-row mock-ups for the remaining layers (fm1-panel-design JSON): KEY, LOOP, SEQ (the metronome).
 
-  python3 design/make_layers_mockups.py     # writes design/choralroot-fm1-layers-mockups.json
+  python3 design/make_layers_mockups.py     # writes design/desert-island-fm1-layers-mockups.json
 
 The layer grammar decided on 2026-10-07 (design/make_fx_mockups.py: the picker on top, one row of four knob cells
 with bespoke glyphs under it, the cell just turned hot, no popups) is built for FX and being built for PERF and BASS.
@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_mockups import (state, scr, cell, BUTTON_LABELS, ENCODER_LABELS, LAYER_BTN_NOTE, LAYER_FOOT, LIT, BLINK,  # noqa: E402
                           OFF, ROOT_WHITE, ROOT_BLACK, ROOTS, key_of, name, C_KEY)
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-layers-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-layers-mockups.json")
 
 
 def g(label, value, glyph=None, pct=None, pct2=None, **kw):
@@ -151,7 +151,7 @@ for _s in S:
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 layer knob-row mockups (KEY, LOOP, SEQ)",
+    "name": "Desert Island FM-1 layer knob-row mockups (KEY, LOOP, SEQ)",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
     "notes": "The knob row on the three layers with a wrinkle: KEY (A: the keyboard kept as the band over the cells; B: the "

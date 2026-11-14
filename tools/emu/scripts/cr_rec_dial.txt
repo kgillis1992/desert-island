@@ -1,4 +1,4 @@
-# ChoralRoot looper: the REC states live in the corner dial, no ring round the screen (only the count-in and the undo
+# Desert Island looper: the REC states live in the corner dial, no ring round the screen (only the count-in and the undo
 # screen keep it). 120 BPM, Free: a bar = 2 s. REC armed with no loop: the grey track, the REC dot lit (the REC LED
 # lit); D (MAJ + D4) starts the take: the track red, the bar's sweep, the dot blinking with REC; REC commits the
 # loop; REC arms an overdub, G (MAJ + G4) records it: the loop's arc, the dot blinking; LOOP stops it. REC blinks lit

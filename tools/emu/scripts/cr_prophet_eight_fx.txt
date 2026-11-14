@@ -1,4 +1,4 @@
-# ChoralRoot, the reverb on core 1 (HISTORY 3y50; docs/DUALCORE.md "What each core runs"): tools/emu/test_cr.sh runs
+# Desert Island, the reverb on core 1 (HISTORY 3y50; docs/DUALCORE.md "What each core runs"): tools/emu/test_cr.sh runs
 # this inline (the emulator's core 1 runs a job when it is handed) and with EMU_C1=thread (on a second thread): the
 # same WAV. The chord part on P5 place 01, the three sends up on both MIDI channels (CC 93 chorus, 94 delay, 91
 # reverb), eight notes, held, released, the tails rung out; then the bass part's channel plays too.

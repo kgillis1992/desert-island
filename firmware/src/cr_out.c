@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the engine's three note streams -> Felucca's parts and MIDI (docs/INTEGRATION.md section 2),
+/* Desert Island FM-1: the engine's three note streams -> Felucca's parts and MIDI (docs/INTEGRATION.md section 2),
  * the engine's clock and its input queue (section 4).
  *
  *   part 0 CHORD  <- stream MAIN  (the chord / performance sound: PRESETS)
@@ -8,7 +8,7 @@
  *   RAW           MIDI only (Options can route it to part 0 too)
  *
  * Everything here that touches the engine runs in the audio ISR: cr_audio_block() is called at the top of every
- * CTL-sample block, before fx.c renders it (the mix_block shim in choralroot.c / emu_firmware.h), drains the
+ * CTL-sample block, before fx.c renders it (the mix_block shim in desert-island.c / emu_firmware.h), drains the
  * events the UI posted (cr_post: a lock-free single-producer ring), ticks the engine with the sample clock and
  * emits the MIDI clock. The engine's callbacks below end in voice.c's trk_note_on / trk_note_off and usb.c's
  * midi_out_event, exactly as Felucca's seq.c key_on / key_off did. The UI never calls a note path of the engine.
@@ -34,7 +34,7 @@ static int16_t motion_base_value(const track_t *t, uint32_t id) { return t->p[id
 
 /* ------------------------------------------------- the parts' MIDI in --- */
 /* cr_midi_in (below) forwards a CHORD / BASS channel's notes, pedal, bend, pressure and the other CCs here as
- * midi_event(status, part, d1, d2), as it handed them to midi_control.c before; what of that ChoralRoot uses:
+ * midi_event(status, part, d1, d2), as it handed them to midi_control.c before; what of that Desert Island uses:
  *   note on / off       trk_note_on / trk_note_off on the part (a repeated note-on restarts it; velocity 0: off)
  *   CC 64 sustain       a released note is held while the pedal is down, released with it
  *   pitch bend          voice.c's midi_bend_target, +-2 semitones (RPN 0 sets 0..24 semitones, 0..99 cents); FM6 bends by its
@@ -449,7 +449,7 @@ static const cr_out_t CR_OUT = {cr_cb_note_on, cr_cb_note_off, cr_cb_all_off, 0,
  * layer here, with its own part, MIDI channel and note ownership, so a lead note and a chord note of the same pitch
  * are two notes that end separately. A layer is a source BESIDE the engine's three streams, not one of them: the
  * streams above are untouched, and a layer does nothing until the key wiring lane routes it (cr_di_route_set) and
- * plays it (cr_di_note_on / cr_di_note_off). That is what keeps ChoralRoot's default behaviour exactly as it was.
+ * plays it (cr_di_note_on / cr_di_note_off). That is what keeps Desert Island's default behaviour exactly as it was.
  *
  * A layer's notes are played as given. The part's P_TRANS is the streams' (cr_tr above) and is not applied here: the
  * lead mapping already produces absolute notes from the harmony root, so a transpose on top would move them twice.
@@ -650,7 +650,7 @@ static void cr_di_play(uint32_t p, uint32_t note, uint32_t vel)
     track_t *t = &trk[p];
     int32_t origin = 0, distance = 0x7fffffff;
     uint32_t i;
-    /* The second part is a lead here, not ChoralRoot's mono bass. Use the
+    /* The second part is a lead here, not Desert Island's mono bass. Use the
      * allocator's effective cap, including runtime engine limits (P5), and
      * the engine's default NPOLY when its static cap is zero. Re-evaluate on
      * every attack so preset/session loads cannot force it back to mono. */

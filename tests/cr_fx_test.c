@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot's delay and reverb (firmware/src/cr_fx.c, docs/FX.md) on the host, through hostsim.c with CR_FX 1:
+/* Desert Island's delay and reverb (firmware/src/cr_fx.c, docs/FX.md) on the host, through hostsim.c with CR_FX 1:
  *   build/host/cr_fx_test [OUTDIR]            (sh tests/run_cr_tests.sh; OUTDIR: build/fx-review)
  *  1. the coefficient arithmetic: e^-x, the fourth root, the knobs' curves;
  *  2. tempo sync: the two sides' times in samples for a table of tempi, divisions and spreads, and the first echo of
@@ -879,7 +879,7 @@ static void t_silence(void)
             both = cost_of(s, s, 20000);
             /* (the host's instructions: a guard against a loop growing, not the unit's time. The unit runs its own
              * ~205 instructions a microsecond and needs more of them than this host for the same C: docs/FX.md "The
-             * cost on the unit" counts them in build/choralroot.dis, tools/fx_loops.py. emu.c's 259 a us read 1.4 to
+             * cost on the unit" counts them in build/desert-island.dis, tools/fx_loops.py. emu.c's 259 a us read 1.4 to
              * 2.9 times low on the first builds' loops, which this host ran eight lines at a time) */
             printf("cr_fx:   COST, host instructions a 128-frame half (a guard; the unit's time is docs/FX.md's count of its "
                    "own): off %llu; the delay alone (%s rate) %llu; the reverb alone (%s rate, with its two rate changes) %llu; "

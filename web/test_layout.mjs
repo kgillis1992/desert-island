@@ -8,7 +8,7 @@
 // 2. Every screen x lane of P5, VA and FM TONE on the engine's first factory sound: not blank, the same bytes when
 //    drawn twice and when shown again; a knob turn changes its cell's value and the picture and marks the cell hot
 //    (and 800 ms later the mark is gone); SELECT moves the lane.
-// 3. The same frames from the browser emulator (build/emu-web/choralroot.wasm: the firmware without the layout API,
+// 3. The same frames from the browser emulator (build/emu-web/desert-island.wasm: the firmware without the layout API,
 //    driven by its panel alone: GLO + PRESETS to the engine, EDIT, the group buttons, SELECT, a knob): the LCD's
 //    RGB565 must be identical, pixel for pixel, on every screen x lane of the three engines (P5's: the compiled rows).
 // 7. P5's rows compiled (tools/gen_layout.py) and designed: packDesign's bytes of p5-rows.json are the compiled tables
@@ -61,7 +61,7 @@ t0 = performance.now();
 m.reset();
 const tBoot = performance.now() - t0;
 const ver = m.version();
-ok(/^ChoralRoot \d/.test(ver.firmware) && ver.api === 2 && ver.format === L.FORMAT && ver.format_version === L.DESIGN_VERSION,
+ok(/^Desert Island \d/.test(ver.firmware) && ver.api === 2 && ver.format === L.FORMAT && ver.format_version === L.DESIGN_VERSION,
    `lay_version: ${ver.firmware}, api ${ver.api}, ${ver.format} v${ver.format_version}`);
 const names = ver.engines.map((e) => e.name);
 ok(["FM6", "FM TONE", "VA", "CZ-1", "P5", "WHEEL"].every((n) => names.includes(n)), `engines: ${names.join(", ")}`);
@@ -196,9 +196,9 @@ for (const name of THREE) {
 
 // ===================================================================================================== 3 ===
 if (!args.has("--no-emu")) {
-  console.log("against the browser emulator (build/emu-web/choralroot.wasm, driven by its panel)");
-  const emuPath = path.join(ROOT, "build/emu-web/choralroot.wasm");
-  if (!fs.existsSync(emuPath)) console.log("  skip  build/emu-web/choralroot.wasm missing (sh tools/emu/web/build_web.sh)");
+  console.log("against the browser emulator (build/emu-web/desert-island.wasm, driven by its panel)");
+  const emuPath = path.join(ROOT, "build/emu-web/desert-island.wasm");
+  if (!fs.existsSync(emuPath)) console.log("  skip  build/emu-web/desert-island.wasm missing (sh tools/emu/web/build_web.sh)");
   else {
     const B = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, SEQ: 9, PLAY: 10, REC: 11 }, E = { SELECT: 0, PRESETS: 2, K1: 3 };
     const emuBytes = fs.readFileSync(emuPath);

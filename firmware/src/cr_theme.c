@@ -207,7 +207,7 @@ void cr_theme_gauge(int x, int y, int w, int h, int top, int val, int max, uint1
 }
 
 /* Shared Sega top header bar for non-home menus. Titles are always shown in
- * capitals, as on every Desert Island page, including the shared ChoralRoot
+ * capitals, as on every Desert Island page, including the shared Desert Island
  * pages (SAVE, Options) whose titles arrive in lower case. */
 void cr_theme_header(int top, const char *title, const char *right)
 {
@@ -406,7 +406,7 @@ static void cr_theme_glint(int cx, int y, int w, int top)
     cv_rect(cx - w / 2, y - top, w, 1, CR_TH_SEA_SHIMMER);
 }
 
-/* Desert Island themed loading screen strip (replaces ChoralRoot stripes/splash).
+/* Desert Island themed loading screen strip (replaces Desert Island stripes/splash).
  * The medallion is a small version of the home-screen island: sunset bands,
  * a round sun, quiet water, a rounded sandbank and a curved palm. */
 void cr_theme_loading_strip(int top, const char *title, const char *sub, int pct)

@@ -1,4 +1,4 @@
-# ChoralRoot: a sounding note lights every root key of its note name (the owner, 2026-10-11): a chord voiced, transposed
+# Desert Island: a sounding note lights every root key of its note name (the owner, 2026-10-11): a chord voiced, transposed
 # or shifted out of the keys' two octaves (D4..G5) still shows, on both octaves' keys; never a chord key. The dump's
 # "key leds:" line: F3..C4 (the chord keys and B3), then D4..G5: 0 off 1 faint 2 dim 3 mid 4 lit. tools/emu/test_cr.sh
 # reads the dumps by number.

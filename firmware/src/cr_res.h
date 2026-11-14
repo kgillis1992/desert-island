@@ -17,7 +17,7 @@
  *                 refused, cr_res_ok is 0: gfx.c and cr_gfx.c draw no glyph whose data lies in the region (it would be
  *                 another build's bytes or erased flash), the crash screen and the UBOOT lines use S (CR_FONT_M), and
  *                 the splash says FONTS MISSING in S. Nothing else reads the region.
- * Only CR_RES 1 (choralroot.c, the FM-1 device build) has a region; the SMK-37 build, the emulator and the host
+ * Only CR_RES 1 (desert-island.c, the FM-1 device build) has a region; the SMK-37 build, the emulator and the host
  * tests keep every font in their image (AF_RES empty, cr_res_ok the constant 1). */
 #pragma once
 #include <stdint.h>

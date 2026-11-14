@@ -108,9 +108,9 @@ PY
         {
             echo "== ab-$pos-$file (the engine alone: remix, then this tree)"
             echo "   remix:      $(build/host/prophet_ab_remix "${pos#0}" "$O/ab-$pos-$file-remix.wav")"
-            echo "   choralroot: $(build/host/prophet_ab "${pos#0}" "$O/ab-$pos-$file-choralroot.wav")"
+            echo "   desert-island: $(build/host/prophet_ab "${pos#0}" "$O/ab-$pos-$file-desert-island.wav")"
         } >> "$O/render.log"
-        echo "ab-$pos-$file-remix.wav ab-$pos-$file-choralroot.wav"
+        echo "ab-$pos-$file-remix.wav ab-$pos-$file-desert-island.wav"
     done
     AB=1
 else
@@ -118,7 +118,7 @@ else
 fi
 
 {
-    echo "P5 (Melodee's Prophet-5 engine in ChoralRoot FM-1, docs/PROPHET.md): listening files"
+    echo "P5 (Melodee's Prophet-5 engine in Desert Island FM-1, docs/PROPHET.md): listening files"
     echo "rendered by sh tools/prophet_listen.sh on $(date +%Y-%m-%d) from $(git rev-parse --short HEAD 2>/dev/null || echo '?')$(git diff --quiet 2>/dev/null || echo ' + uncommitted changes')"
     echo
     echo "44.1 kHz stereo, 16 bit. The emulator's output (the firmware's own code on the host: voice.c, the engine, the"
@@ -138,7 +138,7 @@ fi
         echo "master, the same notes (D, Bm, G, A, D with a low root, four notes a chord), the same fixed gain, through"
         echo "tools/prophet_ab.c:"
         echo "  ab-NN-name-remix.wav        the remix's firmware/src/eng_prophet_test.c (Melodee b351a14 + its stage 36)"
-        echo "  ab-NN-name-choralroot.wav   this tree's firmware/src/eng_prophet_test.c (Melodee 8a3074b + the same stage 36"
+        echo "  ab-NN-name-desert-island.wav   this tree's firmware/src/eng_prophet_test.c (Melodee 8a3074b + the same stage 36"
         echo "                              + the part's DC blocker)"
         echo "  01 ITS PROPHET5   the difference is the DC blocker and the interpolated last saturation stage (SSI)"
         echo "  15 REEDY STRPAD   the difference is the DC blocker (Curtis: the interpolated output knee)"

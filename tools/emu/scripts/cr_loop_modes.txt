@@ -1,4 +1,4 @@
-# ChoralRoot: the looper's record modes (docs/LOOPER-MODES.md), 120 BPM 4/4 (a bar = 2 s), the PLAY menu open
+# Desert Island: the looper's record modes (docs/LOOPER-MODES.md), 120 BPM 4/4 (a bar = 2 s), the PLAY menu open
 # (LOOP held) for its shots. Chords: MAJ = A#3, MIN = G#3.
 # A. Overwrite (the default): a Free take of D held into bar 2 (the timeline: bar 2 growing, shot), REC: a 2-bar loop
 #    plays. REC: stopped and armed, the loop kept; REC again: cancelled, kept; REC + Em: the take starts and the loop

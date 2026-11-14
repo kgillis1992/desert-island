@@ -37,10 +37,10 @@ static int blocked;
 #define ST_BLOCKED() blocked
 #define __attribute__(x)
 #define FELUCCA_FLASH 1
-#define FELUCCA_CZ 1                               /* ChoralRoot's object list (OBJ_FAVS is in it) */
+#define FELUCCA_CZ 1                               /* Desert Island's object list (OBJ_FAVS is in it) */
 #define FELUCCA_QUAD 1
 static uint32_t fm1_ms;
-#define ST_AHEAD 1                                 /* (choralroot.c's: the erase ahead) */
+#define ST_AHEAD 1                                 /* (desert-island.c's: the erase ahead) */
 #include "../firmware/src/storage.c"
 #include "../firmware/src/cr_favs.c"
 #undef __attribute__

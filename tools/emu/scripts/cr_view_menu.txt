@@ -1,4 +1,4 @@
-# ChoralRoot: HOME held 600 ms: the view menu (Chord / Keyboard / Notes / Geek Out / Scope, the last line the lock).
+# Desert Island: HOME held 600 ms: the view menu (Chord / Keyboard / Notes / Geek Out / Scope, the last line the lock).
 # A chord first (the view, not the splash); HOME tap at home: the next view (unlocked, the default); HOME held: the
 # menu; SELECT +1: the next view; KNOB 1 +1: Lock On; OCT+: ok (closed); HOME tap: the view stays (locked); HOME held
 # again, the second white root (E4): Keyboard; KNOB 1 -1: unlocked; HOME tap closes; HOME tap: the next view again.

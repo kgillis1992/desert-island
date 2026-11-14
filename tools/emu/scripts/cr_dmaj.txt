@@ -1,4 +1,4 @@
-# ChoralRoot: hold MAJ (computer F3 = A#3), press D4 (A) -> D major: sound, the LEDs of its note names (every D, F#
+# Desert Island: hold MAJ (computer F3 = A#3), press D4 (A) -> D major: sound, the LEDs of its note names (every D, F#
 # and A root: cr_note_leds.txt has the rule's cases), the chord screen; KNOB 1 +2: the voicing line; then MAJ + M7 + D4: Dmaj7 (mock-up state 2); everything released: every
 # part silent within 2 s
 wait 500

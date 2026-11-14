@@ -223,7 +223,7 @@ jobs:
           python3 web/make_site.py "build/choralroot-$VERSION.fwsc" "$VERSION" build/site \
               --packages build/packages --smk-packages build/smk-packages --require-all
           for f in index.html webapp/installer/index.html "firmware/choralroot-$VERSION.fwsc" firmware/LICENSE \
-                   firmware/index.html firmware/SHA256SUMS emu/index.html emu/choralroot.wasm; do
+                   firmware/index.html firmware/SHA256SUMS emu/index.html emu/desert-island.wasm; do
             if [ ! -s "build/site/$f" ]; then
               echo "::error::build/site/$f is missing"
               exit 1
@@ -241,7 +241,7 @@ jobs:
           done < build/packages/list.txt
           (cd build/site/firmware && sha256sum -c SHA256SUMS)
           if [ -s build/smk-packages/list.txt ]; then   # the SMK-37 installer and its packages
-            for f in webapp/smk37/index.html webapp/smk37/emu/index.html webapp/smk37/emu/choralroot-smk37.wasm \
+            for f in webapp/smk37/index.html webapp/smk37/emu/index.html webapp/smk37/emu/desert-island-smk37.wasm \
                      firmware/smk37/index.html firmware/smk37/SHA256SUMS; do
               if [ ! -s "build/site/$f" ]; then
                 echo "::error::build/site/$f is missing"

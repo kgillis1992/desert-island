@@ -12,20 +12,20 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py PACKAGE.fwsc [--port NAME] [--yes] [--force]
   fm1_install.py FM-1.fwsc            (the official V15 file: back to the stock firmware)
   fm1_install.py --info [--port NAME]
-  fm1_install.py --debug              (ChoralRoot: the device's diagnostic counters, read-only; docs/USB-AUDIO.md)
+  fm1_install.py --debug              (Desert Island: the device's diagnostic counters, read-only; docs/USB-AUDIO.md)
   fm1_install.py --rescan-midi        (macOS: CoreMIDI rescans its devices, as "Rescan MIDI" in Audio MIDI Setup's
                                        MIDI Studio: for an FM-1 that is on USB while its MIDI port stays offline
                                        after a restart. Every MIDI program's ports restart with it)
-  fm1_install.py --stub test|rescue   (ChoralRoot with the boot stub, docs/BOOT-SAFETY.md. test: restart once with
+  fm1_install.py --stub test|rescue   (Desert Island with the boot stub, docs/BOOT-SAFETY.md. test: restart once with
                                        the stub's loader check on, then print the stub's --debug lines. rescue: restart
                                        into update mode as OCT- at power-on does; leave it by installing a package,
                                        or by switching the FM-1 off and on)
-  fm1_install.py --screen off|on      (ChoralRoot: the screen off until --screen on or a key, button or knob on the
+  fm1_install.py --screen off|on      (Desert Island: the screen off until --screen on or a key, button or knob on the
                                        unit; MIDI in does not wake it: tests over MIDI keep it dark)
   fm1_install.py --backup FILE        (save what is stored on the FM-1: settings, user sounds, loops, samples ...)
-  fm1_install.py --restore FILE       (write a backup back; ChoralRoot restarts afterwards)
+  fm1_install.py --restore FILE       (write a backup back; Desert Island restarts afterwards)
   fm1_install.py PACKAGE.fwsc --backup FILE [--restore FILE]   (back up, install, restore onto the new firmware)
-  fm1_install.py --sounds             (ChoralRoot: list the 32 user sounds U01..U32)
+  fm1_install.py --sounds             (Desert Island: list the 32 user sounds U01..U32)
   fm1_install.py --restore-favorites FILE [--yes]   (0.22 on: a --favorites text's marks back into object 23)
   fm1_install.py --favorites          (ChoralRoot 0.22 on: the sounds marked as favorites, read-only; P5's programs as
                                        lines for assets/prophet5-factory/shipped.txt: tools/p5_shipped_from_favorites.py)
@@ -36,7 +36,7 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py --import-syx N FILE [--voice V] [--yes]   (a DX7 voice or bank, or a CZ-1 tone, into slot N)
 
 Several FM-1s on one computer (docs/INSTALL-COMPAT.md "Several FM-1s"): --info lists every FM-1 it finds, each with its
-unit ID (ChoralRoot from 0.22: 8 hex digits, also under Options > Version on the unit). --unit ID, with any command,
+unit ID (Desert Island from 0.22: 8 hex digits, also under Options > Version on the unit). --unit ID, with any command,
 uses only the FM-1 whose INFO answers with that ID (none or several: exit 3 / 9, nothing done); an install with --unit
 takes the update mode only from the one MIDI port that appears when that FM-1 restarts, and checks the ID again when it
 is back; it never rescans MIDI. Without --unit, while several FM-1s answer, a command that writes to an FM-1 or
@@ -44,15 +44,15 @@ restarts it is refused (exit 9) with their IDs; a read-only one reads the first,
   fm1_install.py --info                       (every FM-1: its port, identity, version, unit ID)
   fm1_install.py PACKAGE.fwsc --unit A1B2C3D4 (the same with every command)
 
-An install that was interrupted (the cable, the battery): on a ChoralRoot with the boot stub (docs/BOOT-SAFETY.md;
+An install that was interrupted (the cable, the battery): on a Desert Island with the boot stub (docs/BOOT-SAFETY.md;
 from 0.16 on, 0.15 and older do not have it) the FM-1 comes back in update mode at the next power-on (three LED flashes, a black screen): run
 the install again to finish it. The same on purpose, on a working unit too: hold OCT- alone while switching on,
 three flashes, run the install (or switch off and on: nothing was written). One long flash instead: switch off for
 10 s and try once more. --debug prints a "boot stub" line on a firmware that has it.
 
 Backups are web/fm1backup.js's files (JSON, "felucca-backup" version 1), over the same SysEx (web/EDITOR_PROTOCOL.md);
-FILE may be a directory (a dated name: choralroot-backup-YYYYMMDD.json). A restore writes the objects the connected
-firmware lists: a Felucca backup restores its settings, banks, FM6 patches and samples 1-2 on ChoralRoot, and back.
+FILE may be a directory (a dated name: desert-island-backup-YYYYMMDD.json). A restore writes the objects the connected
+firmware lists: a Felucca backup restores its settings, banks, FM6 patches and samples 1-2 on Desert Island, and back.
 
 Sound files are web/fm1sounds.js's ("choralroot-sound" version 1, docs/SOUNDS.md): one user sound, its record and
 its VA / FM6 / CZ-1 patch; only the objects that hold that slot are written. A .syx carries an FM6 voice or a CZ-1
@@ -73,8 +73,8 @@ only when it is of the package's keyboard (the same rule on every path: the inst
 Exit codes: 0 done, 1 cancelled or other error, 2 bad arguments or package,
 3 FM-1 not found, 4 connection lost or the device stopped, 5 timeout (no
 loader / no restart), 6 wrong model (or a loader of another keyboard), or another identity after the install,
-7 the backup, restore or sound write failed (or the firmware has no backup protocol, or is not ChoralRoot for the
-sounds), 8 the running firmware is one ChoralRoot
+7 the backup, restore or sound write failed (or the firmware has no backup protocol, or is not Desert Island for the
+sounds), 8 the running firmware is one Desert Island
 is not installed over (Sloop, the Felucca 0.x betas, unknown ones: docs/INSTALL-COMPAT.md; --force overrides), 9 several
 FM-1s where one is needed: connected without --unit for a command that writes or restarts, several ports answering with
 the --unit ID, or more than one new port (or a new port that cannot be told apart) at an install's restart with --unit.
@@ -323,10 +323,10 @@ def same_keyboard(a, b):
     return ma == mb or bool(SMK_FAMILY.fullmatch(ma) and SMK_FAMILY.fullmatch(mb))
 
 
-# which firmware runs: may ChoralRoot be installed over it? The same table as web/fm1ota.js classifyFirmware
+# which firmware runs: may Desert Island be installed over it? The same table as web/fm1ota.js classifyFirmware
 # (docs/INSTALL-COMPAT.md). identity: the handshake text; info: the backup protocol's INFO version, None when the
 # firmware does not answer. The 9xx identities are shared by every Felucca-based firmware (Felucca 0.9-beta FM-1_909,
-# Felucca 1.0 FM-1_910, Sloop 2.0 FM-1_920 = ChoralRoot's), so they are told apart by the INFO text only.
+# Felucca 1.0 FM-1_910, Sloop 2.0 FM-1_920 = Desert Island's), so they are told apart by the INFO text only.
 RECOVERY_URL = "https://github.com/Quixotic7/MvaveFM1Unbricker"
 REFUSE_REASON = "An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for Desert Island."
 
@@ -390,7 +390,7 @@ def classify_smk(identity, model, num, v):
 
 # Bubba Machine (github.com/Erbubar23/bubba-machine): its USB product name is "FM-1 Bubba Machine", its handshake
 # FM-1_003. Its updater speaks M-VAVE's protocol but takes only a package with M-VAVE's own update loader and the
-# unit's boot head (hal/fm1/fm1_update.c), so it refuses every Felucca-family package, ChoralRoot's included, before
+# unit's boot head (hal/fm1/fm1_update.c), so it refuses every Felucca-family package, Desert Island's included, before
 # it writes anything; the official V15 goes through (docs/INSTALL-COMPAT.md "Bubba Machine")
 BUBBA_PORT = re.compile(r"bubba", re.I)
 # RemoteFM1 0.2 on (github.com/Quixotic7/RemoteFM1; on fm1-base + felucca-bsp, felucca-bsp's updater): fm1-base's
@@ -894,7 +894,7 @@ def id_text(p):
         return "none in update mode"
     if not p.info:
         return "none (no INFO answer: the stock firmware, or another without the backup protocol)"
-    return "none (not Desert Island: a ChoralRoot from 0.22 has one)" if p.info[1] != "choralroot" else \
+    return "none (not Desert Island: a Desert Island from 0.22 has one)" if p.info[1] != "choralroot" else \
         "none (a Desert Island from before the unit ID: an update brings it)"
 
 
@@ -1308,7 +1308,7 @@ class Updater:
 
 
 # ------------------------------------------------------------ backup / restore ---
-# The page's web/fm1backup.js in Python (web/EDITOR_PROTOCOL.md: Felucca's backup commands; ChoralRoot answers them
+# The page's web/fm1backup.js in Python (web/EDITOR_PROTOCOL.md: Felucca's backup commands; Desert Island answers them
 # with its own objects). One file format, "felucca-backup" version 1 (JSON); a restore writes the objects of the file
 # that the connected firmware lists in BACKUP_LIST.
 
@@ -1319,7 +1319,7 @@ BK_SCREEN = 74                                    # the screen off (0) / on (1) 
 BK_SELECT = 76                                    # a part to an engine and pool position, live (cr_backup.c), --select
 BK_STUB = 77                                      # a request to the boot stub and a restart (cr_backup.c crb_stub), --stub
 BK_PEAK = 78                                      # read-only: the audio ISR's worst cases since the last read (crb_peak), --debug
-BK_USB = 79                                       # read-only: ChoralRoot In's rate and its 48 kHz counters (crb_usb), --debug
+BK_USB = 79                                       # read-only: Desert Island In's rate and its 48 kHz counters (crb_usb), --debug
 BK_BLE = 81                                       # read-only: Bluetooth, the radio's state (cr_ble.c cr_ble_debug), --debug
 BK_BLE_TEST = 82                                  # a BLE_DIAG build: the bisection's mask, at the next power-on, --ble-test
 STUB_RC = {1: "bad request", 3: "busy: close EDIT / SAVE on the FM-1, stop recording the loop",
@@ -1461,7 +1461,7 @@ def object_name(i):
 
 def family(firmware):
     f = (firmware or "").lower()
-    return "choralroot" if f.startswith("choralroot") else "felucca" if f.startswith("felucca") else "other"
+    return "choralroot" if f.startswith(("choralroot", "desert island")) else "felucca" if f.startswith("felucca") else "other"
 
 
 class BackupLink:
@@ -1714,7 +1714,10 @@ def restore(bl, f, progress=lambda done, total: None, busy=lambda: None):
 
 def backup_name(firmware):
     fam = family(firmware)
-    return f"{'fm1' if fam == 'other' else fam}-backup-{time.strftime('%Y%m%d')}.json"
+    return f"{BACKUP_STEM.get(fam, fam)}-backup-{time.strftime('%Y%m%d')}.json"
+
+
+BACKUP_STEM = {"other": "fm1", "choralroot": "desert-island"}   # the file's name only; the family stays "choralroot"
 
 
 def open_backup(up):
@@ -2097,7 +2100,7 @@ def slot_label(slot, pool=True):
 
 
 def sound_file_name(slot, name):
-    return f"choralroot-sound-U{slot:02d}-{re.sub(r'[^A-Za-z0-9-]', '_', name)}.json"
+    return f"desert-island-sound-U{slot:02d}-{re.sub(r'[^A-Za-z0-9-]', '_', name)}.json"
 
 
 def export_sound(objs, slot, firmware):
@@ -2792,11 +2795,11 @@ def shed_voice_text(v):
     return (f"part {v >> 12 & 15} ({['chord', 'bass'][v >> 12 & 15] if (v >> 12 & 15) < 2 else '?'}) voice {v >> 8 & 15}, "
             f"note {note} ({NOTE_NAMES[note % 12]}{note // 12 - 1})")
 # 79 USB's values (0.19, cr_backup.c crb_usb, docs/USB-AUDIO.md "48 kHz"; a command of its own because 73 DEBUG is
-# full; reading clears nothing; values are only appended): ChoralRoot In's rate now and in the last whole open (Hz; 0:
+# full; reading clears nothing; values are only appended): Desert Island In's rate now and in the last whole open (Hz; 0:
 # no open yet), the host's SET_CUR sampling-frequency requests and those that changed the rate, the 48 kHz packets by
 # size (48 frames; 47 and 49: the drift's), the resampler's blocks, its recent average and its longest time for one
 # block of 32 frames in us (four a half; the longest has TIMER5 nested in it), the largest packet in bytes; then
-# Options > USB Rate (2026-10-12): 1 when ChoralRoot In offers 48 kHz (0, the default: 44.1 kHz only, 0.18's device),
+# Options > USB Rate (2026-10-12): 1 when Desert Island In offers 48 kHz (0, the default: 44.1 kHz only, 0.18's device),
 # the host's requests for 48 kHz while it was not offered, the times the FM-1 left the bus for a USB option
 DEBUG_USB = ["ua_rate", "ua_rate_last_open", "ua_rate_sets", "ua_rate_changes", "ua_pk576", "ua_pk564", "ua_pk588",
              "ua_rs_blocks", "ua_rs_avg_us", "ua_rs_max_us", "ua_packet_max", "ua_48k_offered", "ua_48k_refused",
@@ -2898,7 +2901,7 @@ def print_debug(vals, out, stub_only=False, peak=(), usb=(), ble=()):
         if d["crash_count"]:
             print(f"last crash (kept until a power-off): #{d['crash_count']}, vector {d['crash_vec']}, pc 0x{d['crash_pc']:08X}, "
                   f"rets 0x{d['crash_rets']:08X}, EMU_MSG 0x{d['crash_emu']:08X}, DBG_MSG 0x{d['crash_dbg']:08X}, "
-                  f"{d['crash_uptime_ms'] / 1000:.1f} s after its boot (build/choralroot.dis names the section)", file=out)
+                  f"{d['crash_uptime_ms'] / 1000:.1f} s after its boot (build/desert-island.dis names the section)", file=out)
         else:
             print("last crash: none since the power-on", file=out)
     for k in DEBUG_USB:
@@ -2964,7 +2967,7 @@ def print_debug(vals, out, stub_only=False, peak=(), usb=(), ble=()):
               f"half alone is not); the ISR started at most {d['pk_lag_us']} us behind its boundary, its longest half "
               f"took {d['pk_wall_us']} us with TIMER5 nested in it ({d['pk_t5_us']} us of TIMER5 in one half at most)", file=out)
         print(f"interrupts: TIMER5 (100 us apart) once came {d['irq_gap_us']} us after the one before"
-              + (f": masked for about {d['irq_gap_us'] - 100} us, until 0x{d['irq_gap_pc']:08X} (build/choralroot.dis)"
+              + (f": masked for about {d['irq_gap_us'] - 100} us, until 0x{d['irq_gap_pc']:08X} (build/desert-island.dis)"
                  if d["irq_gap_us"] > 150 else ": nothing masked them for long"), file=out)
     if "shed_voices" in d and d.get("pk_halves"):
         print(f"overload: {d['shed_over_halves']} halves above 85 % of the budget since the last --debug, "
@@ -3644,12 +3647,12 @@ def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
                          "alone: P5's numbers, the engines' and user sounds' lines, the types, the filter; asks "
                          "first unless --yes), read them back and compare")
     ap.add_argument("--export-sound", nargs=2, metavar=("N", "FILE"),
-                    help="save user sound N (1..32) to a sound file FILE (a directory: choralroot-sound-UNN-NAME.json)")
+                    help="save user sound N (1..32) to a sound file FILE (a directory: desert-island-sound-UNN-NAME.json)")
     ap.add_argument("--import-sound", nargs=2, metavar=("N", "FILE"),
                     help="write the sound file FILE into slot N (asks before replacing a sound; --yes does not)")
     ap.add_argument("--export-syx", nargs=2, metavar=("N", "FILE"),
                     help="save the FM6 voice / CZ-1 tone of user sound N as a .syx FILE (DX7 single voice / Casio tone "
-                         "dump; a directory: choralroot-sound-UNN-NAME.syx)")
+                         "dump; a directory: desert-island-sound-UNN-NAME.syx)")
     ap.add_argument("--import-syx", nargs=2, metavar=("N", "FILE"),
                     help="a .syx FILE (a DX7 voice or bank, a CZ-1 tone) into slot N as an FM6 / CZ-1 sound, added "
                          "to its engine's presets after the factory ones (asks before replacing a sound; --yes does "

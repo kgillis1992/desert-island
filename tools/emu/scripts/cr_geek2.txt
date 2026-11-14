@@ -1,4 +1,4 @@
-# ChoralRoot: GEEK OUT 2, the sixth view: four meters (the audio load of core 0 and of core 1, the RAM and the POOL in
+# Desert Island: GEEK OUT 2, the sixth view: four meters (the audio load of core 0 and of core 1, the RAM and the POOL in
 # use). tools/emu/test_cr.sh runs it on a flash whose settings say Dual Core On, EMU_STAGES=1 (core 1's figures). A
 # chord held (as cr_dualcore.txt) and the bass on (core 1's job); the view menu (HOME held), B4 (the sixth white
 # root): Geek Out 2, OCT+ ok; 1.5 s for the second's cpu window to close and the bars to glide; then the keys up and

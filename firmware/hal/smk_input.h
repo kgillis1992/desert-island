@@ -27,7 +27,7 @@
  * stock's 0.1 ms frames, from the 24 MHz time base here) and its 5-point curves (trimdata at flash 0xC1000,
  * defaults {5,640,800,920,980}). Our scan samples a key once per 1.6 ms, so fast strikes quantise coarsely.
  *
- * ChoralRoot: the pads are what the UI maps them to (smk_pad_map: a note key, or -1 for a pad of its own, whose hits
+ * Desert Island: the pads are what the UI maps them to (smk_pad_map: a note key, or -1 for a pad of its own, whose hits
  * and releases come through smk_pad_take); note_t0 holds the first contact of each of the 27 note keys (the key's
  * way to the engine, cr_out.c cr_klat). */
 #pragma once
@@ -111,7 +111,7 @@ static volatile uint8_t smk_pad_grid;   /* set by the UI: pads as a step grid, w
 static const int8_t SMK_PIANO_NOTE[SMK_NPAD] = {7, 9, 11, 12, 14, 16, 18, 19, 8, 10, -1, 13, 15, 17, -1, 20};
 static volatile uint8_t smk_pad_piano;
 static uint8_t smk_pad_note[SMK_NPAD];   /* the note key a pad pressed (+1; 0 = none): its release ends that one */
-/* the UI's own pad map (ChoralRoot: cr_ui.c CU_PAD_KEY): hardware pad -> note key (0 = F3 .. 26), -1 = the pad is
+/* the UI's own pad map (Desert Island: cr_ui.c CU_PAD_KEY): hardware pad -> note key (0 = F3 .. 26), -1 = the pad is
  * the UI's: its hit and release go to smk_padq (smk_pad_take). NULL: the white keys / the piano layout above */
 static const int8_t *volatile smk_pad_map;
 #define SMK_PADQ 32u

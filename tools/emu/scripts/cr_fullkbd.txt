@@ -1,4 +1,4 @@
-# ChoralRoot: the Full keyboard (the owner, 2026-10-11): the KEY layer's page 2, Keyboard = Full: all 27 keys F3..G5
+# Desert Island: the Full keyboard (the owner, 2026-10-11): the KEY layer's page 2, Keyboard = Full: all 27 keys F3..G5
 # are single notes of the chord part at their own pitch; no chord key, no LOCK (B3 is a note); KNOB 1 on the view is
 # the octave; Key Mode on lights the scale on all 27 keys and, with Key plays Chords, a key plays the key's chord (0.22;
 # with Key plays Notes it blocks the notes out of the scale); Single: Split Bass:

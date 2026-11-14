@@ -1,9 +1,9 @@
-"""Stand-in for fm-1-research-lab's fm1_ota.require_reviewed: ChoralRoot's review policy for the Transporter.
+"""Stand-in for fm-1-research-lab's fm1_ota.require_reviewed: Desert Island's review policy for the Transporter.
 
 Accepts (1) the official V15 (identity FM-1_015, firmware region sha256 as MvaveFM1Unbricker), or
-(2) a ChoralRoot package (identity FM-1_920 with the Felucca loader marker; its head [0, 0x4000) is compared
+(2) a Desert Island package (identity FM-1_920 with the Felucca loader marker; its head [0, 0x4000) is compared
 with the V15 package's at $FM1_V15 when set, as a note only: the head is never written). Anything else, a UFW header that fails its CRCs or lacks flash.bin, or a flash.bin that is not 0x93000 bytes
-(a ChoralRoot one: 0x93000, or 0x9F000 with the resource region, which the Transporter does not write), exits. Reads files only; never writes, never uses the network.
+(a Desert Island one: 0x93000, or 0x9F000 with the resource region, which the Transporter does not write), exits. Reads files only; never writes, never uses the network.
 """
 import hashlib
 import os
@@ -35,7 +35,7 @@ def _load(path):
         _refuse(path, f"flash.bin is {fl_len:#x} bytes at {fl_off:#x}, not {IMAGE_LEN:#x} bytes inside the package")
     if fl_len == RES_LEN:
         print("fm1_ota: note: this package carries the resource region (0x93000..0x9EFFF); the Transporter writes "
-              "0x4000..0x92FFF only: after the rescue install ChoralRoot again with the web installer")
+              "0x4000..0x92FFF only: after the rescue install Desert Island again with the web installer")
     return raw, product, logical, logical[fl_off:fl_off + IMAGE_LEN]
 
 
@@ -51,12 +51,12 @@ def require_reviewed(path):
     if product == V15_IDENTITY:
         _refuse(path, f"identity {product} but the firmware sha256 {fw_sha[:16]}... is not the official V15's")
     if product != CR_IDENTITY:
-        _refuse(path, f"identity {product!r} is neither the official V15 nor ChoralRoot ({CR_IDENTITY})")
+        _refuse(path, f"identity {product!r} is neither the official V15 nor Desert Island ({CR_IDENTITY})")
     if LOADER_MARK not in raw:
         _refuse(path, f"identity {product} but no Felucca loader marker {LOADER_MARK.decode()}")
     v15 = os.environ.get("FM1_V15")
     if not v15:
-        print("fm1_ota: accepted by rule 2: ChoralRoot package (WARNING: FM1_V15 not set, "
+        print("fm1_ota: accepted by rule 2: Desert Island package (WARNING: FM1_V15 not set, "
               "head 0x0000..0x3FFF not compared with V15)")
         return
     _, v15_product, _, v15_img = _load(v15)
@@ -65,4 +65,4 @@ def require_reviewed(path):
     n = sum(a != b for a, b in zip(img[:HEAD_END], v15_img[:HEAD_END]))
     if n:
         print(f"fm1_ota: note: head 0x0000..0x3FFF differs from V15 in {n} bytes; the head is never written")
-    print("fm1_ota: accepted by rule 2: ChoralRoot package" + ("" if n else " (head 0x0000..0x3FFF equals V15's)"))
+    print("fm1_ota: accepted by rule 2: Desert Island package" + ("" if n else " (head 0x0000..0x3FFF equals V15's)"))

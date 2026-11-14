@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Build, sign and release the ChoralRoot FM-1 packages from a tag (BUILDING.md "Releasing"): the standard one and the
+# Build, sign and release the Desert Island FM-1 packages from a tag (BUILDING.md "Releasing"): the standard one and the
 # single-core one (choralroot-X.Y-1core.fwsc, docs/DUALCORE.md "Two packages"), both from one ./build.sh --release.
 # The build runs in The Firmware Hub's shared workflow zvenson/fm1-build at its reviewed tag v1, which signs a GitHub
-# build attestation for every package and app: the hub then shows "Built from source on GitHub" on ChoralRoot's card,
+# build attestation for every package and app: the hub then shows "Built from source on GitHub" on Desert Island's card,
 # and anyone can check a file with gh attestation verify (BUILDING.md "Checking a package").
 #   push of a tag vX.Y  -> draft:   a draft release vX.Y (the notes, LICENSE, LICENSING.md, LICENSES.zip): nothing
 #                                   public yet
@@ -118,7 +118,7 @@ jobs:
             {
               if [ -f "docs/releases/$VERSION.md" ]; then cat "docs/releases/$VERSION.md"; echo; echo "---"; echo; fi
               sed -e "s/@VERSION@/$VERSION/g" -e "s|@REPO@|$GITHUB_REPOSITORY|g" <<'EOT'
-          ChoralRoot @VERSION@ for the M-Vave SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play, which takes the Pro's package). Tested on SMK-37s by their owners (the maintainer has none); genkigenki's port (https://github.com/genkigenki/fm1-to-smk37). Read SMK37.md first.
+          Desert Island @VERSION@ for the M-Vave SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play, which takes the Pro's package). Tested on SMK-37s by their owners (the maintainer has none); genkigenki's port (https://github.com/genkigenki/fm1-to-smk37). Read SMK37.md first.
 
           One package per model: `choralroot-@VERSION@.fwsc` (SMK-37 Pro, Starrykey 37 Play), `-elite`, `-mke`; each has a `-1core` twin for a keyboard that crashes or freezes with the standard one. Install with the SMK-37 web installer (SMK37.md, Install) or `python3 tools/fm1_install.py FILE`. The way back: M-VAVE's package for your model with M-UPGRADE.
 
@@ -130,7 +130,7 @@ jobs:
           {
             if [ -f "docs/releases/$VERSION.md" ]; then cat "docs/releases/$VERSION.md"; echo; echo "---"; echo; fi
             sed -e "s/@VERSION@/$VERSION/g" -e "s|@REPO@|$GITHUB_REPOSITORY|g" <<'EOT'
-          ChoralRoot @VERSION@ for the M-VAVE FM-1 (identity FM-1_920).
+          Desert Island @VERSION@ for the M-VAVE FM-1 (identity FM-1_920).
 
           Install from the browser at https://quixotic7.github.io/ChoralRootFM1/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py choralroot-@VERSION@.fwsc`.
 
@@ -155,7 +155,7 @@ jobs:
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           tag_name: ${{ github.ref_name }}
-          name: ${{ steps.version.outputs.board == 'smk37' && format('ChoralRoot {0} for the SMK-37', steps.version.outputs.version) || format('ChoralRoot {0}', steps.version.outputs.version) }}
+          name: ${{ steps.version.outputs.board == 'smk37' && format('Desert Island {0} for the SMK-37', steps.version.outputs.version) || format('Desert Island {0}', steps.version.outputs.version) }}
           # a draft until publish has checked the signed packages; a pre-release for X.Y-suffix only (a beta among
           # them); vX.Y is a full release, 0.x too (0.21 and 0.22 are the stable releases the installer offers by
           # default). An SMK build (X.Y-smk37, tested by SMK-37 owners since 0.29.2-smk37) is a full release too, a

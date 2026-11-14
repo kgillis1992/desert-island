@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host test of ChoralRoot's USB audio recording (Melodee's, without its playback; docs/USB-AUDIO.md):
+/* Host test of Desert Island's USB audio recording (Melodee's, without its playback; docs/USB-AUDIO.md):
  * firmware/src/usb.c with FELUCCA_UAC=1 and FELUCCA_CDC=1, its usb_audio.c, usb_audio_stream.c and
  * usb_audio_desc.h. The SIE is never touched (no usb_poll, ua_hw_poll, SET_INTERFACE); what runs is what a host
  * sees and what the two ISRs exchange:
@@ -181,10 +181,10 @@ static void test_descriptors(void)
           ua_cfg_len == 211 && ua_if_cap == 3 && ua_nif == 4);
     parse("USB Record off (the console)", UA_OFF_IN, 0, 1);
     present(0);
-    check("strings: the product \"ChoralRoot FM-1\" (the MIDI port), the maker", str_is(2, "ChoralRoot FM-1") &&
-          str_is(1, "ChoralRoot"));
-    check("strings: the device \"ChoralRoot In\" (3), and its IAD and control interface name it", str_is(3,
-          "ChoralRoot In") && ({
+    check("strings: the product \"Desert Island FM-1\" (the MIDI port), the maker", str_is(2, "Desert Island FM-1") &&
+          str_is(1, "Desert Island"));
+    check("strings: the device \"Desert Island In\" (3), and its IAD and control interface name it", str_is(3,
+          "Desert Island In") && ({
         uint32_t o, iad = 0, ac = 0;
         for (o = 0; o < ua_cfg_len; o += ua_cfg[o]) {
             if (ua_cfg[o + 1] == 0x0B && ua_cfg[o + 2] == 2)
@@ -410,7 +410,7 @@ static __attribute__((noinline)) void bench48(uint64_t *t3p, uint64_t *t4p)
 }
 
 /* a half's (128 frames, 2.9 ms) USB recording work on the host: per block (x4) fx.c's ua_stage clear and the part
- * captures (two parts x 32 frames, as mix_part writes them), the master tap (choralroot.c) and the ring copy
+ * captures (two parts x 32 frames, as mix_part writes them), the master tap (desert-island.c) and the ring copy
  * (ua_audio); per USB frame (x2.9) the packet out (ua_transmit) and the SOF fill filter. Device us = host instructions /
  * 259 (emu.c's ratio) */
 static void bench(void)
@@ -441,7 +441,7 @@ static void bench(void)
             }
             for (i = 0; i < 64; i++)
                 out[i] = part[i];
-            for (i = 0; i < 32; i++) {                     /* choralroot.c: the master tap */
+            for (i = 0; i < 32; i++) {                     /* desert-island.c: the master tap */
                 stage[i * 6] = (int16_t)(out[2 * i] > 32767 ? 32767 : out[2 * i] < -32768 ? -32768 : out[2 * i]);
                 stage[i * 6 + 1] = (int16_t)(out[2 * i + 1] > 32767 ? 32767 : out[2 * i + 1] < -32768 ? -32768 : out[2 * i + 1]);
             }

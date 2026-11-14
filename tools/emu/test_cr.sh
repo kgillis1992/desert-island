@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Headless acceptance of ChoralRoot on the FM-1 emulator (no window, no audio device, deterministic):
+# Headless acceptance of Desert Island on the FM-1 emulator (no window, no audio device, deterministic):
 #   sh tools/emu/test_cr.sh        builds build/host/emu when a source is newer, runs tools/emu/scripts/cr_*.txt
 # Checks (docs/INTEGRATION.md section 9, steps 1-2): MAJ + D4 sounds D major on part 0 with the D4 F#4 A4 LEDs lit
 # and the chord screen; KNOB 1 +2 revoices it (A4 D5 F#5) with the voicing line; KEY tap: Key Mode, its LED,
@@ -59,7 +59,7 @@ silent_end() {   # the last dump of a log: parts 0 / 1 have no voice left (2 s a
 pixel() {        # pixel FILE X Y: "R G B" of a P6 240 x 240 screenshot
     od -An -tu1 -j $((15 + ($3 * 240 + $2) * 3)) -N3 "$1" | tr -s ' ' | sed 's/^ //'
 }
-yellow_in() {    # yellow_in FILE Y X0 N: pixels of row Y from X0 that are ChoralRoot's yellow (242,183,5)
+yellow_in() {    # yellow_in FILE Y X0 N: pixels of row Y from X0 that are Desert Island's yellow (242,183,5)
     od -An -tu1 -v -j $((15 + ($2 * 240 + $3) * 3)) -N$(($4 * 3)) "$1" | tr -s ' \n' '\n\n' | grep -v '^$' |
         awk '{ v[n++] = $1 } END { c = 0; for (i = 0; i + 2 < n; i += 3) if (v[i] > 200 && v[i+1] > 140 && v[i+2] < 90) c++; print c }'
 }
@@ -71,18 +71,18 @@ px_count() {     # px_count FILE X0 Y0 X1 Y1 red|ink: pixels of the box [X0,X1) 
 }
 differ() { cmp -s "$OUT/$1.ppm" "$OUT/$2.ppm" && bad "$3: $1 = $2" || ok "$3"; }
 
-echo "the version: one string (choralroot.c's FELUCCA_VERSION) in Options > Version, the SysEx identity, the splash"
+echo "the version: one string (desert-island.c's FELUCCA_VERSION) in Options > Version, the SysEx identity, the splash"
 run cr_version
 L="$OUT/cr_version.log"
-want=$(sed -n 's/^#define FELUCCA_VERSION "\(.*\)".*/\1/p' firmware/src/choralroot.c | head -1)
+want=$(sed -n 's/^#define FELUCCA_VERSION "\(.*\)".*/\1/p' firmware/src/desert-island.c | head -1)
 [ -n "${CR_VERSION:-}" ] && want=$(grep -a -m1 "^  version:" "$L" | sed -n "s/.* build '\(.*\)'$/\1/p")   # (a release build of the emulator)
 vo=$(grep -a -m1 '^  version:' "$L" | sed -n "s/.*options '\([^']*\)'.*/\1/p")
 vi=$(grep -a -m1 '^  version:' "$L" | sed -n "s/.*identity '\([^']*\)'.*/\1/p")
 [ -n "$want" ] && [ "$vo" = "$want" ] && [ "$vi" = "$want" ] && grep -aq "^  options: open 1 entry 1 of 3 'Version' value '$want'" "$L" &&
     ok "Options > Version '$vo' = the identity over SysEx '$vi' = the build's ($want): $OUT/cr_version.ppm" \
-    || bad "the version: Options '$vo', identity '$vi', choralroot.c '$want'"
-lits=$(grep -n '"ChoralRoot [0-9]' firmware/src/*.c firmware/src/*.h firmware/hal/*.h tools/emu/*.c tools/emu/*.h tools/emu/web/*.c 2>/dev/null | grep -v '^firmware/src/choralroot.c:[0-9]*:#define FELUCCA_VERSION ')
-[ -z "$lits" ] && ok "no other version literal in the firmware or the emulators (one #define, firmware/src/choralroot.c)" || bad "a version literal of its own: $lits"
+    || bad "the version: Options '$vo', identity '$vi', desert-island.c '$want'"
+lits=$(grep -n '"Desert Island [0-9]' firmware/src/*.c firmware/src/*.h firmware/hal/*.h tools/emu/*.c tools/emu/*.h tools/emu/web/*.c 2>/dev/null | grep -v '^firmware/src/desert-island.c:[0-9]*:#define FELUCCA_VERSION ')
+[ -z "$lits" ] && ok "no other version literal in the firmware or the emulators (one #define, firmware/src/desert-island.c)" || bad "a version literal of its own: $lits"
 
 echo "MAJ held + D4: D major"
 run cr_dmaj --wav "$OUT/cr_dmaj.wav"
@@ -158,7 +158,7 @@ set -- $wv
     ok "the WAV: part 0's F#4 with the bass on ${1}% of the chord alone, back in Chords Only ${3}%, in Solo ${2}%" \
     || bad "the WAV: part 0's F#4 with the bass on ${1:-?}%, Chords Only again ${3:-?}%, Solo ${2:-?}% (of the chord alone)"
 pv() { grep "part $1:" "$L" | sed -n "${2}p" | sed -n 's/.*voices \([0-9]*\),.*/\1/p'; }   # pv PART DUMP#: its voices
-orange_in() {    # orange_in FILE: ChoralRoot's orange pixels in the status slot (top right: rows 4..19, x 150..237)
+orange_in() {    # orange_in FILE: Desert Island's orange pixels in the status slot (top right: rows 4..19, x 150..237)
     for row in 4 6 8 10 12 14 16 18; do
         od -An -tu1 -v -j $((15 + ($row * 240 + 150) * 3)) -N$((88 * 3)) "$1" | tr -s ' \n' '\n\n' | grep -v '^$'
     done | awk '{ v[n++] = $1 } END { c = 0; for (i = 0; i + 2 < n; i += 3) if (v[i] > 200 && v[i+1] > 80 && v[i+1] < 170 && v[i+2] < 90) c++; print c }'
@@ -1366,7 +1366,7 @@ d=$(L cr_loop_bass 15)
     ok "the Chords layout + Split Bass (the split point F): G major a chord (3 notes on the main stream), D4 a bass-side note: the loop plays it on the bass part alone" \
     || bad "the Chords layout: $(lkb 15) / $d / $(lvp 15) / $(lvp 16) p1 $(lpv 16 1)"
 silent_end cr_loop_bass
-# the PLAY menu (docs/LOOPER-MODES.md, design/choralroot-fm1-looper-screens.png): the knobs, GLO, the strip, the modes
+# the PLAY menu (docs/LOOPER-MODES.md, design/desert-island-fm1-looper-screens.png): the knobs, GLO, the strip, the modes
 export EMU_UI_LOG=0
 run cr_loop_menu
 LM="$OUT/cr_loop_menu.log"
@@ -2957,7 +2957,7 @@ differ cr_safe_erase_entry cr_safe_erase_ask "OCT+ once: the confirmation (OCT+ 
 st=$?
 [ $st = 0 ] && has '^safe: flash data erased, 62 sectors, 0 failed: reboot' "$OUT/cr_safe_erase.log" &&
     has '^reboot: guard failed 0 pending 0' "$OUT/cr_safe_erase.log" &&
-    ok "OCT+ twice: 62 data sectors erased (the FM6 bank's 1 + Bluetooth's 2 (3y236) + the CZ-1 banks' 16 + the session's 2 + the favourites' 2 + the sound pool's 16 + the loops' 20 + the settings' and FM6 copy B's 3; 0.21's sectors no longer ChoralRoot's, 3y231), reboot with the guard clear" || bad "erase: exit $st, $(grep -m1 'safe:\|reboot' "$OUT/cr_safe_erase.log")"
+    ok "OCT+ twice: 62 data sectors erased (the FM6 bank's 1 + Bluetooth's 2 (3y236) + the CZ-1 banks' 16 + the session's 2 + the favourites' 2 + the sound pool's 16 + the loops' 20 + the settings' and FM6 copy B's 3; 0.21's sectors no longer Desert Island's, 3y231), reboot with the guard clear" || bad "erase: exit $st, $(grep -m1 'safe:\|reboot' "$OUT/cr_safe_erase.log")"
 ff=$(python3 -c "
 import sys; d = open(sys.argv[1], 'rb').read()
 r = [(0x9F000, 1), (0xA2000, 16), (0xB4000, 4), (0xB8000, 16), (0xC8000, 20), (0xFC000, 3)]   # (the FM6 bank A, the CZ-1 banks, the session and the favourites, the pool, the loops, the settings and FM6 B)

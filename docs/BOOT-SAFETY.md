@@ -56,7 +56,7 @@ Decisions taken from this:
 A package of the 0.16 build with one byte of app.bin's 0xFF padding changed (flash 0x918DC, 0xFF -> 0x00) **after**
 the CRCs were made: the code identical, `app.bin`'s CRC-16 in its directory entry and the `app_area_head` block CRC
 both stale. Installed with the normal installer (neither step 1 nor the loader checks those CRCs: the loader verifies
-each sector against the package). The unit restarted into ChoralRoot after the loader's reset, **and again after a
+each sector against the package). The unit restarted into Desert Island after the loader's reset, **and again after a
 power cycle** (the user), core 1 and the rails as usual. So the SPL jumps into the app area without checking the
 body: answer (a) of experiment 2. The dark unit of 2026-10-07 therefore ran its half-new code and hung before the
 guard could act; a stub in the first sector does run on a half-written body, and the design below stands. It also
@@ -121,7 +121,7 @@ stub turns into rescue**:
 An interruption in 1..3 leaves the old stub + an invalid marker: power on -> rescue (the loader or UBOOT). A
 power-on with an intact old app and no marker (a unit updated by an older loader, or Felucca / Melodee data) must
 still boot: the stub treats "no marker sector at all, body CRC unknown" as **boot the app** only when the body's
-first sector looks like a Felucca-family entry (its header magic); the first ChoralRoot install with the new loader
+first sector looks like a Felucca-family entry (its header magic); the first Desert Island install with the new loader
 writes the marker and from then on the rule is strict. (To be decided with the experiments below: whether the SPL
 itself verifies the `app.bin` CRC-16 in the app directory; if it does, the marker is already there in spirit and the
 stub's check is what happens *after* the SPL accepts.)
@@ -179,7 +179,7 @@ stub's check is what happens *after* the SPL accepts.)
   than the estimate's most hopeful case), the stub's entry, its stack, the watchdog, TIMER4 and the jump to the app
   are right, a cold boot with a loader staged and no record boots the app, and OCT- + OCT+ is still the app's
   calibration.
-- **OCT- alone held at power-on did nothing**: ChoralRoot started, no flash, and the mailbox said `rescue key not
+- **OCT- alone held at power-on did nothing**: Desert Island started, no flash, and the mailbox said `rescue key not
   held`. The stub's register sequences matched the HAL's; nothing in the code between the SPL's jump and the app's
   first scan looked like something the matrix needs (it touches PA2 "the backlight", the LCD's PC pins and SPI1's
   mapping, the flash and RAM), and no note in Felucca, Melodee, Sloop or fm1-x0x says more. Version 2 was built to
@@ -245,7 +245,7 @@ Where this section and the older ones above differ, this is what the code does. 
 | 0xE0000..0xE4FFF | 0x020DC000 | the staged loader (stored plain), the record's flash copy at 0xE4F00 |
 
 `app.bin` in the directory is still the whole slot (0x4120, 0x8DFBC bytes): no tool that reads packages sees a new
-format. `build/choralroot.bin` is app.bin as packed (the stub, then the app); the stub alone is `build/stub/stub.bin`.
+format. `build/desert-island.bin` is app.bin as packed (the stub, then the app); the stub alone is `build/stub/stub.bin`.
 
 RAM: the stub runs on the app's two stacks (0x01C7A000, 0x01C7C000; 4.3 KiB used, the CRC tables) and owns
 **0x01C7C000..0x01C7C01F** (`app.ld`: NOINIT starts at 0x01C7C020, 15664 B, of which the app uses 216; nothing in the
@@ -431,7 +431,7 @@ M, CRX and CRB (36 024 B); the radio program's slot is empty until Bluetooth (do
   build's own marker (0x91FE0): a region of another build, a cut install the stub missed, or one an older firmware
   erased is refused. Until then and when refused, `cr_res_ok` is 0: no glyph is drawn from the region (`gfx.c`,
   `cr_gfx.c`), the crash screen, UBOOT and the UPDATE screen draw in S (`CR_FONT_M`), and the splash says
-  **FONTS MISSING / INSTALL CHORALROOT AGAIN** in S for 3 s. Nothing else depends on it: the update paths (SysEx,
+  **FONTS MISSING / INSTALL DESERT ISLAND AGAIN** in S for 3 s. Nothing else depends on it: the update paths (SysEx,
   the stub, the loader) draw nothing from the region, so the unit can always be installed again.
 - **Downgrade** (`tests/ldr_test.c`'s second run; `tools/emu/test_res.sh`): 0.29.2's and 0.26.1's packages are 0x93000
   long, so their loaders leave the region; their firmware boots beside it with its settings and sounds as saved and
@@ -445,20 +445,20 @@ M, CRX and CRB (36 024 B); the radio program's slot is empty until Bluetooth (do
   the owner's advice is [M-Flasher](https://github.com/jvitkauskas/m-flasher) with the
   [M-Bootloader](https://github.com/jvitkauskas/m-bootloader): M-Flasher writes through the ROM's download mode (its
   own flash loader in RAM, a whole-flash backup first, every write checked), so neither this stub, the loader nor
-  another firmware's updater is in the way; ChoralRoot answers its DOWNLOAD MODE SysEx (F0 22 24 35 7D F7, main.c).
+  another firmware's updater is in the way; Desert Island answers its DOWNLOAD MODE SysEx (F0 22 24 35 7D F7, main.c).
   The M-Bootloader replaces the boot area 0x0000..0x3FFF (the head above: no longer V15's on such a unit) and checks
   the firmware before it starts it; M-VAVE's updates put the stock one back. The manual, README, SMK37.md and both
-  installers point there; M-Updater only for a complete return to stock. **Not yet tried on a unit**: ChoralRoot starting
+  installers point there; M-Updater only for a complete return to stock. **Not yet tried on a unit**: Desert Island starting
   under the M-Bootloader (its stub at 0x4000, the commit marker, the boot guard), and M-Flasher installing
-  `choralroot.fwsc` with the resource region (flash.bin past 0x93000) and its settings erase (the package's declared
+  `desert-island.fwsc` with the resource region (flash.bin past 0x93000) and its settings erase (the package's declared
   areas): the device session's checks.
 - **On a unit (3y235, the spare E81CE2F7)**: installed over Melodee 1.6.1 (Melodee's 816-byte settings in object 1, no
-  ChoralRoot record: booted on the defaults; the settings backup restored byte for byte); the splash normal and every
+  Desert Island record: booted on the defaults; the settings backup restored byte for byte); the splash normal and every
   font drawn, no garbled text: the region read through the plain window as the host said.
 - **Not affected**: the backups (objects over SysEx, never the region), SAFE MODE's Flash Data (`cu_flash_erase`: its
   list starts at 0x9F000, asserted), the SMK-37 (no region: its build keeps every font in the image, its loader's
   window is unchanged). A package made from V15 and an app.bin alone (`fm1pkg.js buildFeluccaPackage`, not used by
-  ChoralRoot's pages) would carry no region: such a unit shows FONTS MISSING.
+  Desert Island's pages) would carry no region: such a unit shows FONTS MISSING.
 
 ### Size and time
 
@@ -571,18 +571,18 @@ installed from there).
 
 From the version 3 flash on:
 
-1. **Flash** `build/choralroot.fwsc` (stub version 3) over the unit's version 2 with the normal installer. The
+1. **Flash** `build/desert-island.fwsc` (stub version 3) over the unit's version 2 with the normal installer. The
    stub's sector is rewritten: the unprotected window once more (the first second of writing). Then
    `fm1_install.py --debug`: `boot stub v3: booted the app after N ms; marker ok, staged loader not checked, rescue
    attempts before this boot 0, rescue key not held` with N about 61, and the `rescue key:` line: all three sample
    words 0, `PA in 0x000001E1` (bit 2 low: the stub's PA2; `0x1E5` would mean the write did not take).
 2. **`fm1_install.py --stub rescue`, the owner watching the unit**: three short flashes of the first key column's
    LEDs (the first time they can be seen), then a black screen, and the tool reports `update mode: ota-FM-1_...`.
-   Install `build/choralroot.fwsc` to leave (nothing differs, nothing is written); `--debug` then says `rescue
+   Install `build/desert-island.fwsc` to leave (nothing differs, nothing is written); `--debug` then says `rescue
    attempts before this boot 1`. No flashes but update mode: the rail is not up 48 ms after PA2 goes low, or the
    LEDs need more than the stub does; note it.
 3. **OCT- alone at power-on**, held for a second: three flashes, a black screen, `ota-FM-1`. Leave by switching
-   off and on (ChoralRoot starts: nothing was written) or by installing. **If ChoralRoot starts instead: do not
+   off and on (Desert Island starts: nothing was written) or by installing. **If Desert Island starts instead: do not
    switch off; read `--debug` on that same boot** and send the `rescue key:` line with its three sample words and
    `PA in` (open question 1: an OCT- word that turns to 1 only late, or not at all, says how long the rail needs).
    When the key works, the words of that boot are gone with the hand-over: step 4 shows them.
@@ -597,7 +597,7 @@ From the version 3 flash on:
 7. **The second attempt, and UBOOT**: from update mode install bad-marker again (nothing to write). At the restart:
    one long flash, then the "WL82 UBOOT1.00" disk (the second arrival without a boot; open question 3). Off, on:
    three flashes, `ota-FM-1`.
-8. **Finish**: from update mode install `build/choralroot.fwsc`. ChoralRoot starts; `--debug`: `rescue attempts
+8. **Finish**: from update mode install `build/desert-island.fwsc`. Desert Island starts; `--debug`: `rescue attempts
    before this boot 1`.
 9. **The cable pull**: install a build with another body (any later build, the same stub), pull the cable at about
    30 %, switch off and on: three flashes, `ota-FM-1`, Install again finishes it. Then OCT- at power-on once more:

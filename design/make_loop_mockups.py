@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the loop-indicator mock-ups (fm1-panel-design JSON): what the screen shows while a loop PLAYS.
 
-  python3 design/make_loop_mockups.py       # writes design/choralroot-fm1-loop-mockups.json
+  python3 design/make_loop_mockups.py       # writes design/desert-island-fm1-loop-mockups.json
 
 The problem (the user, 2026-10-07): while a loop plays, the firmware draws Orchid's progress ring round the edge of
 EVERY screen (cr_ui.c cr_build_screen: cu_ring under every layer, page and view), so the chord name is pushed inside
@@ -31,7 +31,7 @@ from make_mockups import (state, scr, chord, bubbles, editor_screen, osc_stack, 
                           BUTTON_LABELS, ENCODER_LABELS, IDLE_ENC, LAYER_BTN_NOTE, LAYER_FOOT, LIT, BLINK, OFF,
                           ROOT_WHITE, ROOT_BLACK, key_of, C_CHORD, C_BASS, C_KEY)
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-loop-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-loop-mockups.json")
 
 PCT = 0.62                                     # loop 1, 4 bars, bar 3 beat 2
 
@@ -200,7 +200,7 @@ assert len(S) <= 24
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 loop indicator mockups",
+    "name": "Desert Island FM-1 loop indicator mockups",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
     "notes": "What the screen shows while a loop runs. Before, Orchid's progress ring was drawn round every screen (state 1). "

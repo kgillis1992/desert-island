@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Build and run the ChoralRoot engine host tests (firmware/src/cr_engine.c), no make needed:
+# Build and run the Desert Island engine host tests (firmware/src/cr_engine.c), no make needed:
 #   sh tests/run_cr_tests.sh
 # The programs are compiled and run side by side (tests/par.sh; PAR_JOBS=1: one after another) and reported in the
 # order written here, as when they ran in a row: the first one that fails (a compile or a test) is the last thing
@@ -105,7 +105,7 @@ t sh tests/run_c1_thread_test.sh
 # the firmware's memset / memcpy / memcmp, a word at a time since 3y50 (firmware/src/libc.c): the host's bytes
 par_build cc -std=gnu11 -O2 -w -fno-builtin -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_libc_test tests/cr_libc_test.c
 t ./build/host/cr_libc_test
-# ChoralRoot's delay and reverb (firmware/src/cr_fx.c, docs/FX.md): the coefficients, tempo sync, the half rate's response
+# Desert Island's delay and reverb (firmware/src/cr_fx.c, docs/FX.md): the coefficients, tempo sync, the half rate's response
 # and noise, every corner stable and ending in exact silence, smooth parameter changes, the level against Felucca's
 # effects, mono, the cost; impulse responses for tools/fx_plots.py into build/fx-review
 mkdir -p build/fx-review
@@ -156,7 +156,7 @@ t sh tests/run_prophet_test.sh
 # console), the capture routing, the PCM packing, the ring against clock drift and the host stopping (usb_audio_stream.c)
 par_build cc -std=gnu11 -O2 -w -o build/host/cr_usbaudio_test tests/cr_usbaudio_test.c
 t logged_last cr_usbaudio_test
-# ChoralRoot In at 48 kHz (0.19, tests/cr_usbaudio48_test.c): the two-rate descriptors against SLOOP 2.5's, the
+# Desert Island In at 48 kHz (0.19, tests/cr_usbaudio48_test.c): the two-rate descriptors against SLOOP 2.5's, the
 # sampling-frequency requests, the resampler (160 / 147 exactly, bit for bit against a reference, its spectrum), the
 # 48 kHz stream and a rate switch mid-stream. (44.1 kHz bit for bit: the digest in cr_usbaudio_test above)
 par_build cc -std=gnu11 -O2 -w -o build/host/cr_usbaudio48_test tests/cr_usbaudio48_test.c -lm
@@ -173,7 +173,7 @@ par_build cc -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/
 t logged_last cr_usbtap_test
 par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_midi_test tests/cr_midi_test.c
 t ./build/host/cr_midi_test
-# Bluetooth MIDI (HISTORY 3y236): ChoralRoot's glue (firmware/src/cr_ble.c) with the real stack on the fake radio, and
+# Bluetooth MIDI (HISTORY 3y236): Desert Island's glue (firmware/src/cr_ble.c) with the real stack on the fake radio, and
 # the stack's own fixtures as Melodee 3fe570d runs them (tests/ble_tests.py: protocol, encryption, pairing, the driver,
 # the radio program's replay against the pinned Optimist interpreter)
 par_build cc -std=c11 -Wall -Werror -Wno-unused-function -Wno-bitwise-op-parentheses -O1 -Itests/ble_fake -Ifirmware/src \

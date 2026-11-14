@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the ChoralRoot FM-1 interface mock-ups as an fm1-panel-design JSON.
+"""Generate the Desert Island FM-1 interface mock-ups as an fm1-panel-design JSON.
 
-  python3 design/make_mockups.py            # writes design/choralroot-fm1-mockups.json
+  python3 design/make_mockups.py            # writes design/desert-island-fm1-mockups.json
 
 Open the file in the ChoralRootFM1Designer (../ChoralRootFM1Designer/index.html, or
-`?design=examples/choralroot-fm1-mockups.json` on its dev server) to view, edit and export it.
+`?design=examples/desert-island-fm1-mockups.json` on its dev server) to view, edit and export it.
 The control mapping and every state here are the normative interface sketch of PLAN.md §3-§6;
 when this file and PLAN.md disagree, fix one of them explicitly.
 
@@ -16,14 +16,14 @@ carry the Orchid dials' button-like functions.
 Third pass (2026-10-06, the user's proposal, decided): B3 = LOCK (a mode toggle for the chord block:
 on, released chord keys stay latched; a top-row key resets the type, a bottom-row key toggles its extension); printed SEL = KEY and printed EDIT = EDIT (swapped); a layer button held past 300 ms
 opens its layer AND LOCKS it (OCT- or HOME closes it, its LED blinks while open); EDIT tap = the
-sound editor, drawn in full by design/make_editor_mockups.py (choralroot-fm1-sound-editor-mockups.json),
+sound editor, drawn in full by design/make_editor_mockups.py (desert-island-fm1-sound-editor-mockups.json),
 which imports the helpers below (state, scr, the editor page, the engine picker and the save dialog).
 The designer loads at most 24 states (its MAX_STATES), so the walk-through stays at 24.
 """
 import json
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-mockups.json")
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 BTN_IDS = ["FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"]
@@ -616,7 +616,7 @@ S.append(state(
     "oscillators / LFOs / matrix slots), and the row on KNOB 1-4 is drawn in the knob colours with a bar, the rest grey. "
     "A section tap steps the active row (the next oscillator here), a hold swaps to its B bank; SELECT does what the tap "
     "does; root keys audition. This is the first view (WARM PAD, VA, the four oscillators, OSC 1 on the knobs); for "
-    "the whole editor see choralroot-fm1-sound-editor-mockups.json (design/make_editor_mockups.py).",
+    "the whole editor see desert-island-fm1-sound-editor-mockups.json (design/make_editor_mockups.py).",
     held=["MAJ"], lit=["D4", "F#4", "A4"], buttons={"EDIT": BLINK, "FX": LIT},
     button_labels=EDITOR_BUTTON_LABELS,
     button_notes={"EDIT": "blinks: the editor is open; tap again (or HOME) to leave",
@@ -626,7 +626,7 @@ S.append(state(
     screen=editor_screen(osc_stack("WARM PAD", WARM_OSC, 0),
                          note="the editor: the four oscillators as rows, OSC 1 on the knobs in the knob colours with "
                               "the active bar beside it, the other rows grey; the editor opens with the rows dropping "
-                              "in one after another. See choralroot-fm1-sound-editor-mockups.json for every section."),
+                              "in one after another. See desert-island-fm1-sound-editor-mockups.json for every section."),
 ))
 
 # 22 ------------------------------------------------------------------------------ engine picker
@@ -665,10 +665,10 @@ assert len(S) <= 24, "the designer loads at most 24 states (index.html MAX_STATE
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 mockups",
+    "name": "Desert Island FM-1 mockups",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
-    "notes": "ChoralRoot on the M-VAVE FM-1: a Telepathic Orchid-style chord instrument with Felucca's sound engines and the VA. "
+    "notes": "Desert Island on the M-VAVE FM-1: a Telepathic Orchid-style chord instrument with Felucca's sound engines and the VA. "
              "The Orchid's 2x4 chord block is the left of the keybed: DIM MIN MAJ SUS on the black keys F#3 G#3 A#3 C#4, "
              "6 m7 M7 9 on the white keys F3 G3 A3 C4, and B3 = LOCK, a mode toggle for the block (tap on, lit; tap off: the "
              "chord keys momentary as usual). LOCK on: chord keys stay latched when released (one hand plays the roots); "
@@ -679,7 +679,7 @@ design = {
              "tap = the action; KEY / PERF / FX / BASS / LOOP / METRO held past 300 ms open their layer AND LOCK it (it stays "
              "after release, the button blinks; the root keys and KNOB 1-4 change job and the screen shows how); OCT- (back) "
              "or HOME closes it, holding another layer button switches to it, a tap inside still does the on/off action. "
-             "EDIT tap = the sound editor (its own file: choralroot-fm1-sound-editor-mockups.json), EDIT held = the engine "
+             "EDIT tap = the sound editor (its own file: desert-island-fm1-sound-editor-mockups.json), EDIT held = the engine "
              "picker, BASS held + EDIT = the bass sound's editor. OPT is the knob shift: OPT + KNOB 1 the split point, OPT + "
              "SELECT the metronome level, OPT + ALGORITHM the bass volume. KNOB 1 is always chord voicing, KNOB 2 bass voicing, "
              "KNOB 3 the performance parameter, KNOB 4 the FX amount; PRESETS browses sounds, ALGORITHM the bass sounds, SELECT "

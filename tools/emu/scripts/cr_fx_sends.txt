@@ -1,4 +1,4 @@
-# ChoralRoot: a part's send is ONE value, and the FX layer's first page shows the chord part's four (docs/FX.md "The
+# Desert Island: a part's send is ONE value, and the FX layer's first page shows the chord part's four (docs/FX.md "The
 # sends"; the owner 2026-10-12: sends changed in the FX menu, then the editor's FX page "do not update to what they
 # actually are until I turn them").
 # FX held and released: the layer opens on Sends (Drive / Chorus / Delay / Reverb on KNOB 1..4, the sound editor's FX

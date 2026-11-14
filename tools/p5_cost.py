@@ -3,11 +3,11 @@
 # Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
 """PROPHET's cost on the unit, counted from the device compiler's code (docs/PROPHET.md "Cost on the unit").
 
-    ./build.sh && python3 tools/p5_cost.py            (Docker, as ./build.sh; build/choralroot.dis must be this tree's)
+    ./build.sh && python3 tools/p5_cost.py            (Docker, as ./build.sh; build/desert-island.dis must be this tree's)
 
 The sample loop (eng_prophet_test.c p5_samples) is one loop of about a thousand instructions with a branch for every
 switch of a program: what a sample runs depends on the program. For each of the programs below (CONFIGS) the loop of
-build/choralroot.dis is walked with that program's switches decided (switches(): which branches test a switch is read
+build/desert-island.dis is walked with that program's switches decided (switches(): which branches test a switch is read
 off the listing itself, from the bytes the code before the loop loads out of the program) and the two branches a
 sounding voice never takes closed (ordinary()); every path left from the loop's top to its end is a sample. Counted:
 
@@ -376,13 +376,13 @@ def us(n):
 
 
 def main():
-    dis_path = SRC / "build" / "choralroot.dis"
+    dis_path = SRC / "build" / "desert-island.dis"
     if not dis_path.exists():
-        sys.exit("p5_cost.py: no build/choralroot.dis (./build.sh first)")
+        sys.exit("p5_cost.py: no build/desert-island.dis (./build.sh first)")
     D = dis_path.read_text().split("\n")
     real = function(D, "p5_samples")
     if not real:
-        sys.exit("p5_cost.py: no p5_samples in build/choralroot.dis (FELUCCA_PROPHET=0?)")
+        sys.exit("p5_cost.py: no p5_samples in build/desert-island.dis (FELUCCA_PROPHET=0?)")
     (ra, rb) = loops(real)[0]
     is_miss = lambda t: "P5_TPT_G" in t               # the coefficient set-up reads the table
     if not any(is_miss(t) for _, t in real[ra:rb + 1]):
@@ -422,7 +422,7 @@ def main():
             row[7] = paths(f, a, b, via=is_miss, decided=du)[0]
         rows.append(row)
     und = sum(1 for i in range(ra, rb + 1) if real[i][1].lstrip().startswith("if") and GOTO.search(real[i][1]))
-    print(f"p5_samples in build/choralroot.dis: {len(real)} instructions, its loop {rb - ra + 1} of them with {und} "
+    print(f"p5_samples in build/desert-island.dis: {len(real)} instructions, its loop {rb - ra + 1} of them with {und} "
           f"conditional branches, {nsw} of them a program's switches (decided per program below), the rest a sample's "
           "(an oscillator's edge, a clamp, the sign at the knee, the filter's coefficients kept or set up)")
 

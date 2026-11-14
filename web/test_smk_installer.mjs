@@ -10,7 +10,7 @@
 //   SMK-37 Pro, the Elite and the MKE-P37 each get their own package, the Starrykey 37 Play the Pro's; the single-core
 //   variant fetches its own file; an FM-1, ChanceTheMaker's SMK firmware, an unknown firmware, another firmware's
 //   update mode, a package whose sha256 or identity differ: refused with nothing sent; an interrupted install finished
-//   with its loader's model's package; a keyboard running ChoralRoot backed up to a file first; two keyboards refused
+//   with its loader's model's package; a keyboard running Desert Island backed up to a file first; two keyboards refused
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,7 +39,7 @@ ok(count(html, "/*LIB*/") === 1 && count(html, "/*META*/") === 1 && count(html, 
 ok(count(html, "<script") === 1 && count(html, '<script type="module">') === 1, "page: one <script type=\"module\">");
 ok(!/<meta name="robots"/.test(html), "page: indexable, no robots meta (the landing page links it)");
 ok(!html.includes("webapp/installer") && !html.includes("../installer/"), "page: no link to the FM-1 installer");
-ok(html.includes("<title>ChoralRoot SMK-37 · installer</title>") && /<html lang="en">/.test(html), "page: title and lang");
+ok(html.includes("<title>Desert Island SMK-37 · installer</title>") && /<html lang="en">/.test(html), "page: title and lang");
 ok(/tested on SMK-37s by their owners/i.test(html) && /the maintainer has none/.test(html) && /genkigenki/.test(html) && /M-UPGRADE/.test(html), "page: the status, the credit, the way back");
 const scriptOf = (h) => h.slice(h.indexOf('<script type="module">') + '<script type="module">'.length, h.lastIndexOf("</script>"));
 const textSrc = scriptOf(html).match(/const TEXT = (\{[\s\S]*?\n\});/);
@@ -194,7 +194,7 @@ class FakeKbd {
     this.tx([0xF0, ...pack7(u), 0xF7]);
   }
 }
-function crSide(version) {                          // ChoralRoot's backup side: INFO, LIST, GET (one small object)
+function crSide(version) {                          // Desert Island's backup side: INFO, LIST, GET (one small object)
   const objs = new Map([[1, Uint8Array.from({ length: 300 }, (_, i) => i & 255)]]), ids = [1];
   return { handle(cmd, a) {
     if (cmd === 1) return [...new TextEncoder().encode(version), 0, 0, 0, 0, 0, 0, 0, 0, 0x42, 1, 3, 0x43, 1, 3];
@@ -223,7 +223,7 @@ const accept = (p) => { p.$.accept.checked = true; p.$.accept.fire("change"); };
   const dev = new FakeKbd(imgOf("pro"), { identity: "SMK-37 Pro_016", loader: "ota-SMK-37 Pro_920", final: "SMK-37 Pro_920" });
   const p = runPage({ navigator: midiOf(dev), fetch: pkgFetch() });
   await settle();
-  ok(p.$.go.disabled && p.$.go.textContent === `Install ChoralRoot ${V}`, "Install disabled until the risk box is ticked; its label names the version");
+  ok(p.$.go.disabled && p.$.go.textContent === `Install Desert Island ${V}`, "Install disabled until the risk box is ticked; its label names the version");
   await p.$.go.fire("click");
   ok(p.$.status.textContent === en.acceptFirst && !p.fetched.length && dev.upgrades === 0, "Install before ticking: refused, nothing fetched or sent");
   accept(p);
@@ -256,7 +256,7 @@ for (const [k, id] of [["elite", "SMK-37 Elite_016"], ["mke", "MKE-P37_016"]]) {
   await p.$.go.fire("click");
   ok(p.$.status.textContent === en.done && dev.bad === 0 && p.fetched[0].endsWith(`choralroot-${V}-1core.fwsc`), "Single core: the -1core package fetched, verified and written");
 }
-for (const [id, name, key, what] of [["FM-1_015", "FM-1", "fm1", "an FM-1"], ["FM-1_920", "ChoralRoot FM-1", "fm1", "an FM-1 on ChoralRoot"],
+for (const [id, name, key, what] of [["FM-1_015", "FM-1", "fm1", "an FM-1"], ["FM-1_920", "Desert Island FM-1", "fm1", "an FM-1 on Desert Island"],
   ["SMK-37_931", "SMK-37", "other", "ChanceTheMaker's SMK firmware"], ["ota-FM-1_920", "Felucca Update", "fm1", "an FM-1 in update mode"]]) {
   const dev = new FakeKbd(imgOf("pro"), { identity: id, loader: "ota-SMK-37 Pro_920", final: "SMK-37 Pro_920", name });
   const p = runPage({ navigator: midiOf(dev), fetch: pkgFetch() });
@@ -279,8 +279,8 @@ for (const [id, name, key, what] of [["FM-1_015", "FM-1", "fm1", "an FM-1"], ["F
   const p = runPage({ navigator: midiOf(dev), fetch: pkgFetch() });
   await settle(); accept(p);
   await p.$.go.fire("click");
-  ok(p.downloads.length === 1 && /^choralroot-backup-\d{8}\.json$/.test(p.downloads[0]) && p.$.status.textContent === en.done && dev.bad === 0,
-     "ChoralRoot on the SMK (0.22): backed up to a file first, then the install");
+  ok(p.downloads.length === 1 && /^desert-island-backup-\d{8}\.json$/.test(p.downloads[0]) && p.$.status.textContent === en.done && dev.bad === 0,
+     "Desert Island on the SMK (0.22): backed up to a file first, then the install");
 }
 {
   const dev = new FakeKbd(imgOf("pro"), { identity: "SMK-37 Pro_016", loader: "ota-SMK-37 Pro_920", final: "SMK-37 Pro_920" });
@@ -300,7 +300,7 @@ for (const [id, name, key, what] of [["FM-1_015", "FM-1", "fm1", "an FM-1"], ["F
   await settle(); accept(p);
   await p.$.go.fire("click");
   ok(p.$.status.textContent === en.done && dev.bad === 0 && dev.served === 7 && dev.identity === "SMK-37 Elite_920" && p.fetched[0].endsWith("-elite.fwsc"),
-     "resume: an Elite in ChoralRoot's update mode finished with the Elite's package");
+     "resume: an Elite in Desert Island's update mode finished with the Elite's package");
   const st = new FakeKbd(imgOf("pro"), { identity: "ota-SMK-37 Pro_016", final: "SMK-37 Pro_016" });
   const q = runPage({ navigator: midiOf(st), fetch: pkgFetch() });
   await settle(); accept(q);

@@ -1,4 +1,4 @@
-# ChoralRoot: the PLAY menu (docs/LOOPER-MODES.md; design/choralroot-fm1-looper-screens.png states 1-5). LOOP (PLAY)
+# Desert Island: the PLAY menu (docs/LOOPER-MODES.md; design/desert-island-fm1-looper-screens.png states 1-5). LOOP (PLAY)
 # held: the slot strip (PRESETS), the record mode (ALGORITHM), Length / Rate / Quantize / Count-in (KNOB 1..4), its
 # second page (SELECT). KNOB 1 +3: 4 bars (state 1); Keys = Play: MAJ + D4 plays D with the menu open; GLO: Keys = Loops
 # (GLO lit, the slot map: D#4 CLEAR lit; state 2), GLO again: Play (GLO alone: the Keys cell of KNOB 4 is gone, 0.18:

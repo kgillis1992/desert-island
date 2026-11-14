@@ -1,4 +1,4 @@
-# ChoralRoot: LOCK with "Ext keys: Pushed" in the three play styles (the owner, 2026-10-12: "the free chord mode on
+# Desert Island: LOCK with "Ext keys: Pushed" in the three play styles (the owner, 2026-10-12: "the free chord mode on
 # the extension keys using the pushed setting with lock on don't work the same as in simple or advanced and need to
 # be oddly toggled off by pressing twice"). test_cr.sh runs this body six times, behind a preamble it writes: Options >
 # Play Style Simple / Advanced / Free, the LOCK layer's Ext keys = Pushed, Type key = Clears / Keeps, LOCK on.

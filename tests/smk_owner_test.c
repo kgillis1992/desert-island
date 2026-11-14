@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
  * SMK-37 port: Copyright (C) 2026 M. Geisler (genkigenki/makkuro) */
-/* ChoralRoot on the M-Vave SMK-37, the store owner tag (storage.c st_owner_check, build with -DBOARD_SMK37=1): a
- * simulated flash with another firmware's store, an untagged one and ChoralRoot's own; only ChoralRoot's data sectors
+/* Desert Island on the M-Vave SMK-37, the store owner tag (storage.c st_owner_check, build with -DBOARD_SMK37=1): a
+ * simulated flash with another firmware's store, an untagged one and Desert Island's own; only Desert Island's data sectors
  * (ST_SMK_REGIONS) and the tag sector are ever erased, ours is kept, the staging area, the calibration and the rest
  * are never touched. The family is FELUCCA_DATA_FAMILY (build.py: CHORAL). 0.24: the regions take in the favourites
  * and the sound pool's runs (0xB4000..0xBAFFF, 0xE6000..0xE9FFF, 0xEB000..0xF1FFF); USRFLASH's last sector 0xEA000,
  * the free tail's rest (0xF2000..0xF3FFF), the stock resources and key_mac stay as they are. The stock firmware's
- * mapping in USRFLASH: kept while intact, its marker sector 0xEA000 erased (only ever erased) before ChoralRoot's
+ * mapping in USRFLASH: kept while intact, its marker sector 0xEA000 erased (only ever erased) before Desert Island's
  * first write there and at boot over other data; 0.24-beta2/beta3-smk37's pool sector at 0xEA000 moved to 0xF1000. */
 #include <stdint.h>
 #include <stdio.h>
@@ -83,9 +83,9 @@ static void fill(void)
     memset(nor + 0xBB000, 0x55, 0x5000);           /* the staging (the loader the stub hands over to): never */
     memset(nor + 0xC1000, 0x33, 0x1000);           /* USRTRIM: never touched */
     memset(nor + 0xC2000, 0x44, 0x28000);          /* the CZ-1 banks, the loop slots, the pool's second run */
-    memset(nor + 0xEA000, 0x99, 0x1000);           /* USRFLASH's last sector (the stock marker's): not ChoralRoot's */
+    memset(nor + 0xEA000, 0x99, 0x1000);           /* USRFLASH's last sector (the stock marker's): not Desert Island's */
     memset(nor + 0xEB000, 0x44, 0x7000);           /* the pool's third run, in FL_TAIL */
-    memset(nor + 0xF2000, 0x66, 0x2000);           /* the rest of the free tail: not ChoralRoot's, never touched */
+    memset(nor + 0xF2000, 0x66, 0x2000);           /* the rest of the free tail: not Desert Island's, never touched */
     memset(nor + 0xF4000, 0x77, 0xA000);           /* USR, the stock resources: never touched */
     memset(nor + 0xFF000, 0x88, 0x1000);           /* key_mac: never touched */
 }
@@ -145,7 +145,7 @@ int main(void)
     fill();
     memcpy(nor + 0xAF000, "SMK37DATAFELUCCA", 16);
     st_owner_check();
-    check("another family's store (FELUCCA): every ChoralRoot data sector cleared, tagged ours",
+    check("another family's store (FELUCCA): every Desert Island data sector cleared, tagged ours",
           store_erased() && st_owner_cleared && tagged());
     check("... the staging, USRTRIM, 0xEA000, the free tail's rest, USR and key_mac untouched", others_kept());
     fill();
@@ -180,7 +180,7 @@ int main(void)
           st_stock_tagged() && st_stock_intact() && tagged());
     st_owner_check();
     check("... and at the next boot (ours now)", is_stock() && tag_erases == 0);
-    st_stock_release();                            /* ChoralRoot's first write into USRFLASH (storage_hw.c st_erase) */
+    st_stock_release();                            /* Desert Island's first write into USRFLASH (storage_hw.c st_erase) */
     check("first write into USRFLASH: the marker sector erased, once", all(0xEA000, 0xEB000, 0xFF) && tag_erases == 1 &&
           !st_stock_tagged());
     st_stock_release();
@@ -206,7 +206,7 @@ int main(void)
     check("owner change, marker over another firmware's data: marker released first, then the store cleared",
           store_erased() && all(0xEA000, 0xEB000, 0xFF) && tag_erases == 1 && usr_before_tag == 0 && tagged());
     stock();
-    memset(nor + 0xD2000, 0x44, 0x5000);           /* an older ChoralRoot's loop slots over the stock presets */
+    memset(nor + 0xD2000, 0x44, 0x5000);           /* an older Desert Island's loop slots over the stock presets */
     tag_erases = 0;
     st_owner_cleared = 0;
     st_owner_check();
@@ -289,7 +289,7 @@ int main(void)
           st_stock_release() == -10 && st_stock_tagged() && st_stock_intact());
     tag_erase_fails = 0;
     check("... erasable again: released, 0", st_stock_release() == 0 && !st_stock_tagged() && st_stock_release() == 0);
-    check("nothing written outside ChoralRoot's data sectors, the tag and the stock marker sector", bad_write == 0);
+    check("nothing written outside Desert Island's data sectors, the tag and the stock marker sector", bad_write == 0);
     printf("%s\n", bad ? "SMK OWNER TEST FAILED" : "smk owner test passed");
     return bad != 0;
 }

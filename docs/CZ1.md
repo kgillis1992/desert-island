@@ -1,6 +1,6 @@
-# ChoralRoot FM-1 — CZ-1
+# Desert Island FM-1 — CZ-1
 
-CZ-1 is ChoralRoot's Casio CZ-1 engine (**engine 14**, `ENGI_CZ`). It is **Melodee's** CZ-1 (Kerem Kilic's fork of
+CZ-1 is Desert Island's Casio CZ-1 engine (**engine 14**, `ENGI_CZ`). It is **Melodee's** CZ-1 (Kerem Kilic's fork of
 Felucca, <https://github.com/keremimo/melodee>, GPL-3.0): native Casio tones (the 144-byte CZ-1 tone kept verbatim),
 two lines with eight-step pitch / timbre (DCW) / volume (DCA) envelopes, the uPD933 phase functions and logarithmic
 amplitude, Casio's 64 preset tones, eight 16-tone banks and Casio's tone SysEx over USB-MIDI. This is phase 2 of 3 of
@@ -8,7 +8,7 @@ the Melodee platform work (phase 1: FM6, docs/FM6.md; phase 3: USB audio, docs/U
 
 | file | what | from |
 | --- | --- | --- |
-| `firmware/src/eng_cz.c` | the engine: the factory presets, BANK / PTCH, the done test, the USB SysEx collector; the phase family's eight-point envelope and note reset (Melodee's `eng_phase.c`: ChoralRoot's PHASE keeps Felucca's own envelopes, so they live here); ChoralRoot's deep pages, blob and load hook | Melodee + ChoralRoot's additions |
+| `firmware/src/eng_cz.c` | the engine: the factory presets, BANK / PTCH, the done test, the USB SysEx collector; the phase family's eight-point envelope and note reset (Melodee's `eng_phase.c`: Desert Island's PHASE keeps Felucca's own envelopes, so they live here); Desert Island's deep pages, blob and load hook | Melodee + ChoralRoot's additions |
 | `firmware/src/cz_native.c` | the tone renderer: DCO / DCW / DCA envelopes at the chip's rate law, the 11-bit phase functions, the windows, RING / NOISE, the vibrato, key follow and velocity | Melodee (Devin Acker's uPD933 model, BSD-3-Clause), as it is |
 | `firmware/src/cz_patch.h` | the 144-byte tone (128 synthesis bytes + the 16-character LCD name), its check, the init tone | Melodee (`ENGI_CZ` is core.h's) |
 | `firmware/src/cz_edit.h`, `cz_legacy.h` | the tone's panel values (decode, encode only the bytes an edit changes) | Melodee (its page-system glue and CZ TOOLS left out) |
@@ -20,12 +20,12 @@ the Melodee platform work (phase 1: FM6, docs/FM6.md; phase 3: USB audio, docs/U
 The copyright headers are kept ("Copyright (c) Devin Acker / Modifications Copyright (c) 2026 Kerem Kilic (Ellic
 Studio)" on `cz_native.c`, Kerem Kilic's on `cz_store.c` and `cz_bank.c`, Leo Kuroshita's on the envelope from
 `eng_phase.c`); LICENSING.md lists Melodee, the uPD933 model (`LICENSES/BSD-3-Clause-uPD933.txt`) and Casio's tone data.
-Melodee's web-editor side (`editor_cz.c`, commands 75..77) is not ported: ChoralRoot has no web editor.
+Melodee's web-editor side (`editor_cz.c`, commands 75..77) is not ported: Desert Island has no web editor.
 
 ## The engine
 
-`FELUCCA_CZ` (core.h, default 0: Felucca's unit; 1 in `choralroot.c`, the emulator and `tests/regress.c`). The engine
-number is `13 + FELUCCA_SLICE + FELUCCA_VA` = **14** on ChoralRoot (after the VA's 13; Melodee numbers it 15):
+`FELUCCA_CZ` (core.h, default 0: Felucca's unit; 1 in `desert-island.c`, the emulator and `tests/regress.c`). The engine
+number is `13 + FELUCCA_SLICE + FELUCCA_VA` = **14** on Desert Island (after the VA's 13; Melodee numbers it 15):
 `ENGINES[]` stays append-only, `ENGINE_ORDER` shows it **after the VA** since 0.14 (after PHASE before; the PRESETS
 browse, the engine picker's roots: FM6, FM TONE, VA, CZ-1, WHEEL). Its per-voice state (`cz_part_t`: six envelopes, the vibrato, the noise, 8
 voices) is a member of `engines.c`'s `eng_state` union (smaller than FM6's: the union does not grow); the tone of each
@@ -78,7 +78,7 @@ mask, 16 tones), one RAM cache (the pool) of the bank in use. A bank never saved
 an LZ4 block (`build/gen/melodee_cz1.h CZ_FACTORY_LZ4`, 4660 B where the tones were 9216; `tools/gen_cz1_factory.py`
 packs with `tools/lz4blk.py`, `cz_patch.h cz_lz4_block` unpacks a bank into the cache or a tone into a load's buffer,
 HISTORY 3y128); the tests read the tones as they are with `-DCZ_FACTORY_RAW`. As in Melodee a bank comes in and
-goes out whole through the **backup** (Melodee's backup ids 9..16, ChoralRoot's 14..21): `cr_backup.c` lists a saved
+goes out whole through the **backup** (Melodee's backup ids 9..16, Desert Island's 14..21): `cr_backup.c` lists a saved
 bank, restores one (Melodee's check), and the parts on that bank reload its tones. A backup carries only saved banks:
 restoring one without a bank brings the default back. There is no Casio bank dump (the CZ-1 has none); a tone goes in
 and out by Casio SysEx (below).
@@ -122,7 +122,7 @@ to 0, a dashed hold after the SUS step's point, steps after END not drawn; a ste
 the slowness of its rate; the step of the cell just turned (R k / L k; SUS / END: their step) thick in its knob's
 colour, digits 1..8 (and S) under the steps. `cr_screen_t.wv` grew to 20 bytes (R1..R8, L1..L8, SUS, END, the lit step).
 
-Melodee's **CZ TOOLS** page (NAME, LINE 1 > 2, 2 > 1, COMPARE) is **not ported**: ChoralRoot's editor pages hold
+Melodee's **CZ TOOLS** page (NAME, LINE 1 > 2, 2 > 1, COMPARE) is **not ported**: Desert Island's editor pages hold
 values, not actions, and the editor's own SAVE names the sound; COMPARE's pool copy is left out with it.
 
 ## The bank rows (cr_bank.c)
@@ -169,7 +169,7 @@ cap's +32 bytes in `cr_ui.c`'s picker snapshot are in both.
 ### The render's cost on the unit (0.18)
 
 Measured on the unit (SysEx 78 PEAK `pk_part0_us`), an eight-note CZ-1 chord took 1699..1985 us of the 2902 us half:
-with the 0.18 effects, late halves. Counted in `build/choralroot.dis` (instructions on the usual path over 205 a
+with the 0.18 effects, late halves. Counted in `build/desert-island.dis` (instructions on the usual path over 205 a
 microsecond, the unit's measured rate; jump-table bytes are not instructions), a voice of a two-line tone cost about
 50 800 instructions a half (248 us): 265 a sample and 4 200 a block. It is now about 16 100 (79 us): 91 a sample and
 1 100 a block. Eight voices: about 1 980 us -> 630 us. Every sample is the one it was (below). What changed, in
@@ -235,7 +235,7 @@ show in a host render at all and is not ruled out: `tools/cz_pop_check.py` below
 ### How they were looked for
 
 `tests/cz_pops.c` (a tool, not a suite; `tools/cz_pops_report.py` sorts its lines): one factory sound on part 0 at
-LEVEL 92 with its trim, the sends at 0, ChoralRoot's mix (`fx_smooth`, `voice_fade_steal`, MASTER 2047), with and
+LEVEL 92 with its trim, the sends at 0, Desert Island's mix (`fx_smooth`, `voice_fade_steal`, MASTER 2047), with and
 without the CZ-1 bass (SYNTH.BASS, MONO) on part 1. INIT TONE and the 64 (banks E..H are empty until the user fills
 them: no other tone exists by default) x six scenarios x four chords (4, 5, 6 notes close, 6 notes over two octaves) x
 four roots (C2, C4, C6, C7) x velocity 100 / 127 x bass off / on = **24 960 runs** of 3.6 to 5.2 s. The scenarios:
@@ -330,7 +330,7 @@ index and the size of each.
 
 ### Cost on the unit
 
-Counted in `build/choralroot.dis` against a build of 19b6453, at 205 instructions a microsecond; a voice of a two-line
+Counted in `build/desert-island.dis` against a build of 19b6453, at 205 instructions a microsecond; a voice of a two-line
 tone was about 16 100 instructions a half (79 us).
 
 | | before | after |
@@ -467,7 +467,7 @@ six scenarios, where it was 59 %) and in **6.3 %** after (6.6 %), down to a gain
 Through Options > Output Clean (`CZ_CLEAN=1`, the same 33 280 runs): its limiter works in 56.8 % of the runs before and
 **7.9 %** after, down to 0.26 and 0.52.
 
-**Cost on the unit**, counted in `build/choralroot.dis` against a build of 778a6ad at 205 instructions a
+**Cost on the unit**, counted in `build/desert-island.dis` against a build of 778a6ad at 205 instructions a
 microsecond. The trim: nothing (every CZ-1 function has the instruction count it had: `cz_native_render` 494; the
 multiply's constant is another). The fix: `cz_native_render` 494 -> 517 instructions; on the usual path (the DCA at
 rest, a kept gain) 9 instructions more a line and block (the kept gain's load, test and store), 72 a voice a half:
@@ -564,7 +564,7 @@ Output Clean at the power-on MASTER; `README.txt`).
 
 A half rendered late (docs/FX.md "Late is not slow") is the other possible cause of what the owner heard, and the
 unit's counters were never read after a CZ-1 session. `python3 tools/cz_pop_check.py` prints its plan and checks
-that `fm1_install.py --info` reports a ChoralRoot (it refuses anything else); `--read` then reads SysEx 78 PEAK
+that `fm1_install.py --info` reports a Desert Island (it refuses anything else); `--read` then reads SysEx 78 PEAK
 and judges, for a session played by hand; `--play` selects CZ-1 STRINGS 2 and SYNTH.BASS, clears the counters,
 plays 45 s over MIDI (eight notes held with the bass; six-note chords with common tones every 400 ms; eight notes in
 turn every 60 ms: MIDI Perform and MIDI Bass on channels 1 and 2), reads and judges. `stale_halves` above 0 is late

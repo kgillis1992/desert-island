@@ -13,7 +13,7 @@ Velocity Curve, the emulator's velocity) XIP 562 772 B (98.1 %). The owner's wor
 grain synth have a way to generate its own samples from a couple knobs to quickly get a variety of interesting samples to
 work with?"
 
-Felucca's GRAIN (`firmware/src/eng_grain.c`, engine 8) granulated the SAMPLE engine's ADPCM sets. ChoralRoot dropped
+Felucca's GRAIN (`firmware/src/eng_grain.c`, engine 8) granulated the SAMPLE engine's ADPCM sets. Desert Island dropped
 SAMPLE, GRAIN and DRUM on 2026-10-07 (flash, POOL) and kept slot 8 reserved. This GRAIN keeps Felucca's player, the
 part it was good at (a grain pool shared by the voices, the Hann window, SIZE DENS POS SPRD RAND, the 1/sqrt(overlap)
 level), and replaces its source: no samples, no decoder, no seek index. **Four knobs render the material into a short
@@ -82,7 +82,7 @@ cents flat (the average would put both 3 cents off). A linear mix of two unrelat
 their average at MORPH 64 (CLOUD PAD's sweep: 7 % RMS at A, 3 .. 4 % in the middle, 5 % at B); an equal-power law
 would cost a second multiply a fetch: the owner's call after listening.
 
-The loop, from `build/choralroot.dis` (`grain_render`, `gp_run` inlined), per output sample of a grain:
+The loop, from `build/desert-island.dis` (`grain_render`, `gp_run` inlined), per output sample of a grain:
 
 | | before (3y166) | after |
 | --- | --- | --- |
@@ -296,7 +296,7 @@ From `eng_grain.c`, what stays, what goes, what changes:
 | | Felucca's GRAIN | this GRAIN |
 | --- | --- | --- |
 | source | ADPCM zones in flash, a zone per key range, decoded on the fly from a seek index built in the block hook | one int16 buffer in POOL, written by the generator; no decoder, no index, no zones |
-| the pool | GR_NG 12 grains a part shared by GR_POLY 3 voices (a voice's share GR_NG / voices, at least 2) | **GP_NG 16 grains, GP_POLY 8** (ChoralRoot's chords are eight notes); the share rule kept: 16 / voices, at least 2 |
+| the pool | GR_NG 12 grains a part shared by GR_POLY 3 voices (a voice's share GR_NG / voices, at least 2) | **GP_NG 16 grains, GP_POLY 8** (Desert Island's chords are eight notes); the share rule kept: 16 / voices, at least 2 |
 | a grain | position, length (SIZE 10 .. 393 ms), rate Q16, direction, Hann window (257-point table, linear interpolation), level 1 / sqrt(overlap); the window times the level ramps linearly over the block | **kept as it is** (`gp_run` is `gr_run` with `src[pos++]` for the decode); a reverse grain reads `src[--pos]`: Felucca's 128-sample reverse windows go |
 | the rate | the note against the zone's root, PITCH, a random detune (RAND, quadratic, up to +-1 octave), capped at 2 source samples an output sample | the note against the buffer's root (GS_ROOT16 = C4, PLUCK's 961), PITCH -24 .. 24, the detune as before, times 22 050 / 44 100; the cap kept: **the range is C1 .. C6 from one buffer** (two octaves up from the root at the cap; downwards unlimited) |
 | the start | DENS a second (1 .. 98), SPRD jitters the interval; POS (+ the track's SHP modulation) the centre, SPRD the random spread; at most one start a voice a block | the same (until 3y167 plus the grain's source, A or B by MORPH's share; since, every grain reads the mix); POS also moves by **SCAN** (a slow triangle over the buffer, 0 off .. a round in 0.5 s: the frozen-scan and the wandering-pad movements of the sketches); SHP modulates MORPH now, not POS |
@@ -360,7 +360,7 @@ patch blob (`blob_preset`).
 
 ### The slot and the records
 
-- **Engine 8** again: `ENGINES[8] = &ENG_GRAIN`, `FELUCCA_GRAIN 1` in choralroot.c and the emulator, the bit out of
+- **Engine 8** again: `ENGINES[8] = &ENG_GRAIN`, `FELUCCA_GRAIN 1` in desert-island.c and the emulator, the bit out of
   `ENG_RETIRED`, `NENG_SHOWN` follows. `engines.c`'s `#error "GRAIN and SLICE play the SAMPLE engine's sets"` goes:
   this GRAIN needs no SAMPLE. The source file: `eng_grain.c` replaced (Felucca's player lives on inside it, its
   decoder goes to git history), or the new engine beside it as `eng_grain_syn.c` with Felucca's kept for Felucca's
@@ -369,7 +369,7 @@ patch blob (`blob_preset`).
   MORPH RAND PITCH SCAN, CUT RES (18 bytes, PITCH signed), zeros to 20; `eng_deep_t.blob_size` 20 (`upool.c` UPP_MAX
   188: fine). **The sound stores the knobs, never audio.** A user record, a backup (`cr_backup.c`), a SysEx sound
   export and the web manager (docs/SOUNDS.md: patch kind `grain`) carry the 20 bytes as any engine's blob.
-- **Old records of engine 8** (a Felucca unit's, or ChoralRoot's "retired: stand-in" cases): their P_E were SRC POS
+- **Old records of engine 8** (a Felucca unit's, or Desert Island's "retired: stand-in" cases): their P_E were SRC POS
   SIZE DENS PTCH SPRD RAND TONE; a record with no blob loads INIT's sources and MORPH 0 with the record's SIZE DENS
   POS SPRD PITCH RAND in the new places and TONE as CUT (`cr_ui.c cu_load_user`, where the stand-ins are), so an old
   GRAIN sound still granulates something of the right shape.
@@ -532,7 +532,7 @@ Open questions:
    shares (no render from its knobs) and owns when the chord part leaves GRAIN; same knobs render nothing. Not
    written: a two-thread ThreadSanitizer run (the flags are `volatile` bytes behind `fm1_irq_off`; the emulator's
    audio thread and main thread exercise the two sides in `test_cr.sh`).
-4. **Done (3y136). The platform**: `ENGINES[8]` (`FELUCCA_GRAIN 1` in choralroot.c and the emulator, Felucca's
+4. **Done (3y136). The platform**: `ENGINES[8]` (`FELUCCA_GRAIN 1` in desert-island.c and the emulator, Felucca's
    default; `GRAIN_ASYNC 1` there), `engines.c`'s SAMPLE `#error` for SLICE alone, `eng_state`'s `grain` member,
    `ENGI_GRAIN 8u` (core.h), the deep pages (`SRC 1`, `SRC 2`, `GRAIN`, `GRAIN+`, `FILTER`, and `ENV` / `LFO` as pages
    over the track's P_ATK .. P_REL and P_LRATE P_LWAVE P_LD_PIT P_LD_FLT, since the editor wants the four sections:

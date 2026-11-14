@@ -1,15 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
-# The ChoralRoot screen renderer on the host (firmware/src/cr_draw.c, tests/cr_draw_test.c). From the repo root:
+# The Desert Island screen renderer on the host (firmware/src/cr_draw.c, tests/cr_draw_test.c). From the repo root:
 #   sh tests/run_cr_draw.sh
 # 1. build/gen/*.h if missing (tools/build.py generate(): the cr faces are build/gen/cr_fonts.h, MOD is in ui_palettes.h)
-# 2. tests/cr_screens_gen.h from design/choralroot-fm1-mockups.json (tests/gen_cr_screens.py)
+# 2. tests/cr_screens_gen.h from design/desert-island-fm1-mockups.json (tests/gen_cr_screens.py)
 # 3. renders every state settled and mid-animation, the layout lint and the cache / animation checks, P5's rows (the
 #    compiled classic layout) and, in a second build on the owner's panel compiled apart (build/host/freegen), the free
 #    screens (build/cr_screens/report.txt)
 # 4. PNGs (Pillow): build/cr_screens/<nn>_<slug>.png and <nn>_<slug>_mid.png (240 x 240, true size),
-#    build/cr_screens/sheet.png laid out as design/choralroot-fm1-screens.png (2x, nearest), and
+#    build/cr_screens/sheet.png laid out as design/desert-island-fm1-screens.png (2x, nearest), and
 #    build/cr_screens/compare.png: each state's mock-up (from that sheet) beside the device render.
 set -e
 cd "$(dirname "$0")/.."
@@ -37,7 +37,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 out = Path(sys.argv[1])
-design = json.loads(Path("design/choralroot-fm1-mockups.json").read_text())
+design = json.loads(Path("design/desert-island-fm1-mockups.json").read_text())
 names = [s.get("name", "") for s in design["states"]]
 shots = []
 for f in sorted((out / "ppm").glob("*.ppm")):
@@ -67,7 +67,7 @@ rows = (len(shots) + COLS - 1) // COLS
 W, H = GAP + COLS * (SW + GAP), GAP + 36 + rows * (SW + NAME_H + GAP)
 sheet = Image.new("RGB", (W, H), (0x16, 0x16, 0x1a))
 d = ImageDraw.Draw(sheet)
-d.text((GAP, GAP - 8), "ChoralRoot FM-1 mockups (device render, cr_draw.c)", fill=(0xd8, 0xd8, 0xdc), font=font(22, True))
+d.text((GAP, GAP - 8), "Desert Island FM-1 mockups (device render, cr_draw.c)", fill=(0xd8, 0xd8, 0xdc), font=font(22, True))
 d.text((W - GAP, GAP - 4), "FM-1 · 240×240 screens", fill=(0x8a, 0x8a, 0x92), font=font(14), anchor="ra")
 mask = rounded_mask(SW, 10)
 for n, (stem, img) in enumerate(shots):
@@ -78,8 +78,8 @@ for n, (stem, img) in enumerate(shots):
     d.text((x + SW // 2, y + SW + 20), label, fill=(0xd8, 0xd8, 0xdc), font=font(14, True), anchor="ms")
 sheet.save(out / "sheet.png")
 
-# compare: the mock-up cell (cut from design/choralroot-fm1-screens.png, the same layout) | the device | mid-animation
-ref = Path("design/choralroot-fm1-screens.png")
+# compare: the mock-up cell (cut from design/desert-island-fm1-screens.png, the same layout) | the device | mid-animation
+ref = Path("design/desert-island-fm1-screens.png")
 if ref.exists():
     mock = Image.open(ref).convert("RGB")
     cw = 3 * SW + 4 * 12
@@ -88,11 +88,11 @@ if ref.exists():
     sys.path.insert(0, "tests")
     import gen_cr_screens as g                        # the editor's states: cut from the editor's sheet
     e0, epick = len(names) + len(g.DEVICE_STATES), g.EDITOR_PICK
-    eref = Path("design/choralroot-fm1-sound-editor-screens.png")
+    eref = Path("design/desert-island-fm1-sound-editor-screens.png")
     emock = Image.open(eref).convert("RGB") if eref.exists() else None
-    qref = Path("design/choralroot-fm1-quad-screens.png")   # QUAD's states: cut from QUAD's sheet (the last ones)
+    qref = Path("design/desert-island-fm1-quad-screens.png")   # QUAD's states: cut from QUAD's sheet (the last ones)
     qmock = Image.open(qref).convert("RGB") if qref.exists() else None
-    lref = Path("design/choralroot-fm1-looper-screens.png")  # the looper's states: cut from its sheet (the very last)
+    lref = Path("design/desert-island-fm1-looper-screens.png")  # the looper's states: cut from its sheet (the very last)
     lmock = Image.open(lref).convert("RGB") if lref.exists() else None
     nl = len(g.looper_states())
     l0 = sum(1 for st, _ in shots if st[:2].isdigit()) - nl

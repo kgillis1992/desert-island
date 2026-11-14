@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* ChoralRoot FM-1 in the browser: the emulator's firmware side (../emu_fw.c: the firmware through emu_firmware.h,
+/* Desert Island FM-1 in the browser: the emulator's firmware side (../emu_fw.c: the firmware through emu_firmware.h,
  * the HAL of emu_hal_fw.h, the emu_fw_* hooks) compiled to a standalone WebAssembly module (no Emscripten JS
  * runtime) and run inside an AudioWorklet (worklet.js). Each render quantum asks for 128 frames; producing them
  * runs the device clock one millisecond at a time exactly as emu.c's headless loop does (tick, then a UI frame
@@ -11,8 +11,8 @@
  * the saved image into web_flash_stage() before web_boot (emu_flash_open "reads" it from there), and saves
  * web_flash() back when web_flash_dirty() moves.
  *
- *   sh tools/emu/web/build_web.sh  ->  build/emu-web/choralroot.wasm (+ the page)
- * EMU_SMK37 (build_web.sh's second module, build/emu-web-smk37/choralroot-smk37.wasm): the BOARD_SMK37 firmware on
+ *   sh tools/emu/web/build_web.sh  ->  build/emu-web/desert-island.wasm (+ the page)
+ * EMU_SMK37 (build_web.sh's second module, build/emu-web-smk37/desert-island-smk37.wasm): the BOARD_SMK37 firmware on
  * ../emu_smk_hal.h's modelled SMK-37 panel; its panel comes in through the web_smk_* exports below instead of the
  * FM-1's web_keys / web_buttons / web_enc, its lights go out through web_smk_leds / web_smk_pads */
 #include <stdint.h>

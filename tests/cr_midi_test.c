@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host tests of ChoralRoot's MIDI in (firmware/src/cr_midi.c): the clock follower and the CC / PC map; the CCs on the
+/* Host tests of Desert Island's MIDI in (firmware/src/cr_midi.c): the clock follower and the CC / PC map; the CCs on the
  * sounds' parameters (3y269): which, the editor's blocks, the scaling both ways, the echo guard, MIDI CC In off. The
  * cells they reach on each engine: tests/cr_cc_test.c */
 #include <stdio.h>

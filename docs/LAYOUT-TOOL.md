@@ -290,17 +290,17 @@ rearranged, the filter envelope on the FILTER screen in a third lane), with fram
 wheel-mod source mix (LFO to noise; docs/PROPHET.md, the LFO page "Noise (its mix)"), so the WHEEL screen's "SRC MIX"
 knob is bound to it and the LFO screen has no NOISE knob; the palette shows it with the hint "(wheel-mod source mix)"
 (`PARAM_HINTS`). Its contact
-sheet, `design/choralroot-fm1-p5-panel-screens.png`, is made by
+sheet, `design/desert-island-fm1-p5-panel-screens.png`, is made by
 
 ```
-node tools/layout/render_sheet.mjs design/layouts/designs/p5-panel.json design/choralroot-fm1-p5-panel-screens.png
+node tools/layout/render_sheet.mjs design/layouts/designs/p5-panel.json design/desert-island-fm1-p5-panel-screens.png
 ```
 
 (any design: every screen x lane at 2x with its caption, through the firmware's editor and renderer; it prints each
 tile's lint). It was compiled into the firmware from 3y86 (0.22-beta1) until the owner's rows replaced it (3y97); the
-unit's then, walked on the browser emulator: `design/choralroot-fm1-p5-panel-emulator.png`. `node
+unit's then, walked on the browser emulator: `design/desert-island-fm1-p5-panel-emulator.png`. `node
 tools/layout/emu_sheet.mjs <out.png>` walks the unit's P5 editor of the day (now the rows:
-`design/choralroot-fm1-p5-rows-emulator.png`).
+`design/desert-island-fm1-p5-rows-emulator.png`).
 
 ### Cell styles (classic screens, 3y94)
 
@@ -348,9 +348,9 @@ row B), FX and MIX today's. It is a plan (the OSC group has two screens, not tod
 so the preview packs it as one. The owner signed it off ("This layout now checks out, I updated the label text in
 editor. We are good to build and get into the firmware.") and it is **P5's editor on the unit** since 3y97
 (`tools/gen_layout.py` `BUILD`; "Step 4"). Its contact sheet, every screen x lane through the firmware's editor and
-renderer: `design/choralroot-fm1-p5-rows-screens.png` (`node tools/layout/render_sheet.mjs
-design/layouts/designs/p5-rows.json design/choralroot-fm1-p5-rows-screens.png`); the unit's, walked on the browser
-emulator: `design/choralroot-fm1-p5-rows-emulator.png` (`node tools/layout/emu_sheet.mjs ..`).
+renderer: `design/desert-island-fm1-p5-rows-screens.png` (`node tools/layout/render_sheet.mjs
+design/layouts/designs/p5-rows.json design/desert-island-fm1-p5-rows-screens.png`); the unit's, walked on the browser
+emulator: `design/desert-island-fm1-p5-rows-emulator.png` (`node tools/layout/emu_sheet.mjs ..`).
 
 ### Sketch glyphs (classic screens, 3y96)
 
@@ -474,7 +474,7 @@ pure code the page and the tests share (`tiles`, `formatLayout`, `checkLayout`, 
 **The hooks.** `firmware/src/cr_pages.c` `cp_deep()`, the one place the editor asks for an engine's pages, calls
 `cp_deep_hook` when `CR_LAYOUT_PREVIEW` is defined; `cr_edit.c` `ce_label()` asks `ce_label_hook` for a design's own
 label. The module's hooks return the loaded design's table and labels, else the built-in. The macro is the preview
-module's alone: the device image is byte-identical with and without them (sha256 of `build/choralroot.bin` before and
+module's alone: the device image is byte-identical with and without them (sha256 of `build/desert-island.bin` before and
 after: equal), and the emulators do not define it. `lay_version`'s `api` is 2 (the design API) and `format_version` 2.
 
 ## The file format, version 1
@@ -550,7 +550,7 @@ design, and the per-engine table that says which patch parameter a (page, column
 - every screen x lane of P5, VA and FM TONE on the first factory sound: not blank, all different, the same bytes
   drawn twice and shown again later; a knob turn on every lane changes the value, the picture and the hot cell, and
   the mark ends; SELECT moves the lane and back;
-- **the frames equal the emulator's.** The browser emulator's module (`build/emu-web/choralroot.wasm`: the same
+- **the frames equal the emulator's.** The browser emulator's module (`build/emu-web/desert-island.wasm`: the same
   firmware without the layout API or the hook) is driven by its panel alone (GLO + PRESETS to the engine, EDIT, the
   group buttons, SELECT) through every screen x lane of the three engines, and its LCD (RGB565) is compared with
   `lay_fb` pixel for pixel: 94 frames, identical; and one more per engine after a knob turn, the hot cell included.
@@ -710,7 +710,7 @@ text in editor. We are good to build and get into the firmware." Eleven edit8 sc
   second build); web/test_layout.mjs 1, 3, 7 ("Tests" above); tools/emu/test_cr.sh and tools/emu/scripts/cr_prophet.txt
   (FILTER's KNOB 1 the cutoff, the LFO's KNOB 1 FREQ and KNOB 2 the saw's button, OSC A's row B KNOB 2 Mix A, the
   rows' screens and groups), test_persist.sh's P5 runs (the cutoff on KNOB 1). The owner's sheets:
-  `design/choralroot-fm1-p5-rows-screens.png` (the design) and `design/choralroot-fm1-p5-rows-emulator.png` (the
+  `design/desert-island-fm1-p5-rows-screens.png` (the design) and `design/desert-island-fm1-p5-rows-emulator.png` (the
   unit's editor on the browser emulator).
 
 ### The owner's panel: free screens compiled (3y85 .. 3y87, lay-5)
@@ -763,7 +763,7 @@ free form, which the preview keeps.
 preview-only `cr_layout_hook`, and the firmware's editor and renderer show them ("How a design is drawn"); `freeOps`,
 `p5Op` and the draw ops went away (the captions' text stays). The design checks stay in JS. `lay_layouts` shows the
 compiled layouts in the module (off by default: the catalog and the viewer list today's classic pages). Stage 3
-changed no device byte (`./build.sh` before and after: sha256 of `build/choralroot.bin` ee9b2362.. both times).
+changed no device byte (`./build.sh` before and after: sha256 of `build/desert-island.bin` ee9b2362.. both times).
 
 ### Tests (then, lay-5)
 

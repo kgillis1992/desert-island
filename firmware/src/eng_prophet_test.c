@@ -13,7 +13,7 @@
  *
  * WHICH VERSION. Melodee's last INTEGER version: commit 8a3074b ("Lo Freq B seven octaves, free-running phase,
  * smoother saturation"), on b351a14 ("calibrate to Rev-4 demo and add 200 factory presets") and 1fbeccd. Melodee
- * 1.2.1's engine is float on the hardware FPU (fa64ef0); ChoralRoot builds without FPU flags, so nothing of it is
+ * 1.2.1's engine is float on the hardware FPU (fa64ef0); Desert Island builds without FPU flags, so nothing of it is
  * here but two things that are integer and stand alone: the part's DC blocker (7cd66fb, p5_post) and the factory
  * bank's packed form (1bc4555, p5_factory). The sample path below (p5_samples and what it inlines, p5_mod_samples,
  * p5_inc, p5_env_tick, p5_note_on, p5_render's set-up) is 8a3074b's, statement for statement, but for:
@@ -25,22 +25,22 @@
  *       2  the envelope's terms of the cutoff, the Poly-Mod frequency and the Poly-Mod width once a sample, not once
  *          a pass of the oversampling loop (one pass at P5_OVERSAMPLE 1: the same sums in another order);
  *       4  hard sync's phase products as two 32-bit halves instead of a 64-bit multiply (p5_phase_fraction);
- *   - no .dsp_text / .dsp_tables sections: ChoralRoot's map has none. P5_RAM 1 puts the per-sample functions
+ *   - no .dsp_text / .dsp_tables sections: Desert Island's map has none. P5_RAM 1 puts the per-sample functions
  *     (p5_samples with p5_inc inlined, p5_mod_samples) into .ram_text as CR_FX_RAM does the effects' loops; 0 runs
  *     them from flash as every other engine here. A DEVICE BUILD HAS 1 since 3y41 (tools/build.py passes it: on the
  *     unit the chord part went 2084 -> 1533 us with the same instructions, docs/FX.md "Code in RAM"); this file's
  *     default stays 0, the host's and the emulator's. The tables are const (in flash), or RAM with
  *     CR_RAM_TABLES_P5 (build/gen/felucca_tables.h P5_TABLE);
  *   - the pitch bend: Melodee's p5_update_bend (voice.c, the program's own range byte P5_BEND) is not here; the part
- *     bends as ChoralRoot's other engines do, through vmod_t (voice.c: the channel's range, RPN 0, +-2 semitones by
+ *     bends as Desert Island's other engines do, through vmod_t (voice.c: the channel's range, RPN 0, +-2 semitones by
  *     default). The program's P5_BEND byte is kept and not used;
- *   - the modulation matrix's ENV source: Melodee's voice.c asks p5_env_source for an ownenv engine; ChoralRoot's
+ *   - the modulation matrix's ENV source: Melodee's voice.c asks p5_env_source for an ownenv engine; Desert Island's
  *     gives 0 (as FM6's and CZ-1's), so the function is not here;
  *   - a load takes the program's UNISON switch, as Melodee's does (the owner, 2026-10-13: "loading a preset should
  *     load the Unison"; cd43720 did not): p5_track_loaded, p5_voice_mode, p5_leave;
  *   - p5_fast_osc_pulse and p5_filter are kept though the engine calls neither (the tests call p5_filter).
  *
- * ChoralRoot's additions (as eng_cz.c's): the state in the parts' pooled engine state (engines.c eng_state.p5), the
+ * Desert Island's additions (as eng_cz.c's): the state in the parts' pooled engine state (engines.c eng_state.p5), the
  * PRESETS list (INIT; with FELUCCA_P5_FACTORY the programs of Sequential's 200 that the shipped list names:
  * assets/prophet5-factory/shipped.txt -> build/gen/melodee_prophet_factory.h, tools/gen_prophet_factory.py; a program's
  * identity is its Sequential number 1..200, p5_patch_id, whatever its place in the list), the load hook (p5_track_loaded, on every load path through eng_fm6.c
@@ -79,7 +79,7 @@
  * SAMPLE to 0 over the block (Melodee's, made for a victim whose replacement sounds in the same block: no fifth
  * voice's cost), 0.7 ms of a straight line in place of the wave: a tick (tools/p5_probe.c steal: on 8 % of the
  * steals over all 200 programs more than 6 dB above the largest high-frequency step of the held chord itself; the
- * VA's one-block fade: 3 %). ChoralRoot's allocator makes the note WAIT for the voice it takes (voice.c vsq), so the
+ * VA's one-block fade: 3 %). Desert Island's allocator makes the note WAIT for the voice it takes (voice.c vsq), so the
  * voice may go on sounding meanwhile and fade as a voice does: P5_STEAL_BLOCKS blocks of the whole voice under a
  * straight ramp of the VCA, the note after it. 2: two blocks (1.45 ms: 1 % of the steals above 6 dB; the note
  * a block later than before, never a fifth voice); 4 / 8: 2.9 / 5.8 ms, the note that much later; 1: one block; 0:
@@ -496,7 +496,7 @@ static void p5_block(track_t *t)
     p5_part_t *s=p5_part((uint32_t)(t-trk));const uint8_t *p=p5_patch_of(t)->raw;
     if(!s)return;
 #if P5_IDLE_SKIP
-    /* ChoralRoot, 3y45: a part with no voice (an unplayed bass part on P5, every block of it; the chord part between
+    /* Desert Island, 3y45: a part with no voice (an unplayed bass part on P5, every block of it; the chord part between
      * phrases) needs none of the wheel's 32 samples, only where they leave the part's state: the LFO's phase (it runs
      * free: 32 increments, mod 2^32) and the wheel's noise generator (32 steps). value[] is written again before the
      * first voice renders (this function runs before the voices, voice.c track_render_x). The same samples as the
@@ -550,7 +550,7 @@ static void p5_legato(track_t *t,voice_t *v)
 }
 /* Native performance controls become the track's allocator settings at load
  * or native edit. Afterwards the MIX group's VOICE / PRIORITY / DETUNE can override.
- * ChoralRoot, UNISON (docs/PROPHET.md "UNISON"): a LOAD takes the program's UNISON switch, on the chord part and on
+ * Desert Island, UNISON (docs/PROPHET.md "UNISON"): a LOAD takes the program's UNISON switch, on the chord part and on
  * the bass part (the owner, 2026-10-13; Melodee's does the same). p5_own is the part's voice mode WITHOUT the
  * program's switch: what the load's caller gave it (cr_ui.c cu_load: the chord part POLY, the bass part MONO; a
  * restored session or the picker's snapshot: the mode saved, and when that is UNISON the part's default). A program
@@ -792,7 +792,7 @@ P5_HOT void p5_samples(p5_voice_t *restrict s, const uint8_t *restrict p, int32_
  * sends and the drive. With no voice it starts afresh */
 #define P5_DC_K 1072976913                       /* (1 - 2 pi 5 / FS) << 30 */
 _Static_assert(FS == 44100, "P5_DC_K: the sample rate");
-/* ChoralRoot, 3y44 (docs/PROPHET.md "The click at a release's end"): "afresh" was the block after the part's last
+/* Desert Island, 3y44 (docs/PROPHET.md "The click at a release's end"): "afresh" was the block after the part's last
  * voice ended, whatever the capacitor still held: on a program with a short release that is most of the mixer's DC
  * with its sign turned (the capacitor's time is 32 ms), and it went to 0 in one sample: a step up to 8 dB under the
  * chord's peak, 10 to 130 ms after every release (26 676 of 69 049 on DIRTY LEAD; 34 of the 200 programs above
@@ -837,7 +837,7 @@ static void p5_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vm
      * an extra complete Prophet voice alongside the replacement track. This
      * keeps the first sample continuous and ends exactly at zero. Engine-switch
      * fades and active native releases continue through the full synth. */
-    /* (ChoralRoot, 3y45: but the part's own voice stolen for a waiting note fades as a whole voice, s->steal) */
+    /* (Desert Island, 3y45: but the part's own voice stolen for a waiting note fades as a whole voice, s->steal) */
     if(!v->active && !m->amp1 && !s->steal){
         if(n>1u){
             int32_t step=s->last_pcm/(int32_t)(n-1u);
@@ -1020,7 +1020,7 @@ static void p5_patch_put(track_t *t,const p5_patch_t *in)
     p5_patch[k]=*in;p5_ready[k]=1;
     RING_PUBLISH();
 }
-/* ----------------------------------------------------- ChoralRoot: the program of a part --- */
+/* ----------------------------------------------------- Desert Island: the program of a part --- */
 /* A user slot's program (0.22, the sound pool: upool.c): p5_user_pending = the slot + 1 being loaded (upreset.c
  * up_values), p5_store_read its 138 bytes (0 = there is one) */
 static uint8_t p5_user_pending;
@@ -1073,7 +1073,7 @@ static void p5_blob_preset(track_t *t,uint32_t k)                 /* factory pre
     p5_track_accept(t);
 }
 
-/* ------------------------------------------------- ChoralRoot: deep pages --- */
+/* ------------------------------------------------- Desert Island: deep pages --- */
 /* The sound editor's sections (cr_edit.c builds its screens from these titles, docs/EDITOR.md, docs/PROPHET.md); a
  * column is one raw byte of the program (P5_DKEY), named and ranged as Melodee's panel (prophet_edit.h P5_PANEL):
  *   OSC     OSC A, OSC A+        FREQ SAW PULSE WIDTH / SYNC                 (two lanes a screen)

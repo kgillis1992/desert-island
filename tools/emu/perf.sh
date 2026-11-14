@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# ChoralRoot's worst cases on the emulator, headless (tools/emu/scripts/perf_*.txt, docs/INTEGRATION.md Performance):
+# Desert Island's worst cases on the emulator, headless (tools/emu/scripts/perf_*.txt, docs/INTEGRATION.md Performance):
 #   sh tools/emu/perf.sh [EMU]        (EMU: default build/host/emu, built when a source is newer)
 # For each scenario: the audio block's cost (host instructions per 128-frame block and the device estimate from
 # them, see emu.c), the UI frame's, the voices given up / restarted, the flash erases, and tools/emu/wavclicks.py
@@ -43,7 +43,7 @@
 #       0.17 had: the audio block's worst case (the state is captured in the main loop, at the save: never in the
 #       audio ISR), the erases (each holds the ISR 45 ms = 16 blocks, into silence: a save waits for it) and the
 #       flash writes of each save
-#   (u) USB audio recording (docs/USB-AUDIO.md): the emulator has no USB, so not a scenario but what ChoralRoot In
+#   (u) USB audio recording (docs/USB-AUDIO.md): the emulator has no USB, so not a scenario but what Desert Island In
 #       adds to a half on top of (a)..(g): tests/cr_usbaudio_test.c --bench counts the host instructions of the
 #       capture staging, the master tap and the ring copy (the audio ISR) and of the packets (TIMER5), with emu.c's
 #       device ratio; the SIE register accesses are not in it. Two lines: the stream at 44.1 kHz, and what 48 kHz
@@ -101,4 +101,4 @@ b=$(sed -n 's/^cpu: host instructions per 128-frame block avg [0-9]*, max \([0-9
 echo "   (k) the worst audio block: $a host instructions with a global save, $b with an automatic settings save"
 echo "== (u) USB audio recording (estimate: the emulator has no USB)"
 cc -std=gnu11 -O2 -w -o build/host/cr_usbaudio_test tests/cr_usbaudio_test.c && build/host/cr_usbaudio_test --bench | sed 's/^/   /'
-echo "   (the unit, counted from build/choralroot.dis at 205 instructions a us: 44.1 kHz as before; 48 kHz +185 us a half, docs/USB-AUDIO.md)"
+echo "   (the unit, counted from build/desert-island.dis at 205 instructions a us: 44.1 kHz as before; 48 kHz +185 us a half, docs/USB-AUDIO.md)"

@@ -1,9 +1,9 @@
-# ChoralRoot FM-1: user sounds as files (the installer's Sounds page, `fm1_install.py --sounds`)
+# Desert Island FM-1: user sounds as files (the installer's Sounds page, `fm1_install.py --sounds`)
 
 A user sound (one of the 32 slots U01..U32: its record plus, for a VA / FM6 / CZ-1 sound, its patch) can be exported
 to a small JSON file, imported into any slot, renamed and deleted from the computer, without touching the rest of the
 FM-1's data. Nothing new in the firmware: everything is built on the backup protocol's whole-object reads and writes
-(`web/EDITOR_PROTOCOL.md` "ChoralRoot: backup and restore", `firmware/src/cr_backup.c`): the page or the CLI reads the
+(`web/EDITOR_PROTOCOL.md` "Desert Island: backup and restore", `firmware/src/cr_backup.c`): the page or the CLI reads the
 objects that hold the user sounds, edits the slot in them, and writes back only the objects that changed. The FM-1
 validates each object before it is written, reloads its RAM mirrors from flash after each commit (`cr_backup.c`
 `crb_commit` -> `up_boot`), and no restart is needed (the settings record is not touched).
@@ -30,7 +30,7 @@ the writer creates it with the header below). Multi-byte fields are little-endia
 | 12, 13 | the CZ-1 tone store, halves 0 / 1 (`cz_ustore.c` `czu_t`) | 2320 | one 144-byte CZ-1 tone per slot 1..16 / 17..32 |
 | 22 | the FM TONE patch store ("FM TONE patches": FM TONE is engine 15, `eng_quad.c`, code name QUAD; `quad_store.c` `quad_store_t`; firmware 0.14 on) | 2576 | one 80-byte FM TONE blob per slot 1..32 |
 
-Object 22 is read when the FM-1 lists it: an older ChoralRoot (no FM TONE) is read as before, its FM TONE store empty (an
+Object 22 is read when the FM-1 lists it: an older Desert Island (no FM TONE) is read as before, its FM TONE store empty (an
 FM TONE sound cannot be imported there: the write of object 22 is refused, rc 1).
 
 ### A bank (`up_bank_t`, 3080 bytes)
@@ -61,7 +61,7 @@ A record is **valid** (`up_valid`) when used == 0xA5, 1 <= ver <= 5, engine < 16
 name[0] != 0 and, for ver >= 4, every packed[i] for i < np is <= 191. The page and the CLI apply the same test: an
 invalid record reads as an empty slot and is never written.
 
-**The binding** (docs/PRESETS.md, firmware 0.14): ChoralRoot has no sequencer, so a record's pattern bytes are free;
+**The binding** (docs/PRESETS.md, firmware 0.14): Desert Island has no sequencer, so a record's pattern bytes are free;
 two of them place the preset in its engine's pool. `note[15]` (byte 175) = **0xA6** marks a record the FM-1 saved
 with a binding, and `flags[15]` (byte 191) is then the **index + 1 of the factory preset it overwrites** (the engine's
 `presets[]`, FM6 1..25, CZ-1 2..65: its INIT TONE is the pool's INIT) or **0 for a preset added to the pool**. A record
@@ -205,7 +205,7 @@ the table gives: the number, used, the name (as stored; the FM-1 shows it upper 
 - **Import** takes `record` as the sound, after the validity test above, and takes **`name` from the JSON** when it
   is present (1..12 ASCII 32..126; it is written into the record): editing the name in the file renames the sound.
   A missing or null `name` keeps the record's. `engine` in the JSON, when present, must equal the record's.
-- The file name on export: `choralroot-sound-U05-MY_PAD.json` (`U` + the two-digit slot, then the name with every
+- The file name on export: `desert-island-sound-U05-MY_PAD.json` (`U` + the two-digit slot, then the name with every
   character outside `A-Za-z0-9-` replaced by `_`).
 - A `felucca-backup` file (the whole backup) is not a sound file; the page and the CLI say so.
 
@@ -236,7 +236,7 @@ through all of it; a part playing the slot that was changed keeps the sound it h
 
 Below "Back up and restore". The look is the installer's (cream on black, the mod stripes, Inter Tight; no new
 assets; the buttons as the page's). **Read sounds** connects (Web MIDI, the FM-1 found as for a backup), requires a
-ChoralRoot firmware (`deviceInfo` family `choralroot`; else the status says the Sounds need ChoralRoot), reads the
+Desert Island firmware (`deviceInfo` family `choralroot`; else the status says the Sounds need Desert Island), reads the
 objects and shows the table: one row per slot, `U01`..`U32`, the name (empty: "empty", dim), the engine name, the
 patch kind, the preset it is in the pool ("over FM6 02 FM BELL" or "added", "The binding"), and the row's buttons: **Export** (downloads the file), **Import** (a file picker for that row; a used
 slot asks to confirm the overwrite), **Rename** (a prompt, 1..12 characters), **Delete** (confirm). Writes lock the
@@ -266,7 +266,7 @@ Delete all, Reset to factory". The factory sounds of every engine as sound files
 | `--delete-sound N` | empties slot N (asks; `--yes` skips) |
 
 These go alone or together with `--port`; not with a package, `--backup`, `--restore` or `--info`. They need a
-ChoralRoot firmware (a Felucca firmware has the banks but not the stores: refused with a message). Exit codes are the
+Desert Island firmware (a Felucca firmware has the banks but not the stores: refused with a message). Exit codes are the
 installer's (`EXIT`: a bad file = 2, the FM-1 not found = 3, …; a refused write = the backup error code).
 
 ## .syx export and import (FM6 and CZ-1 slots; the user's pick from Melodee 0.12)
@@ -293,7 +293,7 @@ of the record from a **template** (below).
 
 ### The template: the rest of the record
 
-A .syx has no ChoralRoot record, so the importer makes one from a per-engine **template**: a valid ver-4 record of
+A .syx has no Desert Island record, so the importer makes one from a per-engine **template**: a valid ver-4 record of
 that engine with every parameter at the firmware's default (`param_desc_of(engine, i)->def`), `np` = P_COUNT, no
 pattern, named `SYX IMPORT`; the importer writes the voice's / tone's own name over it (the DX7 name is VCED bytes
 145..154, 10 characters; the CZ-1 LCD name is tone bytes 128..143, 16 characters: trimmed of spaces, characters
@@ -319,7 +319,7 @@ BRASS 1, 144 bytes); at 2026-10-07 P_COUNT is 91.
 
 ### File names and the page
 
-Export names: `choralroot-sound-U05-NAME.syx` (as the JSON's, the extension apart). On the page each FM6 / CZ-1 slot
+Export names: `desert-island-sound-U05-NAME.syx` (as the JSON's, the extension apart). On the page each FM6 / CZ-1 slot
 row gets an **Export .syx** button beside Export; the row's Import accepts `.json` and `.syx` (the kind by content:
 a JSON object, else SysEx `F0`, else a raw voice / tone by length); a bank .syx asks which voice (a prompt, 1..32).
 The CLI: `--export-syx N FILE`, `--import-syx N FILE [--voice V]` (V 1..32 for a bank file, default 1); a .syx of the
@@ -446,7 +446,7 @@ holds (FM TONE's defaults for the rest), a longer one is read to 359 bytes, each
 
 **The modulation records** (FIZZ's reading, not verified: 24 of 3 bytes at 252, four a source in the order PB VEL MW
 BR AT KEY, the depth about 64, the destination's id) go into the record's matrix (mod.c, `P_M1SRC` ..: SRC DST AMT,
-the depth -64..63 as AMT) where ChoralRoot has an equivalent: the sources VEL, KEY, MW (MODW), AT; the destinations
+the depth -64..63 as AMT) where Desert Island has an equivalent: the sources VEL, KEY, MW (MODW), AT; the destinations
 PITCH ALL (PITCH), VOL (AMP), PAN, OVERDRIVE (DIST), the three sends (CHO DLY REV), ALGO RATIO C RATIO A RATIO B HARM
 DTUN FDBK MIX (E1..E8, FM TONE's macros; RATIO B moves B2 only, noted). A VEL record takes slot 3 and an AT one slot 4
 (the sound's EXPR routings), the others slots 1 and 2; more than fit, pitch bend and breath (no such source), and every

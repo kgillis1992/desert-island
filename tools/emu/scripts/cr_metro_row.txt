@@ -1,4 +1,4 @@
-# ChoralRoot: the metronome layer is a knob row (CR_K_KNOBROW): METRO (SEQ) held and released locks it open (the
+# Desert Island: the metronome layer is a knob row (CR_K_KNOBROW): METRO (SEQ) held and released locks it open (the
 # time signature over Click and three empty cells); KNOB 1 -2: the click level, its cell hot, no popup; 900 ms later
 # cool; SELECT +1: 3/4; OCT- closes it.
 wait 300

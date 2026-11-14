@@ -3,7 +3,7 @@
 These modules are opt-in (`CR_DESERT_ISLAND=1`). They do not yet replace the
 session-only UI: the UI lane must install the hooks below. No device tooling is
 needed to test them: run `sh tests/cr_di_settings_check.sh` from the repository
-root. It runs both new tests and the existing backup, ChoralRoot settings,
+root. It runs both new tests and the existing backup, Desert Island settings,
 shared settings and storage tests, failing on any failed assertion or command.
 All storage in these tests is simulated RAM NOR.
 
@@ -49,7 +49,7 @@ synchronize its input module and apply its own layer controls.
 The embedded 192-byte `cr_settings_t` block uses Desert Island's own
 `CRS_DI_MAGIC = 0x31434944` (`DIC1` in little endian) and
 `CRS_DI_VERSION = 1`. In a DI build, `CRS_MAGIC` and `CRS_VERSION` select these
-constants. Its version history is independent of ChoralRoot and CoralFlower.
+constants. Its version history is independent of Desert Island and CoralFlower.
 Any `CRS1` (`0x31535243`) block, including earlier DI builds that used that
 identity, is rejected before reading its payload, checking its checksum, or
 running any field migration. A foreign magic loads the entire embedded block's
@@ -83,11 +83,11 @@ PER1..PER5 envelopes migrate with DI defaults while preserving their known
 shared fields; an embedded CRS1 block is always reset as described above.
 Existing backup object **1** automatically carries PER6; its restore normalizes
 and validates the DI record through the same importer. It still clears the old
-ChoralRoot session as before, but the appended DI settings remain in object 1.
+Desert Island session as before, but the appended DI settings remain in object 1.
 The flag-off build has its original PER5 size and behavior and no DI code or
 storage allocation. A PER6 backup requires a DI-enabled build; a standard build
 does not understand the larger record. Save a separate standard backup before
-switching builds if you need to return to standard ChoralRoot.
+switching builds if you need to return to standard Desert Island.
 
 ## Back up and restore
 

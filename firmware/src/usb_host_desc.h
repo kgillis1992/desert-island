@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 Kerem Kilic (Ellic Studio)
  * Retains USB host descriptor parsing contributed by recursivefieldinstruments (2026). */
 /* USB host: what Melodee reads from an attached device, with no register access (usb_host.c uses it; the host
- * tests include it alone). ChoralRoot (HISTORY 3y260): Melodee 3fe570d's file, unchanged.
+ * tests include it alone). Desert Island (HISTORY 3y260): Melodee 3fe570d's file, unchanged.
  *   uh_desc_feed    a configuration descriptor, fed as it arrives -> the first MIDI 1.0 streaming alternate
  *                   setting with usable IN and/or OUT endpoints (an output-only synth is usable too)
  *   uh_parse_midi   the same walk over a descriptor already in memory

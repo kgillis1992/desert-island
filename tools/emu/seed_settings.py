@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Put a ChoralRoot settings record (cr_settings.h: 192 bytes, "CRS1", as a backup's ChoralRoot block gives it) into an
+"""Put a Desert Island settings record (cr_settings.h: 192 bytes, "CRS1", as a backup's Desert Island block gives it) into an
 emulator flash file, so a headless run starts from a unit's own settings.
 
     python3 tools/emu/seed_settings.py FLASH HEX
 
 FLASH must already hold a settings object (run the emulator once on it with a script that changes a setting and waits
 past the save delay: scripts/persist_set.txt). Both copies of the object (storage.c: 0xFC000 / 0xFD000, a 32-byte
-commit record, the payload at +256) get the record in place of their ChoralRoot block; the payload's CRC and the
+commit record, the payload at +256) get the record in place of their Desert Island block; the payload's CRC and the
 commit record's are recomputed. The record's own checksum is not touched: cr_settings_import() checks it."""
 import struct
 import sys

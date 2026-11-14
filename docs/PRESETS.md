@@ -7,10 +7,10 @@ keeps that preset's trim; a delete loads what is then at the deleted place (the 
 INIT TONE is the pool's INIT (its pool: INIT + Casio's 64); an engine not played yet lands on its first preset.
 The Sounds page and the CLI show the binding ("over FM6 02 FM BELL" / "added").
 
-Replaces the sound model of PLAN.md §3 / §7 and docs/INTEGRATION.md §7 ("Sounds"): the curated 48-row ChoralRoot
+Replaces the sound model of PLAN.md §3 / §7 and docs/INTEGRATION.md §7 ("Sounds"): the curated 48-row Desert Island
 bank on PRESETS followed by 32 user slots, with the engines' own factory presets reachable only inside the editor
 (EDIT held, KNOB 1). The user found it confusing (three lists, a saved sound landing at position 49 with no sign of
-it, no way to save over a factory sound). Mock-ups: `design/choralroot-fm1-preset-screens.png`
+it, no way to save over a factory sound). Mock-ups: `design/desert-island-fm1-preset-screens.png`
 (`design/make_preset_mockups.py`).
 
 ## The model
@@ -204,7 +204,7 @@ the sounds in place).
 **Backup.** Object id **23**, "favorites" (`cr_backup.c`, `web/fm1backup.js`, `tools/fm1_install.py`). A firmware
 before 0.22 does not list 23, the clients write only what the FM-1 lists, so restoring a 0.22 backup there leaves the
 favourites in the file (reported as skipped); asked directly, 0.21 answers a PUT begin of an unknown id rc 1 and
-writes nothing. An older ChoralRoot never reads or erases 0xB6000 / 0xB7000 (0.21's map ends at the session,
+writes nothing. An older Desert Island never reads or erases 0xB6000 / 0xB7000 (0.21's map ends at the session,
 0xB5FFF), so the object's presence does not touch it, and it is still there when 0.22 comes back.
 
 **Restoring marks from a saved list** (3y54). `tools/fm1_install.py --favorites > FILE` keeps the marks as text;
@@ -384,7 +384,7 @@ it does the favourites': back up before trying such a build.
 ## Storage (no flash layout change until 0.22: [The pool](#the-pool-022-128-user-slots-shared-by-every-engine))
 
 - The 32 user slots (`upreset.c` records, the VA / FM6 / CZ-1 stores beside them; since 0.22 the pool's 128) hold every user-saved preset.
-  A record **binds** to its place in a pool through two of the record's pattern bytes, unused by ChoralRoot (no
+  A record **binds** to its place in a pool through two of the record's pattern bytes, unused by Desert Island (no
   sequencer): `note[15] = 0xA6` (the binding marker) and `flags[15]` = the factory index + 1 it overwrites, or 0 for
   a preset added to the pool. A record without the marker (saved by older firmware, or restored) is a user-added
   preset of its engine. The record's engine is the pool. `up_valid` is unchanged; the JSON sound files carry the

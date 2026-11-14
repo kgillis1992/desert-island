@@ -32,11 +32,11 @@ static inline int32_t pd_cos(uint32_t ph16) { return -sine_i(((ph16 & 0xFFFFu) <
  * fades the old one out first, voice.c engine_block), so their states share one block per part, cleared at every
  * switch: an engine finds its state as at power-on (the pool section is zeroed at boot). WHEEL's part and voices,
  * FM6's 16 voices and controllers, CZ-1's and P5's voices. The patch of a part (FM6's, the VA's) is not in here; nor is
- * GRAIN's state (its own). ENG_STATE_NPART: the parts that have one. ChoralRoot plays the chord part and the bass part only (cr_out.c: midi_event takes parts 0 / 1, cr_route.part is CR_PART_CHORD,
+ * GRAIN's state (its own). ENG_STATE_NPART: the parts that have one. Desert Island plays the chord part and the bass part only (cr_out.c: midi_event takes parts 0 / 1, cr_route.part is CR_PART_CHORD,
  * CR_PART_BASS or none), as eng_va.c's VA_NPART and eng_quad.c's QUAD_NPART. A part above them has no state (0, never
  * another part's): its engine takes no note and does no per-block work, so it is silent; it never gets a note there */
 #ifndef ENG_STATE_NPART
-#define ENG_STATE_NPART 2u       /* (ChoralRoot: chord, bass; 6.9 KB of pool a part: FM6's, the largest since PHYS's
+#define ENG_STATE_NPART 2u       /* (Desert Island: chord, bass; 6.9 KB of pool a part: FM6's, the largest since PHYS's
                                   * three slots (12.9 KB) went with PHYS) */
 #endif
 static union {
@@ -108,10 +108,10 @@ static uint32_t step_accents(const step_t *s) { (void)s; return 0; }
 /* what the kept files call of VOICE: fx.c c1_split_ok (both parts on VOICE share its breath noise: never one here) */
 #define ENG_FORMANT ENG_GONE
 #if FELUCCA_VA
-#include "eng_va.c"             /* VA: ChoralRoot's four-oscillator virtual analog (deep pages, its own patch) */
+#include "eng_va.c"             /* VA: Desert Island's four-oscillator virtual analog (deep pages, its own patch) */
 #endif
 #if FELUCCA_GRAIN
-#include "eng_grain.c"          /* GRAIN: grains over material it renders itself (grain_src.c; docs/GRAIN.md); ChoralRoot
+#include "eng_grain.c"          /* GRAIN: grains over material it renders itself (grain_src.c; docs/GRAIN.md); Desert Island
                                  * 0.22: engine 8 again, Felucca's player over RAM, no SAMPLE needed; the VA's filter,
                                  * LFO sync list and fine amounts (eng_va.c before it) */
 #endif
@@ -137,16 +137,16 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_GONE,                   /* 11: reserved (NOISE, retired in 0.18) */
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
 #if FELUCCA_VA
-    &ENG_VA,                     /* 13 + FELUCCA_SLICE (ENGI_VA; ChoralRoot: 13) */
+    &ENG_VA,                     /* 13 + FELUCCA_SLICE (ENGI_VA; Desert Island: 13) */
 #endif
 #if FELUCCA_CZ
-    &ENG_CZ,                     /* 13 + FELUCCA_SLICE + FELUCCA_VA (ENGI_CZ; ChoralRoot: 14) */
+    &ENG_CZ,                     /* 13 + FELUCCA_SLICE + FELUCCA_VA (ENGI_CZ; Desert Island: 14) */
 #endif
 #if FELUCCA_QUAD
-    &ENG_QUAD,                   /* 13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ (ENGI_QUAD; ChoralRoot: 15) */
+    &ENG_QUAD,                   /* 13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ (ENGI_QUAD; Desert Island: 15) */
 #endif
 #if FELUCCA_PROPHET
-    &ENG_P5_TEST,                /* .. + FELUCCA_QUAD (ENGI_PROPHET; ChoralRoot: 16; Melodee's name for its engine) */
+    &ENG_P5_TEST,                /* .. + FELUCCA_QUAD (ENGI_PROPHET; Desert Island: 16; Melodee's name for its engine) */
 #endif
 };
 

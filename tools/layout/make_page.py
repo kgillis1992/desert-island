@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""ChoralRoot FM-1 layout tool: the files beside the preview module (docs/LAYOUT-TOOL.md).
+"""Desert Island FM-1 layout tool: the files beside the preview module (docs/LAYOUT-TOOL.md).
 
   python3 tools/layout/make_page.py --loader "ChoralRoot 0.22"
       build/layout-web/crlayout.js from tools/layout/crlayout.tpl.js and build/layout-web/crlayout.wasm (the module as

@@ -1,4 +1,4 @@
-# ChoralRoot: presets per engine (docs/PRESETS.md; design/choralroot-fm1-preset-screens.png). tools/emu/test_cr.sh reads
+# Desert Island: presets per engine (docs/PRESETS.md; design/desert-island-fm1-preset-screens.png). tools/emu/test_cr.sh reads
 # the "popup:", "sound:", "engine pick:" and "save:" lines.
 # 1. PRESETS turns inside the chord part's engine's pool only, INIT at 00, wrapping: from TINE EP (FM6 01) -1: 00 INIT,
 #    -1: 25 PIANO (the end), +6: 05 FM PAD ("05" / "FM PAD" / "FM6 . 05/25": the pool's 25 presets, INIT not counted).

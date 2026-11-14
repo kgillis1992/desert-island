@@ -1,10 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-# Host tests of the firmware's kept sources in ChoralRoot's configuration (no hardware; tests/hostsim.c's base). Run from
+# Host tests of the firmware's kept sources in Desert Island's configuration (no hardware; tests/hostsim.c's base). Run from
 # the repo root after ./build.sh:
 #   tests/run_tests.sh
-# (ChoralRoot's own host tests are tests/run_cr_tests.sh. Felucca's sequencer, UI, editor, projects and the retired
+# (Desert Island's own host tests are tests/run_cr_tests.sh. Felucca's sequencer, UI, editor, projects and the retired
 # engines left the tree in 3y232 with their tests: scale, chord, project, motion, MIDI control, DIGITAL, the UI and its
 # renders, persistence, backup, editor, SLICER, swing, the FX layer, REVERB TYPE, PHYS, DRUM, NOISE, SLICE.)
 #
@@ -27,13 +27,13 @@
 #                   contacts: a press within 2 scans (<= 2.3 ms), one note per bouncy press, no early or hanging
 #                   release, stray samples ignored, fast repeats, the encoders' detents; the LED scan: lit LEDs every
 #                   frame, dim ones a short pulse (the second line write) every frame, each only on its own column.
-# USB audio (tests/cr_usbaudio_test.c, also in run_cr_tests.sh): Melodee's UAC1 recording as ChoralRoot builds it
+# USB audio (tests/cr_usbaudio_test.c, also in run_cr_tests.sh): Melodee's UAC1 recording as Desert Island builds it
 #                   (no playback): the descriptors in each presentation, routing, packing, the ring against drift,
 #                   the 44.1 kHz stream's digest. tests/cr_usbaudio48_test.c: the second rate (0.19), its requests,
 #                   the 44.1 -> 48 kHz resampler's exactness and spectrum, the 48 kHz stream, a rate switch.
 # web (web/test_web.mjs): the package builder, the updater, the editor page's protocol against its mock device.
 # Transporter (tests/transporter_shim_test.py): tools/transporter's stand-ins for the FM-1 Transporter's fm1_ota / fm1fw:
-#                   the review gate before a write, on synthetic packages and build/choralroot.fwsc.
+#                   the review gate before a write, on synthetic packages and build/desert-island.fwsc.
 # FM6 (tests/fm6_test.c, Melodee's): the engine (src/eng_fm6.c, src/fm6_core.c, Melodee's: Dexed's rendering): DX7
 #                   SysEx framing, the 32 algorithms against the DX7 diagrams, the 24 factory patches through pack /
 #                   unpack and the bank / voice SysEx, pitch, levels, envelopes, modulation, no DC / clipping, the
@@ -175,13 +175,13 @@ run "USB MIDI device after USB Host Off: notes and clock as queued, a SysEx neve
 
 # the build's outputs the sections below read: without one of them a section would have nothing to test
 have=1
-for f in build/choralroot.fwsc build/choralroot.dis build/gen/felucca_tables.h build/gen/ui_fonts.h; do
+for f in build/desert-island.fwsc build/desert-island.dis build/gen/felucca_tables.h build/gen/ui_fonts.h; do
     [ -f "$f" ] || { par_note stop "== no $f: run ./build.sh first"; have=0; break; }
 done
 if [ "$have" -eq 1 ]; then                           # (else: the sections above are reported, then that line ends it)
 
 par_build $CC -DOWN_PKG=1 -o "$OUT/ota_test" tests/ota_test.c
-run "M-UPGRADE entry (own loader)" "$OUT/ota_test" build/choralroot.fwsc
+run "M-UPGRADE entry (own loader)" "$OUT/ota_test" build/desert-island.fwsc
 
 # the loader, and its interruption model (docs/BOOT-SAFETY.md "As built"): the install cut after every erase and every
 # programmed page, the boot stub's decision on each state, the resume; over a firmware without the stub (the 0.16
@@ -194,8 +194,8 @@ for m in no-stub other-body no-stub-other old-stub; do
 done
 par_build $CC -O2 -o "$OUT/ldr_test" tests/ldr_test.c
 run "update loader: no stub -> this build; the interruption model" "$OUT/ldr_test" "$OUT/stub-test-no-stub.fwsc" \
-    build/choralroot.fwsc "$OUT/stub-test-other-body.fwsc" "$OUT/stub-test-no-stub-other.fwsc" "$OUT/stub-test-old-stub.fwsc"
-run "update loader: this build -> a package without the marker (address order)" "$OUT/ldr_test" build/choralroot.fwsc \
+    build/desert-island.fwsc "$OUT/stub-test-other-body.fwsc" "$OUT/stub-test-no-stub-other.fwsc" "$OUT/stub-test-old-stub.fwsc"
+run "update loader: this build -> a package without the marker (address order)" "$OUT/ldr_test" build/desert-island.fwsc \
     "$OUT/stub-test-no-stub.fwsc"
 
 # the M-Vave SMK-37 (BOARD_SMK37, SMK37.md): the flash map, the store's owner tag, the package layout, the OTA staging
@@ -210,7 +210,7 @@ par_build $CC -DBOARD_SMK37=1 -Ifirmware/hal -o "$OUT/smk_trs_test" tests/smk_tr
 run "SMK-37 TRS MIDI out: bytes in order, the clock ahead, bursts never block or cut, releases always in, Off" \
     "$OUT/smk_trs_test"
 PAR_MAKES="$OUT/smk-new.fwsc"
-par_prep quiet python3 tools/fm1pkg_make.py --board smk37 --product "SMK-37 Pro_920" build/choralroot.bin \
+par_prep quiet python3 tools/fm1pkg_make.py --board smk37 --product "SMK-37 Pro_920" build/desert-island.bin \
     build/loader/ota.bin "$OUT/smk-new.fwsc"
 run "SMK-37 package layout (fm1pkg_make --board smk37): PRCT 0x9D000, stock region table, the stub's places" \
     python3 tests/smk_pkg_test.py "$OUT/smk-new.fwsc"
@@ -230,9 +230,9 @@ run "update loader, SMK-37: app area 0x4000-0x9CFFF, the interruption model, the
     "$OUT/ldr_test_smk" "$OUT/smk-stub-test-no-stub.fwsc" "$OUT/smk-new.fwsc" "$OUT/smk-stub-test-other-body.fwsc" \
     "$OUT/smk-stub-test-no-stub-other.fwsc" "$OUT/smk-stub-test-old-stub.fwsc"
 for m in pro elite mke; do                           # the packages BOARD=smk37 MODEL=... ./build.sh made, when present
-    f=build/choralroot-smk37.fwsc; id="SMK-37 Pro_920"
-    [ $m = elite ] && f=build/choralroot-smk37-elite.fwsc && id="SMK-37 Elite_920"
-    [ $m = mke ] && f=build/choralroot-smk37-mke.fwsc && id="MKE-P37_920"
+    f=build/desert-island-smk37.fwsc; id="SMK-37 Pro_920"
+    [ $m = elite ] && f=build/desert-island-smk37-elite.fwsc && id="SMK-37 Elite_920"
+    [ $m = mke ] && f=build/desert-island-smk37-mke.fwsc && id="MKE-P37_920"
     [ -f $f ] && run "SMK package $f: identity $id, stock region table" python3 tests/smk_pkg_test.py $f "$id"
 done
 
@@ -270,7 +270,7 @@ else                                                 # (not reached: the build's
 fi
 
 run "regression: target cost of the render loops (pi32v2 disassembly)" python3 tests/target_budget.py \
-    build/choralroot.dis tests/target_budget.txt
+    build/desert-island.dis tests/target_budget.txt
 
 run "installer CLI (fm1_install.py) against a simulated FM-1" python3 tests/install_test.py
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kerem Kilic (Ellic Studio)
-# Adapted for ChoralRoot (HISTORY 3y236): Melodee 3fe570d's tests/ble_tests.py, the stack's own cases (Melodee's
-# settings, editor, UI and integration cases stay with Melodee; ChoralRoot's glue: tests/cr_ble_test.c).
+# Adapted for Desert Island (HISTORY 3y236): Melodee 3fe570d's tests/ble_tests.py, the stack's own cases (Melodee's
+# settings, editor, UI and integration cases stay with Melodee; Desert Island's glue: tests/cr_ble_test.c).
 """The BLE stack's protocol, encryption, pairing and radio-driver fixtures (firmware/src/ble/, the fake radio
 tests/ble_fake/fm1_ble.h), and the radio program's replay against the pinned Optimist interpreter. No radio needed.
   python3 tests/ble_tests.py"""

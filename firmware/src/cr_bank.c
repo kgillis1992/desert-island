@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the sounds (docs/PRESETS.md, docs/INTEGRATION.md section 7).
+/* Desert Island FM-1: the sounds (docs/PRESETS.md, docs/INTEGRATION.md section 7).
  *
  *   1. what upreset.c (Felucca's 32 user slots, kept unedited) calls of Felucca's dropped UI (ui.c), with
- *      ChoralRoot's meaning: no undo copy (load_begin / load_end), no pattern (load_pat16 / load_grid16), the
+ *      Desert Island's meaning: no undo copy (load_begin / load_end), no pattern (load_pat16 / load_grid16), the
  *      messages through cr_ui.c (ui_message, ui_say: prototypes here, bodies in cr_ui.c), `ui` (main.c's fields);
  *   2. upreset.c itself (and fm6_bank.c, which it includes);
  *   3. the trims of the loud factory presets, by (engine, preset name);
@@ -28,7 +28,7 @@ static struct {
 } cbc;
 static uint8_t sync_reload;                       /* (Felucca's editor RELOAD push: no editor) */
 enum { UNDO_SOUND = 1, UNDO_PAT = 2 };
-static void load_begin(track_t *t, uint32_t what) { (void)t; (void)what; }   /* ChoralRoot keeps no undo copy */
+static void load_begin(track_t *t, uint32_t what) { (void)t; (void)what; }   /* Desert Island keeps no undo copy */
 static void load_end(track_t *t) { (void)t; }
 static int chain_busy(void) { return 0; }        /* (no song chain: FELUCCA_SEQ 0) */
 static int transport_busy(void)                   /* no flash erase while Felucca's transport runs (inert here) */
@@ -73,12 +73,12 @@ static void cr_bank_boot(void)                    /* persist_boot (after flash_o
  * when the preset loads from its pool (cu_list_load), and when the user's record bound to it loads (an overwritten
  * factory preset: its edit of the same sound). 0 for every other preset, an added user preset, INIT and an engine
  * switch. The names resolve to the preset index at boot (cb_init), so a reordered engine table cannot trim the wrong
- * sound. (Before docs/PRESETS.md these were the rows of ChoralRoot's curated bank, which is gone.) */
+ * sound. (Before docs/PRESETS.md these were the rows of Desert Island's curated bank, which is gone.) */
 static const struct { uint8_t engine; const char *preset; int8_t trim; } CB_TRIM[] = {
     /* CZ-1's three (BRASS 1 -5 dB, STRINGS 2 -3 dB, PIPE ORGAN 1 -6 dB) went with 0.19's -6 dB for the whole engine
      * (cz_native.c CZ_VOICE_GAIN, docs/CZ1.md "Level"): without them a 6-note chord with the bass stays out of the
      * limiter, and none is louder than it was with its trim. */
-    {0xFFu, "", 0},                      /* (no engine, no preset: the table is never empty, ChoralRoot has no row) */
+    {0xFFu, "", 0},                      /* (no engine, no preset: the table is never empty, Desert Island has no row) */
 };
 static uint8_t cb_trim_k[NELEM(CB_TRIM)];         /* the resolved preset indices (0xFF: not found) */
 
@@ -105,7 +105,7 @@ static int8_t cb_trim(uint32_t e, uint32_t k)     /* factory preset k of engine 
  * 64 Casio tones follow), each replaced by the user's record bound to it where one exists, then the records the user
  * added to the engine, in slot order. Built on demand from upreset.c's 32 records (no table: a scan of the slots).
  *
- * A record binds through two of its pattern bytes, which ChoralRoot never uses (no sequencer): note[15] =
+ * A record binds through two of its pattern bytes, which Desert Island never uses (no sequencer): note[15] =
  * CB_BIND_MARK and flags[15] = the index + 1 of the factory preset it overwrites, 0 for a preset added to the pool
  * (cb_store writes both). A record without the mark (saved by older firmware, restored, sent by a client) is an added
  * preset of its engine; so is one whose mark names no factory preset of its pool, or one an earlier slot already
@@ -115,7 +115,7 @@ static int8_t cb_trim(uint32_t e, uint32_t k)     /* factory preset k of engine 
  * where it loads as INIT, a stand-in: CB_RETIRED_POOL). A record whose engine
  * is not its pool's binds no factory preset there but a DIGITAL one (an added one: an ANALOG STRINGS overwrite does
  * not replace the VA's twelfth preset). A drum grid record (UP_VER_GRID)
- * keeps lane hits in those bytes: never bound (no DRUM in ChoralRoot). up_valid is unchanged: older firmware reads
+ * keeps lane hits in those bytes: never bound (no DRUM in Desert Island). up_valid is unchanged: older firmware reads
  * a bound record as an ordinary one, whose last step holds a note of 38 (0xA6 & 127) it never plays here. */
 #define CB_BIND_MARK 0xA6u
 #define PF_NONE 0xFFu
@@ -281,7 +281,7 @@ static uint32_t cb_free_slot(void)                 /* the first free user slot, 
 }
 
 /* the part's sound -> slot k as a record of its engine bound to factory preset index bind - 1 (0: added to the pool),
- * named name (0 or "": the automatic name); every parameter, no pattern (ChoralRoot has none: the two binding bytes
+ * named name (0 or "": the automatic name); every parameter, no pattern (Desert Island has none: the two binding bytes
  * are the only pattern bytes set). A bass is saved MONO (a chord part loads it POLY, cu_load_user). up_put's result
  * (0 saved, 2 flash error, 3 RAM only) */
 static int cb_store_s(const track_t *t, uint32_t part, uint32_t k, const char *name, uint32_t bind,

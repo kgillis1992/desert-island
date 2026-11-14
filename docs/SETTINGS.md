@@ -1,4 +1,4 @@
-# ChoralRoot FM-1: settings persistence
+# Desert Island FM-1: settings persistence
 
 Files: `firmware/src/cr_settings.h` (the record), `firmware/src/cr_settings.c` (import / apply / capture, and
 in the firmware unit the flash side and the UI glue), `firmware/src/settings_persist.c` (Felucca's record,
@@ -223,7 +223,7 @@ row above (`storage_test.c`: 74eae04's writer on this one's flash and back).
 started by itself while a voice was active or within 2 s of an input: 0 is the rule), `flash_prog_us`.
 The emulator's dump has them in its `quiet writes:` line (`tools/emu/test_persist.sh`, `quiet_writes*.txt`).
 
-`ST_AHEAD` (`choralroot.c`: 1) switches it on; without it `storage.c` is Felucca's writer (its host tests run so).
+`ST_AHEAD` (`desert-island.c`: 1) switches it on; without it `storage.c` is Felucca's writer (its host tests run so).
 
 ## Where it lives
 
@@ -236,10 +236,10 @@ payload is `persist_t` (`settings_persist.c`), whose magic marks the layout vers
 | PER1, PER2 | upstream: palette, lowcut, panel table |
 | PER3 | `bold` (HOLD now lives there) |
 | PER4 | favorites |
-| **PER5** | **`cr_settings_t cr`: ChoralRoot's block, 192 bytes, last** |
+| **PER5** | **`cr_settings_t cr`: Desert Island's block, 192 bytes, last** |
 
 A PER1 to PER4 record imports as before, and its `cr` block is zeroed. A zeroed block fails the block's magic,
-so the ChoralRoot side reads defaults. A Felucca build (`felucca.c` → `project.c`) keeps the block exactly as
+so the Desert Island side reads defaults. A Felucca build (`felucca.c` → `project.c`) keeps the block exactly as
 saved. Felucca's own fields stay where they were: the panel calibration table, the palette, HOLD in `bold`, and
 LEDs in `zoom`.
 
@@ -293,7 +293,7 @@ it is manual, an older record, and the older firmwares' rule (modelled from thei
 `tools/emu/test_persist.sh` sets Solfège, saves, relaunches and reads `SOL` for G in C major. Manual, as the page's
 others: not in `cr_settings_auto`.
 
-## The ChoralRoot block (`cr_settings_t`, `CRS_SIZE` = 192 bytes)
+## The Desert Island block (`cr_settings_t`, `CRS_SIZE` = 192 bytes)
 
 The block has its own header:
 
@@ -325,9 +325,9 @@ The block has its own header:
 | chord_sound | v6: the chord part's sound, (engine << 8) \| its pool position (docs/PRESETS.md); 0xFFFF = the UI's default. v1..5: an old list position, read as the default | FM6 TINE EP |
 | bass_sound | v6: the bass part's sound (what BASS tap brings), (engine << 8) \| pool position; 0xFFFF = the UI's default (v1..5: read as the default; v6 on ANALOG, engine 0, retired in 0.14: read as the default) | VA DEEP SUB (ANALOG SUB BASS until 0.14) |
 | metro_on, metro_sig, metro_vol, loop_slot (v2) | the click, 4/4 3/4 6/8, 0..100, 0..9 | off, 4/4, 70, 0 |
-| pick_roots (v3) | bit 0: RESERVED since 0.18 (it was: the engine picker's white roots, 1 choose engines, 0 play, KNOB 4 in the picker): the roots always play there now; written 0, read and ignored. **Bit 1 (0.19): Options > Output**, set = Classic (0.18's master), clear = Clean (`CRS_OUT_CLASSIC`, `CRS_OUT_CLEAN`; the UI's `cs.out_clean`; applied by `crs_usb_apply` at boot without a fade, by `cr_settings_load` and the Options with one: `fx.c fx_output_set`; docs/AUDIO-QUALITY.md). No version for it: the bit is 0 in every older record and 0 is the default. A firmware up to 0.18 finds 2 or 3 out of range and takes its own default for the byte, nothing else. **Bit 2 (0.19, 2026-10-12): Options > USB Rate**, set = ChoralRoot In offers 44.1 and 48 kHz, clear = 44.1 kHz only, 0.18's device (`CRS_USB_48K`, `CRS_USB48`; the UI's `cs.usb48`; to `usb.c` as `ua_off`'s `UA_OFF_48` by `crs_usb_apply` at boot, before `usb_start`, and by `cu_usb_apply` from the Options, which replugs: docs/USB-AUDIO.md "Opt-in"). No version for it either, by the same reasoning: 0 in every older record, and 0 is the default. A firmware up to 0.18 finds 4 .. 7 out of range and takes its own default for the byte, a 0.19 build of before the option (range 0 .. 3) does the same and so reads Output as Clean until it is set there. **Bit 3 (0.20): Options > Chord Names**, set = Standard (lead-sheet names of the notes that sound), clear = Orchid (the ORC-1's naming, the default) (`CRS_NAMES_STD`, `CRS_NAMES`; the UI's `cs.names_std`; to the engine as `cr_chord_names_set` by `cr_settings_load` and the Options: docs/CHORD-NAMES.md). No version, by the same reasoning: 0 in every older record, and 0 is the default. 0.19 and older find 8 .. 15 out of range and take their own default for the byte: Output reads Clean and USB Rate 44.1 kHz there until they are set again, nothing else is touched. **Bit 4 (0.20): Options > 6th with 7th**, set = Octave up (a chord with the 6 and a seventh plays its 6th 21 semitones above the root, a 13th), clear = In place (the Orchid's, the default) (`CRS_SIXTH_UP`, `CRS_SIXTH`; the engine's `cr_t.sixth_up` through `cr_settings_apply` / `cr_settings_capture`, the UI's `cs.sixth_up`, the Options through the event `CRE_SIXTH`: docs/CHORD-NAMES.md "The 6th above a seventh"). No version, by the same reasoning: 0 in every older record, and 0 is the default. Values 0 .. 31 are in range now (`crs_sanitize`). **A firmware of before the option** (0.19: range 0 .. 7; the 0.20 builds of before it: 0 .. 15) finds 16 .. 31 out of range and takes its own default for the whole byte: with Octave up set, Output reads Clean, USB Rate 44.1 kHz and Chord Names Orchid there until they are set again (and that firmware's next save of the block writes its own value of the byte, so the bit is gone when the newer firmware returns); with In place set the byte is inside its range and is read as before | **1** in a record's defaults (0.17 reads it): Output Clean, USB Rate 44.1 kHz, Chord Names Orchid, 6th with 7th In place |
+| pick_roots (v3) | bit 0: RESERVED since 0.18 (it was: the engine picker's white roots, 1 choose engines, 0 play, KNOB 4 in the picker): the roots always play there now; written 0, read and ignored. **Bit 1 (0.19): Options > Output**, set = Classic (0.18's master), clear = Clean (`CRS_OUT_CLASSIC`, `CRS_OUT_CLEAN`; the UI's `cs.out_clean`; applied by `crs_usb_apply` at boot without a fade, by `cr_settings_load` and the Options with one: `fx.c fx_output_set`; docs/AUDIO-QUALITY.md). No version for it: the bit is 0 in every older record and 0 is the default. A firmware up to 0.18 finds 2 or 3 out of range and takes its own default for the byte, nothing else. **Bit 2 (0.19, 2026-10-12): Options > USB Rate**, set = Desert Island In offers 44.1 and 48 kHz, clear = 44.1 kHz only, 0.18's device (`CRS_USB_48K`, `CRS_USB48`; the UI's `cs.usb48`; to `usb.c` as `ua_off`'s `UA_OFF_48` by `crs_usb_apply` at boot, before `usb_start`, and by `cu_usb_apply` from the Options, which replugs: docs/USB-AUDIO.md "Opt-in"). No version for it either, by the same reasoning: 0 in every older record, and 0 is the default. A firmware up to 0.18 finds 4 .. 7 out of range and takes its own default for the byte, a 0.19 build of before the option (range 0 .. 3) does the same and so reads Output as Clean until it is set there. **Bit 3 (0.20): Options > Chord Names**, set = Standard (lead-sheet names of the notes that sound), clear = Orchid (the ORC-1's naming, the default) (`CRS_NAMES_STD`, `CRS_NAMES`; the UI's `cs.names_std`; to the engine as `cr_chord_names_set` by `cr_settings_load` and the Options: docs/CHORD-NAMES.md). No version, by the same reasoning: 0 in every older record, and 0 is the default. 0.19 and older find 8 .. 15 out of range and take their own default for the byte: Output reads Clean and USB Rate 44.1 kHz there until they are set again, nothing else is touched. **Bit 4 (0.20): Options > 6th with 7th**, set = Octave up (a chord with the 6 and a seventh plays its 6th 21 semitones above the root, a 13th), clear = In place (the Orchid's, the default) (`CRS_SIXTH_UP`, `CRS_SIXTH`; the engine's `cr_t.sixth_up` through `cr_settings_apply` / `cr_settings_capture`, the UI's `cs.sixth_up`, the Options through the event `CRE_SIXTH`: docs/CHORD-NAMES.md "The 6th above a seventh"). No version, by the same reasoning: 0 in every older record, and 0 is the default. Values 0 .. 31 are in range now (`crs_sanitize`). **A firmware of before the option** (0.19: range 0 .. 7; the 0.20 builds of before it: 0 .. 15) finds 16 .. 31 out of range and takes its own default for the whole byte: with Octave up set, Output reads Clean, USB Rate 44.1 kHz and Chord Names Orchid there until they are set again (and that firmware's next save of the block writes its own value of the byte, so the bit is gone when the newer firmware returns); with In place set the byte is inside its range and is read as before | **1** in a record's defaults (0.17 reads it): Output Clean, USB Rate 44.1 kHz, Chord Names Orchid, 6th with 7th In place |
 | loop_rec (v8; was rsv_usb, v4: usb_out) | v8: the looper's record mode (bits 0..3: 0 Overwrite, 1 Advance, 2 Overdub, 3 Replace, 4 Step; `CRS_LOOP_MODE`) and the PLAY menu's keys (bit 4: 0 Play, 1 Loops; `CRS_LOOP_KEYS`), docs/LOOPER-MODES.md; **v13: bit 5 the KEY layer's keys** (0 pick: a root = the tonic, MAJ / MIN = the scale; 1 play: the keys play as outside the layer; OPT tapped in the layer; `CRS_KEY_PLAY`, `CRS_KEY_KEYS`; the UI's `cs.key_play`); **v13 also: bits 6 and 7 the LOCK layer's styles** (B3 held): bit 6 Type key (0 Clears, 1 Keeps the latched extensions; `CRS_LOCK_KEEP`, `cs.lock_keep`), bit 7 Ext keys (0 Toggle, 1 Pushed; `CRS_LOCK_PUSH`, `cs.lock_push`); a mode out of range: the defaults (every bit of the byte has a job now). Before v8: retired in v5: v4's Options > USB Audio Out (the playback device, removed: docs/USB-AUDIO.md). A 0.14 dev build (still v6) kept the chord part's pool position on FM TONE (engine 15, `eng_quad.c`, code name QUAD) here; v6 → 7 moves it into `pool_pos` slot 0 and clears the byte: 0 since | 0 (Overwrite, Play, pick, Clears, Toggle); a v4 record's byte (1 by default there) is cleared on import; v1..v7 records read 0; a v8..v12 record: its mode and PLAY-menu keys, pick |
-| usb_in (v4) | Options > **USB Record**: ChoralRoot In is presented to the computer (docs/USB-AUDIO.md); Off: the serial console instead | **1** (on); a v1..v3 record takes it (its zero would mean off) |
+| usb_in (v4) | Options > **USB Record**: Desert Island In is presented to the computer (docs/USB-AUDIO.md); Off: the serial console instead | **1** (on); a v1..v3 record takes it (its zero would mean off) |
 | usb_level (v4) | Options > USB Level: `CRS_USB_MASTER` (the recording follows MASTER) / `CRS_USB_FIXED` (recorded at the full level, MASTER after) | Master |
 | pool_pos[2][10], pool_pos10_chord, pool_pos10_bass (v6) | per part (chord, bass), per engine slot (slots 0..9 in `pool_pos`, slot 10 in the two bytes that were `rsv0` / `rsv1`; `crs_pool_get` / `crs_pool_set`). The slots are fixed per engine in 0.13's display order, whatever the order shown (`cr_settings.c crs_slot`): 0 FM TONE (ANALOG's until v7), 1 FM6, 2 VA, 3 PHASE, 4 CZ-1, 5 LOFI, 6 VOICE, 7 TRIO, 8 WHEEL, 9 PHYS, 10 NOISE (3, 5, 6, 7, 9, 10: engines retired in 0.18, the slots reserved, their bytes kept): the pool position last played there, where OPT + PRESETS lands; 0..127, checked against the pool by the glue | 1 (each engine's first preset); a v1..v5 record takes the defaults |
 
@@ -359,7 +359,7 @@ the procedure written here until 0.17, for three reasons found in the code: (1) 
 `settings_import` takes a settings object only at its exact size (`n == sizeof *p`), so **0.17 and older would read
 a longer object as no record at all**: every option at its default and the panel calibration table gone with it,
 and their next save would write that over the unit's settings; (2) `web/fm1backup.js` and `tools/fm1_install.py`
-know the block as 192 bytes (`CR_BLOCK`: a ChoralRoot settings object restored on Felucca, and back), and
+know the block as 192 bytes (`CR_BLOCK`: a Desert Island settings object restored on Felucca, and back), and
 `cr_backup.c` takes a restored settings object through the same exact-size import, so older backups and newer
 firmware would stop meeting; (3) a session written every time a knob is turned should not share a sector pair with
 the calibration table. So the block keeps its size and layout, an older firmware reads a v15 block exactly as it read
@@ -398,8 +398,8 @@ and every older version reading In place, the engine's side, the bit being autom
 byte are free, at the same price: an older firmware that meets one resets the byte.
 
 **Felucca's SPEAKER setting (0.19).** The object's head holds Felucca's own fields; one of them, `lowcut` (MENU >
-SPEAKER there: 1 LOWCUT, 2 BASS+), is a stage of the master that ChoralRoot has no control for. Until 0.19 a unit
-that had run Felucca with it on kept it under ChoralRoot, through every save, backup and Reset Settings. Since 0.19
+SPEAKER there: 1 LOWCUT, 2 BASS+), is a stage of the master that Desert Island has no control for. Until 0.19 a unit
+that had run Felucca with it on kept it under Desert Island, through every save, backup and Reset Settings. Since 0.19
 `cr_settings_boot` sets `settings.lowcut` and `fx_lowcut` to 0 before `settings_init` applies them (and keeps what
 it found in `crs_lowcut_found`, the emulator's dump), `crs_rec` keeps what flash holds so that the next write of
 the object stores the 0, `cr_backup.c crb_commit` stores 0 from a restored object, and `cr_settings_reset` clears
@@ -441,7 +441,7 @@ settings object restored from a backup goes through the same import (`cr_backup.
 with Dual Core Off.
 
 **0.22: Dual Core's default is On, and the version stays 15.** `cr_settings_defaults` sets bit 6 of `view`: a unit
-with no record (new, erased, zeroed), a Felucca / Melodee record without ChoralRoot's block, SAFE MODE's defaults
+with no record (new, erased, zeroed), a Felucca / Melodee record without Desert Island's block, SAFE MODE's defaults
 (where core 1 is not started all the same) and Options > Reset Settings. **A record that is there keeps what it
 holds**: its bit 6 clear is 0.16 .. 0.21's default as much as a chosen Off, and nothing else in the record tells
 them apart, so no migration turns it On (a v16 that did would switch the second core on for everyone who chose
@@ -588,7 +588,7 @@ engine is gone or not a melodic one, whose blob is not that engine's size, or wh
 ### Where it lives, and its wear
 
 `OBJ_SESSION` (`storage.c`): the A/B sector pair **0xB4000 / 0xB5000**, the first two of the 20 sectors that were
-free after FM TONE's patch store (0xB2000 / 0xB3000) in what was Felucca's user sample slot 2 (ChoralRoot has no
+free after FM TONE's patch store (0xB2000 / 0xB3000) in what was Felucca's user sample slot 2 (Desert Island has no
 SAMPLE engine; docs/HANDOFF.md's flash map and `storage.c`'s said 0xB4000..0xC7FFF free; since 0.22 the favourites
 take 0xB6000 / 0xB7000, below, and 0xB8000..0xC7FFF still is).
 It is inside `FL_DATA` (`hal/fm1_flash.h`: the HAL writes there), outside the firmware, the update's staging area and
@@ -749,7 +749,7 @@ block as captured with the last one seen (`crs_seen`). One setting of the Option
 Time** is Felucca's HOLD (`panel.c` `settings_hold`, saved in `bold`), so the poll watches it beside the block
 (`crs_hold_seen`) and a change of Hold Time alone is saved like any other; `crs_write`'s `settings_export` puts it
 in the record. Felucca's other fields need no watch: the panel table is saved by the calibration
-(`cr_settings_save`), and the palette, LOWCUT and Felucca's LEDS have no control in ChoralRoot's UI (its palette and
+(`cr_settings_save`), and the palette, LOWCUT and Felucca's LEDS have no control in Desert Island's UI (its palette and
 LEDs are the block's).
 
 The only call `cr_ui.c` needs
@@ -811,7 +811,7 @@ Tests: `tests/cr_settings_test.c t_factory`, `reset_set.txt` / `reset_do.txt` / 
 
 OCT− + OCT+ held at power-on still runs Felucca's HARDWARE CALIBRATION:
 
-- In the ChoralRoot unit, `main.c` has its own port, `cr_panel_setup`, because `ui_input.c` is not in the unit.
+- In the Desert Island unit, `main.c` has its own port, `cr_panel_setup`, because `ui_input.c` is not in the unit.
   `main.c`'s `#define panel_setup cr_panel_setup` picks it, so cr_shim.c's empty stub goes unused.
 - `settings_save` then writes the table into the same record.
 
@@ -833,7 +833,7 @@ still built RAM-only by `emu_firmware.h`.
 | `--no-flash` | RAM only |
 | `--save-on-exit` | save the automatic settings at exit, without waiting for the 1.5 s quiet time (`cr_settings_save`; a global save is a script's `btn SAVE 900`) |
 
-`emu_fw.c` takes these options out of `argv` before `emu.c` parses them; they become `--demo`, which ChoralRoot
+`emu_fw.c` takes these options out of `argv` before `emu.c` parses them; they become `--demo`, which Desert Island
 ignores. The dump (F12 / `dump`) prints the flash file, the number of writes and saves, and whether the record
 read as current, migrated or defaults.
 
@@ -868,5 +868,5 @@ were, read once by the migration (0.22 .. 0.29.2) and never written; since HISTO
 sectors are free. The pool's target sector is erased ahead with the favourites'
 and the session's spare copies (power-on, a long idle). SAFE MODE neither reads nor writes it; Options > Flash Data
 erases its 16 sectors with the other data sectors (`cr_ui.c cu_flash_erase`: 76 sectors until 3y231, 60 since, the
-legacy objects' sectors no longer ChoralRoot's). 0.22 to 0.24-beta2 left the pool out of that list, so a Flash Data kept
+legacy objects' sectors no longer Desert Island's). 0.22 to 0.24-beta2 left the pool out of that list, so a Flash Data kept
 every user sound while it erased the legacy objects and the favourites.

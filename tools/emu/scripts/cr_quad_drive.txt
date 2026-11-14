@@ -1,4 +1,4 @@
-# ChoralRoot: FM TONE's Drive is its preset's, and FX off does not close it (docs/FX.md "FM TONE's Drive"; the owner
+# Desert Island: FM TONE's Drive is its preset's, and FX off does not close it (docs/FX.md "FM TONE's Drive"; the owner
 # 2026-10-12: "Digitone presets should save and load the drive level with them and also always enable drive if this is
 # greater than 0 on FM TONE and FX is off"). The dump's `drive:` line: each part's track (what the audio reads) and
 # the part's own drive send (the other engines'; it waits while the part is on FM TONE).

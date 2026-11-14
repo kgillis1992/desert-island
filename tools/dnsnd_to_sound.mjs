@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
-// A Digitone .dnsnd -> a ChoralRoot sound file (choralroot-sound, an FM TONE sound), the host side of the device
+// A Digitone .dnsnd -> a Desert Island sound file (choralroot-sound, an FM TONE sound), the host side of the device
 // manager's .dnsnd import (docs/SOUNDS.md ".dnsnd import"): the notes (what was lost / approximated) are printed, then
 //   python3 tools/fm1_install.py --import-sound N OUT.json      writes it into slot N
 //   node tools/dnsnd_to_sound.mjs IN.dnsnd OUT.json

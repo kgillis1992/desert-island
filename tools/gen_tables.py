@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Fixed-point lookup tables for FELUCCA / ChoralRoot (no float on the target).
+"""Fixed-point lookup tables for FELUCCA / Desert Island (no float on the target).
 
 FS = 44100 Hz, control rate = every CTL (32) samples. All curves map a
 0..127 parameter value to the unit the DSP needs, plus a display table.
@@ -113,7 +113,7 @@ def p5_tables(fc):
     """PROPHET (eng_prophet_test.c, FELUCCA_PROPHET; docs/PROPHET.md): Melodee's tables for its Prophet-5 engine, as its
     tools/gen_tables.py makes them at commit 8a3074b (the last integer version; Modifications Copyright (C) 2026 Kerem
     Kilic (Ellic Studio), GPL-3.0-only): the same expressions, the same values (compared once with the tables of
-    the remix that brought the engine here, docs/PROPHET.md "Where it comes from"). ChoralRoot's differences: only the 1x sample rate's coefficient table (Melodee also had P5_OVERSAMPLE 2's),
+    the remix that brought the engine here, docs/PROPHET.md "Where it comes from"). Desert Island's differences: only the 1x sample rate's coefficient table (Melodee also had P5_OVERSAMPLE 2's),
     and every table const, in flash as SINE is: Melodee put P5_EXP2_Q14, P5_TPT_G, P5_INV_DEN and P5_TANH_Q15 into a
     RAM section (.dsp_tables, 5.4 KB); here RAM is the tight region and the unit showed no gain from RAM for the
     effects' loops (docs/FX.md CR_FX_RAM). The four are P5_TABLE: const, and RAM in a device build with

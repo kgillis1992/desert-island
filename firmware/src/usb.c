@@ -12,7 +12,7 @@
  * EP3 bulk data) for the console in console.c.
  * FELUCCA_UAC=1 adds Melodee's USB audio recording (usb_audio.c,
  * docs/USB-AUDIO.md): one UAC1 function, the six-channel input device
- * "ChoralRoot In" (EP2 IN: the master, CHORD and BASS, each a stereo pair),
+ * "Desert Island In" (EP2 IN: the master, CHORD and BASS, each a stereo pair),
  * 44.1 kHz, or 48 kHz when the host asks and Options > USB Rate offers it
  * (0.19, usb_audio_stream.c: after SLOOP 2.5 / Felucca 1.1.5); Melodee's playback function is not there. Its endpoint is served
  * from the TIMER5 ISR by elapsed time (ua_service, main.c), nested in the
@@ -27,7 +27,7 @@
 #define FELUCCA_CDC 0
 #endif
 #ifndef CR_USB_HOST
-#define CR_USB_HOST 0                                   /* choralroot.c: 1 on the FM-1; the update loader: never */
+#define CR_USB_HOST 0                                   /* desert-island.c: 1 on the FM-1; the update loader: never */
 #endif
 #ifndef FELUCCA_UAC
 #define FELUCCA_UAC 0
@@ -161,10 +161,10 @@ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
 #if FELUCCA_UAC
 /* interfaces: 0 audio control, 1 MIDI streaming, then the recording's two (usb_audio_desc.h), or with the console
  * presented (usb_cdc_on) CDC's two instead (CFG_DESC_CDC).
- * bcdDevice (hosts cache descriptors per version): 3.23 ChoralRoot's USB recording at 44.1 and 48 kHz (0.19: the
+ * bcdDevice (hosts cache descriptors per version): 3.23 Desert Island's USB recording at 44.1 and 48 kHz (0.19: the
  * format's second rate and the endpoint's 688 bytes; as SLOOP 2.5 and Felucca 1.1.5 raised theirs for 48 kHz), 3.22
  * was the recording at 44.1 kHz only (0.14 .. 0.18), 3.20 the 0.14 dev builds' playback + recording, Melodee's 3.06
- * has four capture channels: other layouts; 3.21 ChoralRoot's MIDI + console (unchanged).
+ * has four capture channels: other layouts; 3.21 Desert Island's MIDI + console (unchanged).
  * 48 kHz is an option since 2026-10-12 (Options > USB Rate, off by default; UA_OFF_48 in ua_off): without it the
  * device is 0.18's byte for byte, 3.22 with the one-rate format and the endpoint's 640 bytes (DEV_DESC44, and
  * ua_cfg_build writes the configuration that way); with it 3.23 and the two-rate descriptors below. Two versions, so
@@ -321,7 +321,7 @@ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
 }
 #else
 /* the device's strings: 1 the maker, 2 the product (the MIDI port's name: tools/fm1_install.py, web/fm1ota.js and
- * web/editor.html match "FM-1" / "ChoralRoot"), 3 the recording device, 4..9 its channel names
+ * web/editor.html match "FM-1" / "Desert Island"), 3 the recording device, 4..9 its channel names
  * (usb_audio_desc.h). Built from ASCII into usb_str on request (one control transfer at a time) */
 static const char *const USB_STRS[] = {0, "Desert Island", "Desert Island FM-1", "Desert Island In",
                                        "Master L", "Master R", "Chord L", "Chord R", "Bass L", "Bass R"};

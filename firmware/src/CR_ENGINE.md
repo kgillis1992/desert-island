@@ -1,4 +1,4 @@
-# cr_engine — the ChoralRoot chord / performance engine
+# cr_engine — the Desert Island chord / performance engine
 
 `cr_engine.c` / `cr_engine.h` are a C99 port of the grid build's `d_cr_engine.lua`
 (`../choralroot_fullsource`). The engine covers the chord tables, Key Mode quantization, voicing, the
@@ -188,7 +188,7 @@ its exact time, and never accumulates drift: the tests check 25 steps in 6 s, 1/
 | Table | Content | Provenance |
 | --- | --- | --- |
 | `CR_QUALITY` | dim 0 3 6, min 0 3 7, maj 0 4 7, sus 0 5 7, aug 0 4 8, pow 0 7 12, min4 0 3 5 (packed: low nibble = count) | **Firmware ground truth** (fw 3.63 → 3.84 diff; ORCHID_FIRMWARE_REFERENCE.md §6.1/§7). |
-| `CR_EXT_IV` | 6 +9, m7 +10, M7 +11, 9 +14 | Firmware, high confidence (§6.2). ChoralRoot's option (0.20, off by default): the 6 at +21 when a seventh is held (`CR_SIXTH_UP_IV`; not the Orchid's). |
+| `CR_EXT_IV` | 6 +9, m7 +10, M7 +11, 9 +14 | Firmware, high confidence (§6.2). Desert Island's option (0.20, off by default): the 6 at +21 when a seventh is held (`CR_SIXTH_UP_IV`; not the Orchid's). |
 | Secret combo map (`crx_secret_quality`) | DIM+SUS → pow, MAJ+SUS → aug, MIN+SUS → min4; other pairs → last pressed. Scope Off / Simple / All. | Types firmware-confirmed. **Combo map is a Choralroot choice** (provisional; min+sus → min4 inferred). |
 | `CR_KEYMAP`, `CR_SCALE_MASK` | Per scale (`cr_scale_t`, 23 since 0.36), one 16-bit entry per pitch class from the tonic: bits 0–3 = quality (`CR_Q_*`), bits 4–5 = root shift (1 down, 2 up), bits 8–11 = extensions the scale adds (the 6th of C6 / dim7, the 7th of C7 / C+7; OR-ed into the voice's `sx` when no Chord Type is held). Major `3 14 2 14 2 3 24 3 14 2 14 1` (hex), minor `2 14 1 3 14 2 14 2 3 24 3 14`: 0.35's bytes re-encoded. `CR_SCALE_MASK` = the scale's notes (lights, Notes, Snap). `tools/gen_scales.py` generates both. Qualities 8–12 (6/3, 6/5, m6/3, m6/5, 7b9) are the 6-Dim scales' chords, rooted on the key pressed (their bass). | Diatonic triads: theory. **C# in C → Csus is measured** (manual §9.3). The other chromatic entries are a **labelled fallback** (lower neighbour as sus, upward where its sus4 leaves the scale). A held Chord Type overrides the quality and keeps the shift. |
 | `CR_PATTERNS` | 12 packed phrases: 13 offset bytes, then one byte per step (low nibble = chord index, 0 = rest; high nibble L = accent, vel × (L+1) / 16). Names: pulse, alberti, waltz, cascade, updown, syncopate, gallop, skip, ballad, stride, drive, ladder. | **Choralroot-designed**, ported byte for byte. Orchid's factory patterns are unpublished, so none is factory parity until measured. |

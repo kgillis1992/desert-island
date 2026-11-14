@@ -13,7 +13,7 @@
                                (uint32_t)(n) <= (hi) - (uint32_t)(off))
 /* The flash chip the storage accepts (JEDEC id from 0x9F: project.c, cr_shim.c); extend it here for another part.
  * FM-1: 0x856014 (Puya P25Q80, 1 MiB) in the units up to 2026; 0xB36014 (another maker's 1 MiB part, same type and
- * capacity bytes) in units with the logo on the front, found 2026-11-02 (HISTORY 3y222: a unit that ran ChoralRoot
+ * capacity bytes) in units with the logo on the front, found 2026-11-02 (HISTORY 3y222: a unit that ran Desert Island
  * RAM-only, "no unit ID", and took no update). The driver uses only generic SPI NOR commands (9F, 4B, 05/35, 06,
  * 20, 02, 0B), which the SDK firmware those units shipped with uses on the same chip. */
 #if BOARD_SMK37
@@ -30,15 +30,15 @@
  *                    commit marker at the FM-1's places (0x4120, 0x5000, 0x91FE0: docs/BOOT-SAFETY.md)
  *   (the SMK-37 has no resource region (cr_res.h): its fonts stay in the image; if it needs one, 0x9D000..0xA8FFF is
  *   48 KB that nothing reads since HISTORY 3y231, inside its plain window)
- *   0x9D000-0xBAFFF  VM: ChoralRoot's store (settings, the sound stores, the user sound banks, the FM6 bank,
+ *   0x9D000-0xBAFFF  VM: Desert Island's store (settings, the sound stores, the user sound banks, the FM6 bank,
  *                    the session, the owner tag, the favourites, the sound pool's sectors 0..4; storage.c)  FL_DATA
  *   0xBB000-0xBFFFF  VM: M-UPGRADE loader staging + update record (ota.c)          FL_OTA
  *   0xC0000-0xC0FFF  BTIF (BT pairing)              NEVER
  *   0xC1000-0xC1FFF  USRTRIM (key/pad/wheel calibration, "trimdat")   NEVER
  *   0xC2000-0xE9FFF  USRFLASH: the CZ-1 banks, the loop slots, the sound pool's sectors 5..8 (storage.c, cr_ui.c)
- *                    (the stock mapping until ChoralRoot first writes there)              FL_SMP
+ *                    (the stock mapping until Desert Island first writes there)              FL_SMP
  *   0xEA000-0xEAFFF  USRFLASH's last sector: the stock end marker "usrdata" at 0xEAFF8; erased once before the
- *                    first write into FL_SMP, no data of ChoralRoot's                    FL_STOCKTAG (erase only)
+ *                    first write into FL_SMP, no data of Desert Island's                    FL_STOCKTAG (erase only)
  *   0xEB000-0xF1FFF  the free tail (unlisted): the sound pool's sectors 9..15 (0.24)       FL_TAIL
  *   0xF2000-0xF3FFF  free (unlisted), unused
  *   0xF4000-0xFDFFF  USR (stock resources; kept for a rollback)   NEVER
@@ -57,7 +57,7 @@
 #define FL_REC_LO       0x0009D000u                /* the update loader: where it may drop records (VM only) */
 #define FL_REC_HI       0x000C0000u
 #define FL_PLAIN_LO     0x0009D000u                /* plain XIP window from the VM start */
-#define FL_DATA_LO      0x0009D000u                /* ChoralRoot's store */
+#define FL_DATA_LO      0x0009D000u                /* Desert Island's store */
 #define FL_DATA_HI      0x000BB000u
 #define FL_OTA_LO       0x000BB000u                /* M-UPGRADE loader staging, ota.c */
 #define FL_OTA_HI       0x000C0000u
@@ -67,7 +67,7 @@
 #define FL_TAIL_HI      0x000F2000u
 /* USRFLASH is the stock firmware's mapping (global settings 0xC2000, 8 presets from 0xC3000) with its end marker
  * "usrdata\0" at 0xEAFF8: while the marker is there the stock firmware trusts the area and never rebuilds it.
- * Before ChoralRoot's first write into USRFLASH the marker sector is erased (storage.c st_stock_release), so a
+ * Before Desert Island's first write into USRFLASH the marker sector is erased (storage.c st_stock_release), so a
  * return to stock rebuilds the factory mapping. That one sector is erased whole and never programmed. */
 #define FL_STOCKTAG_LO  0x000EA000u
 #define FL_STOCKTAG_HI  0x000EB000u
@@ -93,7 +93,7 @@ _Static_assert(FL_REC_HI == FL_CAL_LO && FL_OTA_HI <= FL_REC_HI && FL_OTA_LO >= 
 _Static_assert(FL_DATA_HI <= FL_OTA_LO && FL_APP_HI <= FL_DATA_LO, "SMK: windows overlap");
 /* the update loader (loader.c): the app area, and records only in the VM below BTIF */
 #define FL_LDR_RANGE_OK(off, n) (FL_IN(off, n, FL_APP_LO, FL_APP_HI) || FL_IN(off, n, FL_REC_LO, FL_REC_HI))
-/* ChoralRoot's own store: FL_DATA, USRFLASH and the tail after its last sector */
+/* Desert Island's own store: FL_DATA, USRFLASH and the tail after its last sector */
 #define FL_STORE_OK(off, n) (FL_IN(off, n, FL_DATA_LO, FL_DATA_HI) || FL_IN(off, n, FL_SMP_LO, FL_SMP_HI) || \
                              FL_IN(off, n, FL_TAIL_LO, FL_TAIL_HI))
 #ifndef FL_RANGE_OK
@@ -117,7 +117,7 @@ _Static_assert(FL_DATA_HI <= FL_OTA_LO && FL_APP_HI <= FL_DATA_LO, "SMK: windows
 #define FL_RES_LO       0x00093000u
 #define FL_RES_HI       0x0009F000u
 #define FL_RES_DATA     (FL_RES_LO + 0x40u)
-#define FL_DATA_LO      0x0009F000u                /* ChoralRoot's store (0x97000 until 3y234: the region took its
+#define FL_DATA_LO      0x0009F000u                /* Desert Island's store (0x97000 until 3y234: the region took its
                                                     * first 8 sectors, free since 3y231) */
 #define FL_DATA_HI      0x000E0000u
 #define FL_GLOB_LO      0x000FC000u                /* Felucca superblock / globals */

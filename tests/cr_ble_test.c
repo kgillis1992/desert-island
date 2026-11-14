@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host tests of ChoralRoot's Bluetooth MIDI glue (firmware/src/cr_ble.c, HISTORY 3y236) with the real stack
+/* Host tests of Desert Island's Bluetooth MIDI glue (firmware/src/cr_ble.c, HISTORY 3y236) with the real stack
  * (firmware/src/ble/) on the fake radio (tests/ble_fake/fm1_ble.h); the rest of the firmware stubbed:
  *   out     nothing queued unless a peer is ready and Bluetooth is On; clock and transport in their own ring, sent
  *           ahead of the notes; full rings refuse (the audio ISR never waits)
@@ -269,7 +269,7 @@ static void t_onoff(void)
     check("the address saved at the first quiet poll", st_saves == 2 && !crbl.dirty &&
           !memcmp(((crbl_rec_t *)st_obj)->addr, crbl_rec.addr, 6));
     cr_ble_status(s, sizeof s);
-    check("status: \"ChoralRoot XXXX: visible\"", !strncmp(s, "ChoralRoot ", 11) && strstr(s, ": visible") != 0);
+    check("status: \"Desert Island XXXX: visible\"", !strncmp(s, "Desert Island ", 11) && strstr(s, ": visible") != 0);
     ble_app_bond((const uint8_t *)"RANDRAND", 0x1234u, (const uint8_t *)"0123456789abcdef");
     check("bond: kept (0xB5, 1, rand, ediv, ltk), saved at the next quiet poll",
           crbl_rec.bond[0] == 0xB5u && crbl_rec.bond[1] == 1u && !memcmp(crbl_rec.bond + 2, "RANDRAND", 8) &&
@@ -288,7 +288,7 @@ static void t_onoff(void)
     check("off: saved", st_saves == 5 && !(((crbl_rec_t *)st_obj)->flags & CRBL_ON));
     cr_res_ok = 0;
     cr_ble_status(s, sizeof s);
-    check("status: no region: \"install ChoralRoot again\"", !strcmp(s, "install ChoralRoot again"));
+    check("status: no region: \"install Desert Island again\"", !strcmp(s, "install Desert Island again"));
 }
 
 static void t_boot(void)
@@ -416,7 +416,7 @@ static void t_debug(void)
         st_len = (int)sizeof r;
         fm1_rf_cal_on = 0;
         cr_ble_boot();
-        check("bit 64: ChoralRoot's stored copy used (ble_cal 2), nothing measured",
+        check("bit 64: Desert Island's stored copy used (ble_cal 2), nothing measured",
               crbl.cal && !fm1_rf_cal_on && crbl.cal_from == 2u);
         r.rsv0 = 0;
         memset(r.rf, 0, sizeof r.rf);

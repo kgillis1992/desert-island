@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the QUAD (Digitone-style 4-op FM) engine mock-ups (fm1-panel-design JSON): its editor screens.
 
-  python3 design/make_quad_mockups.py       # writes design/choralroot-fm1-quad-mockups.json
+  python3 design/make_quad_mockups.py       # writes design/desert-island-fm1-quad-mockups.json
 
 docs/QUAD.md is the plan; the page layout is the user's (2026-10-07): ratios as plain numbers (B as a fraction B2 over
 B1: the fast hand on top), Algo a big number (the Digitone manual's eight algorithms, 2026-10-08), glyphs for Harm and Dtune; the operator envelopes A and B on one screen under a two-envelope
@@ -18,7 +18,7 @@ from make_mockups import (state, scr, cell, editor_screen, EDITOR_BUTTON_LABELS,
                           ENCODER_LABELS, IDLE_ENC, LIT, BLINK, C_CHORD)
 from make_editor_mockups import edit8, filt_wide  # noqa: E402
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "choralroot-fm1-quad-mockups.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "desert-island-fm1-quad-mockups.json")
 
 
 def g(label, value, glyph=None, pct=None, pct2=None, **kw):
@@ -181,7 +181,7 @@ for _s in S:
 
 design = {
     "format": "fm1-panel-design", "version": 1, "device": "M-VAVE FM-1",
-    "name": "ChoralRoot FM-1 QUAD engine mockups",
+    "name": "Desert Island FM-1 QUAD engine mockups",
     "palette": "MOD",
     "labels": {"buttons": BUTTON_LABELS, "encoders": ENCODER_LABELS},
     "notes": "QUAD, a Digitone-style four-operator FM engine (docs/QUAD.md), the user's page layout: SYN1 under the algorithm "

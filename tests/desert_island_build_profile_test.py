@@ -301,13 +301,13 @@ def test_ram_code_place():
 
 
 def test_artifacts(di):
-    sym = (ROOT / "build/choralroot.sym").read_text()
+    sym = (ROOT / "build/desert-island.sym").read_text()
     names = {line.split()[-1] for line in sym.splitlines() if line.split()}
     for name in ("fm6_render", "va_render", "wheel_render", "quad_render", "xf_block"):
         ok(name in names, f"retained {name}")
     for name in ("p5_render", "grain_render"):
         ok((name in names) != di, f"{name} matches explicitly requested profile")
-    size = (ROOT / "build/choralroot.bin").stat().st_size - fm1pkg_make.STUB_LEN
+    size = (ROOT / "build/desert-island.bin").stat().st_size - fm1pkg_make.STUB_LEN
     ok(0 < size <= fm1pkg_make.BODY_MAX, "app fits real flash slot")
 
 

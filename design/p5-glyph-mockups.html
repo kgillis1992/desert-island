@@ -77,13 +77,13 @@ const KNOBS = [
    p.disc(cx, cy, r - 3, act ? C.mid : C.line); p.disc(cx, cy, r - 5, C.surf);
    const a = rad(ang(pct)); p.line(cx + Math.cos(a) * 2, cy + Math.sin(a) * 2, cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6), 3, act ? col : C.mid);
  }],
- ["K2 · ChoralRoot arc", "The editor's own dial made bolder: a 3 px dark track, the value arc 3 px in the row colour, a filled face, the pointer a 3 px line. No ticks: the arc is the scale.", (p, cx, cy, pct, col, act) => {
+ ["K2 · Desert Island arc", "The editor's own dial made bolder: a 3 px dark track, the value arc 3 px in the row colour, a filled face, the pointer a 3 px line. No ticks: the arc is the scale.", (p, cx, cy, pct, col, act) => {
    const r = 16; p.ring(cx, cy, r - 3, r, A0, A0 + SWEEP, act ? C.line : C.dark);
    if (pct > 0) p.ring(cx, cy, r - 3, r, A0, ang(pct), act ? col : C.dim);
    p.disc(cx, cy, r - 5, C.surf);
    const a = rad(ang(pct)); p.line(cx + Math.cos(a) * 3, cy + Math.sin(a) * 3, cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6), 3, act ? col : C.mid);
  }],
- ["K3 · Hybrid: arc and five ticks", "A dim 2 px track with the value arc in colour, five bold ticks (0 · 2.5 · 5 · 7.5 · 10) 2 x 3 px outside it, a face with a wide pointer. The Prophet's scale feel, ChoralRoot's fill.", (p, cx, cy, pct, col, act) => {
+ ["K3 · Hybrid: arc and five ticks", "A dim 2 px track with the value arc in colour, five bold ticks (0 · 2.5 · 5 · 7.5 · 10) 2 x 3 px outside it, a face with a wide pointer. The Prophet's scale feel, Desert Island's fill.", (p, cx, cy, pct, col, act) => {
    const r = 12; p.ring(cx, cy, r - 2, r, A0, A0 + SWEEP, act ? C.line : C.dark);
    if (pct > 0) p.ring(cx, cy, r - 2, r, A0, ang(pct), act ? col : C.dim);
    for (let i = 0; i <= 4; i++) { const a = rad(ang(i / 4)); p.line(cx + Math.cos(a) * (r + 1), cy + Math.sin(a) * (r + 1), cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4), 2, act ? C.mid : C.dim); }
@@ -128,7 +128,7 @@ const BUTTONS = [
    p.fill(x, y, w, h, act ? C.mid : C.line); p.fill(x + 2, y + 2, w - 4, h - 4, C.surf); p.fill(x + 2, y + 2, w - 4, 8, C.dark);
    if (on) { p.disc(cx, y + 6, 4, [120, 20, 10]); p.disc(cx, y + 6, 3, C.red); } else p.disc(cx, y + 6, 2, [110, 24, 16]);
  }],
- ["B2 · ChoralRoot block", "The whole cap lights: filled in the row colour when on with the icon drawn in black inside it; when off a dark cap with a 2 px rim and the icon in grey above. On/off is unmistakable.", (p, cx, cy, on, kind, col, act) => {
+ ["B2 · Desert Island block", "The whole cap lights: filled in the row colour when on with the icon drawn in black inside it; when off a dark cap with a 2 px rim and the icon in grey above. On/off is unmistakable.", (p, cx, cy, on, kind, col, act) => {
    const w = 24, h = 22, x = cx - w / 2, y = cy - 11;
    if (on) { p.fill(x, y, w, h, act ? col : C.mid); icon(p, kind, cx - 7, y + 6, C.bg); }
    else { p.fill(x, y, w, h, act ? C.line : C.dark); p.fill(x + 2, y + 2, w - 4, h - 4, C.surf); icon(p, kind, cx - 7, y + 6, act ? C.dim : C.line); }
@@ -145,7 +145,7 @@ const BUTTONS = [
    if (on) p.fill(x, y + h + 4, w, 2, c);
    p.disc(cx + 16, y + h + 5, 2, on ? C.red : [100, 22, 16]);
  }],
- ["B5 · Toggle", "A ChoralRoot-style two-state toggle: a 24 x 20 well split in two; the top half fills in the row colour when on, the bottom half when off, the other half dark. The icon 4 px above.", (p, cx, cy, on, kind, col, act) => {
+ ["B5 · Toggle", "A Desert Island-style two-state toggle: a 24 x 20 well split in two; the top half fills in the row colour when on, the bottom half when off, the other half dark. The icon 4 px above.", (p, cx, cy, on, kind, col, act) => {
    const w = 24, h = 20, x = cx - w / 2, y = cy - 3; icon(p, kind, cx - 7, y - 12, act ? col : C.dim);
    p.fill(x, y, w, h, act ? C.line : C.dark); p.fill(x + 2, y + 2, w - 4, h - 4, C.surf);
    if (on) p.fill(x + 2, y + 2, w - 4, (h - 4) / 2, act ? col : C.mid); else p.fill(x + 2, y + h / 2, w - 4, (h - 4) / 2, act ? C.dim : C.line);
@@ -158,7 +158,7 @@ const SWITCHES = [
    const x = cx - 3, y = cy - 15, h = 30; p.fill(x - 2, y - 2, 10, h + 4, act ? C.mid : C.line); p.fill(x, y, 6, h, C.dark);
    const ly = y + 2 + (2 - pos) * 9; p.fill(x - 2, ly, 10, 6, act ? col : C.mid);
  }],
- ["S2 · Steps", "ChoralRoot's steps glyph: three stacked blocks 20 x 7, the current one filled in the row colour, the others dark with a 2 px rim.", (p, cx, cy, pos, col, act) => {
+ ["S2 · Steps", "Desert Island's steps glyph: three stacked blocks 20 x 7, the current one filled in the row colour, the others dark with a 2 px rim.", (p, cx, cy, pos, col, act) => {
    for (let i = 0; i < 3; i++) { const y = cy + 11 - i * 11; const on = i === pos; p.fill(cx - 10, y - 7, 20, 8, on ? (act ? col : C.mid) : (act ? C.line : C.dark)); if (!on) p.fill(cx - 8, y - 5, 16, 4, C.surf); }
  }],
  ["S3 · Fill bar", "A vertical well 10 x 30 filled from the bottom to the position in the row colour (Off empty, Half half, Full full), 2 px rim: the same language as the mixer wells.", (p, cx, cy, pos, col, act) => {

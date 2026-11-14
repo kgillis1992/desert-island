@@ -7,7 +7,7 @@ programs v1.03, unchanged native dumps; assets/prophet5-factory/README.md) -> a 
 (FELUCCA_P5_FACTORY: a build with 0 does not include it).
 
 Melodee's tools/gen_prophet_factory.py (Kerem Kilic, GPL-3.0-only; its v1.2.1: the packed form of commit 1bc4555),
-without its web editor's block. ChoralRoot's additions: P5_FACTORY_PRESETS(X), the PRESETS names (12 characters, upper
+without its web editor's block. Desert Island's additions: P5_FACTORY_PRESETS(X), the PRESETS names (12 characters, upper
 case as the other engines' are; the full 20-character name stays in the program's bytes), and THE SHIPPED LIST: which
 of the 200 are compiled in, and in which order, is a text file (docs/PROPHET.md "The shipped list").
 

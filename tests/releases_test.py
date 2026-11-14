@@ -7,7 +7,7 @@
 Every version has its notes in docs/releases/, a date, a tag, 4 to 12 bullets and a well-formed sha256; the list is
 newest first without doubles; nothing older than the minimum (0.16: the boot stub) is offered; every version but
 the newest says what going back to it means; a version with a single-core package (sha256_1core, optional: 0.16 ..
-0.21 have none) lists a well-formed sha256 of its own for it; the firmware's own version (firmware/src/choralroot.c) is in the list
+0.21 have none) lists a well-formed sha256 of its own for it; the firmware's own version (firmware/src/desert-island.c) is in the list
 once it is tagged. A package found in build/scratch/packages (or CR_PACKAGES_DIR) must have the listed sha256.
 web/releases-smk37.json, the SMK-37 test builds (SMK37.md): X.Y[-suffix]-smk37 newest first, each on a version of
 web/releases.json (its base), tag vVERSION, the three models' packages with a sha256 (and the single-core one's)
@@ -165,8 +165,8 @@ def main():
             g = r.get("going_back", {})
             ok(40 <= len(g.get("short", "")) <= 260 and len(g.get("points", [])) >= 2 and all(isinstance(x, str) and x for x in g.get("points", [])),
                f"{v}: what going back means (one sentence, and the points)")
-    src = (ROOT / "firmware" / "src" / "choralroot.c").read_text(encoding="utf-8", errors="replace")
-    m = re.search(r'FELUCCA_VERSION\s+"ChoralRoot ([0-9.]+(?:-beta[0-9]+)?)"', src)
+    src = (ROOT / "firmware" / "src" / "desert-island.c").read_text(encoding="utf-8", errors="replace")
+    m = re.search(r'FELUCCA_VERSION\s+"(?:ChoralRoot|Desert Island) ([0-9.]+(?:-beta[0-9]+)?)"', src)
     cur = m.group(1) if m else None
     tags = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", "v*"], capture_output=True, text=True).stdout.split()
     if cur and "v" + cur in tags:

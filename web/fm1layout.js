@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// ChoralRoot FM-1 layout tool (docs/LAYOUT-TOOL.md, step 2: a viewer): the model. Pure code, no DOM: the page
+// Desert Island FM-1 layout tool (docs/LAYOUT-TOOL.md, step 2: a viewer): the model. Pure code, no DOM: the page
 // (web/layout.html) and node (web/test_layout.mjs, tools/layout/dump_catalogs.mjs) use the same functions.
 //   wrap(ex)            the preview module's exports (build/layout-web/crlayout.wasm: lay_*) as plain calls
 //   tiles(catalog)      every screen x lane of a catalog, in the editor's order

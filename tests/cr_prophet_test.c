@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* Host test of ChoralRoot's P5 (Melodee's Prophet-5 engine, docs/PROPHET.md; the code's names: PROPHET, p5_) on the
- * firmware as the emulator builds it (tools/emu/emu_firmware.h: hostsim's sound side with voice.c, the ChoralRoot UI,
+/* Host test of Desert Island's P5 (Melodee's Prophet-5 engine, docs/PROPHET.md; the code's names: PROPHET, p5_) on the
+ * firmware as the emulator builds it (tools/emu/emu_firmware.h: hostsim's sound side with voice.c, the Desert Island UI,
  * storage.c on the RAM NOR):
  *   sh tests/run_cr_tests.sh
  *   build/host/cr_prophet_test               the checks

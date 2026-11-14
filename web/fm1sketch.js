@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// ChoralRoot FM-1 layout tool: sketch glyphs (docs/LAYOUT-TOOL.md "Sketch glyphs"). A sketch is a cell glyph drawn
+// Desert Island FM-1 layout tool: sketch glyphs (docs/LAYOUT-TOOL.md "Sketch glyphs"). A sketch is a cell glyph drawn
 // by the page itself, at the FM-1's own pixels, so a glyph design can be tried on real pages before anyone writes C.
 // A classic cell's style "sketch:<name>" (or "sketch:<name>-saw" / "-tri" / "-sqr": an LED's wave): the firmware
 // draws the cell (its label, value, row bars, the hot block; cr_edit.c ENG_C_SKETCH, preview only) with nothing in
@@ -217,7 +217,7 @@ function skRev(p, cx, cy, s, o) {
 const skEntry = (name, kind, round, note, f) => [name, { name, kind, round, note, f }];
 const SK_REGISTRY = new Map([
   skEntry("k1", "knob", 1, "Prophet, heavier: 2 px ticks in mid grey, the one nearest the value in the row colour; a 2 px rim; a 3 px pointer in the row colour.", SK_KNOBS.k1),
-  skEntry("k2", "knob", 1, "ChoralRoot arc: a 3 px dark track, the value arc 3 px in the row colour, a filled face, a 3 px pointer; no ticks.", SK_KNOBS.k2),
+  skEntry("k2", "knob", 1, "Desert Island arc: a 3 px dark track, the value arc 3 px in the row colour, a filled face, a 3 px pointer; no ticks.", SK_KNOBS.k2),
   skEntry("k3", "knob", 1, "Hybrid: a 2 px track with the value arc in colour, five bold ticks outside it, a face with a wide pointer.", SK_KNOBS.k3),
   skEntry("k4", "knob", 1, "Chicken head: a dark skirt with a 2 px rim, a solid wedge pointer in the row colour, ticks at 0 and 10 only.", SK_KNOBS.k4),
   skEntry("k5", "knob", 1, "Open scale: no face, eleven 2 px ticks filled up to the value in the row colour (a fan), a 3 px pointer.", SK_KNOBS.k5),
@@ -228,7 +228,7 @@ const SK_REGISTRY = new Map([
   skEntry("k6d", "knob", 5, "As chosen (the firmware's CR_G_P5KNOB): grey ticks, the nearest white and 1 px longer, the face at 40 %, a white pointer.", SK_KNOBS.k6d),
   skEntry("k6e", "knob", 2, "3 px ticks in mid grey, the face tinted 35 % with no separate rim, a 3 px white pointer.", SK_KNOBS.k6e),
   skEntry("b1", "led", 1, "Prophet cap, bigger LED: a 22 x 20 cap with a grey rim, a 6 px LED with a halo (a 4 px dark dot off), the wave 4 px above in the row colour.", SK_BUTTONS.b1),
-  skEntry("b2", "led", 1, "ChoralRoot block: the whole cap filled in the row colour when on, the wave in black inside it; off a dark cap, the wave grey.", SK_BUTTONS.b2),
+  skEntry("b2", "led", 1, "Desert Island block: the whole cap filled in the row colour when on, the wave in black inside it; off a dark cap, the wave grey.", SK_BUTTONS.b2),
   skEntry("b3", "led", 1, "LED bar: a 3 px bar across the top of the cap, red on, dark red off; the wave above in the row colour.", SK_BUTTONS.b3),
   skEntry("b4", "led", 1, "The wave is the switch: drawn large (3 px), in the row colour and underlined when on, dim when off; an LED dot beside.", SK_BUTTONS.b4),
   skEntry("b5", "led", 1, "Toggle: a well split in two, the top half lit in the row colour when on, the bottom half when off.", SK_BUTTONS.b5),

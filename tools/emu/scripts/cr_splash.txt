@@ -1,4 +1,4 @@
-# ChoralRoot: the power-on splash = the idle stripes' first 1.5 s: the bands slide in from the left one after
+# Desert Island: the power-on splash = the idle stripes' first 1.5 s: the bands slide in from the left one after
 # another (red, orange, white), the name lands on them, the version under them; then the idle screen goes on.
 wait 150
 shot build/emu/test/cr_splash_150.ppm

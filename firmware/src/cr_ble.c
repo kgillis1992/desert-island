@@ -256,7 +256,7 @@ static void crbl_start(void)                      /* the radio, once a power-on:
     crbl.start_us = (fm1_ticks() - i) / FM1_TICKS_PER_US;
     fm1_icfg_set(ie);
     ble_init(crbl_rec.addr, 1);
-    ble_ll_advertise(1);                          /* visible: "ChoralRoot XXXX" */
+    ble_ll_advertise(1);                          /* visible: "Desert Island XXXX" */
     if (crbl_rec.bond[0] == 0xB5u && crbl_rec.bond[1] == 1u)
         ble_host_set_key(crbl_rec.bond + 2, ble_rd16(crbl_rec.bond + 10), crbl_rec.bond + 12);
     crbl.started = 1;
@@ -433,7 +433,7 @@ static int cr_ble_set(int on)
     return 1;
 }
 static int cr_ble_on(void) { return crbl.on; }
-static void cr_ble_forget(void)                   /* the bond goes (the peer forgets ChoralRoot too, by hand) */
+static void cr_ble_forget(void)                   /* the bond goes (the peer forgets Desert Island too, by hand) */
 {
     crbl_lock();
     crbl.closing = (uint8_t)ble_connected();
@@ -470,12 +470,12 @@ static void cr_ble_status(char *d, uint32_t n)    /* the line under Options > Bl
     if (!n)
         return;
     d[0] = 0;
-    if (!cr_res_ok) { cu_cpy(d, "install ChoralRoot again", n); return; }
+    if (!cr_res_ok) { cu_cpy(d, "install Desert Island again", n); return; }
     if (!crbl.on) { cu_cpy(d, "MIDI over Bluetooth: off", n); return; }
     if (!crbl.started) { cu_cpy(d, "on at the next power-on", n); return; }
-    if (ble_host_key_refused()) { cu_cpy(d, "forget ChoralRoot on the peer", n); return; }
+    if (ble_host_key_refused()) { cu_cpy(d, "forget Desert Island on peer", n); return; }
     if (crbl.ready) { cu_cpy(d, "connected", n); return; }
-    k = ble_gap_name(&p);                         /* the advertised name: ChoralRoot and 4 digits */
+    k = ble_gap_name(&p);                         /* the advertised name: Desert Island and 4 digits */
     for (i = 0; i < k && i + 1u < n; i++)
         d[i] = (char)p[i];
     d[i] = 0;

@@ -1,4 +1,4 @@
-# ChoralRoot FM-1 — integration design
+# Desert Island FM-1 — integration design
 
 How the three independent parts become one instrument on Felucca's platform:
 
@@ -7,20 +7,20 @@ How the three independent parts become one instrument on Felucca's platform:
 | the musical engine | `firmware/src/cr_engine.[ch]` | chords, voicing, Key Mode, play styles, performance scheduler, bass, latch, panic; emits note events on three streams |
 | the screens | `firmware/src/cr_screen.h`, `cr_draw.c`, `cr_gfx.c` | draws a `cr_screen_t` view-model; knows nothing of the engine |
 | the platform | Felucca's `hal/`, `gfx.c`, `engines.c`, `voice.c`, `fx.c`, `audio.c`, `usb.c`, `midi_uart.c`, `storage*.c`, `ota*.c`, `main.c` | sound, MIDI, flash, update, the main loop |
-| the glue (this document) | `firmware/src/cr_ui.c` (input grammar + view-model), `cr_out.c` (streams → parts and MIDI), `cr_settings.c`, `cr_anim.c`, `choralroot.c` (the compilation unit) | the instrument |
+| the glue (this document) | `firmware/src/cr_ui.c` (input grammar + view-model), `cr_out.c` (streams → parts and MIDI), `cr_settings.c`, `cr_anim.c`, `desert-island.c` (the compilation unit) | the instrument |
 
 `PLAN.md` §3–§6 is the behaviour; this is the mechanism.
 
 ## 1. The compilation unit
 
-`firmware/src/choralroot.c` replaces `felucca.c` as the single compilation unit, in Felucca's
+`firmware/src/desert-island.c` replaces `felucca.c` as the single compilation unit, in Felucca's
 include order, keeping: the HAL, `libc.c`, `lcd.c`, `gfx.c`, `core.h`, `engines.c`, `params.c`,
 `mod.c`, `voice.c`, `slicer.c`, `fx.c` (without `perform.c` since 0.18: `FELUCCA_PERFORM 0`), `usb.c`, `midi_uart.c`, `audio.c`, `panel.c`,
 `storage*`, `upreset.c`, `ota*`, `console.c`, `main.c`; dropping Felucca's instrument: `seq.c` with
 `song_chain.c`, `motion.c`, `chord.c`, `midi_control.c`, `midi_clock.c` (`FELUCCA_SEQ 0`), `ui*.c`, `icons.c`
 (`FELUCCA_ICONS 0`), `project.c`, `editor*.c`, `favorites.c`, `ui_name.c` (naming is re-done small in `cr_ui.c`; of
 `editor*.c`'s SysEx, `cr_backup.c` answers the backup subset), and the sample-based engines SAMPLE, GRAIN and DRUM
-(`FELUCCA_SAMPLE`, `FELUCCA_GRAIN`, `FELUCCA_DRUM` 0: ChoralRoot is all-synth). Where a kept file references a
+(`FELUCCA_SAMPLE`, `FELUCCA_GRAIN`, `FELUCCA_DRUM` 0: Desert Island is all-synth). Where a kept file references a
 dropped one, `cr_out.c` / `cr_shim.c` / `cr_ui.c` / `engines.c` provide names of the same meaning, so kept files are
 not edited:
 - `fx.c` → `seq.c`'s `events_block` (every block): `cr_out.c`'s runs `voice.c`'s `engine_block` per part (the engine
@@ -46,23 +46,23 @@ of the VA's pool (`cr_bank.c cb_rec_engine`; its binding to an ANALOG factory pr
 **3y232: Felucca's tree goes.** Felucca's own unit (`felucca.c`), its sequencer, UI, editor, projects and the
 retired engines' sources (38 files) and the DIGITAL -> FM6 converter (`fm4_convert.c`: a DIGITAL record now loads as
 the VA's init sound, as the other retired engines' do) left the tree, with the host tests that compiled them. `core.h`'s
-defaults are ChoralRoot's (the retired engines' and the sequencer's switches 0, setting one 1 an error; the VA, CZ-1
+defaults are Desert Island's (the retired engines' and the sequencer's switches 0, setting one 1 an error; the VA, CZ-1
 and FM TONE in every build, so the sound pool is too, `UP_POOL` 1); `tests/hostsim.c` builds in that configuration and
 gives the host tests stand-ins for what `cr_out.c` provides (`HOST_CR_OUT`: the emulator and `tests/cr_trans_test.c`
-take `cr_out.c` itself); `tests/regress.c`'s goldens are ChoralRoot's engines' (279, the 259 of before unchanged).
+take `cr_out.c` itself); `tests/regress.c`'s goldens are Desert Island's engines' (279, the 259 of before unchanged).
 
 **Melodee's FM6 and voice model (2026-10-07, docs/FM6.md).** FM6 is Melodee's (Kerem Kilic's fork of Felucca): Dexed's
 rendering, DX7 SysEx, the 32-voice bank (`eng_fm6.c`, `fm6_core.c`, `eng_fm6_rom.h`, `fm6_bank.c`, `fm6_store.c`, the FM6
 tables of `tools/gen_tables.py`), with the platform it needs merged into the kept files: `core.h` (`NVOICE` 16 slots a
 part, `NPOLY` 8, `VBUDGET` 16 units: an FM6 voice one, any other two, so the others keep their eight; the `engine_t`
 hooks `alloc legato mono_key post cap units`, `vmod_t.plog`, `voice_was`, `track_t`'s `foot breath porta bend_raw`, the
-`F_OFS F_FMNOTE F_FMFRQ` kinds), `voice.c` (the budget in units, the hooks; ChoralRoot's fade-and-defer steal, `render2`
+`F_OFS F_FMNOTE F_FMFRQ` kinds), `voice.c` (the budget in units, the hooks; Desert Island's fade-and-defer steal, `render2`
 and `part_side` kept, an engine with `alloc` steals in place as Dexed does), `engines.c` (`eng_state[ENG_STATE_NPART]`: PHYS's,
 WHEEL's and FM6's runtime state in one pool union a part, cleared at an engine switch; the chord and the bass part only
 with `FELUCCA_SEQ 0`, 2 x 12888 B), `fx.c` (Melodee's saturation of
 a loud part; the limiter, trim, PAN and stereo lines kept), `mod.c` (CC 2 / 4 / 5 / 65), `params.c` (the new kinds),
 `usb.c` (DX7 frames to `fm6_sx_byte`, SysEx bytes sent as single-byte packets), `midi_control.c` / `cr_out.c`
-(`bend_raw`). The other engines render bit for bit as before. `FM6_POLY` 8 in this unit (Melodee: 16). ChoralRoot's
+(`bend_raw`). The other engines render bit for bit as before. `FM6_POLY` 8 in this unit (Melodee: 16). Desert Island's
 additions: FM6's deep pages and patch blob, the FM6 patch store `fm6_ustore.c` (one blob per user slot, storage objects
 `OBJ_PROJECT0 + 1, + 2`, backup ids 10 and 11), included by `upreset.c` as `va_store.c` is; `fm6_store.c` after
 `cr_ui.c`. Felucca's own unit (`felucca.c`) is no longer kept building against this platform (its web editor's FM6
@@ -76,7 +76,7 @@ tone SysEx (`cz_store.c` after `cr_ui.c`; `usb.c` hands the bytes to `cz_sx_byte
 (`FELUCCA_CZ`, `NENGINES`, `ENGI_CZ`, the blob cap `ENG_BLOB_MAX` 160), `engines.c` (the include, `eng_state.cz`,
 `ENGINES[14]`, `ENGINE_ORDER` after PHASE), `storage.c` (`OBJ_CZSTORE1`, `OBJ_CZBANK0..+7` on the user sample slot 1's
 flash 0xA0000..0xB1FFF), `upreset.c` (the store's hooks beside FM6's), `usb.c` (one line), `eng_fm6.c`
-(`fm6_track_loaded` calls `cz_track_loaded`, `fm6_init` `cz_init`). ChoralRoot's additions: the deep pages and blob,
+(`fm6_track_loaded` calls `cz_track_loaded`, `fm6_init` `cz_init`). Desert Island's additions: the deep pages and blob,
 the tone store `cz_ustore.c` (`OBJ_PROJECT0 + 3` and `OBJ_CZSTORE1`, backup ids 12 and 13; the banks 14..21), the cz
 band (`cr_draw.c`, `cr_edit.c`), five chord rows and a bass in `cr_bank.c`. The other engines render bit for bit as
 before (`tests/regress.c`: goldens added, none changed).
@@ -86,7 +86,7 @@ it needs `FELUCCA_CZ`): a Digitone-style four-operator FM voice (`eng_quad.c`, `
 arrays (no `eng_state` member). Kept files touched: `core.h` (`FELUCCA_QUAD`, `NENGINES`, `ENGI_QUAD`; the editor's
 `eng_screen_t` and `eng_deep_t.screens`), `engines.c` (the include, `ENGINES[15]`, `ENGINE_ORDER` after FM6),
 `eng_fm6.c` (`fm6_track_loaded` calls `quad_track_loaded`), `fx.c` (`quad_pan`), `storage.c` (`OBJ_QUADSTORE` on
-0xB2000 / 0xB3000), `upreset.c` (the store's hooks beside the CZ-1's), `tools/build.py` (the flag). ChoralRoot's
+0xB2000 / 0xB3000), `upreset.c` (the store's hooks beside the CZ-1's), `tools/build.py` (the flag). Desert Island's
 additions: the patch store `quad_store.c` (backup id 22), the screen plan in `cr_edit.c` (a MOD-less engine accepted:
 MOD = the platform's routes), `cr_settings.c crs_slot` (the settings record's eleven engine slots kept, FM TONE's chord
 place in `rsv_usb` until ANALOG left: since settings version 7 FM TONE has ANALOG's slot 0, docs/SETTINGS.md), SAFE MODE's erase of the new pair. Memory (`./build.sh` 2026-10-08, with the DC blocker): XIP 413760 B of 581564 (71.1 %), RAM 79900 B of 98304
@@ -106,9 +106,9 @@ DEEP SUB. perf.sh (c) / (i) now run on the VA bass DEEP SUB (ALGORITHM +18): (c)
 (i) 29 / 42 %, no holes, no clicks, no erase under sound.
 
 **0.18: PHASE, LOFI, VOICE, TRIO, NOISE retired (2026-10-11).** The owner's decision: the five are Felucca's legacy,
-not ChoralRoot's identity, and their flash is wanted elsewhere; PHYS stays for now. Switched off as ANALOG was, a flag
-each, default 1 in `core.h` (then: Felucca's unit and its host suite kept every engine), 0 in `choralroot.c`, the
-emulator and ChoralRoot's host units; `tools/build.py` passed them from the environment. (Since 3y232 their sources are
+not Desert Island's identity, and their flash is wanted elsewhere; PHYS stays for now. Switched off as ANALOG was, a flag
+each, default 1 in `core.h` (then: Felucca's unit and its host suite kept every engine), 0 in `desert-island.c`, the
+emulator and Desert Island's host units; `tools/build.py` passed them from the environment. (Since 3y232 their sources are
 gone and the flags are 0 everywhere: the table below is what they cost then.)
 
 | flag | engine | source (kept in the tree) | XIP it costs (switched back on alone) |
@@ -125,7 +125,7 @@ unchanged: the five kept no state of their own (the voices' common `voice_t`; no
 union, whose size is PHYS's: 3 x 4296 B a part). `engines.c`: the includes, `ENGINES[2 3 5 6 11]` = `ENG_GONE`,
 `ENGINE_ORDER` (shown: **FM6, FM TONE, VA, CZ-1, WHEEL, PHYS**, `NENG_SHOWN` 6, a white root each in the pickers,
 D4..B4), `ENG_RETIRED` (with `ENG_RETIRED_018`, the five's mask), `TRK_DEF` (part 3: FM6 where LOFI PULSE LD was; no
-ChoralRoot part), and what the kept files call of them: `pd_cos` (PHASE's, `cz_native.c`'s carrier) and `ENG_FORMANT`
+Desert Island part), and what the kept files call of them: `pd_cos` (PHASE's, `cz_native.c`'s carrier) and `ENG_FORMANT`
 (`fx.c c1_split_ok`: the retired slot). `cr_bank.c`: PHASE's and VOICE's `CB_TRIM` rows go with them. Their factory
 presets (24) are in the engine files: out of the image; `web/packs/factory-{phase,lofi,voice,trio,noise}.json` are
 removed (`tools/make_packs.py`: six packs), `tests/target_budget.py`'s entries of their renders are optional. They had
@@ -155,16 +155,16 @@ fifth white root: WHEEL now), `cr_editor_steps.txt` / `cr_editor_ref.txt` (the p
 TRIO CHIP CHOIR before).
 
 **0.18: PHYS retired (2026-10-13).** The owner: "PHYS isn't the greatest engine and has built in chord modes which
-conflict with the purpose of ChoralRoot so I think we should get rid of it, much of these sounds can be done with FM
+conflict with the purpose of Desert Island so I think we should get rid of it, much of these sounds can be done with FM
 too." The same mechanism as the five: `FELUCCA_PHYS`, default 1 in `core.h` (Felucca's unit, `tests/regress.c`'s PHYS
-goldens, `phys_test`, `phys_ref`, `upreset_test`'s PHYS DRUM records keep the engine), 0 in `choralroot.c`,
+goldens, `phys_test`, `phys_ref`, `upreset_test`'s PHYS DRUM records keep the engine), 0 in `desert-island.c`,
 `tools/emu/emu_firmware.h`, `tests/hostsim.c` (`FELUCCA_SEQ 0`) and `tests/cr_cpu1_test.c`; `tools/build.py` passes it
 from the environment (`FELUCCA_PHYS=1 ./build.sh` builds it back in). `eng_phys.c`, `phys_dsp.c` and `phys_symp.c`
 stay in the tree, compiled out. `engines.c`: the include, `ENGINES[9]` = `ENG_GONE`, `ENGINE_ORDER` (shown: **FM6, FM
 TONE, VA, CZ-1, WHEEL**, `NENG_SHOWN` 5, the white roots D4..A4), `ENG_RETIRED_018` (bit 9 with the five's), and
 `eng_state`'s union without `phys_slot_t phys[PHYS_POLY]` (`phys_slots` goes with it). What the kept files called of
 it: `fx.c c1_split_ok` (PHYS on part 0 kept a block on one core: every block splits now) and `upreset.c up_values`
-(`phys_legacy`, a version-1 record's DUST), both under `#if FELUCCA_PHYS`. Nothing else in ChoralRoot's unit named it
+(`phys_legacy`, a version-1 record's DUST), both under `#if FELUCCA_PHYS`. Nothing else in Desert Island's unit named it
 (`project.c` is Felucca's).
 
 Measured with `./build.sh` (before: d013fda): XIP 463496 -> 454148 B of 573440 (80.8 -> 79.2 %: **-9348 B**), POOL
@@ -198,34 +198,34 @@ again), `web/test_sounds.mjs`, `web/test_manager.mjs`, `tests/install_test.py`. 
 bass part's picker step was `SELECT +3` from the VA, which landed on PHYS (above, "The audio ISR lighter"); it is `+1`
 now, the CZ-1 as its title says, so (g)'s figures are not comparable with those before. The remaining engines' sound
 is untouched: `tests/run_tests.sh`'s goldens and CPU baseline (Felucca's unit, every engine) are unchanged files and
-pass, and the emulator's WAVs of test_cr.sh, test_persist.sh and perf.sh (ChoralRoot's unit) are byte for byte those
+pass, and the emulator's WAVs of test_cr.sh, test_persist.sh and perf.sh (Desert Island's unit) are byte for byte those
 of the commit before, but for the scripts that changed.
 
 **0.24-beta2: GRAIN (engine 8) shown again** (HISTORY 3y133 .. 3y139, docs/GRAIN.md): a new engine in Felucca's slot,
-`FELUCCA_GRAIN 1` in `choralroot.c`, `ENGINE_ORDER` (shown: **FM6, FM TONE, VA, CZ-1, P5, WHEEL, GRAIN**,
+`FELUCCA_GRAIN 1` in `desert-island.c`, `ENGINE_ORDER` (shown: **FM6, FM TONE, VA, CZ-1, P5, WHEEL, GRAIN**,
 `NENG_SHOWN` 7). Its user records are pool slots with a 64-byte patch (`upool.c`); a build without it (0.24-beta1, 0.23)
 treats them as the retired engines' above: an added preset of the VA's pool, the VA's init sound (`engine retired:
 init sound`), the record and its patch untouched, GRAIN again on a build that has it.
 
 Build flags stay Felucca's; `FELUCCA_SLICE=0`, `FELUCCA_SLICER=0`, `FELUCCA_FM4=0`, `FELUCCA_UAC=1` (since 0.14 Melodee's
-USB audio recording: ChoralRoot In, docs/USB-AUDIO.md), `FELUCCA_UART=1`,
+USB audio recording: Desert Island In, docs/USB-AUDIO.md), `FELUCCA_UART=1`,
 and the all-synth set `FELUCCA_SEQ=0`, `FELUCCA_SAMPLE=0`, `FELUCCA_GRAIN=0` (1 again from 0.24-beta2: its own GRAIN, no SAMPLE), `FELUCCA_DRUM=0`, `FELUCCA_ICONS=0`,
 `FELUCCA_KEYCAPS=0` (BUILDING.md).
-The package identity becomes `FM-1_920` and the version string `ChoralRoot X.Y`. **The version has one source**:
-`FELUCCA_VERSION` in `firmware/src/choralroot.c` (the dev tree reads as the next tag, `ChoralRoot 0.17`;
-`./build.sh --release X.Y` passes `-DFELUCCA_VERSION="ChoralRoot X.Y"`); `cr_ui.h`'s `CR_VERSION` is that macro (until
+The package identity becomes `FM-1_920` and the version string `Desert Island X.Y`. **The version has one source**:
+`FELUCCA_VERSION` in `firmware/src/desert-island.c` (the dev tree reads as the next tag, `ChoralRoot 0.17`;
+`./build.sh --release X.Y` passes `-DFELUCCA_VERSION="Desert Island X.Y"`); `cr_ui.h`'s `CR_VERSION` is that macro (until
 2026-10-12 a literal of its own, `"ChoralRoot 0.1"`, which Options > Version showed on every build). Shown from it:
 the splash (`cr_ui.c cu_stripes`, `cr_shim.c cr_splash`), Options > Version (`opt_text`; longer than its 23
-characters, as the single-core beta's 28, without the leading `ChoralRoot `: `cu_version_text`), the identity over SysEx
+characters, as the single-core beta's 28, without the leading `Desert Island `: `cu_version_text`), the identity over SysEx
 (`cr_backup.c CRB_INFO`: `fm1_install.py --info`, the installer, the device manager), the console (`console.c`).
-The emulators build with the same string (`tools/emu/build.sh`, `tools/emu/web/build_web.sh`: choralroot.c's define,
+The emulators build with the same string (`tools/emu/build.sh`, `tools/emu/web/build_web.sh`: desert-island.c's define,
 or `CR_VERSION=X.Y`; `cr_ui.c` refuses to compile without it; `emu_firmware.h` falls back to `"EMU"` for the host
 tests that build that unit, and `tests/cr_backup_test.c` reads it back from INFO). GEEK OUT
 shows no version. **Options > Reset Settings** (`O_RESET`, the last entry outside SAFE MODE, 2026-10-12): OCT+ twice
 (`cu_reset_ask`, as Flash Data's `cu_erase_ask`; both are dropped by another entry and, new, by the Options closing:
 `cr_build_screen`), `cu_reset` -> `cr_settings.c cr_settings_reset` (docs/SETTINGS.md "Defaults, and Options > Reset
 Settings": what is reset, what is kept, the session's end). Test: `cr_version.txt` in test_cr.sh (the dump's `version:` line: the Options entry's text = the
-INFO reply's string = choralroot.c's define; no other `"ChoralRoot <digit>` literal in the firmware or the
+INFO reply's string = desert-island.c's define; no other `"Desert Island <digit>` literal in the firmware or the
 emulators). The fixtures that say `ChoralRoot 0.1` (`tests/install_test.py`, `web/test_installer.mjs`) are fake
 units' identities for the installers' tests, not the firmware's version.
 
@@ -233,7 +233,7 @@ units' identities for the installers' tests, not the firmware's version.
 
 Felucca has four `track_t` parts sharing a budget of 8 voices (since Melodee's voice model, 16 units: an FM6 voice
 takes one, any other two; FM6 plays up to 8 voices a part here, the other engines their 8 shared; with Options > Dual
-Core On, the default of a new unit since 0.22, the bass part has a budget of its own: docs/DUALCORE.md). ChoralRoot uses two:
+Core On, the default of a new unit since 0.22, the bass part has a budget of its own: docs/DUALCORE.md). Desert Island uses two:
 
 | part | engine role | fed by |
 | --- | --- | --- |
@@ -257,12 +257,12 @@ Channels default 1 / 2 / 3 (Orchid); each stream has `enabled` and `channel` in 
 Clock out: 24 PPQN from the engine's tempo on the audio clock (`cr_out.c`, the same sample counter the loop uses);
 clock in: `cr_midi.c`'s follower (Felucca's `midi_clock.c` is not in the unit).
 
-MIDI in is ChoralRoot's own (`cr_out.c` `cr_midi_in`, pure parts in `cr_midi.c`): the audio ISR drains usb.c's
+MIDI in is Desert Island's own (`cr_out.c` `cr_midi_in`, pure parts in `cr_midi.c`): the audio ISR drains usb.c's
 `midi_in_q` (USB and TRS) at the top of each block, before `fx.c` calls `events_block` (`cr_out.c`'s: on an overflow
 it drops the queue and releases every part). Only the CHORD and BASS channels of Options (MIDI Perform / MIDI Bass;
 Off: ignored) are heard:
 - notes, pedal, bend, pressure and the other CCs go to `cr_out.c`'s `midi_event(status, part, d1, d2)`, what
-  ChoralRoot kept of Felucca's `midi_control.c`: note on / off → `trk_note_on` / `trk_note_off` on the part (a
+  Desert Island kept of Felucca's `midi_control.c`: note on / off → `trk_note_on` / `trk_note_off` on the part (a
   repeated note-on restarts it), CC 64 sustain (a released note held until the pedal is up), pitch bend → `voice.c`'s
   `midi_bend_target` (±2 semitones; RPN 0 sets 0..24 semitones and cents), CC 1 / CC 11 / channel pressure →
   `mod.c`'s MODW / EXPR / AT sources (`mod_midi`), CC 120 all sound off, CC 121 reset controllers (the bend range
@@ -489,7 +489,7 @@ Priority, top down, first match wins:
      3.7 ms device estimate a hop (4.1 the worst; the Chord view's hop: 3.6), the frames between draw nothing, as
      the layer's picker does. Tests: `cr_perf_arp.txt` (test_cr.sh "the perform layer's band"), tests/cr_draw_test.c
      "knob row arp band: ...". No mock-up: the designer's knobrow has no such band.
-6. the splash and the screensaver → `stripes` (the ChoralRoot logo): at power-on (the splash, CR_SPLASH_MS with the
+6. the splash and the screensaver → `stripes` (the Desert Island logo): at power-on (the splash, CR_SPLASH_MS with the
    version, the intro slide once) until the first input; then only as a screensaver after **3 minutes without any
    input** (`CR_IDLE_MS` 180 000, fixed: keys, buttons, knobs and MIDI channel messages in are activity, `cu.last_input`;
    a loop playing alone or a chord still ringing is not). Any input brings the view back at once. Before 2026-10-09 the
@@ -648,7 +648,7 @@ exists, its green LED when playing; OPT lit in Options; OCT− lit / OCT+ blinki
 
 ## 7. Settings and sounds (`cr_settings.c`)
 
-Felucca's settings record (`settings_persist.c`) grows a ChoralRoot block: play style, extension
+Felucca's settings record (`settings_persist.c`) grows a Desert Island block: play style, extension
 addition, secret scope, key mode + tonic + scale, transpose, single notes, velocity, bass
 behaviour + register + sound, perform mode + params, latch, tempo, loop sync/quant/count-in/level,
 MIDI channels/enables/clock mode, view, motion, palette (MOD default), LEDs. Since 0.18 saving is manual
@@ -683,7 +683,7 @@ loop_start) / loop_len`.
 
 ## 9. Order of work
 
-1. `cr_out.c` + `choralroot.c` + the shims: Felucca builds on the host with the engine driving
+1. `cr_out.c` + `desert-island.c` + the shims: Felucca builds on the host with the engine driving
    part 0 from `cr_engine` fed by the emulator's keys (no UI yet: the chord sounds).
 2. `cr_ui.c` grammar + `cr_build_screen` + `cr_leds`: the CHORD view, layers, pickers, popups.
 3. settings, sounds, EDIT pages (Felucca's `PAGES` tables for the parameters), naming.
@@ -715,9 +715,9 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
   `--boot-stage`; shots `build/emu/test/cr_safe_*.ppm`).
 
 - **USB audio (0.14, docs/USB-AUDIO.md)**: Melodee's UAC1 recording function in `usb.c` / `usb_audio.c` /
-  `usb_audio_stream.c` / `usb_audio_desc.h`: "ChoralRoot In" (six channels: the master before the click, the CHORD
-  and BASS parts' dry stereo at -6 dB: `fx.c` `ua_stage`, `choralroot.c`'s `mix_block` shim). Melodee's playback
-  function ("ChoralRoot Out" in the dev builds) is removed. The endpoint is served from TIMER5 (`main.c`
+  `usb_audio_stream.c` / `usb_audio_desc.h`: "Desert Island In" (six channels: the master before the click, the CHORD
+  and BASS parts' dry stereo at -6 dB: `fx.c` `ua_stage`, `desert-island.c`'s `mix_block` shim). Melodee's playback
+  function ("Desert Island Out" in the dev builds) is removed. The endpoint is served from TIMER5 (`main.c`
   `ua_service`, nested in the render); `audio.c` copies a block with the IRQs off. Options > USB Record Off leaves
   the recording out and presents the serial console instead (the FM-1 replugs itself, `usb_replug`; both need EP2
   IN). Options > USB Level = Fixed (Felucca 1.0.5): USB at the full level, MASTER
@@ -742,14 +742,14 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
   before, trims 0); `FM6_POLY` 8 (perf.sh (c) 30 / 39-42 %, at 16: 46 / 59 %). Tests: `tests/cr_fm6_test.c`,
   `tools/emu/scripts/cr_fm6.txt`, `fm6_persist_*.txt`, the FM6 goldens re-made.
 
-- **The unit** (`choralroot.c`): Felucca's order and build options, `FELUCCA_ID "FM-1_920"`, `FELUCCA_VERSION
+- **The unit** (`desert-island.c`): Felucca's order and build options, `FELUCCA_ID "FM-1_920"`, `FELUCCA_VERSION
   "ChoralRoot 0.1"`, `FELUCCA_SLICE=0`. It passes `cc -fsyntax-only -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal
-  firmware/src/choralroot.c` (on macOS `__attribute__` is defined away: Mach-O has no `.noinit` / `.pool`), and with
+  firmware/src/desert-island.c` (on macOS `__attribute__` is defined away: Mach-O has no `.noinit` / `.pool`), and with
   the real attributes for `--target=armv7-none-eabi -ffreestanding`; lowered to LLVM IR for that target it leaves the
   same two external symbols as `felucca.c` (`isr_alnk0`, `isr_timer5`, from the `.S` files).
 - **The shims** (no kept file edited): `cr_param_t` is in both `cr_engine.h` (the perform parameter enum) and
   `cr_screen.h` (a params column): the unit includes the engine with `#define cr_param_t cr_eparam_t`. The engine
-  ticks through a `mix_block` shim (`fx.c`'s is renamed `fx_mix_block`; ChoralRoot's calls `cr_audio_block` then it),
+  ticks through a `mix_block` shim (`fx.c`'s is renamed `fx_mix_block`; Desert Island's calls `cr_audio_block` then it),
   so `audio.c` is unchanged. `cr_shim.c` gives `main.c` the names of the dropped UI (`ui`, `ui_input` / `ui_leds` /
   `ui_draw` -> `cr_ui_*`, `felucca_init`'s sound calls, `persist_boot`, `settings_save` / `settings_poll`,
   `panel_setup`, `ed_service`, `ui_message`); `cr_ui_init` runs at the first `ui_input` (the ISR waits on
@@ -834,7 +834,7 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
   Host cost (`tools/emu` exit stats, a chord held 6 s): chord view avg 64-70 us a frame (settled: one hash),
   scope 192-228 us (a full redraw every frame), against 670-1230 us for a chord screen's own redraw.
 - **Calibration**: Felucca's HARDWARE CALIBRATION (`ui_input.c panel_setup`: press each printed button, turn each
-  knob right) on ChoralRoot's screens, run from the UI frame (`cr_ui.c cu_calib_*`): the label huge (CR_K_BIG 40 px),
+  knob right) on Desert Island's screens, run from the UI frame (`cr_ui.c cu_calib_*`): the label huge (CR_K_BIG 40 px),
   `n/21` and press / turn right under it, the ring as the progress; then "done": OCT+ (as just taught) keeps the
   table (`panel`, saved with the settings record by `cr_settings_save`, Felucca's `settings_save`), OCT- puts the
   old one back; 30 s idle cancels. Entry: OCT- + OCT+ held at power-on (`main.c` `panel_setup` asks for it) or
@@ -850,7 +850,7 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
   2026-10-06), so a 6-note chord stays out of the master limiter (Performance, item 2). A sound's load keeps the
   part's level (the rule above); MASTER makes up the loudness (about 4 dB quieter than before on a held chord).
   **Per-sound trims**: the loud factory presets carry a trim (`cr_bank.c` `CB_TRIM`, by engine and preset name: PHASE STRING / ORGAN -8 dB, PHASE BRASS -3 dB, VOICE CHOIR AAH -3 dB; CZ-1 BRASS 1 -5 dB, STRINGS 2
-  -3 dB, PIPE ORGAN 1 -6 dB until 0.19, when the whole CZ-1 engine went 6 dB down and its three rows with it (docs/CZ1.md "Level": the table has no row left on ChoralRoot's unit); ANALOG STRINGS -1 dB until ANALOG was retired in 0.14; since docs/PRESETS.md also a user record bound to one of them), signed 0.5 dB steps, a
+  -3 dB, PIPE ORGAN 1 -6 dB until 0.19, when the whole CZ-1 engine went 6 dB down and its three rows with it (docs/CZ1.md "Level": the table has no row left on Desert Island's unit); ANALOG STRINGS -1 dB until ANALOG was retired in 0.14; since docs/PRESETS.md also a user record bound to one of them), signed 0.5 dB steps, a
   gain after LEVEL (`track_t.trim`, applied in `fx.c` `mix_part` as LEVEL + trim steps of `LEVEL_Q12`, LEVEL 0 still
   OFF), set by `cu_pool_load` when such a preset loads from its pool; 0 for an added user preset, INIT, an engine
   switch, and on Felucca (its renders unchanged). LEVEL is never touched. Trims (measured as Performance item 2:
@@ -859,7 +859,7 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
   CZ BRASS -3 dB (81 / 97 % -> 0.6 / 8.8 %), CHOIR -3 dB (55 / 91 % -> 0.9 / 6.7 %), STRINGS -1 dB (1.6 / 13.3 % ->
   0 / 3.9 %); every other chord sound is at most 3.7 % with the bass untrimmed (SOFT PAD 0.1 / 3.7, FULL ORGAN 0 / 1.5,
   PWM STRINGS 0 / 0.4, the rest 0 / 0). A user sound saved from a trimmed bank sound plays untrimmed (louder by
-  the trim). The power-on splash is ChoralRoot's: `main.c`'s `splash()` calls `cr_shim.c` `cr_splash()`, the idle stripes sliding in (`CR_A_INTRO`, Options > Motion from the stored record) with `FELUCCA_VERSION` under them; the idle screen continues it, the version shown for its first 1.5 s (`cr_ui.c` `CR_SPLASH_MS`; the emulator plays the slide there, `tools/emu/scripts/cr_splash.txt`).
+  the trim). The power-on splash is Desert Island's: `main.c`'s `splash()` calls `cr_shim.c` `cr_splash()`, the idle stripes sliding in (`CR_A_INTRO`, Options > Motion from the stored record) with `FELUCCA_VERSION` under them; the idle screen continues it, the version shown for its first 1.5 s (`cr_ui.c` `CR_SPLASH_MS`; the emulator plays the slide there, `tools/emu/scripts/cr_splash.txt`).
 
 - **The looper** (step 4, `cr_loop.c`, docs/LOOPER.md): semantic events through the engine's `gesture` hook and
   `cr_loop_event` loop voices; Free / 1-16 bar sync with a clicked count-in, quantize on commit, overdub layers,
@@ -904,9 +904,9 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
   saves (OCT− cancels, F#4 deletes a letter). Scripts: `cr_editor.txt`, `cr_editor_pick.txt` (new), `cr_engine.txt`
   (OCT+ keeps), `cr_save_del.txt`, `va_persist_*.txt` (U01 at power-on), `persist_roots_*.txt` (new).
 
-- **Backup and restore** (2026-10-06, `cr_backup.c`; web/EDITOR_PROTOCOL.md "ChoralRoot: backup and restore"):
+- **Backup and restore** (2026-10-06, `cr_backup.c`; web/EDITOR_PROTOCOL.md "Desert Island: backup and restore"):
   Felucca's backup SysEx (INFO 1, LIST / GET / PUT 65-67) plus RESTART 72, answered from `ed_service`
-  (`cr_shim.c` keeps a stub only without it) on ChoralRoot's objects: settings 1, user sound banks 6 / 7, FM6 bank 8,
+  (`cr_shim.c` keeps a stub only without it) on Desert Island's objects: settings 1, user sound banks 6 / 7, FM6 bank 8,
   VA store 9, loop slots 40..49 (2026-10-07: no sample slots 32 / 33 and no SMP 11-14 any more, backup tag `43 01
   02`: a Felucca archive's samples, and a ChoralRoot 0.1 archive's, are reported skipped). Reads from flash (the current A/B copy) in 256-byte windows, also
   while a loop plays; writes staged in `cu_loop_buf` (`cu_loop_gen`: the UI's use ends a session), validated, then
@@ -926,7 +926,7 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
 
 ### The effects (0.18, 2026-10-11: a stereo delay, a large reverb, global)
 
-`cr_fx.c` (included by `fx.c` under `CR_FX 1`: `choralroot.c`, `tools/emu/emu_firmware.h`; Felucca's delay and ROOM /
+`cr_fx.c` (included by `fx.c` under `CR_FX 1`: `desert-island.c`, `tools/emu/emu_firmware.h`; Felucca's delay and ROOM /
 SPRING stay behind `CR_FX 0` for its own units and goldens). `fx_buses` keeps the chorus; `mix_block` then calls
 `xf_block(send_d, send_r, mix_l, mix_r)`: the delay at 44.1 kHz straight on its send, the reverb at 22.05 kHz between
 half-band filters (`CR_FX_DELAY_DS`, `CR_FX_REVERB_DS`; `CR_FX_RAM=1`: the four loops in `.ram_text`; `CR_RAM_FX=1`:
@@ -956,7 +956,7 @@ an old half; `CR_ACK_LATE=1` builds the old order); `shed_check` counts how far 
 
 ### All-synth (2026-10-07: the dead weight out)
 
-ChoralRoot's unit drops Felucca's sequencer and the sample-based engines (section 1 has the names the kept files
+Desert Island's unit drops Felucca's sequencer and the sample-based engines (section 1 has the names the kept files
 still get): `FELUCCA_SEQ 0` (seq.c with song_chain.c, chord.c, motion.c, midi_control.c, midi_clock.c),
 `FELUCCA_SAMPLE 0` (eng_sample.c and its ADPCM sets), `FELUCCA_GRAIN 0`, `FELUCCA_DRUM 0` (eng_drum.c, drum_voice.c),
 `FELUCCA_ICONS 0` (icons.c) and `FELUCCA_KEYCAPS 0` (gfx.c's keycaps); Felucca's unit and its tests keep them all
@@ -972,7 +972,7 @@ second: this change with every flag at 1):
 | + DRUM off | 270312 (-8360) | 72976 | 294740 (-7296: 85.7 %) |
 | + icons and keycaps off (the default) | 270312 (0) | 72976 | 294740 |
 
-The icon atlas and the keycaps cost nothing: no ChoralRoot screen called them, so the compiler had left them out of
+The icon atlas and the keycaps cost nothing: no Desert Island screen called them, so the compiler had left them out of
 the image already (`ui_icons.h` / `ui_keycaps.h` are no longer included; the generate step still writes them for
 Felucca's tests). Total: flash 493280 -> 273488 B of the XIP slot (84.8 -> 47.0 %), RAM 92.4 -> 74.5 %, POOL 95.9 ->
 85.7 %. The audio of what remains is bit for bit the same: `tools/emu/perf.sh`'s six WAVs (FM6, VA, ANALOG sounds,
@@ -989,28 +989,28 @@ trims 0. The emulator's `cr_allsynth.txt` plays the three. A user sound on a ret
 ### Stubbed (screens and gestures only; TODO in the code)
 
 Nothing in the grammar. Of Felucca's web editor protocol only the backup subset is answered (no sound / sequence
-editing over SysEx: `web/editor.html` does not work with ChoralRoot).
+editing over SysEx: `web/editor.html` does not work with Desert Island).
 
 ### Next steps
 
-1. **Settings** (`cr_settings.c`): ChoralRoot's block in Felucca's settings record (`settings_persist.c`), saved on
-   change (deferred while a loop plays), loaded by `persist_boot`; `panel_setup` on ChoralRoot's screens: done (above).
+1. **Settings** (`cr_settings.c`): Desert Island's block in Felucca's settings record (`settings_persist.c`), saved on
+   change (deferred while a loop plays), loaded by `persist_boot`; `panel_setup` on Desert Island's screens: done (above).
 2. **Sounds**: done (above, 2026-10-05: delete / rename of user slots, the naming screen's key LEDs); left: the
    bank's choice by ear on the device.
 3. **The looper**: done (above, 2026-10-05: the big count-in and undo, the loop-length picker on KNOB 1 / SELECT,
    loop notes glowing dim on the keys, MIDI start / stop with Clock Out, and MIDI clock / start / stop in with Clock In); left: the device's CPU
    measurement with FM6 chords, a bass and a playing loop.
-4. **The device build** (2026-10-05: done, `build/choralroot.fwsc`, identity `FM-1_920`): `tools/build.py`
-   compiles `choralroot.c` with the JieLi clang 4 (no source fix needed; one warning, an unused `b` in `cr_ui.c`),
+4. **The device build** (2026-10-05: done, `build/desert-island.fwsc`, identity `FM-1_920`): `tools/build.py`
+   compiles `desert-island.c` with the JieLi clang 4 (no source fix needed; one warning, an unused `b` in `cr_ui.c`),
    keeps the minsize round trip (`tools/size_fns.py`: the `cr_*.c` UI / screen / store files; not `cr_engine.c`,
-   `cr_out.c`, `cr_loop.c`) and writes `build/choralroot.{bin,elf,dis,fwsc}` (releases keep the identity; the
-   version string becomes `ChoralRoot X.Y`). Measured:
+   `cr_out.c`, `cr_loop.c`) and writes `build/desert-island.{bin,elf,dis,fwsc}` (releases keep the identity; the
+   version string becomes `Desert Island X.Y`). Measured:
    `size: .text 448672 B, .ram_text 2888 B, .data 296 B, .bss 88336 B; XIP 451856 B of 581564 (77.7%), RAM 88632 B
    of 98304 (90.2%), POOL 315400 B of 344064 (91.7%), NOINIT 200 B of 15696 (1.3%)`.
-   **The SLICER is dropped** (`FELUCCA_SLICER 0` in `choralroot.c`; 1 in `felucca.c` and the emulator): with it the
+   **The SLICER is dropped** (`FELUCCA_SLICER 0` in `desert-island.c`; 1 in `felucca.c` and the emulator): with it the
    POOL overflowed by 4104 B (its `sl_buf` is 32 KiB). `slicer.c` keeps its names as no-op stubs, and `perform.c`'s
-   buffer effects (which borrow `sl_buf`) are off: `perf_press` returns at once (nothing in ChoralRoot sets
-   `kb_mask` anyway). CPU: see Performance below (`tests/target_budget.txt` now holds ChoralRoot's ISR).
+   buffer effects (which borrow `sl_buf`) are off: `perf_press` returns at once (nothing in Desert Island sets
+   `kb_mask` anyway). CPU: see Performance below (`tests/target_budget.txt` now holds Desert Island's ISR).
 5. **All-synth, the dead weight out** (2026-10-07): see "All-synth" below.
 
 ## Performance (2026-10-06: pops and glitches)
@@ -1077,7 +1077,7 @@ changed 60 x 8 tiles from a second buffer while the next strip is drawn: (e) 6.7
 detent on the FILTER screen 6.5 M host instructions a frame for 10 frames -> 3.3-3.5 M once (1 frame of lag).
 
 Per sound (6-note chord held, FX on / off, device estimate of the ISR): 12-20 % average, 23-46 % worst block, the FX
-buses +1 % (no buffer of theirs saturates). ChoralRoot's own ISR work (`cr_audio_block`: the queue, MIDI in, the
+buses +1 % (no buffer of theirs saturates). Desert Island's own ISR work (`cr_audio_block`: the queue, MIDI in, the
 engine's and the looper's ticks, the click, the clock) is ~1.4 % over Felucca's idle mix (silent: 7 % against
 Felucca's 5.4 %); nothing there is worth moving to the UI frame. The host says the ISR has 2x headroom; the device's
 `cpu` readout is the proof (XIP cache misses, the nested TIMER5 and USB audio are not in the host figure; perf.sh's
@@ -1090,7 +1090,7 @@ put it in a state to fully test on device performance". `python3 tools/perf_unit
 [--seconds 20] [--notes 8] [--record]` does that over USB alone: 76 SELECT puts the sounds on the parts, an 8-note
 chord (C3 E3 G3 B3 D4 F#4 A4 C5) goes in on the Perform channel and a bass note on the Bass channel, moved up a
 semitone every 2 s so voices are stolen as in playing, and 73 DEBUG / 78 PEAK are read before (the read clears the
-worst cases) and after. `--record` runs ffmpeg on "ChoralRoot In" through the scenario. The parts are put back on
+worst cases) and after. `--record` runs ffmpeg on "Desert Island In" through the scenario. The parts are put back on
 the power-on sounds at the end. **These are the unit's numbers, not the emulator's.** Worst halves (us of 2902) over
 20 s, Dual Core On (the bass on core 1: its `part1` is not in `block`), the 0.22 build of f71bbb5 plus the shed
 counter; `shed` is the voices the overload shed dropped (cumulative over the runs: the difference is the run's):
@@ -1198,7 +1198,7 @@ and 329 / 396 recording, the two recording rows late 1 / 40 and shed +10 / +40.
 
 **TIMER5** (`main.c fm1_timer5_irq`, `hal/fm1_input.h fm1_input_tick` inlined into it).
 
-- **What a tick runs, from the listing** (`build/choralroot.dis`; a tick nested in the render, a column with no
+- **What a tick runs, from the listing** (`build/desert-island.dis`; a tick nested in the render, a column with no
   LED pulse, the keys idle, not a frame's end): about 560 lines. The ISR wrapper 7 (`fm1_isr.S`: the pushes, the
   call, the pops, csync, rti); the entry, the gap statistics, the lines dark and the rows' read 112; the 595 shift
   (`fm1__sr_bits`: 11 lines a bit, 16 bits) 181; the latch, the LED lines and the column's bookkeeping 35; the four
@@ -1258,7 +1258,7 @@ for this: a measurement and a reading.
    bass reaches ~2x the limiter's threshold on ANALOG / WHEEL / PHASE sounds: limited 77-96 % of the time (FX on:
    +12 points), and the 4-sample attack re-attacking on each new peak of the beating chord modulated the gain at audio
    rate: -48 to -50 dB of sidebands above 1 kHz (FM6 sounds, quieter: limited 5-22 %, -56 to -60 dB, which is why
-   they crackled less). ChoralRoot's branch holds the peak at once and eases the gain down over ~1.5 ms: -56 to -58 dB
+   they crackled less). Desert Island's branch holds the peak at once and eases the gain down over ~1.5 ms: -56 to -58 dB
    (ANALOG / WHEEL), -64 to -68 dB (FM6), the same loudness; Felucca's branch is unchanged (golden renders identical).
    Then the parts' default levels were trimmed (Defaults above: the chord -6 dB, the bass -3 dB). The share of the
    held chord's samples under the limiter's gain (`lim_g` < 1, 0.3-5.9 s of scenario (a) with each sound), before ->
@@ -1277,7 +1277,7 @@ for this: a measurement and a reading.
    (`vsq`, 0.7-1.5 ms later; a note-off meanwhile drops it; a voice not rendered yet is still reused at once). The
    envelope after a change is 0.2-1.7 dB closer to a render with no stealing at all; a sampled engine (PIANO)
    retriggering a sounding note fades it the same way instead of restarting its sample at full level (its click at
-   the Dmaj -> Dmaj7 re-press is gone; since the all-synth cut no ChoralRoot engine is sampled, the path stays for
+   the Dmaj -> Dmaj7 re-press is gone; since the all-synth cut no Desert Island engine is sampled, the path stays for
    Felucca's). Felucca's behaviour (flag 0) is unchanged.
 4. **The delay's read tap jumped on a tempo change** (`fx.c` `DLY_XF`, under `fx_smooth`: Felucca's buses stay bit-exact): every SELECT detent (and every MIDI-clock tempo
    update) clicked while the delay rang. A new delay time now crossfades over 11.6 ms.
@@ -1295,7 +1295,7 @@ Everything here leaves the output sample for sample as it was: `tests/regress.c`
 WAVs (the same SHA-256 before and after: `test_cr.sh`, `test_persist.sh`, `perf.sh` with and without Dual Core) and a
 side-by-side build of the two trees hashing the whole mix (every engine's presets on both parts, the sends on and
 off and ramping, FX off, pan, LOWCUT off / on / BASS+, both limiters, a bend, TUNE, engine changes under notes; with
-ChoralRoot In recording on and off, its six channels hashed too). The figures are counted in `build/choralroot.dis`
+Desert Island In recording on and off, its six channels hashed too). The figures are counted in `build/desert-island.dis`
 (instructions on the usual path, over the unit's 205 a microsecond; jump-table bytes are not instructions); the
 emulator's estimate is not a device figure.
 
@@ -1308,7 +1308,7 @@ emulator's estimate is not a device figure.
 | the master (`master_block`) | ~120 -> 97 a sample (LOWCUT off; BASS+ ~249 -> 223) | -14.4 us |
 | the mix of a part without sends (`mix_loop`) | ~42 -> 21 a sample | -13.1 us a part; with sends 61 -> 64, +1.9 us |
 
-- **Parts 2 and 3.** ChoralRoot's units play the chord and the bass part: `cr_out.c`'s `midi_event` and the
+- **Parts 2 and 3.** Desert Island's units play the chord and the bass part: `cr_out.c`'s `midi_event` and the
   engine's routes are parts 0 / 1, and a part above `ENG_STATE_NPART` has no engine state. `mix_block` still ran
   the matrix, `track_render_x` (its divides, two cleared buffers, a scan of 16 voices) and `mix_part_out` for them.
   They now do `mix_part_idle`: the LFO's tick and the SLICER's step clock (a stub in the unit). The tick stays
@@ -1322,7 +1322,7 @@ emulator's estimate is not a device figure.
   the SLICER), its knobs, solo and kill from `ui_layer.c` and `ui_input.c` (`perf_mask`, `kb_mask`, `perf_k`,
   `perf_solo`, `perf_kill`): none of them is in a `FELUCCA_SEQ 0` unit and no `cr_*.c` names one. So `perf_begin`
   took its idle path every block and returned 0, `pf.mute` stayed 0. `FELUCCA_PERFORM` (`fx.c`, default 1; 0 in
-  `choralroot.c` and the emulator; an `#error` with `FELUCCA_SEQ 1`) compiles the layer and its four call sites in.
+  `desert-island.c` and the emulator; an `#error` with `FELUCCA_SEQ 1`) compiles the layer and its four call sites in.
   Felucca's suite and `tests/perform_test.c` keep it; `tests/target_budget.py` holds its five functions as optional.
 - **The master.** `master_out` was a call a sample that loaded and stored the DC blocker's, the low cut's and the
   limiter's states and read `fx_lowcut` three times. `master_block` runs the block in place on the output's frames
@@ -1335,7 +1335,7 @@ emulator's estimate is not a device figure.
   with the test in it (it did, before they were apart).
 - **RAM and POOL.** The splash (`cr_shim.c cr_splash`) and SAFE MODE's erase screen (`cr_ui.c cu_flash_erase`) each
   had a static `cr_screen_t` (2436 B); both build on `cu_scr`, the pool's frame the UI clears every time: RAM
-  -4880 B. `gfx.c`'s canvas is `CV_ROWS` rows (124: Felucca's graph strip); `choralroot.c` and the emulator set 120,
+  -4880 B. `gfx.c`'s canvas is `CV_ROWS` rows (124: Felucca's graph strip); `desert-island.c` and the emulator set 120,
   `cr_draw.c`'s strip and its two DMA buffers (its `_Static_assert`): POOL -1920 B. CZ-1's definitions took 824 B of
   it.
 - **The link.** The app is linked with `--gc-sections` as the loader and the stub are (`tools/build.py`; `app.ld`

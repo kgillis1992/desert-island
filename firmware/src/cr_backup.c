@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: backup and restore over USB-MIDI SysEx (web/EDITOR_PROTOCOL.md, "ChoralRoot: backup and
+/* Desert Island FM-1: backup and restore over USB-MIDI SysEx (web/EDITOR_PROTOCOL.md, "Desert Island: backup and
  * restore"). The subset of Felucca's protocol (editor.c / editor_backup.c, dropped with Felucca's UI) that the
- * installer page (web/fm1backup.js) and tools/fm1_install.py use, on ChoralRoot's objects:
+ * installer page (web/fm1backup.js) and tools/fm1_install.py use, on Desert Island's objects:
  *
- *   1 INFO      "ChoralRoot <version>", no editor (0 engines), tags 42 01 03 (backup read + restore) and 43 01 02, then
+ *   1 INFO      "Desert Island <version>", no editor (0 engines), tags 42 01 03 (backup read + restore) and 43 01 02, then
  *               (3y66) 49 08 and the unit's ID, 8 hex digits in ASCII (cr_ui.c cr_unit_id; no tag when none is known)
  *   65 LIST     1, rc, count, per object: id, size u32, crc u32 (CRC-32 zlib of the bytes GET returns)
  *   66 GET      id, offset u32, count (<= 256) -> id, rc, offset u32, count, pack7 data
@@ -21,7 +21,7 @@
  *               clears them; docs/FX.md)
  * (not backup commands, 73..78: they share the transport; each has its own comment below.)
  *
- * Objects (Felucca's ids where Felucca has them: 1, 8; 14..23, 40..62 are ChoralRoot's):
+ * Objects (Felucca's ids where Felucca has them: 1, 8; 14..23, 40..62 are Desert Island's):
  *   1 settings (persist_t PER5: Felucca's fields + cr_settings_t; a PUT takes PER1..PER5, settings_persist.c migrates)
  *   8 the FM6 patch bank (fm6_bank.c: Melodee's 32-voice layout; Felucca 1.0's 27 and Melodee's earlier bank restore
  *   too, converted at the next boot as at power-on), 14..21 the CZ-1 banks A..H (cz_bank.c: one object a bank, as
@@ -29,7 +29,7 @@
  *   favourites (cr_favs.c, 0.22: the marks on sounds; an older firmware has no id 23: it does not list it and answers a
  *   PUT begin of it rc 1, which the clients report as skipped), 40..49 loop slots 1..10 (cr_ui.c's flash records,
  *   docs/LOOPER.md), 50..62 the sound pool's banks (below). 0.21's sound objects 6, 7, 9..13 and 22 are refused (below).
- *   No sample objects: ChoralRoot has no SAMPLE engine; Felucca's 32..34 and SMP_BEGIN .. SMP_ERASE (11..14) are not
+ *   No sample objects: Desert Island has no SAMPLE engine; Felucca's 32..34 and SMP_BEGIN .. SMP_ERASE (11..14) are not
  *   answered, so the installer page reports a Felucca archive's samples (and a ChoralRoot 0.1 archive's 32 / 33)
  *   skipped.
  *
@@ -44,11 +44,11 @@
  * (cr_ui.c: no settings save until the restart, so the UI's older state cannot overwrite it).
  *
  * Scratch: the replies and GET's data use storage.c's st_buf between storage calls (no RAM of its own but the
- * session state below). Device unit (choralroot.c) and the emulator / host test (tools/emu/emu_firmware.h,
+ * session state below). Device unit (desert-island.c) and the emulator / host test (tools/emu/emu_firmware.h,
  * tests/cr_backup_test.c): CRB_SEND / CRB_REBOOT are the transport hooks; the device's ed_service (main.c) is here. */
 #if FELUCCA_FLASH
 #if !FELUCCA_VA || !FELUCCA_CZ || !FELUCCA_QUAD || !UP_POOL || !CR_HAVE_SETTINGS
-#error "cr_backup.c: ChoralRoot's objects (the sound pool, the CZ-1 banks, the settings record) are the backup"
+#error "cr_backup.c: Desert Island's objects (the sound pool, the CZ-1 banks, the settings record) are the backup"
 #endif
 #define CRB_HDR0 0x7Du
 #define CRB_HDR1 0x46u
@@ -107,7 +107,7 @@ static uint8_t crb_favram[CRF_PACK_MAX];             /* .. their packed bytes at
 #define CRB_DATA (st_buf + 2048u)                    /* .. and GET's flash data */
 static uint32_t crb_n;
 #if BOARD_SMK37
-#define CRB_VER_MAX 40u                              /* INFO's version: SMK-37 test builds' are longer (ChoralRoot
+#define CRB_VER_MAX 40u                              /* INFO's version: SMK-37 test builds' are longer (Desert Island
                                                       * 0.24-beta2-smk37 1-core: 34) */
 #else
 #define CRB_VER_MAX 32u
@@ -439,13 +439,13 @@ static uint32_t crb_commit(void)
     uint32_t id = crb.id, len = crb.len;
     if (crb.pos != len || st_crc32(raw, len) != crb.crc)
         return 2;
-    if (id == 1u) {                                  /* settings: Felucca's fields migrated, ChoralRoot's block checked */
+    if (id == 1u) {                                  /* settings: Felucca's fields migrated, Desert Island's block checked */
         persist_t *p = (persist_t *)raw;
         const panel_t *pn = (const panel_t *)(raw + (len == 8u + sizeof(panel_t) ? 8u : 16u));
         if (!crb_panel_ok(pn) || !settings_import(p, (int)len))
             return 2;
         cr_settings_import(&p->cr, &p->cr, sizeof p->cr);   /* (a PER1..4 record: a zeroed block -> the defaults) */
-        p->lowcut = 0;                               /* Felucca's SPEAKER setting: not ChoralRoot's to run (0.19,
+        p->lowcut = 0;                               /* Felucca's SPEAKER setting: not Desert Island's to run (0.19,
                                                       * cr_settings.c cr_settings_boot): a restored object stores 0 */
         settings.lowcut = 0;
         if (st_save(OBJ_SETTINGS, p, sizeof *p))
@@ -856,7 +856,7 @@ static void crb_peak(void)
                                                       * it, 2 a hang, 3 gave up; 0 none): 73 DEBUG is full */
     /* the last crash's record (hal/fm1_irq.h fm1_crash, .noinit: what the crash screen showed for 4 s, kept until a
      * power-off; count 0: none since) and this boot's reset reason and the breadcrumb the last reset left
-     * (cr_bootguard.h): what a reporter cannot read off the screen in time (ChoralRoot#9) */
+     * (cr_bootguard.h): what a reporter cannot read off the screen in time (Desert Island#9) */
     v[k++] = crashed ? fm1_crash.count : 0u;
     v[k++] = crashed ? fm1_crash.vec : 0u;
     v[k++] = crashed ? fm1_crash.pc : 0u;
@@ -880,7 +880,7 @@ static void crb_peak(void)
 }
 
 /* ------------------------------------------------------------------- USB --- */
-/* 79 USB (read-only; 0.19: 73 DEBUG is full) -> version 1, count, count x u32: ChoralRoot In's rate and what 48 kHz
+/* 79 USB (read-only; 0.19: 73 DEBUG is full) -> version 1, count, count x u32: Desert Island In's rate and what 48 kHz
  * adds to 73's counters, named in this order by tools/fm1_install.py --debug (DEBUG_USB) and read by
  * tools/uac_check.py; reading clears nothing and values are only ever appended. The rate in force (44100 / 48000) and
  * the last whole open's (0 before one: what ua_frames_last_open counts frames of), SET_CURs seen and those that
@@ -1141,7 +1141,7 @@ static int crb_handle(const uint8_t *f, uint32_t n)
         crb_b(3);                                    /* backup read + restore */
         crb_b(0x43);
         crb_b(1);
-        crb_b(3);                                    /* ChoralRoot backup v3 (0.22): the pool's ids 50..62 (v2: ids 9,
+        crb_b(3);                                    /* Desert Island backup v3 (0.22): the pool's ids 50..62 (v2: ids 9,
                                                       * 40..49, RESTART; no samples). (0.22 .. 0.29 also had 80 IMPORT and
                                                       * took 0.21's sound objects; no host reads this number) */
         if (cr_unit_id[0]) {                         /* 49 08: the unit's ID, 8 hex digits in ASCII (3y66, cr_ui.c
@@ -1199,7 +1199,7 @@ static int crb_handle(const uint8_t *f, uint32_t n)
         crb_peak();
         break;
 #if FELUCCA_UAC
-    case CRB_USB:                                    /* (ChoralRoot In's rate and its 48 kHz counters) */
+    case CRB_USB:                                    /* (Desert Island In's rate and its 48 kHz counters) */
         if (na)
             return 0;
         crb_usb();

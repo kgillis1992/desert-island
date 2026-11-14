@@ -1,4 +1,4 @@
-# ChoralRoot: MIDI start / continue / stop in drive the loop as the LOOP (PLAY) button does, with Options > MIDI Clock
+# Desert Island: MIDI start / continue / stop in drive the loop as the LOOP (PLAY) button does, with Options > MIDI Clock
 # In and (3y253) Out; Off ignores them. A 1-bar Free loop (as cr_loop_free), LOOP stops it, then In: FC / FA / FC /
 # FB / FA-while-playing / FC; Out: FA / FC / FB / FC (none sent back out), then LOOP twice (sent: FA, FC); Off: FA.
 keys classic                  # (0.25.1: FM-1 is the default; this script was written for the Classic chord keys)

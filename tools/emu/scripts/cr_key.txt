@@ -1,4 +1,4 @@
-# ChoralRoot: tap KEY (X = printed SEL): Key Mode on, its LED, "Key: C" on the top line; D4 alone -> Dm (C major);
+# Desert Island: tap KEY (X = printed SEL): Key Mode on, its LED, "Key: C" on the top line; D4 alone -> Dm (C major);
 # hold KEY: the select-key screen, locked open after release; a root (E4) in it: the tonic; OCT- closes it
 wait 300
 btn SEL 80

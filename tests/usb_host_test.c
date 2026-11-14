@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Kerem Kilic (Ellic Studio)
  * Retains the USB host SIE/bus fixture contributed by recursivefieldinstruments (2026).
- * Adapted for ChoralRoot (HISTORY 3y260): Melodee 3fe570d's tests/usb_host_test.c against ChoralRoot's usb.c. */
+ * Adapted for Desert Island (HISTORY 3y260): Melodee 3fe570d's tests/usb_host_test.c against Desert Island's usb.c. */
 /* USB MIDI host (firmware/src/usb_host.c, usb_host_desc.h): the production code against a model of the SIE and of
  * what hangs on the cable. The model answers EP0 requests the way a keyboard, a hub and a mass-storage stick do,
  * so this tests the enumeration order, the hub handling, the packet filter and the fault paths. It does not test
  * the controller: the register sequences come from the AC79 SDK's USB0 host code and need a bench.
- * ChoralRoot: usb.c with CR_USB_HOST 1 (choralroot.c's), FELUCCA_UAC 1. Host OUT drains ChoralRoot's one MIDI out ring
+ * Desert Island: usb.c with CR_USB_HOST 1 (desert-island.c's), FELUCCA_UAC 1. Host OUT drains Desert Island's one MIDI out ring
  * (midi_out_q: notes, clock and transport leave in the order they were queued; Melodee keeps the clock in a ring of
  * its own, ahead of the notes); a session that ends (unplug, fault, USB Host Off) raises usb_midi_lost, which the
  * audio interrupt takes (cr_out.c cr_mlost, 3y261): every note MIDI holds released, the FM-1's own keys kept.
@@ -336,14 +336,14 @@ static void fm1_delay_ms(uint32_t ms) { (void)ms; }
 #ifndef FELUCCA_OTA
 #define FELUCCA_OTA 0                                   /* (run_tests.sh also builds it 1: SysEx out) */
 #endif
-#define CR_USB_HOST 1                                   /* choralroot.c's */
+#define CR_USB_HOST 1                                   /* desert-island.c's */
 #include "../firmware/src/usb.c"
 #if FELUCCA_OTA
 static uint32_t ota_now_ms(void) { return fm1_ms; }   /* ota.c's (ota_wire_send's wait: never called here) */
 static void ota_idle(void) {}
 #endif
 
-/* ChoralRoot's MIDI out is midi_out_event (the audio ISR; it says nothing back): queued = the ring took it */
+/* Desert Island's MIDI out is midi_out_event (the audio ISR; it says nothing back): queued = the ring took it */
 static int midi_track_emit(uint32_t pkt)
 {
     uint32_t w = mo_w;
@@ -751,7 +751,7 @@ static void test_host_output(int via_hub)
     assert(midi_track_emit(0x003c8008u)); assert(midi_track_emit(0x000040bbu));
     usb_poll(); assert(ep_cnt[1] == 8 && mo_w - mo_r == 2);
     ack_tx(); usb_poll(); assert(wire[MQ] == 0x003c8008u && wire[MQ+1] == 0x000040bbu);
-    /* Clock and transport share ChoralRoot's one ring: they leave in the order queued, keeping slots until ACK. */
+    /* Clock and transport share Desert Island's one ring: they leave in the order queued, keeping slots until ACK. */
     uint32_t sent = wire_n, pulse = 0xFu | 0xF8u << 8, start = 0xFu | 0xFAu << 8;
     assert(midi_track_emit(0x003d8008u));
     midi_sync_emit(0xF8u); midi_sync_emit(0xFAu);

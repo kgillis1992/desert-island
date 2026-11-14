@@ -1,7 +1,7 @@
-# ChoralRoot FM-1 screens (`cr_screen.h`, `cr_draw.c`, `cr_gfx.c`)
+# Desert Island FM-1 screens (`cr_screen.h`, `cr_draw.c`, `cr_gfx.c`)
 
-The renderer of the 24 approved mock-ups (`design/choralroot-fm1-screens.png`, drawn by the designer's
-`renderScreen` in `../ChoralRootFM1Designer/index.html` from `design/choralroot-fm1-mockups.json`) on Felucca's
+The renderer of the 24 approved mock-ups (`design/desert-island-fm1-screens.png`, drawn by the designer's
+`renderScreen` in `../ChoralRootFM1Designer/index.html` from `design/desert-island-fm1-mockups.json`) on Felucca's
 graphics layer (`gfx.c`). `tests/run_cr_draw.sh` renders every state on the host and lints the layout.
 
 ```
@@ -21,7 +21,7 @@ ARP GEEK TEXT BIG SCOPE EDIT8 STACK KNOBROW LOOPMENU`), the top line (`header`, 
 `ring_rec`, `ring_col`), the corner dial (`dial_on`, `dial` Q8, `dial_pulse`, `dial_mode` CR_DIAL_*, `dial_dot`), `message`/`message_col`, and the panel fields of every kind (fixed char arrays; the chord
 name as `cr_name_t {root, quality, sup, col_root, col_quality, col_sup}`; up to 8 notes `{t, col, mark}`; a picker
 window of 8 items with `n_items`, `item0`, `sel`; 4 params columns; 27 keys as a `lit` bitmask + `lit_col[]` +
-`key_label[]`). Colours are `cr_col_t`: ChoralRoot's seven + black (fixed RGB565 in `cr_draw.c`, not per palette:
+`key_label[]`). Colours are `cr_col_t`: Desert Island's seven + black (fixed RGB565 in `cr_draw.c`, not per palette:
 white 246,243,234, red 224,58,47, blue 43,80,200, yellow 242,183,5, orange 240,122,26, green 47,179,122, grey
 110,110,118, black 0,0,0) and the palette tokens (BG SURF TEXT THEME ACCENT MID DIM LINE REC); `CR_COL_NONE` takes
 the designer's default for that field. Fractions are Q8 (`CR_ONE` = 256).
@@ -104,7 +104,7 @@ red `cr_disc` r 3 at the centre, for `dial_dot`. The header's `right` text moves
 else moves (the panel keeps its height, pickers their marks and footers). Rows 2..22, so strip 0 only: a moving
 dial redraws one strip (`perf.sh` c, a 1-bar loop at 200 BPM under the arp: 2.70 ms a UI frame on the device
 scale, 2.95 ms with the ring it replaced). Fixtures: `tests/gen_cr_screens.py` reads the designer's `loop` dial (`rec`
-armed / rec / od, `dot`); states 63–67 are design/choralroot-fm1-loop-mockups.json's 7, 9a–9c, 10 (`LOOP_PICK`), and
+armed / rec / od, `dot`); states 63–67 are design/desert-island-fm1-loop-mockups.json's 7, 9a–9c, 10 (`LOOP_PICK`), and
 the main sheet's 10 / 11 (drawn with the ring there) carry the dial (`MAIN_DIAL`); `tests/cr_draw_test.c` checks the
 looks (`loop_dial_armed / rec / od`) and lints texts on the dial.
 
@@ -119,7 +119,7 @@ Bold type (the mock-ups' 600/700/800) is **Inter Tight 700**, regular (500) is F
 | `AF_M` 15 px / 500, `AF_S` 12 px / 400 (existing) | regular text 13–15 px (M, native), 12 px (S, native), < 12 px (S resampled) | 0 |
 
 Total new flash for fonts: **30 371 B** (generated as `build/gen/cr_fonts.h` by `tools/gen_aa_font.py --preset
-choralroot`, run by `tools/build.py generate()`). Figures are proportional (as the mock-ups' "13", "120").
+desert-island`, run by `tools/build.py generate()`). Figures are proportional (as the mock-ups' "13", "120").
 
 **Why option (a)**, resampling two big faces, not (b) a 52 px face pixel-doubled: the 52 px chord-charset face is
 6 510 B, so (b) saves ~7.8 KB, but a 2× pixel-doubled glyph has 2 × 2 px steps and a two-pixel-wide anti-aliasing
@@ -153,7 +153,7 @@ all in / out without the samples' angles. Both are pixel for pixel the exhaustiv
 Added to `tools/gen_ui_palettes.py` as the ninth palette: bg 0,0,0 (10,10,12 through 0.25.1: the backlight showed it
 as a dark grey; 3y185), surf 28,28,32, text 246,243,234, accent 242,183,5 as asked; **theme 248,96,48 instead of
 224,58,47**: the red fails the generator's WCAG checks ink/sel (3.44 < 4.5: background-coloured text on a selection
-row) and theme/surf (4.05 < 4.5), and 248,96,48 is the nearest colour that passes all of them. ChoralRoot's screens
+row) and theme/surf (4.05 < 4.5), and 248,96,48 is the nearest colour that passes all of them. Desert Island's screens
 never use the THEME token for red — they use the named red, exact — so the mock-ups are unaffected; THEME serves
 Felucca's own pages when MOD is picked. `tests/theme_test.c` and `tests/ui_test.c` now expect nine palettes (MOD
 last; saved palette ids unchanged).
@@ -180,7 +180,7 @@ last; saved palette ids unchanged).
   blits only the strips whose pixels changed. States 25-29 of `tests/gen_cr_screens.py` (`DEVICE_STATES`, not in the
   designer's JSON): the scope sounding and silent, three calibration steps (`CR_K_BIG` 40 px, the ring as progress).
 - **`CR_K_EDIT8`, `CR_K_STACK`: the sound editor** (`cr_edit.c` fills them; FORMAT.md "Sound editor panels",
-  design/choralroot-fm1-sound-editor-mockups.json; states 30-38 of `tests/gen_cr_screens.py` are that file's states
+  design/desert-island-fm1-sound-editor-mockups.json; states 30-38 of `tests/gen_cr_screens.py` are that file's states
   1 3 4 6 8 9 11 15 16, the FILTER state mapped onto the device's column order CUT RES FTYPE FENV / KTRK - SPREAD
   DRIVE and the MIX ones given the battery; 39-42 device-only: the mixer, the OSC modes (MORPH / NOISE / TRI glyphs)
   and the FILTER morphing at FTYPE 16). Full screen (`header` 0): the title line (`title` in `title_col`, `page` right), then edit8:
@@ -202,7 +202,7 @@ last; saved palette ids unchanged).
   their strips (`cr_ed_strips`); a cutoff detent: <= 4 M host instructions, measured by tools/emu/test_cr.sh
   (`cr_editor_lag.txt`, `EMU_UI_LOG=0`). The old params page (`CR_K_PARAMS`) is retired.
 - **`CR_K_LOOPMENU`: the looper's PLAY menu** (FORMAT.md "The looper's PLAY menu", docs/LOOPER-MODES.md; the approved
-  sheet design/choralroot-fm1-looper-screens.png, all 12 states). Under the ordinary top line ("Loop 3" red, the right
+  sheet design/desert-island-fm1-looper-screens.png, all 12 states). Under the ordinary top line ("Loop 3" red, the right
   text, the corner dial), in rows: the **slot strip** 28–54 (ten cells over x 6–234, bottom row 50, 3 px apart:
   `lm_used` bit k filled grey with the number in the background colour, an empty one a 1.5 px grey outline with a dim
   number; `lm_slot` red (filled, or a 2 px outline when empty), 5 px taller, its number 13 px; `lm_jump` (target + 1):
@@ -242,9 +242,9 @@ last; saved palette ids unchanged).
   `rt_drop` lands. **Cache**: nothing hashed apart, a change composes the six strips (the tiles still blit only what
   changed). Draw test states: Chain, Chain with Delay held mid-move, Parallel, Parallel with the Filter first,
   FX off.
-- **`CR_K_KNOBROW`: a layer screen** (FORMAT.md `knobrow`; design/choralroot-fm1-fx-mockups.json, the user-approved
-  sheet design/choralroot-fm1-fx-screens.png; `cr_ui.c` fills it for every layer: `cu_fx_cells`, `cu_perf_cells`, `cu_bass_cells`, `cu_key_cells`,
-  `cu_loop_cells`, METRO's Click inline, the hot cell `cu_hot_row`; design/choralroot-fm1-layers-mockups.json states
+- **`CR_K_KNOBROW`: a layer screen** (FORMAT.md `knobrow`; design/desert-island-fm1-fx-mockups.json, the user-approved
+  sheet design/desert-island-fm1-fx-screens.png; `cr_ui.c` fills it for every layer: `cu_fx_cells`, `cu_perf_cells`, `cu_bass_cells`, `cu_key_cells`,
+  `cu_loop_cells`, METRO's Click inline, the hot cell `cu_hot_row`; design/desert-island-fm1-layers-mockups.json states
   1, 3, 6, 7 for KEY, LOOP and METRO). `kr_band` 1 (KEY): the band is `cr_keyboard`'s strip (224 px, <= 56 px tall,
   centred under `label`; `lit` / `lit_col` / `key_label` as `CR_K_KEYBOARD`) instead of the picker. `CR_CF_DIM`: the
   cell all in the grey (LOOP's Sync while playing: it cannot change), never hot. The panel's lowest 72 px are one
@@ -272,8 +272,8 @@ last; saved palette ids unchanged).
   of echoes, the lower one's spacing 1 .. 1/2 of the upper one's (pct2); sync a clock face or two beamed notes; ping two
   walls and four repeats, on both or alternating. tests/cr_draw_test.c checks each one's ink stays in its box and
   changes with pct.
-- **QUAD's primitives** (docs/QUAD.md; design/choralroot-fm1-quad-mockups.json, the user-approved sheet
-  design/choralroot-fm1-quad-screens.png; the designer's drawWide `algo` / `ade2` / the filter's `bw`, drawPicto `harm`
+- **QUAD's primitives** (docs/QUAD.md; design/desert-island-fm1-quad-mockups.json, the user-approved sheet
+  design/desert-island-fm1-quad-screens.png; the designer's drawWide `algo` / `ade2` / the filter's `bw`, drawPicto `harm`
   `detune` `lfowave`, cellRow's `big`, `ratio`, `span`, the bipolar knob). States 68–76 of `tests/gen_cr_screens.py`
   are that file's states 1–8 and 10 (ENV 3's three cells) (`QUAD_PICK`); `tests/cr_draw_test.c` renders all eight
   algorithms besides (`algo_1` .. `algo_8`, linted).
@@ -345,11 +345,11 @@ state settled (anim cleared, `anim_ms` 0) and mid-animation (80 ms), writes `bui
 `build/cr_screens/sheet.png` (the designer's sheet layout, 2× nearest) and `build/cr_screens/compare.png` (mock-up |
 device | mid-animation per state). Lint (gfx.c `GFX_HOOK_TEXT`, boxes in screen rows, de-duplicated across strips):
 no text off the screen, no two texts overlapping, no text on the ring's band. Checks: glyphs fit the buffer, the CRX
-charset, the cache (0 / 1 / 6 strips), animations pure and settling. States 45–53 are design/choralroot-fm1-fx-mockups.json's 2 3 4 5 5b (knob rows), 6 7 (the
+charset, the cache (0 / 1 / 6 strips), animations pure and settling. States 45–53 are design/desert-island-fm1-fx-mockups.json's 2 3 4 5 5b (knob rows), 6 7 (the
 glyph studies, edit8) and 10 11 (the perform and bass layers); states 54–57 the layers sheet's 1 3 (KEY, the keyboard band), 6 (LOOP, no
 ring), 7 (METRO); states 58–62 the preset sheet's 1 2 3 5 6; states 63–71 QUAD's 1–8, 10 (compare.png cuts them from
-design/choralroot-fm1-quad-screens.png); states 77–88 the looper sheet's 1–12 (`CR_K_LOOPMENU`, cut from
-design/choralroot-fm1-looper-screens.png); state 16 is the main sheet's fx layer, a knob row. The loop menu's checks: the
+design/desert-island-fm1-quad-screens.png); states 77–88 the looper sheet's 1–12 (`CR_K_LOOPMENU`, cut from
+design/desert-island-fm1-looper-screens.png); state 16 is the main sheet's fx layer, a knob row. The loop menu's checks: the
 selected slot red and taller (an empty one an outline), the playhead's column and its move composing the timeline's
 strips only, a struck mark in Replace's span, the step cursor's blink composing one strip (partial = full draws). The pictograms and the knob row's hot
 block and strips are checked too. Report: `build/cr_screens/report.txt`.

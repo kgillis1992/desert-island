@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # After Melodee's tools/core1_fault_test.py (PR 21 "fix(dual-core): raise the core supply and survive CPU1 misreads,
-# faults and stalls", Kerem Kilic / Melodee, GPL-3.0), adapted to ChoralRoot's SysEx command 75 CORE1_TEST.
-"""Inject core 1 failures into a CR_CORE1_TEST=1 build of ChoralRoot and check the FM-1 carries on (docs/DUALCORE.md).
+# faults and stalls", Kerem Kilic / Melodee, GPL-3.0), adapted to Desert Island's SysEx command 75 CORE1_TEST.
+"""Inject core 1 failures into a CR_CORE1_TEST=1 build of Desert Island and check the FM-1 carries on (docs/DUALCORE.md).
 
 Run on the device by hand (never part of the automated tests), with Options > Dual Core On:
   misread  core 1 reads its sequence as +0x00200000 for 1 ms: refused, counted, never run; the first time core 1

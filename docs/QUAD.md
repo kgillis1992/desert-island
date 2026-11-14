@@ -1,7 +1,7 @@
 # QUAD: a Digitone-style four-operator FM engine (plan, 2026-10-07)
 
 The user's ask: a new FM engine modelled on Elektron's Digitone. This is the plan and the screens. **Building since 2026-10-07** (the user approved the UI design): milestone 1 (the core) and the draw primitives, then the wiring (milestone 2, done 2026-10-08: "Status" at the end).
-Mock-ups: `design/choralroot-fm1-quad-screens.png` (`design/make_quad_mockups.py`). The name on the device is
+Mock-ups: `design/desert-island-fm1-quad-screens.png` (`design/make_quad_mockups.py`). The name on the device is
 **QUAD** (four operators; "Digitone" is Elektron's name and "DIGITAL" is Felucca's retired engine 1).
 
 ## Why it fits
@@ -110,7 +110,7 @@ list of (value index, value) edits over the init patch, as the VA's `VA_PRESET_E
    timing, the harmonic tables, no int32 wrap at full feedback, voices end, the blob round trip, every preset renders.
    `tests/regress.c` goldens and CPU baselines.
 2. **The platform**: `ENGINES[15]`, `ENGINE_ORDER` after FM6 (ANALOG, FM6, QUAD, VA, PHASE, CZ-1, ...), `FELUCCA_QUAD`
-   flag (1 in choralroot.c, the emulator, regress; 0 for Felucca), `eng_state` member, the patch store `quad_store.c`
+   flag (1 in desert-island.c, the emulator, regress; 0 for Felucca), `eng_state` member, the patch store `quad_store.c`
    beside `va_store.c` with its backup id, the installer tools' knowledge of it (docs/SOUNDS.md: patch kind `quad`).
 3. **The editor**: the deep pages, the `ALGO` band and the `ADE` band in `cr_draw.c`, the `harm` glyph, the engine
    in the picker, the pool (presets), the knob-row cells where the engine's parameters show up (the picker's KNOB 1).
@@ -260,7 +260,7 @@ The DRIVE is the sound's all the same (2026-10-12, the owner: "Digitone presets 
 with them and also always enable drive if this is greater than 0 on FM TONE and FX is off"): a factory preset's is the
 drive of its `FX()` row in `QUAD_PRESETS` (10 on WOBBLE, 0 on the other fifteen: our own values, there is no Digitone
 conversion in the table), a user sound's is its record's `P_DIST` field (`upreset.c`, where a save always wrote the
-part's drive), and ChoralRoot loads it, saves it and does not close it with FX off (`cr_ui.c cu_drive_load`,
+part's drive), and Desert Island loads it, saves it and does not close it with FX off (`cr_ui.c cu_drive_load`,
 [FX.md](FX.md) "FM TONE's Drive"). The 80-byte blob and the store are unchanged.
 
 **The patch and the blob** (`QUAD_BLOB` 80 bytes): `'Q'` (0x51), **version 3**, a byte per value (value - min), zeros
@@ -389,7 +389,7 @@ in the multimode SVF's place, always on (no "wide open: off"), the soft knee aft
 (kd v1) and HP (x - BP - LP) morphed by SHAPE (FILT 2 col 3): 0 = LP12 and 127 = HP12 to the LSB, 64 the band. EQ: a
 peaking bell from the SVF with its own damping k = QE_EQ_K[SHAPE] (Q 0.5 .. 10), y = x + G k v1 (G = QE_EQ_G[GAIN + 64],
 -18 .. +17.7 dB; GAIN FILT 2 col 4). A switch among the SVF types and MULTI / EQ keeps the integrators (no dip in
-ChoralRoot to hide a reset). **BWPOST** (FILT 2+ col 3, `BW RT` PRE / POST): the base-width poles after the filter
+Desert Island to hide a reset). **BWPOST** (FILT 2+ col 3, `BW RT` PRE / POST): the base-width poles after the filter
 (`quad_bw_post`) instead of before it (a pole switched in or out there steps, as FIZZ's). Tests: `cr_quad_test
 t_machines` (FIZZ's t_machines: MULTI 0 / 127 = LP12 / HP12 within 1 LSB, 64 the band; EQ at -60 -20 +25 +63 within
 0.3 dB of its table; BWPOST; every machine at full resonance with DRIVE 127 PRE: no overflow, the voice ends).
@@ -422,7 +422,7 @@ by the type, ENG_COL_RAW; each type saved and loaded, version 5 / 6: the same sa
 COMB- EQ five band pictures), `test_cr.sh cr_quad_fpick` (step 4: the cell stops at LP24; the picker into each machine,
 its cells MORPH / FEEDBACK LPF / GAIN Q, back to LP12 and TYPE).
 
-**COMB+ / COMB-** (3y208): y = x +- g lp(d[n - L]) through a 1024-sample line, L by FREQ (`QE_COMB_LEN`, ChoralRoot's
+**COMB+ / COMB-** (3y208): y = x +- g lp(d[n - L]) through a 1024-sample line, L by FREQ (`QE_COMB_LEN`, Desert Island's
 cutoff law: 43 Hz the lowest), g by RESO (0 .. 0.985), the feedback's low-pass by SHAPE; COMB- has the odd harmonics of
 f / 2. The lines are **lent**: 8 (`qe_comb`, 16 KB of POOL) for both parts' 16 voices; `quad_comb_lend` in `quad_block`
 gives a comb voice that sounds a free line and takes it back when the voice ends or leaves the combs (and frees a part's
@@ -456,7 +456,7 @@ The owner: "Ok, I've imported some syx, however they sound quite a bit better wi
 bringing in the engine updates?" and "Ok, lets let these presets change the FX send amounts when you load." Version 6
 keeps the 96 bytes: version 5's 87 bytes as they are, then five bytes, then zeros. `quad_patch` grows to 83 values
 (`QP_NP`; version 5's 73 are `QP_NP5`); the ten new ones are FIZZ's E1..E3 values (FMToneSeq `quad_voice.h`
-`QD_QP_AMOD ..`, the glide and the mod slots left out: ChoralRoot has its part glide and `mod.c`) and SENDS. Every
+`QD_QP_AMOD ..`, the glide and the mod slots left out: Desert Island has its part glide and `mod.c`) and SENDS. Every
 default is today's sound.
 
 | byte | bits 0..6 | bit 7 |
@@ -486,8 +486,8 @@ default is today's sound.
 
 The macros P_E4 HARM and P_E5 DTUNE hold the coarse part (`quad_mac_val`: a record's macro bytes, the editor
 protocol's v14, the matrix, motion and a CC are 7-bit; a macro move sets the coarse value with fine 0,
-`quad_mac_patch`). ChoralRoot has no HOME or main-view knob on the engine's macros (`engine_t.knob` is Felucca's HOME
-row, ui.c, not in ChoralRoot's build): a player turns HARM and DTUNE on the sound editor's SYN 1+ cells, the deep
+`quad_mac_patch`). Desert Island has no HOME or main-view knob on the engine's macros (`engine_t.knob` is Felucca's HOME
+row, ui.c, not in Desert Island's build): a player turns HARM and DTUNE on the sound editor's SYN 1+ cells, the deep
 values, two decimals (0.01 slow, the range / 20 quick, OPT whole numbers). The two decimals survive a save and a load
 because the patch blob is the authority (a user slot, a pool slot, the session: the blob's hundredths are loaded, the
 macro is derived from them, `quad_macros_out`); only a CC, the matrix, motion or the web editor's macro write moves
@@ -574,7 +574,7 @@ unit's listing the per-sample loop of a HARM + algorithm is 133 .. 155 instructi
 (97 .. 115), no HARM 81 .. 103 (83 .. 98; the eight together 748 for 749): the compiler spills differently across the
 one function, so algorithm 5's no-HARM loop (METAL) grew 96 -> 103 (six more stack accesses) while the others moved
 -3 .. +2.
-**For the wiring (milestone 2).** core.h: `FELUCCA_QUAD` (0 by default, 1 in choralroot.c, the emulator,
+**For the wiring (milestone 2).** core.h: `FELUCCA_QUAD` (0 by default, 1 in desert-island.c, the emulator,
 tests/regress.c), `NENGINES += FELUCCA_QUAD`, `ENGI_QUAD` = 15 (after CZ-1, 14; eng_quad.c defaults it to 15u when core.h
 does not define it). engines.c: `#include "eng_quad.c"` (it includes `quad_tables.h`), `ENGINES[15] = &ENG_QUAD`,
 `ENGINE_ORDER` ANALOG, FM6, QUAD, VA ..; no `eng_state` member (QUAD's state is its own pool arrays: `quad_patch` 2 x 72
@@ -752,7 +752,7 @@ struck a second apart, the chords' top notes alone (one voice, so no limiter).
   drive), still in the range of the VA's basses; SQUARE LEAD was the loudest FM TONE sound and still is.
 - **Before the drive, not after it.** The Digitone's order is FM -> overdrive -> base-width -> multimode -> amp
   (the manual, OS 1.44: Appendix A.1 and §11.9.5 DRV, "the signal entering the filter"; VOLUME after the drive);
-  ChoralRoot's is FM -> filters -> amp (LEVEL) -> the part's DIST, the platform's insert every engine feeds, its
+  Desert Island's is FM -> filters -> amp (LEVEL) -> the part's DIST, the platform's insert every engine feeds, its
   make-up set for their levels. A scale after the DIST (tried:
   `fx.c mix_part`) kept a driven import's tone but made every strongly driven FM TONE sound 6 dB quieter than the same
   DIST on any other engine, and turning Drive up on a factory preset made it quieter (`test_cr.sh`'s "FM TONE's Drive
@@ -766,7 +766,7 @@ struck a second apart, the chords' top notes alone (one voice, so no limiter).
 ## Pops (2026-10-16)
 
 The owner: "various sound quality issues like pops and clicks on the voices". Looked for as CZ-1's were (docs/CZ1.md
-"Pops"): `tests/quad_pops.c` renders one FM TONE sound on part 0 (LEVEL 104, its Drive, Output Clean, ChoralRoot's
+"Pops"): `tests/quad_pops.c` renders one FM TONE sound on part 0 (LEVEL 104, its Drive, Output Clean, Desert Island's
 fade steal) through eight scenarios (hold, retrig, retrig-gap, change, steal, arp, restrike, arp-up) on four chords at
 C2, C4, C6 and velocity 100 / 127 (3264 runs for the 16 presets and INIT; `list`: the 256 imports, chord 1 at C4), and
 looks in the dry mix for **jumps** (a sample step 4 x the largest the tone makes around it: cz_pops.c's measure),
@@ -816,7 +816,7 @@ a11e0ca: 258 of the 544 fail. `cr_quad_test t_switch`: the multimode switched in
 the low-pass switched by an LFO, MIX by a square LFO: the largest sample step within a block of each switch against
 the largest anywhere else in the note, 0.86 .. 0.99 (without the fix 39, 38, 8.7 and 5.1).
 
-**Cost on the unit** (`tools/fx_loops.py build/choralroot.dis quad_render` against a11e0ca's build, ~205 instructions
+**Cost on the unit** (`tools/fx_loops.py build/desert-island.dis quad_render` against a11e0ca's build, ~205 instructions
 a microsecond): the 24 operator loops 6.2 instructions a sample more on average (+0 .. +12: MIX's ramp), the DC and
 base-width loop 40 -> 39 when no pole switches (a block that switches runs a loop of its own, 63), the SVF's three
 loops 101 / 78 / 69 -> 100 / 75 / 70, the crossfade 14 in a switching block only: about 3.7 us a voice a half, 30 us
@@ -837,7 +837,7 @@ regress: the 16 FM TONE goldens and CPU entries change (to be re-recorded), 0 he
 pair is B2 x 19 + B1 (361), the blob version 2 with B2 at value 71, version 1 read and converted (above, "Ratio tables",
 "The blob"); the presets' sounds unchanged; the QUAD store's own header stays version 1 (its layout did not change).
 
-QUAD is engine 15 of ChoralRoot (`FELUCCA_QUAD` 1 in `choralroot.c`, the emulator and `tests/regress.c`; 0 by default:
+QUAD is engine 15 of Desert Island (`FELUCCA_QUAD` 1 in `desert-island.c`, the emulator and `tests/regress.c`; 0 by default:
 Felucca's unit builds as before). Where:
 
 - **Registration**: `core.h` (`FELUCCA_QUAD`, `NENGINES` += 1, `ENGI_QUAD` = 13 + SLICE + VA + CZ = 15; it needs

@@ -54,7 +54,7 @@ void di_tremolo_init(di_tremolo_t *state, uint32_t sample_rate)
     state->phase = 0u;
     state->depth = 0u;
     state->depth_q15 = 0u;
-    di_tremolo_set_rate(state, 4.0f);
+    di_tremolo_set_rate(state, 32u);   /* 4 Hz */
 }
 
 /*
@@ -96,20 +96,23 @@ void di_tremolo_set_depth(di_tremolo_t *state, int depth)
     state->depth_q15 = (uint16_t)y_q15;
 }
 
-void di_tremolo_set_rate(di_tremolo_t *state, float rate_hz)
+/* Rate in eighths of a Hz, integer only: the AC79 compiler library has no
+ * int-to-float or double helpers (__floatunsisf, __floatunsidf), so the module
+ * takes no float at all. phase_inc = rate_hz * 2^32 / sample_rate
+ *                                  = rate_8ths * 2^29 / sample_rate. */
+void di_tremolo_set_rate(di_tremolo_t *state, uint32_t rate_8ths)
 {
-    /* Single precision only: the AC79 compiler library has no double-to-int or
-     * int-to-double helpers (__floatunsidf), so double maths fails to link. */
-    float max_hz, r, step;
+    uint32_t sr, q, rem, step;
     if (!state)
         return;
-    max_hz = (float)state->sample_rate * 0.25f;
-    r = (rate_hz > 0.0f) ? rate_hz : 0.0f;
-    if (r > max_hz)
-        r = max_hz;
-    state->rate_hz = r;
-    step = (r * 4294967296.0f) / (float)state->sample_rate + 0.5f;
-    state->phase_inc = (uint32_t)step;
+    sr = state->sample_rate;
+    if (rate_8ths > 1024u)          /* 128 Hz: far above any LFO setting (0..129) */
+        rate_8ths = 1024u;
+    state->rate_8ths = rate_8ths;
+    q = (1u << 29) / sr;
+    rem = (1u << 29) % sr;
+    step = rate_8ths * q + (rate_8ths * rem + sr / 2u) / sr;
+    state->phase_inc = step;
 }
 
 void di_tremolo_process(di_tremolo_t *state, int16_t *buf, uint32_t n)

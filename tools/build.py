@@ -584,7 +584,7 @@ def main():
     global VERSION, BOARD, PRODUCT
     ap = argparse.ArgumentParser()
     ap.add_argument("--desert-island", action="store_true", help="opt-in Desert Island hardware profile")
-    ap.add_argument("--release", metavar="X.Y", help=f"release build: identity {PRODUCT}, version string ChoralRoot X.Y")
+    ap.add_argument("--release", metavar="X.Y", help=f"release build: identity {PRODUCT}, version string Desert Island X.Y")
     ap.add_argument("--board", choices=sorted(BOARD_DEFS), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,

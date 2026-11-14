@@ -361,7 +361,7 @@ def guard():
     ok(names == ["RemoteFM1 0.2.1", "RemoteFM1 1.12.3", "RemoteFM1 (development build)"],
        f"RemoteFM1's version read from its identity: {names}")
     rc, out, err = cli(["--info"], FakeFM1(image, identity="FM-1_52000201"))
-    ok(rc == 0 and "ChoralRoot can be installed over RemoteFM1 0.2.1" in out, "--info on RemoteFM1 0.2.1: named, installed over")
+    ok(rc == 0 and "Desert Island can be installed over RemoteFM1 0.2.1" in out, "--info on RemoteFM1 0.2.1: named, installed over")
     for extra in ((), ("--force",)):              # Bubba Machine: its updater refuses our loader, so never
         rc, out, err, dev = over("FM-1_003", None, *extra, name="FM-1 Bubba Machine")
         ok(rc == 8 and dev.upgrades == 0 and "Bubba Machine (FM-1_003)" in err and "M-Flasher" in err
@@ -810,7 +810,7 @@ def debug():
     cr.peak = None
     rc, out, err = cli(["--debug"], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: cr))
     ok(rc == 0 and "pk_block_us" not in out and "stub_ms" in out, "--debug on a firmware without 78 PEAK: 73's values alone")
-    ok("ua_rate" not in out and "ChoralRoot In:" not in out, "--debug on a firmware without 79 USB (before 0.19): no word of a rate")
+    ok("ua_rate" not in out and "Desert Island In:" not in out, "--debug on a firmware without 79 USB (before 0.19): no word of a rate")
     # 0.19: 79 USB (DEBUG_USB): the rate, the 48 kHz packets, the resampler's time on the unit
     ok(I.BK_USB == 79 and I.DEBUG_USB[:4] == ["ua_rate", "ua_rate_last_open", "ua_rate_sets", "ua_rate_changes"] and
        len(I.DEBUG_USB) == 14 and I.DEBUG_USB[10:] == ["ua_packet_max", "ua_48k_offered", "ua_48k_refused", "ua_replugs"],
@@ -820,7 +820,7 @@ def debug():
     cr.debug[I.DEBUG_NAMES.index("ua_frames_last_open")] = 2900000
     rc, out, err = cli(["--debug"], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: cr))
     ok(rc == 0 and "ua_rate 48000" in out and "ua_rs_avg_us 46" in out and "ua_packet_max 588" in out and
-       "ChoralRoot In: 48000 Hz now, the last whole open at 48000 Hz; the host set the rate 3 times (1 changes)" in out and
+       "Desert Island In: 48000 Hz now, the last whole open at 48000 Hz; the host set the rate 3 times (1 changes)" in out and
        "48 kHz: packets of 48 / 47 / 49 frames: 59000 / 4 / 1200; the resampler takes 46 us a block on average = 184 us "
        "of a half's 2902 (6.3 %), 131 us at most for one block" in out and
        "last whole open: 2900000 frames in 60400 ms = 48.0132 frames/ms (at 48000 Hz: 48 is the rate's)" in out,
@@ -828,7 +828,7 @@ def debug():
     cr.usb = [44100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 588]
     cr.debug[I.DEBUG_NAMES.index("ua_open_close_ms")] = 0
     rc, out, err = cli(["--debug"], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: cr))
-    ok(rc == 0 and "ChoralRoot In: 44100 Hz now, the last whole open at no rate (none yet); the host set the rate 0 "
+    ok(rc == 0 and "Desert Island In: 44100 Hz now, the last whole open at no rate (none yet); the host set the rate 0 "
        "times (0 changes)" in out and "48 kHz: packets" not in out, "--debug: 44.1 kHz, never at 48: no 48 kHz line")
     ok("Options > USB Rate" not in out, "--debug: a 79 USB answer of before the option (11 values): no word of it")
     # 2026-10-12: Options > USB Rate (48 kHz is opt-in): its state, the refused requests, the replugs
@@ -843,7 +843,7 @@ def debug():
        "--debug: USB Rate 44.1 + 48 kHz: said")
     cr.usb = [48000, 44100, 1]                      # (a shorter answer: what it has)
     rc, out, err = cli(["--debug"], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: cr))
-    ok(rc == 0 and "ua_rate_sets 1" in out and "ua_rate_changes" not in out and "ChoralRoot In:" not in out,
+    ok(rc == 0 and "ua_rate_sets 1" in out and "ua_rate_changes" not in out and "Desert Island In:" not in out,
        "--debug: a 79 USB answer with fewer values: those named, no line made of the missing ones")
     cr.usb = None
     cr.debug = [0] * n
@@ -1311,7 +1311,7 @@ def sounds():
              ({"engine": 12}, "engine"), ({"name": "THIRTEEN CHAR"}, "1 to 12"), ({"name": "café"}, "ASCII"),
              ({"patch": {"kind": "va", "data": base["patch"]["data"][:-4]}}, "bytes, not 110"),
              ({"patch": {"kind": "va", "data": base64.b64encode(b"X" + vpad[1:]).decode()}}, "not a VA patch"),
-             ({"format": "something"}, "not a ChoralRoot sound file")]
+             ({"format": "something"}, "not a Desert Island sound file")]
     for ch, word in cases:
         try:
             I.read_sound_file({**base, **ch})
@@ -1367,7 +1367,7 @@ def sounds():
     fel = BackupSide("FELUCCA 1.0", I.FELUCCA_IDS, {6: sound_bank({0: pad})}.items())
     dev = FakeFM1(b"", identity="FM-1_910", bk=lambda _i: fel)
     rc, out, err = cli(["--sounds"], dev)
-    ok(rc == 7 and "ChoralRoot" in err and "FELUCCA 1.0" in err, "--sounds on Felucca: exit 7, needs ChoralRoot")
+    ok(rc == 7 and "Desert Island" in err and "FELUCCA 1.0" in err, "--sounds on Felucca: exit 7, needs Desert Island")
 
     ok(usage(["--export-sound", "0", "x.json"]) == 2 and
        usage(["--rename-sound", "a", "X"]) == 2 and usage(["--delete-sound", "129"]) == 2, "N outside 1..128: a usage error (exit 2)")
@@ -1960,7 +1960,7 @@ def midi_side():
         end = time.monotonic() + 3
         while any(map(alive, started)) and time.monotonic() < end:
             time.sleep(0.05)
-        ok(r.returncode == 0 and "FM-1_920  [running]" in r.stdout and "ChoralRoot can be installed over" in r.stdout and
+        ok(r.returncode == 0 and "FM-1_920  [running]" in r.stdout and "Desert Island can be installed over" in r.stdout and
            r.stderr == "" and dt < 20, f"the tool as a process, close_port never returns: its output, exit 0 ({dt:.1f} s)")
         ok(len(started) == 2 and not any(map(alive, started)), f"... and none of its {len(started)} workers outlives it")
     finally:
@@ -2222,7 +2222,7 @@ def units():
        "--info: three FM-1s, two of one port name: each with its port, version and unit ID (the stock one: none)")
     rc, out, err = cli(["--info"], FakeBus(cr_unit("A1B2C3D4")))
     ok(rc == 0 and out == "FM-1_920  [running]  port: ChoralRoot FM-1  version: ChoralRoot 0.22\nunit ID: A1B2C3D4\n"
-       "ChoralRoot can be installed over ChoralRoot 0.22\n", "--info, one FM-1: the lines of before and its unit ID")
+       "Desert Island can be installed over ChoralRoot 0.22\n", "--info, one FM-1: the lines of before and its unit ID")
     rc, out, err = cli(["--info", "--unit", "0f0e0d0c"], FakeBus(A, B, S))
     ok(rc == 0 and "unit ID: 0F0E0D0C" in out and "A1B2C3D4" not in out.split("\n", 1)[1] and "FM-1_015" not in out,
        "--info --unit 0f0e0d0c (any case): that unit alone")

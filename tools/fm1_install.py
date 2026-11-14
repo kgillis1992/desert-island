@@ -328,7 +328,7 @@ def same_keyboard(a, b):
 # firmware does not answer. The 9xx identities are shared by every Felucca-based firmware (Felucca 0.9-beta FM-1_909,
 # Felucca 1.0 FM-1_910, Sloop 2.0 FM-1_920 = ChoralRoot's), so they are told apart by the INFO text only.
 RECOVERY_URL = "https://github.com/Quixotic7/MvaveFM1Unbricker"
-REFUSE_REASON = "An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for ChoralRoot."
+REFUSE_REASON = "An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for Desert Island."
 
 
 def classify_firmware(identity, info, port=None):
@@ -401,12 +401,12 @@ REMOTEFM1_ID = re.compile(r"52(?:00|(\d\d)(\d\d)(\d\d))")
 MFLASHER_URL = "https://github.com/jvitkauskas/m-flasher"   # the owner's advice for switching firmwares (3y237)
 BUBBA_TEXT = ("Bubba Machine's updater takes only M-VAVE's official package, so Desert Island cannot be installed over it "
               "directly. Switch firmwares with M-Flasher and the M-Bootloader instead (" + MFLASHER_URL + "): it "
-              "installs ChoralRoot's package (choralroot-X.Y.fwsc) through the chip's download mode.")
+              "installs Desert Island's package (choralroot-X.Y.fwsc) through the chip's download mode.")
 
 
 def refusal_text(name):
     return (f"Installing over {name} is not supported: {REFUSE_REASON} "
-            f"Switch firmwares with M-Flasher and the M-Bootloader instead ({MFLASHER_URL}): it installs ChoralRoot's package "
+            f"Switch firmwares with M-Flasher and the M-Bootloader instead ({MFLASHER_URL}): it installs Desert Island's package "
             f"through the chip's download mode, whatever runs on the FM-1. "
             f'If an FM-1 is already dark (black screen, a "WL82 UBOOT1.00" USB disk): {RECOVERY_URL}')
 
@@ -831,7 +831,7 @@ class Link:
 
 
 def port_labels(raw):
-    """the ports as the tool names and opens them: a name that several ports share (two FM-1s: "ChoralRoot FM-1"
+    """the ports as the tool names and opens them: a name that several ports share (two FM-1s: "Desert Island FM-1"
     twice, as CoreMIDI may list them) is the first one's, " [2]", " [3]" ... are added to the next ones', in the
     system's order; a name of one port stays as it is (one FM-1: the names are the system's)"""
     seen, out = {}, []
@@ -895,7 +895,7 @@ def id_text(p):
     if not p.info:
         return "none (no INFO answer: the stock firmware, or another without the backup protocol)"
     return "none (not Desert Island: a ChoralRoot from 0.22 has one)" if p.info[1] != "choralroot" else \
-        "none (a ChoralRoot from before the unit ID: an update brings it)"
+        "none (a Desert Island from before the unit ID: an update brings it)"
 
 
 def units_text(probes):
@@ -908,7 +908,7 @@ def units_text(probes):
 def several_text(probes, what):
     return (f"{len(probes)} FM-1s are connected: name the FM-1 {what} with --unit ID (fm1_install.py --info lists "
             f"them):\n{units_text(probes)}\n  An FM-1 without a unit ID (update mode, the stock firmware, another firmware, "
-            "a ChoralRoot from before the unit ID) cannot be named: unplug the other FM-1s and run this again.")
+            "a Desert Island from before the unit ID) cannot be named: unplug the other FM-1s and run this again.")
 
 
 def handshake(link, tries=3):
@@ -1002,7 +1002,7 @@ class Updater:
                                           f"{', '.join(p.name for p in hits)}; nothing was done")
         seen = f"\n  what answered:\n{units_text(probes)}" if probes else ""
         raise InstallError("notfound", f"no FM-1 answers with unit ID {self.unit}{seen}\n  An FM-1 in update mode or "
-                                       "without ChoralRoot's unit ID cannot be named: unplug the other FM-1s and run "
+                                       "without Desert Island's unit ID cannot be named: unplug the other FM-1s and run "
                                        "this without --unit")
 
     def mine(self, link, ident, name, ins):
@@ -1514,7 +1514,7 @@ UNIT_TAG = 0x49                                   # INFO's tag of the unit's ID 
 
 
 def unit_id_of(a):
-    """the unit's ID in ChoralRoot's INFO reply -> "A1B2C3D4", or None. The reply: the version, its NUL, Felucca's 7
+    """the unit's ID in Desert Island's INFO reply -> "A1B2C3D4", or None. The reply: the version, its NUL, Felucca's 7
     bytes (no engines), then tagged fields, tag len value: 42 01 03, 43 01 03, and from 3y66 49 08 and the ID's 8 hex
     digits (none known: no tag). Hosts before it read the version to its NUL and nothing after it"""
     if 0 not in a:
@@ -1663,7 +1663,7 @@ def restore(bl, f, progress=lambda done, total: None, busy=lambda: None):
         if d is None:
             continue
         if (o["id"] == 1 and d["size"] and o["size"] == d["size"] + CR_BLOCK and
-                int.from_bytes(o["bytes"][:4], "little") == PER5):   # ChoralRoot's settings on Felucca: its fields only
+                int.from_bytes(o["bytes"][:4], "little") == PER5):   # Desert Island's settings on Felucca: its fields only
             b = PER4.to_bytes(4, "little") + o["bytes"][4:d["size"]]
             o = {**o, "bytes": b, "size": len(b), "crc": bk_crc(b), "converted": True}
         plan.append(o)
@@ -1945,19 +1945,19 @@ def _set_blob(objs, kind, slot, blob):
         return
     if kind == "p5":
         if blob is not None:
-            raise InstallError("usage", "this FM-1 keeps no P5 programs (ChoralRoot 0.22 or later needed)")
+            raise InstallError("usage", "this FM-1 keeps no P5 programs (Desert Island 0.22 or later needed)")
         return
     if kind == "grain":
         if blob is not None:
-            raise InstallError("usage", "this FM-1 keeps no GRAIN sounds (a ChoralRoot with the GRAIN engine needed)")
+            raise InstallError("usage", "this FM-1 keeps no GRAIN sounds (a Desert Island with the GRAIN engine needed)")
         return
     if kind == "quad" and blob is not None:        # (a firmware before the pool keeps versions 1..3, 80 bytes)
         if blob[1] > 3:
-            raise InstallError("usage", "this FM-1 keeps FM TONE sounds in an older format: update ChoralRoot (0.22 or "
+            raise InstallError("usage", "this FM-1 keeps FM TONE sounds in an older format: update Desert Island (0.22 or "
                                "later) to add this one")
         blob = bytes(blob[:QUAD_V3])
     if kind == "va" and blob is not None and blob[1] > 3:   # (its va_blob_ok takes 1..3: a version 4 / 5 would play INIT)
-        raise InstallError("usage", "this FM-1 keeps VA sounds in an older format: update ChoralRoot (0.22 or later) "
+        raise InstallError("usage", "this FM-1 keeps VA sounds in an older format: update Desert Island (0.22 or later) "
                            "to add this one, or place it with the web device manager, which converts it")
     i, k, off = _store_at(kind, slot)
     b = objs.get(i, b"")
@@ -2148,7 +2148,7 @@ def read_sound_file(f):
     if isinstance(f, dict) and f.get("format") == "felucca-backup":
         raise bad("this is a whole backup, not a sound file (--restore writes a backup)")
     if not isinstance(f, dict) or f.get("format") != SOUND_FORMAT or f.get("version") != 1:
-        raise bad("not a ChoralRoot sound file (format choralroot-sound, version 1)")
+        raise bad("not a Desert Island sound file (format choralroot-sound, version 1)")
     rec = bytearray(b64(f.get("record"), "the record"))
     if len(rec) != SOUND_REC:
         raise bad(f"the record is {len(rec)} bytes, not {SOUND_REC}")
@@ -2548,7 +2548,7 @@ def run_sounds(up, a, out, ask):
     bl, (version, fam) = open_backup(up)
     try:
         if fam != "choralroot":
-            raise InstallError("nosounds", f"the Sounds need a ChoralRoot firmware (the FM-1 runs {version}: it has "
+            raise InstallError("nosounds", f"the Sounds need a Desert Island firmware (the FM-1 runs {version}: it has "
                                            "the banks but not the patch stores; --backup saves everything)")
         prog = Progress(out)
         try:
@@ -2832,7 +2832,7 @@ DEBUG_BLE = ["ble_on", "ble_started", "ble_pending", "ble_cal", "ble_start_us", 
 BLE_TEST = {1: "no key scan", 2: "no audio", 4: "no TRS UART", 8: "radio started in the main loop",
             16: "no stock supplies", 32: "the full TX calibration (DC, gain, phase)",
             64: "the stored calibration (record 187), not measured at start"}
-BLE_CAL = ["none", "the stock VM (0xE8000)", "ChoralRoot's copy", "measured at the start (fm1_rf_cal.h)"]
+BLE_CAL = ["none", "the stock VM (0xE8000)", "Desert Island's copy", "measured at the start (fm1_rf_cal.h)"]
 BLE_HEX = ("ble_crumb", "ble_prev_crumb", "ble_prev_addr", "ble_vco_scan_result", "ble_vco_low0", "ble_vco_low1",
            "ble_vco_high0", "ble_vco_high1", "ble_cal_scan", "ble_cal_trim", "ble_cal_banks")
 USB_RATE_OPTION = "Options > USB Rate"             # the entry's name on the unit (cr_ui.c O_NAME)
@@ -2922,7 +2922,7 @@ def print_debug(vals, out, stub_only=False, peak=(), usb=(), ble=()):
               f"(0 while a Mac or phone scans nearby: nobody hears the FM-1), {d['ble_cind_rx']} connection requests "
               f"({d['ble_cind_ok']} accepted), {d['ble_conn_events']} connection events", file=out)
     if "ua_rate_changes" in d:
-        print(f"ChoralRoot In: {d['ua_rate']} Hz now, the last whole open at "
+        print(f"Desert Island In: {d['ua_rate']} Hz now, the last whole open at "
               f"{d['ua_rate_last_open'] or 'no rate (none yet)'}" + (" Hz" if d["ua_rate_last_open"] else "") +
               f"; the host set the rate {d['ua_rate_sets']} times ({d['ua_rate_changes']} changes)", file=out)
         if "ua_48k_offered" in d:
@@ -3292,7 +3292,7 @@ def run(a, backend, out, ask):
             print(f"--force: installing over {name} anyway, although it is not supported", file=out)
     print("before writing: the FM-1 must be fully charged (it updates on its battery, and this tool cannot read it), "
           "plugged straight into the computer, and the computer kept awake; an interrupted write can leave it dark "
-          "with no USB device at all (docs/INSTALL-COMPAT.md). With the boot stub on the FM-1 (ChoralRoot from 0.16 on) "
+          "with no USB device at all (docs/INSTALL-COMPAT.md). With the boot stub on the FM-1 (Desert Island from 0.16 on) "
           "an interrupted write is finished by switching the FM-1 on again (or holding OCT- alone while switching on) "
           "and running this install again; the first install of a version with the stub is not yet covered while its "
           "first sector is written", file=out)
@@ -3430,10 +3430,10 @@ def run_favorites(up, out):
     bl, (version, fam) = open_backup(up)
     try:
         if fam != "choralroot":
-            raise InstallError("nosounds", f"{version}: favourites are ChoralRoot's (0.22 on)")
+            raise InstallError("nosounds", f"{version}: favourites are Desert Island's (0.22 on)")
         man = {o["id"]: o for o in bk_manifest(bl.request(BK_LIST, [], 3.0))}
         if FAV_ID not in man:
-            raise InstallError("nosounds", f"{version} keeps no favourites (ChoralRoot 0.22 on)")
+            raise InstallError("nosounds", f"{version} keeps no favourites (Desert Island 0.22 on)")
         data = bk_get_object(bl, FAV_ID, man[FAV_ID]["size"])
         if bk_crc(data) != man[FAV_ID]["crc"] and data:
             raise BackupError("the FM-1 changed its favourites while they were read: try again")
@@ -3557,10 +3557,10 @@ def run_restore_favorites(up, path, out, ask, yes):
     bl, (version, fam) = open_backup(up)
     try:
         if fam != "choralroot" or not cr_version_at_least(version):
-            raise InstallError("nosounds", f"{version}: favourites (object 23, version 2) are ChoralRoot's, 0.22 on")
+            raise InstallError("nosounds", f"{version}: favourites (object 23, version 2) are Desert Island's, 0.22 on")
         man = {o["id"]: o for o in bk_manifest(bl.request(BK_LIST, [], 3.0))}
         if FAV_ID not in man:
-            raise InstallError("nosounds", f"{version} keeps no favourites (ChoralRoot 0.22 on)")
+            raise InstallError("nosounds", f"{version} keeps no favourites (Desert Island 0.22 on)")
         for ln in skipped:
             print(f"skipped (not a mark): {ln.strip()}", file=out)
         per = ", ".join(f"{'user' if t == FAV_USER else 'P5' if t == FAV_P5 else ENGINE_NAMES[t]} {len(marks[t])}"
@@ -3604,11 +3604,11 @@ def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("package", nargs="?", help="Felucca package (.fwsc)")
     ap.add_argument("--info", action="store_true", help="print the identity of the connected FM-1")
-    ap.add_argument("--debug", action="store_true", help="print ChoralRoot's diagnostic counters (read-only)")
+    ap.add_argument("--debug", action="store_true", help="print Desert Island's diagnostic counters (read-only)")
     ap.add_argument("--select", nargs=3, type=int, metavar=("PART", "ENGINE", "POS"),
-                    help="ChoralRoot: part 0 (chord) / 1 (bass) to ENGINE's pool position POS (0 INIT, 1.. the factory "
+                    help="Desert Island: part 0 (chord) / 1 (bass) to ENGINE's pool position POS (0 INIT, 1.. the factory "
                          "presets, then the added ones, as PRESETS turns), live (testing the device manager)")
-    ap.add_argument("--screen", choices=("off", "on"), help="ChoralRoot: switch the screen off (until --screen on or a "
+    ap.add_argument("--screen", choices=("off", "on"), help="Desert Island: switch the screen off (until --screen on or a "
                                                             "key, button or knob on the unit; MIDI in does not wake it) "
                                                             "or on")
     ap.add_argument("--rescan-midi", action="store_true",
@@ -3619,28 +3619,28 @@ def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
                          "audio, 4 no TRS UART, 8 the radio started in the main loop, 16 no stock supplies, 32 the VCO "
                          "band from a sweep, the last low at the flip, 64 the first high; 0 normal)")
     ap.add_argument("--stub", choices=("test", "rescue"),
-                    help="ChoralRoot with the boot stub (v2): test = restart once with the stub's loader check on and "
+                    help="Desert Island with the boot stub (v2): test = restart once with the stub's loader check on and "
                          "print its --debug lines; rescue = restart into update mode, as OCT- held at power-on (to "
                          "leave update mode: install a package, or switch the FM-1 off and on)")
     ap.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name)")
     ap.add_argument("--unit", metavar="ID", help="only the FM-1 with this unit ID (8 hex digits, any case: --info, or "
-                                                 "Options > Version on the unit; ChoralRoot from 0.22), with any "
+                                                 "Options > Version on the unit; Desert Island from 0.22), with any "
                                                  "command; for several FM-1s on one computer")
     ap.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     ap.add_argument("--force", action="store_true", help="install a package without the Felucca loader marker, or over a "
-                                                         "firmware ChoralRoot does not support installing over (at your own risk)")
+                                                         "firmware Desert Island does not support installing over (at your own risk)")
     ap.add_argument("--backup", metavar="FILE", help="save a backup of the FM-1 to FILE (a directory: a dated name) "
                                                      "before the install, or alone")
     ap.add_argument("--restore", metavar="FILE", help="restore a backup FILE onto the FM-1 (after the install, or alone)")
-    ap.add_argument("--sounds", action="store_true", help="list the 32 user sounds (ChoralRoot): 'over FM6 02 FM BELL' "
+    ap.add_argument("--sounds", action="store_true", help="list the 32 user sounds (Desert Island): 'over FM6 02 FM BELL' "
                                                           "for one saved over a factory preset, '+' for one added")
     ap.add_argument("--favorites", action="store_true",
-                    help="ChoralRoot 0.22 on: print the sounds marked as favorites (read-only: the backup protocol's "
+                    help="Desert Island 0.22 on: print the sounds marked as favorites (read-only: the backup protocol's "
                          "read of object 23). Per engine a '# FM6 01 TINE EP' line, a marked user sound '# user U03 "
                          "NAME', and P5's programs by their Sequential number, one a line, 'NUMBER  # NAME': the output "
                          "is a valid assets/prophet5-factory/shipped.txt (tools/p5_shipped_from_favorites.py)")
     ap.add_argument("--restore-favorites", metavar="FILE",
-                    help="ChoralRoot 0.22 on: write the marks of a --favorites text FILE back to the FM-1 (object 23 "
+                    help="Desert Island 0.22 on: write the marks of a --favorites text FILE back to the FM-1 (object 23 "
                          "alone: P5's numbers, the engines' and user sounds' lines, the types, the filter; asks "
                          "first unless --yes), read them back and compare")
     ap.add_argument("--export-sound", nargs=2, metavar=("N", "FILE"),

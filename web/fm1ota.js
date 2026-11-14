@@ -133,12 +133,12 @@ function classifySmk(identity, model, num, v) {
 }
 export function refusalText(name) {
   return `Installing over ${name} is not supported: ${REFUSE_REASON} ` +
-    `Switch firmwares with M-Flasher and the M-Bootloader instead (${MFLASHER_URL}): it installs ChoralRoot's package ` +
+    `Switch firmwares with M-Flasher and the M-Bootloader instead (${MFLASHER_URL}): it installs Desert Island's package ` +
     `through the chip's download mode, whatever runs on the FM-1. ` +
     `If an FM-1 is already dark (black screen, a "WL82 UBOOT1.00" USB disk): ${RECOVERY_URL}`;
 }
 export const MFLASHER_URL = "https://github.com/jvitkauskas/m-flasher";   // the owner's advice for switching firmwares
-export const REFUSE_REASON = "An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for ChoralRoot.";
+export const REFUSE_REASON = "An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for Desert Island.";
 
 // one MIDI in/out pair with a SysEx queue
 class Link {

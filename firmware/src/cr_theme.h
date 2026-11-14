@@ -55,6 +55,7 @@
 #define CR_TH_SUN_GLOW     0xFE4Au
 #define CR_TH_SEA_HORIZON  0x5DFBu
 #define CR_TH_SEA_TOP      0x0B72u
+#define CR_TH_SEA_MID      0x0ACFu
 #define CR_TH_SEA_DEEP     0x0A2Cu
 #define CR_TH_SEA_SHIMMER  0xEF14u
 #define CR_TH_FOAM         0xDF7Fu

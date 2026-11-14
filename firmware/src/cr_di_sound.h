@@ -21,6 +21,7 @@ static int16_t cr_di_sound_voice_mode(track_t *t)
 /* Shared factory catalog, zero-based bank/preset indices; display preset + 1.
  * Each bank follows ENGINE_ORDER. INIT and synth bass programs are omitted.
  * These helpers are defined by cr_di_sound.c after the UI's sound loaders. */
+static int cr_di_sound_is_bass(const char *name);
 static uint32_t cr_di_sound_banks(void);
 static uint32_t cr_di_sound_engine(uint32_t bank);
 static uint32_t cr_di_sound_count(uint32_t bank);
@@ -28,4 +29,12 @@ static uint32_t cr_di_sound_pool_pos(uint32_t bank, uint32_t preset);
 static void cr_di_sound_name(uint32_t bank, uint32_t preset, char *out, uint32_t size);
 static void cr_di_sound_load(uint32_t layer, uint32_t bank, uint32_t preset);
 static void cr_di_sound_defaults(void);
+static uint32_t cr_di_sound_total(void);
+static int cr_di_sound_at(uint32_t index, uint32_t *bank_out, uint32_t *preset_out);
+static uint32_t cr_di_sound_bank_of(uint32_t engine);
+static uint32_t cr_di_sound_preset_of(uint32_t layer);
+static uint32_t cr_di_sound_pos(uint32_t layer);
+static uint32_t cr_di_sound_index_of(uint32_t layer);
+static void cr_di_sound_select(uint32_t layer, uint32_t index);
+static void cr_di_sound_step(uint32_t layer, int32_t step);
 #endif

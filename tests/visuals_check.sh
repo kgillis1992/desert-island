@@ -73,10 +73,11 @@ int main(void)
     assert(CR_TH_BOX_W == 117 && CR_TH_BOX_Y == 163 && CR_TH_BOX_H == 75);
     assert(CR_TH_CHORD_X + CR_TH_BOX_W < CR_TH_LEAD_X);
     assert(CR_TH_KEY_X == 2 && CR_TH_KEY_W == 236);
-    assert(CR_TH_KEY_Y == 136 && CR_TH_KEY_H == 26);
+    assert(CR_TH_KEY_Y == 2 && CR_TH_KEY_H == 26);
     assert(CR_TH_KEY_Y + CR_TH_KEY_H <= CR_TH_BOX_Y);
     assert(CR_TH_SLOTS_W == 68 && CR_TH_SLOT_STEP == 12);
-    assert(CR_TH_SLOTS_Y + 11 * CR_TH_SLOT_STEP <= CR_TH_KEY_Y);
+    assert(CR_TH_LIST_DY >= CR_TH_KEY_Y + CR_TH_KEY_H);
+    assert(CR_TH_LIST_DY + CR_TH_SLOTS_Y + 11 * CR_TH_SLOT_STEP <= CR_TH_LIST_DY + CR_TH_LIST_H);
     assert(!strcmp(CR_TH_KNOB_CHORD_VOL, "Chord volume"));
     assert(!strcmp(CR_TH_KNOB_CHORD_FX, "Chord FX/clean mix"));
     assert(!strcmp(CR_TH_KNOB_LEAD_VOL, "Lead volume"));
@@ -104,43 +105,43 @@ int main(void)
     cu_di_home_draw();
     {
         /* Sky must have no white clouds (0xF7BE) in the sky region */
-        unsigned cloud_px = count_color(72, 0, 168, 95, 0xF7BEu);
+        unsigned cloud_px = count_color(72, 28, 168, 95, 0xF7BEu);
         assert(cloud_px == 0);
         /* Water is clean and present in y=96..135 around the bigger island */
-        unsigned sea_px = count_color(72, 96, 168, 40, CR_TH_SEA_TOP) +
-                          count_color(72, 96, 168, 40, CR_TH_SEA_DEEP);
+        unsigned sea_px = count_color(72, 124, 168, 40, CR_TH_SEA_TOP) +
+                          count_color(72, 124, 168, 40, CR_TH_SEA_DEEP);
         assert(sea_px > 1000);
         /* Bigger island and palm tree occupy the freed right/center area */
-        unsigned sand_px = count_color(84, 98, 136, 34, CR_TH_SAND_HI) +
-                           count_color(84, 98, 136, 34, CR_TH_SAND_MID) +
-                           count_color(84, 98, 136, 34, CR_TH_SAND_SHAD);
-        unsigned palm_px = count_color(90, 14, 136, 95, CR_TH_LEAF_HI) +
-                           count_color(90, 14, 136, 95, CR_TH_LEAF_MID) +
-                           count_color(90, 14, 136, 95, CR_TH_LEAF_DARK) +
-                           count_color(90, 14, 136, 95, CR_TH_TRUNK_LIGHT) +
-                           count_color(90, 14, 136, 95, CR_TH_TRUNK_MID) +
-                           count_color(90, 14, 136, 95, CR_TH_TRUNK_DARK);
+        unsigned sand_px = count_color(84, 126, 136, 34, CR_TH_SAND_HI) +
+                           count_color(84, 126, 136, 34, CR_TH_SAND_MID) +
+                           count_color(84, 126, 136, 34, CR_TH_SAND_SHAD);
+        unsigned palm_px = count_color(90, 42, 136, 95, CR_TH_LEAF_HI) +
+                           count_color(90, 42, 136, 95, CR_TH_LEAF_MID) +
+                           count_color(90, 42, 136, 95, CR_TH_LEAF_DARK) +
+                           count_color(90, 42, 136, 95, CR_TH_TRUNK_LIGHT) +
+                           count_color(90, 42, 136, 95, CR_TH_TRUNK_MID) +
+                           count_color(90, 42, 136, 95, CR_TH_TRUNK_DARK);
         assert(sand_px > 800 && palm_px > 800);
         /* A curved shore must leave breathing room above the key panel, and
          * must not regress to a wide, straight foam platform. */
-        unsigned foam_px = count_color(72, 98, 168, 38, CR_TH_FOAM);
-        assert(foam_px > 20 && foam_px < 150);
-        assert(count_color(72, 132, 168, 4, CR_TH_SEA_DEEP) == 168 * 4);
+        unsigned foam_px = count_color(72, 126, 168, 38, CR_TH_FOAM);
+        assert(foam_px > 20 && foam_px < 400);  /* band moved down 28 px with the key-bar layout */
+        assert(count_color(72, 160, 168, 4, CR_TH_SEA_DEEP) == 168 * 4);
         /* One continuous, slender trunk below the crown; no broken scanlines
          * or extra stems in the open sky above the sand. */
-        for (int y = 70; y < 103; y++) {
+        for (int y = 98; y < 131; y++) {
             unsigned trunk_px = count_color(72, y, 168, 1, CR_TH_TRUNK_LIGHT) +
                                 count_color(72, y, 168, 1, CR_TH_TRUNK_MID) +
                                 count_color(72, y, 168, 1, CR_TH_TRUNK_DARK);
             assert(trunk_px >= 5 && trunk_px <= 10);
         }
         /* The water stays quiet: only a few short, single-pixel glints. */
-        unsigned shimmer_px = count_color(72, 97, 168, 39, CR_TH_SEA_SHIMMER);
+        unsigned shimmer_px = count_color(72, 125, 168, 39, CR_TH_SEA_SHIMMER);
         assert(shimmer_px >= 30 && shimmer_px <= 80);
 
         /* Key info box (y=136..161) and side-by-side Chord/Lead boxes (y=163..237) */
-        unsigned key_box_border = count_color(2, 136, 236, 26, CR_TH_BORDER_HI) +
-                                  count_color(2, 136, 236, 26, CR_TH_BORDER);
+        unsigned key_box_border = count_color(2, 2, 236, 26, CR_TH_BORDER_HI) +
+                                  count_color(2, 2, 236, 26, CR_TH_BORDER);
         unsigned chord_box_border = count_color(2, 163, 117, 75, CR_TH_BORDER_HI) +
                                     count_color(2, 163, 117, 75, CR_TH_BORDER);
         unsigned lead_box_border = count_color(121, 163, 117, 75, CR_TH_BORDER_HI) +

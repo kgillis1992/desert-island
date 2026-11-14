@@ -98,15 +98,17 @@ void di_tremolo_set_depth(di_tremolo_t *state, int depth)
 
 void di_tremolo_set_rate(di_tremolo_t *state, float rate_hz)
 {
-    double max_hz, r, step;
+    /* Single precision only: the AC79 compiler library has no double-to-int or
+     * int-to-double helpers (__floatunsidf), so double maths fails to link. */
+    float max_hz, r, step;
     if (!state)
         return;
-    max_hz = (double)state->sample_rate * 0.25;
-    r = (rate_hz > 0.0f) ? (double)rate_hz : 0.0;
+    max_hz = (float)state->sample_rate * 0.25f;
+    r = (rate_hz > 0.0f) ? rate_hz : 0.0f;
     if (r > max_hz)
         r = max_hz;
-    state->rate_hz = (float)r;
-    step = (r * 4294967296.0) / (double)state->sample_rate + 0.5;
+    state->rate_hz = r;
+    step = (r * 4294967296.0f) / (float)state->sample_rate + 0.5f;
     state->phase_inc = (uint32_t)step;
 }
 

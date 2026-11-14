@@ -383,35 +383,44 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
         di_screen_cpy(vc_val, "-", sizeof(vc_val));
     }
 
-    /* Line 1: Key: C major   Rt <rt>   Ql <ql>   Ad <ad> */
+    /* Line 1: Key name, then Rt and Ql.   Line 2: In, Vc, Ad.
+     * The right edge (x 186..234) is a reserved badge slot: LATCH, or the
+     * active chord slot when latch is off. Nothing crosses the box border. */
     di_screen_text_bg(CR_TH_KEY_X + 4, y1, top, key, 94, CR_TH_TITLE, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 100, y1, top, "Rt", 18, CR_TH_LABEL, CR_TH_WIN_BG);
-    di_screen_text_bg(CR_TH_KEY_X + 118, y1, top, rt_val, 22, CR_TH_TEXT, CR_TH_WIN_BG);
-    di_screen_text_bg(CR_TH_KEY_X + 142, y1, top, "Ql", 18, CR_TH_LABEL, CR_TH_WIN_BG);
-    di_screen_text_bg(CR_TH_KEY_X + 160, y1, top, ql_val, 30, CR_TH_TEXT, CR_TH_WIN_BG);
-    di_screen_text_bg(CR_TH_KEY_X + 192, y1, top, "Ad", 18, CR_TH_LABEL, CR_TH_WIN_BG);
-    di_screen_text_bg(CR_TH_KEY_X + 210, y1, top, ad_val, 24, CR_TH_TEXT, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 118, y1, top, rt_val, 26, CR_TH_TEXT, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 134, y1, top, "Ql", 18, CR_TH_LABEL, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 150, y1, top, ql_val, 30, CR_TH_TEXT, CR_TH_WIN_BG);
 
-    /* Line 2: In <in>   Vc <vc>   [Latch / Active slot] */
     di_screen_text_bg(CR_TH_KEY_X + 4, y2, top, "In", 18, CR_TH_LABEL, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 22, y2, top, in_val, 44, CR_TH_TEXT, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 70, y2, top, "Vc", 18, CR_TH_LABEL, CR_TH_WIN_BG);
-    di_screen_text_bg(CR_TH_KEY_X + 88, y2, top, vc_val, 76, CR_TH_TEXT, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 88, y2, top, vc_val, 34, CR_TH_TEXT, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 126, y2, top, "Ad", 18, CR_TH_LABEL, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 144, y2, top, ad_val, 36, CR_TH_TEXT, CR_TH_WIN_BG);
 
-    badge[0] = '\0';
-    if (s->latch) {
-        di_screen_cpy(badge, "LATCH", sizeof(badge));
-        cv_rect(CR_TH_KEY_X + 172, y2 - 1 - top, 58, 13, CR_TH_ACCENT);
-        di_screen_text_bg(CR_TH_KEY_X + 178, y2, top, badge, 50, CR_TH_WIN_BG, CR_TH_ACCENT);
-    } else if (slot_idx >= 0) {
-        char sym[12];
-        di_screen_cpy(badge, "#", sizeof(badge));
-        di_screen_int(sym, slot_idx + 1, 0, sizeof(sym));
-        di_screen_cat(badge, sym, sizeof(badge));
-        di_screen_cat(badge, " ", sizeof(badge));
-        di_chord_symbol(slot, sym, sizeof(sym));
-        di_screen_cat(badge, sym, sizeof(badge));
-        di_screen_text_bg(CR_TH_KEY_X + 168, y2, top, badge, 64, CR_TH_TITLE, CR_TH_WIN_BG);
+    {
+        /* Badge slot: 48x20 inside the border, text centred vertically. */
+        const int bx = CR_TH_KEY_X + 186, by = CR_TH_KEY_Y + 4, bw = 48, bh = 18;
+        badge[0] = '\0';
+        if (s->latch) {
+            di_screen_cpy(badge, "LATCH", sizeof(badge));
+            cv_rect(bx, by - top, bw, bh, CR_TH_ACCENT);
+            di_screen_text_bg(bx + 7, by + 4, top, badge, bw - 8, CR_TH_WIN_BG, CR_TH_ACCENT);
+        } else if (slot_idx >= 0) {
+            char sym[12];
+            di_screen_cpy(badge, "#", sizeof(badge));
+            di_screen_int(sym, slot_idx + 1, 0, sizeof(sym));
+            di_screen_cat(badge, sym, sizeof(badge));
+            di_screen_cat(badge, " ", sizeof(badge));
+            di_chord_symbol(slot, sym, sizeof(sym));
+            di_screen_cat(badge, sym, sizeof(badge));
+            cv_rect(bx, by - top, bw, 1, CR_TH_TITLE);
+            cv_rect(bx, by + bh - 1 - top, bw, 1, CR_TH_TITLE);
+            cv_rect(bx, by - top, 1, bh, CR_TH_TITLE);
+            cv_rect(bx + bw - 1, by - top, 1, bh, CR_TH_TITLE);
+            di_screen_text_bg(bx + 5, by + 4, top, badge, bw - 8, CR_TH_TITLE, CR_TH_WIN_BG);
+        }
     }
 }
 

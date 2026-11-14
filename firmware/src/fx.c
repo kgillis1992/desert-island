@@ -106,6 +106,9 @@ static int32_t fx_sg[NPART][3];       /* each part's send gains as the last bloc
                                        * a new send, FX on / off, a CC is reached as a ramp over the block, not as a step
                                        * in what the delay and the reverb are fed (a click at every detent of Send) */
 #endif
+/* each part's LEVEL gain (LEVEL_Q12 units) as the last block ended: a block's level is ramped from this to its target
+ * sample by sample, not held as one step per block (the note-off cut: a level that falls to 0 in one step) */
+static int32_t fx_lvq[NPART];
 static int32_t lim_g = 32768;
 /* Options > USB Level = Fixed (Felucca 1.0.5's MENU > USB LEVEL FIXED, #42: record over USB with the speaker turned
  * down): the mix goes to master_out at the full MASTER level, USB audio's master pair takes that (desert-island.c's
@@ -943,16 +946,18 @@ static __attribute__((noinline)) void ua_parts_late(int16_t *st, uint32_t n)
  * (pc). k: the block's values (MX_*). side, sends and tap are constants where a loop is built for them (the
  * mix_loop_* below): a part that sends nothing has no send in its loop, one that is not recorded no tap. Returns the
  * peak. */
-enum { MX_LVL, MX_GL, MX_GR, MX_XMAX, MX_PK, MX_SG, MX_DG = MX_SG + 3, MX_N = MX_DG + 3 };
+enum { MX_LVL, MX_GL, MX_GR, MX_XMAX, MX_PK, MX_SG, MX_DG = MX_SG + 3, MX_LDL = MX_DG + 3, MX_N = MX_LDL + 1 };
 static inline __attribute__((always_inline)) int32_t mix_part_loop(const int32_t *b, const int32_t *sd, uint32_t n,
                                                                    const int32_t *k, int16_t *pc, int side, int sends,
                                                                    int tap)
 {
-    int32_t lvl = k[MX_LVL], gl = k[MX_GL], gr = k[MX_GR], xmax = k[MX_XMAX], pk = k[MX_PK];
+    int32_t lq = k[MX_LVL], dl = k[MX_LDL], gl = k[MX_GL], gr = k[MX_GR], xmax = k[MX_XMAX], pk = k[MX_PK];
     int32_t s0 = k[MX_SG], s1 = k[MX_SG + 1], s2 = k[MX_SG + 2], d0 = k[MX_DG], d1 = k[MX_DG + 1], d2 = k[MX_DG + 2];
     uint32_t i;
     for (i = 0; i < n; i++) {
         int32_t x, y = 0, a, l, rr;
+        int32_t lvl = lq;                               /* the level ramps a sample at a time (LEVEL_Q12 units in lq) */
+        lq += dl;
         if (side) {
             x = ((b[i] >> 2) * lvl) >> 10;
             y = ((sd[i] >> 2) * lvl) >> 10;
@@ -1090,7 +1095,13 @@ CR_HOT_CORE static void mix_part_out(track_t *t, int32_t *b, int32_t *side, uint
         sd = side_on && !t->p[P_SLCR] && !slicer_busy(t) ? side : 0;
         track_dist(t, b, n);
         slicer_track(t, b, n);                          /* slicer.c: before the level, pan and sends */
-        k[MX_LVL] = lvl;
+        {
+            /* the level ramps from the last block's (fx_lvq) to this block's target over the block's samples */
+            int32_t tgt = lvl;
+            k[MX_LVL] = fx_lvq[t - trk];
+            k[MX_LDL] = (tgt - k[MX_LVL]) >> CTL_LOG2;
+            fx_lvq[t - trk] = tgt;
+        }
         k[MX_GL] = gl;
         k[MX_GR] = gr;
         k[MX_XMAX] = xmax;

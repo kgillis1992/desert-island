@@ -262,11 +262,22 @@ static void di_draw_chord_slots(const cr_di_screen_t *s, int top)
         if (y + CR_TH_SLOT_H < top || y >= top + CR_TH_STRIP_H)
             continue;
 
-        cr_theme_panel(CR_TH_SLOTS_X, y, CR_TH_SLOTS_W, CR_TH_SLOT_H, top, bg, border);
+        /* An 11 px row cannot hold a 12 px font between two border lines, so
+         * each row is a filled tile with a side tab (gold when active) and the
+         * glyphs sit clear of any line. Numbers are right-aligned so "10" and
+         * "11" never run into their chord. */
+        cv_rect(CR_TH_SLOTS_X, y - top, CR_TH_SLOTS_W, CR_TH_SLOT_H, bg);
+        cv_rect(CR_TH_SLOTS_X, y - top, active ? 3 : 2, CR_TH_SLOT_H, border);
+        cv_rect(CR_TH_SLOTS_X + CR_TH_SLOTS_W - 1, y - top, 1, CR_TH_SLOT_H, border);
+        if (active) {
+            cv_rect(CR_TH_SLOTS_X, y - top, CR_TH_SLOTS_W, 1, border);
+            cv_rect(CR_TH_SLOTS_X, y + CR_TH_SLOT_H - 1 - top, CR_TH_SLOTS_W, 1, border);
+        }
         di_screen_int(num, i + 1, 0, sizeof(num));
         di_chord_symbol(slot, sym, sizeof(sym));
-        di_screen_text_bg(CR_TH_SLOTS_X + 3, y - 2, top, num, 15, num_fg, bg);
-        di_screen_text_bg(CR_TH_SLOTS_X + 18, y - 2, top, sym, CR_TH_SLOTS_W - 20, sym_fg, bg);
+        di_screen_text_bg(CR_TH_SLOTS_X + 18 - (int)text_w(CR_TH_FONT_S, num), y - 3, top,
+                          num, 16, num_fg, bg);
+        di_screen_text_bg(CR_TH_SLOTS_X + 22, y - 3, top, sym, CR_TH_SLOTS_W - 24, sym_fg, bg);
     }
 }
 
@@ -276,6 +287,23 @@ static void di_draw_chord_slots(const cr_di_screen_t *s, int top)
  * and no decorative divider lines that do nothing.
  * Shows: Key: C major, Rt, Ql, Ad, In, Vc.
  */
+/* The scale the lower keys follow for this chord (cr_di_input.c
+ * crx_input_scale_for_chord), shortened to fit the key line. */
+static const char *di_key_scale(const cr_di_slot_t *slot)
+{
+    uint8_t q = slot->quality, ext = slot->ext;
+    if (q == CR_Q_DIM)
+        return (ext & CR_EXT_M7) ? "locrian" : "dim";
+    if (q == CR_Q_AUG)
+        return "whole tone";
+    if (q == CR_Q_MIN || q == CR_Q_MIN4 || q == CR_Q_M6_3 || q == CR_Q_M6_5 ||
+        q == CR_Q_6_3 || q == CR_Q_6_5)
+        return (ext & CR_EXT_MAJ7) ? "harm minor" : (ext & CR_EXT_6) ? "dorian" : "minor";
+    if ((ext & CR_EXT_M7) || q == CR_Q_7B9)
+        return "mixolydian";
+    return "major";
+}
+
 static void di_draw_key_box(const cr_di_screen_t *s, int top)
 {
     const cr_di_slot_t *slot = 0;
@@ -286,8 +314,9 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
     char in_val[12];
     char vc_val[16];
     char badge[20];
-    int y1 = CR_TH_KEY_Y + 1;
-    int y2 = CR_TH_KEY_Y + 11;
+    char key[24];
+    int y1 = CR_TH_KEY_Y;
+    int y2 = CR_TH_KEY_Y + 10;
 
     if (CR_TH_KEY_Y + CR_TH_KEY_H < top || CR_TH_KEY_Y >= top + CR_TH_STRIP_H)
         return;
@@ -329,7 +358,12 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
 
         di_screen_cpy(in_val, di_inv_names[slot->inversion & 3u], sizeof(in_val));
         di_voicing_label(slot, vc_val, sizeof(vc_val));
+        di_screen_cpy(key, "Key: ", sizeof(key));
+        di_screen_cat(key, rt_val, sizeof(key));
+        di_screen_cat(key, " ", sizeof(key));
+        di_screen_cat(key, di_key_scale(slot), sizeof(key));
     } else {
+        di_screen_cpy(key, "Key: -", sizeof(key));
         di_screen_cpy(rt_val, "-", sizeof(rt_val));
         di_screen_cpy(ql_val, "-", sizeof(ql_val));
         di_screen_cpy(ad_val, "-", sizeof(ad_val));
@@ -338,7 +372,7 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
     }
 
     /* Line 1: Key: C major   Rt <rt>   Ql <ql>   Ad <ad> */
-    di_screen_text_bg(CR_TH_KEY_X + 4, y1, top, "Key: C major", 96, CR_TH_TITLE, CR_TH_WIN_BG);
+    di_screen_text_bg(CR_TH_KEY_X + 4, y1, top, key, 94, CR_TH_TITLE, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 100, y1, top, "Rt", 18, CR_TH_LABEL, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 118, y1, top, rt_val, 22, CR_TH_TEXT, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 142, y1, top, "Ql", 18, CR_TH_LABEL, CR_TH_WIN_BG);
@@ -404,15 +438,18 @@ static void di_parse_layer_sound(const cr_di_screen_t *s, int l, int *fx_out, ch
         name_part = raw + i;
     }
 
+    /* Same fallback names as cu_di_sound_label; never a bass tone. */
     if (!name_part || !name_part[0])
-        name_part = l == 0 ? "TINE EP" : "DEEP SUB";
+        name_part = l == 0 ? "TINE EP" : "LUSH PAD";
 
     if (di_has_pos_prefix(name_part)) {
         di_screen_cpy(snd_out, name_part, cap);
     } else {
         char num[12];
-        int pos = s->sound_pos[l] ? (int)s->sound_pos[l] : ((int)s->settings.layer[l].sound + 1);
-        int tot = s->sound_total[l] ? (int)s->sound_total[l] : (l == 0 ? 24 : 25);
+        /* settings.layer.sound is a packed engine/pool code (65535 = UI default),
+         * not a list position: without sound_pos the list starts at preset 1. */
+        int pos = s->sound_pos[l] ? (int)s->sound_pos[l] : 1;
+        int tot = s->sound_total[l] ? (int)s->sound_total[l] : 24;
         if (pos < 1)
             pos = 1;
         if (tot < pos)
@@ -474,32 +511,32 @@ static void di_draw_layer_boxes(const cr_di_screen_t *s, int top)
             di_screen_int(oct, s->octave[l], 1, sizeof(oct));
             di_screen_cat(hdr, oct, sizeof(hdr));
         }
-        di_screen_text_bg(bx + 4, by + 1, top, hdr, 74, CR_TH_TITLE, CR_TH_WIN_BG);
+        di_screen_text_bg(bx + 4, by + 2, top, hdr, 74, CR_TH_TITLE, CR_TH_WIN_BG);
         if (ly->mute)
-            di_screen_text_bg(bx + 80, by + 1, top, "MUTE", 34, CR_TH_ALERT, CR_TH_WIN_BG);
+            di_screen_text_bg(bx + 80, by + 2, top, "MUTE", 34, CR_TH_ALERT, CR_TH_WIN_BG);
         else
-            di_screen_text_bg(bx + 92, by + 1, top, "ON", 22, bar_col, CR_TH_WIN_BG);
+            di_screen_text_bg(bx + 92, by + 2, top, "ON", 22, bar_col, CR_TH_WIN_BG);
 
         /* Row 2 (by + 13): Sound position + sound name (e.g. "7/24 DRAWBARS") */
-        di_screen_text_bg(bx + 4, by + 13, top, snd_line, CR_TH_BOX_W - 8, CR_TH_TEXT, CR_TH_WIN_BG);
+        di_screen_text_bg(bx + 4, by + 14, top, snd_line, CR_TH_BOX_W - 8, CR_TH_TEXT, CR_TH_WIN_BG);
 
         /* Row 3 (by + 25): Volume knob label ("Chord volume" / "Lead volume") */
-        di_screen_text_bg(bx + 4, by + 25, top, vol_label[l], CR_TH_BOX_W - 8, CR_TH_LABEL, CR_TH_WIN_BG);
+        di_screen_text_bg(bx + 4, by + 26, top, vol_label[l], CR_TH_BOX_W - 8, CR_TH_LABEL, CR_TH_WIN_BG);
 
         /* Row 4 (by + 36): Layer volume value + segmented level gauge */
         di_screen_int(v_str, ly->level, 0, sizeof(v_str));
-        di_screen_text_bg(bx + 4, by + 36, top, v_str, 26,
+        di_screen_text_bg(bx + 4, by + 37, top, v_str, 26,
                           ly->mute ? CR_TH_ALERT : CR_TH_TEXT, CR_TH_WIN_BG);
-        cr_theme_gauge(bx + 30, by + 39, CR_TH_BOX_W - 34, 7, top,
+        cr_theme_gauge(bx + 30, by + 40, CR_TH_BOX_W - 34, 7, top,
                        ly->mute ? 0 : (int)ly->level, 127, bar_col);
 
         /* Row 5 (by + 47): FX mix knob label ("Chord FX/clean mix" / "Lead FX mix") */
-        di_screen_text_bg(bx + 4, by + 47, top, fx_label[l], CR_TH_BOX_W - 8, CR_TH_LABEL, CR_TH_WIN_BG);
+        di_screen_text_bg(bx + 4, by + 48, top, fx_label[l], CR_TH_BOX_W - 8, CR_TH_LABEL, CR_TH_WIN_BG);
 
         /* Row 6 (by + 58): FX mix value + segmented FX gauge */
         di_screen_int(fx_str, fx_val, 0, sizeof(fx_str));
-        di_screen_text_bg(bx + 4, by + 58, top, fx_str, 26, CR_TH_TEXT, CR_TH_WIN_BG);
-        cr_theme_gauge(bx + 30, by + 61, CR_TH_BOX_W - 34, 7, top,
+        di_screen_text_bg(bx + 4, by + 59, top, fx_str, 26, CR_TH_TEXT, CR_TH_WIN_BG);
+        cr_theme_gauge(bx + 30, by + 62, CR_TH_BOX_W - 34, 7, top,
                        fx_val, 127, CR_TH_BORDER);
     }
 }

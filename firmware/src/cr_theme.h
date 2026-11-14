@@ -95,7 +95,9 @@
 
 /* Key info bar directly above the side-by-side Chord and Lead boxes */
 #define CR_TH_KEY_X          2
-#define CR_TH_KEY_Y        136
+#define CR_TH_KEY_Y          2   /* key bar across the top, above the list and the island */
+#define CR_TH_LIST_DY       28   /* island art and chord list sit below the key bar */
+#define CR_TH_LIST_H       136   /* list backing: from the list's top to the chord cards */
 #define CR_TH_KEY_W        236
 #define CR_TH_KEY_H         26
 

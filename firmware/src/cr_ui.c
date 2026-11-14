@@ -6279,6 +6279,7 @@ static void cu_key_press(uint32_t k)
 static void cu_key_release(uint32_t k)
 {
     cu.kheld &= ~(1u << k);
+    cu.last_sound = cu_now();                     /* (a note let go is playing too: the idle logo waits) */
     cr_sense_land[k] = 0;
     if (cu_rt.key == k + 1u)                       /* the Routing page's held block (whatever page shows now) */
         cu_rt_release();
@@ -10589,12 +10590,17 @@ static void cr_ui_draw(void)
     cu_animate(&cu_scr, now);
     cr_draw_idle = cr_ui_pump;                    /* the keys are read between its strips (cr_ui_pump) */
 #if CR_DESERT_ISLAND
+    /* the idle screen: the build's name in the loading screen's frame (never a load), after a quiet spell on HOME */
+    int idle_shot = !cr_safe && !cc.on && cu.page == PG_NONE && !cu.lock && !cu.opt_open &&
+                    now - cu.last_input >= CR_IDLE_MS && now - cu.last_sound >= CR_IDLE_MS;
     if (cu_di_loading ||
-        (!cr_safe && !cc.on &&
-         ((!cr_snap.ci.valid && cu.last_input == cu_boot_ms && now - cu_boot_ms < CR_SPLASH_MS) ||
-          now - cu.last_input >= CR_IDLE_MS))) {
+        (!cr_safe && !cc.on && !idle_shot &&
+         !cr_snap.ci.valid && cu.last_input == cu_boot_ms && now - cu_boot_ms < CR_SPLASH_MS)) {
         uint32_t pct = now - cu_boot_ms < CR_SPLASH_MS ? (now - cu_boot_ms) * 100u / CR_SPLASH_MS : 100u;
         cr_theme_loading_draw("DESERT ISLAND", cu_scr.foot[0] ? cu_scr.foot : "LOADING SOUND BANK...", (int)pct);
+        cr_draw_invalidate();
+    } else if (idle_shot) {
+        cr_di_idle_draw(CR_VERSION);
         cr_draw_invalidate();
     } else if (cu_layer() == L_FX && cs.fx_page == CU_FXPG_ROUTE && xfp[XP_RMODE] == 1) {
         cu_di_route_draw();

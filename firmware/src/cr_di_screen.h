@@ -18,5 +18,6 @@ typedef struct {
 
 void cr_di_screen_draw(const cr_di_screen_t *s);
 void cr_di_loading_draw(const char *status);
+void cr_di_idle_draw(const char *build);
 
 #endif /* CR_DI_SCREEN_H */

@@ -531,6 +531,20 @@ void cr_di_loading_draw(const char *status)
     cr_theme_loading_draw("DESERT ISLAND", status && status[0] ? status : "LOADING...", 100);
 }
 
+/* The idle screen: the home island's pixel art over the whole screen, with the build's name as one small line
+ * at the bottom. No boxes, nothing that reads as a load. */
+void cr_di_idle_draw(const char *build)
+{
+    cv_oy = 0;
+    cv_scroll = 0;
+    for (int top = 0; top < CR_TH_H; top += CR_TH_STRIP_H) {
+        cv_begin(CR_TH_W, CR_TH_STRIP_H, CR_TH_BG_DARK);
+        di_draw_island_bg(top - CR_TH_LIST_DY);
+        cr_theme_text(8, 222, top, build && build[0] ? build : "DESERT ISLAND", 224, CR_TH_TITLE);
+        cv_blit(0, top);
+    }
+}
+
 void cr_di_screen_draw(const cr_di_screen_t *s)
 {
     if (!s)

@@ -44,7 +44,7 @@ int main(void)
     cr_di_screen_draw(&s);
     assert(blits==6 && texts>0 && saw_latch && saw_mute && saw_name);
     /* The active slot (1) carries the gold focus border in the chord list. */
-    saw_selected = count(CR_TH_SLOTS_X,CR_TH_SLOTS_Y,CR_TH_SLOTS_W,CR_TH_SLOT_H,CR_TH_BORDER_ACT) > 20;
+    saw_selected = count(CR_TH_SLOTS_X,CR_TH_LIST_DY+CR_TH_SLOTS_Y,CR_TH_SLOTS_W,CR_TH_SLOT_H,CR_TH_BORDER_ACT) > 20;
     assert(saw_selected);
     assert(!memcmp(&s,&keep,sizeof s));
     for(i=0;i<240*240;i++) ink+=pixels[i]!=0;
@@ -61,15 +61,15 @@ int main(void)
     }
     memcpy(reference,pixels,sizeof pixels);
     cr_di_screen_draw(&s); assert(!memcmp(reference,pixels,sizeof pixels));
-    /* Each state lands in its own band: key info (136..161), slot list, layer boxes (163..237). */
+    /* Each state lands in its own band: key info (2..27), slot list (28..163), layer boxes (163..237). */
     s.latch=0; cr_di_screen_draw(&s); assert(differs(CR_TH_KEY_Y,CR_TH_KEY_H));
-    s=keep; s.active_slot=5; cr_di_screen_draw(&s); assert(differs(0,CR_TH_KEY_Y));
+    s=keep; s.active_slot=5; cr_di_screen_draw(&s); assert(differs(CR_TH_LIST_DY,CR_TH_LIST_H));
     s=keep; s.settings.layer[1].mute=0; cr_di_screen_draw(&s); assert(differs(CR_TH_BOX_Y,CR_TH_BOX_H));
     s=keep; strcpy(s.sound_name[0],"OTHER"); cr_di_screen_draw(&s); assert(differs(CR_TH_BOX_Y,CR_TH_BOX_H));
     /* Invalid external state is clamped; long names are safely ellipsised. */
     s.settings.slots[5]=(cr_di_slot_t){255,255,255,255,255}; memset(s.sound_name[0],'W',31); s.sound_name[0][31]=0;
     s.active_slot=5; cr_di_screen_draw(&s); assert(blits==42);
     s=keep; s.settings.layer[0].level=1; cr_di_screen_draw(&s); assert(differs(CR_TH_BOX_Y,CR_TH_BOX_H));
-    s=keep; s.settings.slots[0].assigned=0; cr_di_screen_draw(&s); assert(differs(0,CR_TH_KEY_Y));
+    s=keep; s.settings.slots[0].assigned=0; cr_di_screen_draw(&s); assert(differs(CR_TH_LIST_DY,CR_TH_LIST_H));
     puts("Desert Island screen: draw calls and framebuffer states passed"); return 0;
 }

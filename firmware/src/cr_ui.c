@@ -183,6 +183,17 @@ static void cu_cpy(char *d, const char *s, uint32_t n)
     }
     d[i] = 0;
 }
+/* Prefix test (the firmware has no strncmp): 1 when s begins with p. */
+static int cu_starts(const char *s, const char *p)
+{
+    while (*p) {
+        if (*s != *p)
+            return 0;
+        s++;
+        p++;
+    }
+    return 1;
+}
 static void cu_cat(char *d, const char *s, uint32_t n)
 {
     uint32_t i = 0;
@@ -10316,7 +10327,7 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
         return;
     }
     if (s->kind == CR_K_BIG &&
-        (!strncmp(s->value, "ERASING", 7) || !strncmp(s->value, "LOADING", 7) || !strncmp(s->value, "SAVING", 6))) {
+        (cu_starts(s->value, "ERASING") || cu_starts(s->value, "LOADING") || cu_starts(s->value, "SAVING"))) {
         uint32_t pct = 0;
         for (i = 0; s->sub[i] >= '0' && s->sub[i] <= '9'; i++)
             pct = pct * 10u + (uint32_t)(s->sub[i] - '0');
@@ -10364,7 +10375,7 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
             cr_theme_panel(8, 30, 224, 20, top, CR_TH_HDR_BG, CR_TH_BORDER);
             /* The header already shows a picker's own label: do not repeat it. */
             cr_theme_text_bg(14, 32, top,
-                             s->label[0] && strcmp(s->label, hdr_l) ? s->label : "CHOOSE",
+                             s->label[0] && !str_eq(s->label, hdr_l) ? s->label : "CHOOSE",
                              164, CR_TH_LABEL, CR_TH_HDR_BG);
             if (idx_b[0]) cr_theme_text_bg(226 - (int)text_w(CR_TH_FONT_S, idx_b), 32, top, idx_b, 44, CR_TH_ACCENT, CR_TH_HDR_BG);
 

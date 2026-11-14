@@ -14,7 +14,13 @@ static int16_t cr_di_sound_voice_mode(track_t *t)
     int16_t saved = t->p[P_VOICE];
     uint32_t cap;
     t->p[P_VOICE] = V_POLY;
-    cap = trk_nvoice(t);
+    /* The same count as trk_nvoice (voice.c), computed here: that function sits in
+     * RAMTEXT, and a flash-side call to it is out of range on the chip's linker. */
+    {
+        const engine_t *e = ENGINES[t->engine];
+        uint32_t c = e->cap ? e->cap(t) : e->poly;
+        cap = !c ? NPOLY : c < NVOICE ? c : NVOICE;
+    }
     t->p[P_VOICE] = saved;
     return cap > 1u ? V_POLY : V_MONO;
 }

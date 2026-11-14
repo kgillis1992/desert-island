@@ -9,7 +9,7 @@ void cr_di_settings_defaults(cr_di_settings_t *s)
 {
     unsigned i;
     static const uint8_t roots[11] = {0, 2, 4, 5, 7, 9, 11, 0, 2, 5, 7};
-    *s = (cr_di_settings_t){0};
+    memset(s, 0, sizeof *s);
     for (i = 0; i < 11; i++) {
         s->slots[i].root_pc = roots[i];
         s->slots[i].quality = i == 1 || i == 2 || i == 5 ? CR_Q_MIN : CR_Q_MAJ;

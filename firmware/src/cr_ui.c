@@ -58,6 +58,7 @@ static uint32_t cu_di_keys;
 static void cu_di_sync(void);
 static void cu_di_stop(void);
 static void cu_di_mute(uint32_t layer);
+static void cu_di_apply(uint32_t l);
 #endif
 
 /* ---------------------------------------------------------------- roles --- */
@@ -3665,7 +3666,11 @@ static void cu_tap(uint32_t b)                    /* a button tapped (released b
         else if (cu.page == PG_EDIT)
             cu.page = PG_NONE;
         else
+#if CR_DESERT_ISLAND
+            cu_edit_open(cu_di_enabled ? (cu_di_last_layer & 1u) : 0u);
+#else
             cu_edit_open(0);
+#endif
         break;
     case BT_SAVE:                                 /* naming and saving the sound (on a bass page: the bass) */
         if (cu.page == PG_SAVE && ce.del_ask)
@@ -3966,6 +3971,18 @@ static void cu_engine_switch(uint32_t part, uint32_t e)
     track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
     const engine_t *en = ENGINES[e % NENGINES];
     uint32_t i, p0 = en->npresets ? cu_preset_orig(en, 0) : 0u;
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled) {
+        uint32_t l = part & 1u, b = cr_di_sound_bank_of(e);
+        int mode = trk[l].p[P_VOICE];
+        cu_di_loading = 1;
+        cr_di_sound_load(l, b, 0);
+        cu_di_loading = 0;
+        trk[l].p[P_VOICE] = mode;
+        cu_di_apply(l);
+        return;
+    }
+#endif
     if (t->eng_req == e)
         return;
     fm1_irq_off();
@@ -3995,6 +4012,18 @@ static void cu_engine_pick(uint32_t i) { cu_engine_switch(ce.part, cu_engine_at(
 static void cu_pool_step(int32_t s)
 {
     uint32_t part = ce.part, e = cu_edit_trk()->eng_req % NENGINES, n = pool_count(e), pos;
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled) {
+        uint32_t l = part & 1u;
+        int mode = trk[l].p[P_VOICE];
+        cu_di_loading = 1;
+        cr_di_sound_step(l, s);
+        cu_di_loading = 0;
+        trk[l].p[P_VOICE] = mode;
+        cu_di_apply(l);
+        return;
+    }
+#endif
     if (cuf_n(part, e))                            /* the favourites filter: the part's favourites of this engine */
         pos = (uint32_t)cuf_move(part, (int32_t)cu_part_pos(part), s, 1, 0);
     else
@@ -4009,6 +4038,19 @@ static void cu_pool_step(int32_t s)
 static void cu_sound_init(uint32_t part)
 {
     track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+#if CR_DESERT_ISLAND
+    if (cu_di_enabled) {
+        uint32_t l = part & 1u, b = cr_di_sound_bank_of(t->eng_req);
+        int mode = trk[l].p[P_VOICE];
+        cu_di_loading = 1;
+        cr_di_sound_load(l, b, 0);
+        cu_di_loading = 0;
+        trk[l].p[P_VOICE] = mode;
+        cu_di_apply(l);
+        cu_message(psnd[l].name, CR_COL_WHITE);
+        return;
+    }
+#endif
     cu_pool_load(part, t->eng_req, 0);
     if (!part)
         cu_sends_to_fx();
@@ -5496,24 +5538,23 @@ static void cu_di_mute(uint32_t l)
 /* PRESET / ALGO retain their direct layer sound selection. */
 static int cu_di_instrument_knob(uint32_t role, int32_t step)
 {
-    uint32_t l, e, n;
-    int32_t v;
+    uint32_t l;
     int mode;
     if (!cu_di_enabled || cu_layer() == L_FX) return 0;
     if (role == EN_PRESET) l = 0;
     else if (role == EN_ALGO) l = 1;
     else return 0;
     cu_di_last_layer = (uint8_t)l;
-    e = trk[l].eng_req; n = pool_count(e);
+    if (cu.page == PG_EDIT)
+        ce.part = (uint8_t)l;
     mode = trk[l].p[P_VOICE];
-    v = clamp(cr_di_layer_get(&cr_di_layers, l, CR_DI_SOUND) + step, 0, (int32_t)n - 1);
-    if (v != cr_di_layer_get(&cr_di_layers, l, CR_DI_SOUND)) {
+    if (step) {
         cu_di_loading = 1;
-        cu_pool_load(l, e, (uint32_t)v);
+        cr_di_sound_step(l, step);
         cu_di_loading = 0;
         trk[l].p[P_VOICE] = mode;
     }
-    cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, v);
+    cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, (int32_t)cr_di_sound_pos(l));
     cu_di_apply(l);
     cu_message(psnd[l].name, CR_COL_WHITE);
     return 1;
@@ -5522,20 +5563,18 @@ static int cu_di_instrument_knob(uint32_t role, int32_t step)
 static void cu_di_sound_label(uint32_t l, char *out, uint32_t cap)
 {
     char num[12];
-    uint32_t e = trk[l & 1u].eng_req % NENGINES;
-    uint32_t n = pool_count(e);
-    uint32_t tot = n > 1u ? n - 1u : 1u;
-    uint32_t pos = cu_part_pos(l & 1u);
-    if (!pos) {
-        int32_t sv = cr_di_layer_get(&cr_di_layers, l & 1u, CR_DI_SOUND);
-        pos = sv > 0 ? (uint32_t)sv : 1u;
-    }
+    uint32_t b = cr_di_sound_bank_of(trk[l & 1u].eng_req);
+    uint32_t tot = cr_di_sound_count(b);
+    uint32_t pos = cr_di_sound_pos(l & 1u);
+    if (!tot) tot = 1u;
+    if (!pos) pos = 1u;
+    if (pos > tot) pos = tot;
     cu_int(out, (int32_t)pos, 0, cap);
     cu_cat(out, "/", cap);
     cu_int(num, (int32_t)tot, 0, sizeof num);
     cu_cat(out, num, cap);
     cu_cat(out, " ", cap);
-    cu_cat(out, psnd[l & 1u].name[0] ? psnd[l & 1u].name : (l ? "DEEP SUB" : "TINE EP"), cap);
+    cu_cat(out, psnd[l & 1u].name[0] ? psnd[l & 1u].name : (l ? "LUSH PAD" : "TINE EP"), cap);
 }
 
 /* HOME has four direct controls; submenus retain their own dispatch. */
@@ -5569,13 +5608,16 @@ static void cu_di_home_state(cr_di_screen_t *s)
     cu_di_screen.active_slot = cu_di_in.selected;
     cu_di_screen.latch = cu_di_in.latch.on;
     for (unsigned l = 0; l < 2; l++) {
-        uint32_t e = trk[l].eng_req % NENGINES;
-        uint32_t n = pool_count(e);
-        uint32_t pos = cu_part_pos(l);
+        uint32_t b = cr_di_sound_bank_of(trk[l].eng_req);
+        uint32_t tot = cr_di_sound_count(b);
+        uint32_t pos = cr_di_sound_pos(l);
+        if (!tot) tot = 1u;
+        if (!pos) pos = 1u;
+        if (pos > tot) pos = tot;
         cu_di_screen.octave[l] = cu_di_oct[l];
         cu_di_screen.fx_mix[l] = cr_di_layers.fx_mix[l];
-        cu_di_screen.sound_pos[l] = (uint8_t)(pos ? pos : 1u);
-        cu_di_screen.sound_total[l] = (uint8_t)(n > 1u ? n - 1u : 1u);
+        cu_di_screen.sound_pos[l] = (uint8_t)pos;
+        cu_di_screen.sound_total[l] = (uint8_t)tot;
         cu_di_sound_label(l, cu_di_screen.sound_name[l], sizeof cu_di_screen.sound_name[l]);
     }
     *s = cu_di_screen;
@@ -6501,7 +6543,11 @@ static void cu_btn_press(uint32_t b)
     }
     if (cu.armed == NB) {
         if (b == BT_EDIT && cu.page != PG_EDIT)   /* EDIT held: the engine picker of the chord sound */
+#if CR_DESERT_ISLAND
+            ce.part = cu_di_enabled ? (cu_di_last_layer & 1u) : 0u;
+#else
             ce.part = 0;
+#endif
         cu.armed = (uint8_t)b;
         cu.t0 = cu_now();
         cu.open = cu.combo = 0;
@@ -10275,7 +10321,10 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
         return;
     }
 
-    if (s->title[0]) {
+    if (cu.page == PG_EDIT && !cu_layer() && psnd[ce.part & 1u].name[0]) {
+        hdr_l = psnd[ce.part & 1u].name;
+        hdr_r = s->page[0] ? s->page : (s->right[0] ? s->right : s->mid);
+    } else if (s->title[0]) {
         hdr_l = s->title;
         hdr_r = s->page[0] ? s->page : (s->right[0] ? s->right : s->mid);
     } else if (s->mid[0]) {
@@ -10384,28 +10433,31 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
             break;
         }
         case CR_K_PARAMS:
-        case CR_K_EDIT8: {
-            uint32_t r, c;
-            if (s->n_rows <= 1u) {
+        case CR_K_EDIT8:
+        case CR_K_STACK:
+        case CR_K_FREE: {
+            uint32_t r = s->active < s->n_rows ? s->active : 0u, c;
+            if (cu.page == PG_EDIT || s->kind == CR_K_STACK || s->n_rows <= 1u) {
                 for (c = 0; c < 4u; c++) {
-                    const cr_cell_t *cl = &s->cell[0][c];
+                    const cr_cell_t *cl = &s->cell[r][c];
+                    const char *lbl = cl->label[0] ? cl->label : (s->head[c][0] ? s->head[c] : "-");
+                    const char *val = cl->value[0] ? cl->value : "-";
                     int y = 32 + (int)c * 44;
-                    int hot = (s->hot_r == 1u && s->hot_c == c);
-                    cr_theme_row(8, y, 224, 40, top,
-                                 cl->label[0] ? cl->label : "-",
-                                 cl->value[0] ? cl->value : "-",
+                    int hot = (s->hot_r == r + 1u && s->hot_c == c);
+                    cr_theme_row(8, y, 224, 40, top, lbl, val,
                                  hot, (int)cl->pct, 255, CR_TH_ACCENT);
                 }
             } else {
                 for (r = 0; r < 2u; r++) {
                     for (c = 0; c < 4u; c++) {
                         const cr_cell_t *cl = &s->cell[r][c];
+                        const char *lbl = cl->label[0] ? cl->label : (s->head[c][0] ? s->head[c] : "-");
                         int cx = 8 + (int)c * 56;
                         int cy = 32 + (int)r * 88;
                         int act = (r == s->active) || (s->hot_r == r + 1u && s->hot_c == c);
                         uint16_t pbg = act ? CR_TH_WIN_SEL : CR_TH_WIN_ALT;
                         cr_theme_panel(cx, cy, 54, 82, top, pbg, act ? CR_TH_BORDER_ACT : CR_TH_BORDER);
-                        cr_theme_text_bg(cx + 4, cy + 6, top, cl->label[0] ? cl->label : "-", 46, CR_TH_LABEL, pbg);
+                        cr_theme_text_bg(cx + 4, cy + 6, top, lbl, 46, CR_TH_LABEL, pbg);
                         cr_theme_text_bg(cx + 4, cy + 28, top, cl->value[0] ? cl->value : "-", 46, CR_TH_TITLE, pbg);
                         cr_theme_gauge(cx + 4, cy + 56, 46, 12, top, cl->pct, 255,
                                        r ? CR_TH_LEAD : CR_TH_ACCENT);
@@ -10688,7 +10740,9 @@ static void cr_ui_init(void)
     cr_di_layer_set(&cr_di_layers, 0, CR_DI_MUTE, cu_di_screen.settings.layer[0].mute);
     cr_di_layer_set(&cr_di_layers, 1, CR_DI_MUTE, cu_di_screen.settings.layer[1].mute);
     for (uint32_t l = 0; l < 2; l++) {
-        cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, cu_part_pos(l));
+        if (cr_di_sound_is_bass(psnd[l].name) || !cu_engine_melodic(trk[l].eng_req) || !cu_part_pos(l))
+            cr_di_sound_load(l, cr_di_sound_bank_of(trk[l].eng_req), 0);
+        cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, (int32_t)cr_di_sound_pos(l));
         cu_di_apply(l);
     }
     cu_di_edit = -1;

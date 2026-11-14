@@ -1653,7 +1653,7 @@ static void cr_unit_id_set(const uint8_t *u)
  * alone: the INFO reply over SysEx, the backups, the splash keep CR_VERSION whole */
 static void cu_version_text(char *d, const char *v, uint32_t n)
 {
-    static const char PFX[] = "ChoralRoot ";
+    static const char PFX[] = "Desert Island ";
     uint32_t len = 0;
     while (v[len])
         len++;

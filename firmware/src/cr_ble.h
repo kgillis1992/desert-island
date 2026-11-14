@@ -10,7 +10,7 @@
  * program lives in the resource region (cr_res.h: BLE_RF_RES -> .res.ble). The glue: cr_ble.c. */
 #pragma once
 #define BLE_API static
-#define BLE_DEVICE_NAME "ChoralRoot"    /* advertised as "ChoralRoot XXXX" (BLE_NAME_HEX: the address's last digits) */
+#define BLE_DEVICE_NAME "Desert Island"    /* advertised as "ChoralRoot XXXX" (BLE_NAME_HEX: the address's last digits) */
 #define BLE_CENTRAL 0                   /* the peripheral only (connecting out: docs/BLE-LINK.md step 6) */
 #define FELUCCA_BLE_BOND 1              /* LE legacy pairing, Just Works, a bond kept (ble_cfg.h: LL encryption on) */
 #ifndef BLE_DIAG

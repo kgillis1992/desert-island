@@ -6,7 +6,10 @@ typedef struct {
     uint8_t engine, preset, group;
 } cr_di_catalog_entry_t;
 static const char *const cr_di_sound_groups[] = {
-    "Organ", "Piano", "Pad", "Strings", "Brass", "Lead", "Flute", "Choir", "Synth", "Review"
+    "Organ", "Piano", "Pad", "Strings", "Brass", "Lead", "Flute", "Choir", "Synth",
+#if FELUCCA_PROPHET || FELUCCA_GRAIN
+    "Review",
+#endif
 };
 static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_FM6, 6, 0}, /* old 6: FM6 / FM ORGAN */
@@ -16,6 +19,13 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_CZ, 34, 0}, /* old 87: CZ-1 / JAZZ ORGAN 2 */
     {ENGI_CZ, 35, 0}, /* old 88: CZ-1 / PIPE ORGAN 1 */
     {ENGI_CZ, 36, 0}, /* old 89: CZ-1 / PIPE ORGAN 2 */
+#if FELUCCA_WHEEL
+    {ENGI_WHEEL, 0, 0}, /* old 226: WHEEL / FULL ORGAN */
+    {ENGI_WHEEL, 1, 0}, /* old 227: WHEEL / JAZZ PERC */
+    {ENGI_WHEEL, 2, 0}, /* old 228: WHEEL / GOSPEL */
+    {ENGI_WHEEL, 3, 0}, /* old 229: WHEEL / SOFT FLUTE */
+    {ENGI_WHEEL, 4, 0}, /* old 230: WHEEL / ROCK DRIVE */
+#endif
     {ENGI_FM6, 0, 1}, /* old 1: FM6 / TINE EP */
     {ENGI_FM6, 8, 1}, /* old 8: FM6 / DX TINE */
     {ENGI_FM6, 24, 1}, /* old 22: FM6 / PIANO */
@@ -151,13 +161,6 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_PROPHET, 110, 9}, /* old 220: P5 / SWEEP HARMS */
     {ENGI_PROPHET, 111, 9}, /* old 221: P5 / SLOW SYNC */
     {ENGI_PROPHET, 114, 9}, /* old 224: P5 / HOLLOW SOUND */
-#endif
-#if FELUCCA_WHEEL
-    {ENGI_WHEEL, 0, 9}, /* old 226: WHEEL / FULL ORGAN */
-    {ENGI_WHEEL, 1, 9}, /* old 227: WHEEL / JAZZ PERC */
-    {ENGI_WHEEL, 2, 9}, /* old 228: WHEEL / GOSPEL */
-    {ENGI_WHEEL, 3, 9}, /* old 229: WHEEL / SOFT FLUTE */
-    {ENGI_WHEEL, 4, 9}, /* old 230: WHEEL / ROCK DRIVE */
 #endif
 #if FELUCCA_GRAIN
     {ENGI_GRAIN, 0, 9}, /* old 231: GRAIN / CLOUD PAD */

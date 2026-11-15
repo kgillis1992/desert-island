@@ -152,7 +152,7 @@ int main(void)
 
         cr_di_sound_select(l, drawbars_idx);
         cu_di_apply(l);
-        assert_editor_rows_drawn(l, "Review 1");
+        assert_editor_rows_drawn(l, "Organ 8");
 
         for (b = 0; b < nb; b++) {
             cr_di_sound_load(l, b, 0);

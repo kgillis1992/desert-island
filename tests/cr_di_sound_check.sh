@@ -62,6 +62,13 @@ int main(void)
 {ENGI_CZ, 34, "JAZZ ORGAN 2"}, /* old 87 */
 {ENGI_CZ, 35, "PIPE ORGAN 1"}, /* old 88 */
 {ENGI_CZ, 36, "PIPE ORGAN 2"}, /* old 89 */
+#if FELUCCA_WHEEL
+{ENGI_WHEEL, 0, "FULL ORGAN"}, /* old 226 */
+{ENGI_WHEEL, 1, "JAZZ PERC"}, /* old 227 */
+{ENGI_WHEEL, 2, "GOSPEL"}, /* old 228 */
+{ENGI_WHEEL, 3, "SOFT FLUTE"}, /* old 229 */
+{ENGI_WHEEL, 4, "ROCK DRIVE"}, /* old 230 */
+#endif
 {ENGI_FM6, 0, "TINE EP"}, /* old 1 */
 {ENGI_FM6, 8, "DX TINE"}, /* old 8 */
 {ENGI_FM6, 24, "PIANO"}, /* old 22 */
@@ -198,13 +205,6 @@ int main(void)
 {ENGI_PROPHET, 111, "SLOW SYNC"}, /* old 221 */
 {ENGI_PROPHET, 114, "HOLLOW SOUND"}, /* old 224 */
 #endif
-#if FELUCCA_WHEEL
-{ENGI_WHEEL, 0, "FULL ORGAN"}, /* old 226 */
-{ENGI_WHEEL, 1, "JAZZ PERC"}, /* old 227 */
-{ENGI_WHEEL, 2, "GOSPEL"}, /* old 228 */
-{ENGI_WHEEL, 3, "SOFT FLUTE"}, /* old 229 */
-{ENGI_WHEEL, 4, "ROCK DRIVE"}, /* old 230 */
-#endif
 #if FELUCCA_GRAIN
 {ENGI_GRAIN, 0, "CLOUD PAD"}, /* old 231 */
 {ENGI_GRAIN, 1, "SHIMMER"}, /* old 232 */
@@ -213,7 +213,7 @@ int main(void)
 {ENGI_GRAIN, 5, "SWARM"}, /* old 236 */
 #endif
     };
-    static const unsigned counts[] = {ENGI_WHEEL, 5, 10, 9, 8, 6, 4, 4, 4, 84 * FELUCCA_PROPHET + 5 * FELUCCA_WHEEL + 5 * FELUCCA_GRAIN};
+    static const unsigned counts[] = {7 + 5 * FELUCCA_WHEEL, 5, 10, 9, 8, 6, 4, 4, 4, 84 * FELUCCA_PROPHET + 5 * FELUCCA_GRAIN};
     static const char *const groups[] = {"Organ", "Piano", "Pad", "Strings", "Brass", "Lead", "Flute", "Choir", "Synth", "Review"};
     unsigned idx = 0;
     assert(cr_di_sound_total() == NELEM(expected));
@@ -248,8 +248,8 @@ int main(void)
         assert(cr_di_sound_index_of(l) == 0);
         /* A session restores engine/preset, not a catalog position or name. */
         cu_load(&trk[l], ENGI_WHEEL, 0, (int)l);
-        assert(cr_di_sound_index_of(l) == 57u + 84u * FELUCCA_PROPHET);
-        assert(!strcmp(psnd[l].name, FELUCCA_PROPHET ? "Review 85" : "Review 1"));
+        assert(cr_di_sound_index_of(l) == 7u);
+        assert(!strcmp(psnd[l].name, "Organ 8"));
         cu_load(&trk[l], ENGI_FM6, 1, (int)l); /* removed FM BELL */
         trk[l].p[P_ATK] = 23;
         trk[l].trim = 11;
@@ -302,7 +302,7 @@ int main(void)
     cr_di_sound_defaults();
     assert(cr_di_sound_index_of(0) == 57 && cr_di_sound_index_of(1) == NELEM(expected) - 1);
     assert(trk[0].p[P_ATK] == 17);
-    assert(!strcmp(psnd[0].name, "Review 1") && !strcmp(psnd[1].name, FELUCCA_PROPHET ? "Review 94" : "Review 5"));
+    assert(!strcmp(psnd[0].name, "Choir 4") && !strcmp(psnd[1].name, FELUCCA_PROPHET ? "Review 89" : "Synth 4"));
     css_last_rc = 0;
     cr_di_sound_defaults();
     assert(cr_di_sound_index_of(0) == 0 && cr_di_sound_index_of(1) == 0);

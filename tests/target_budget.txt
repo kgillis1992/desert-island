@@ -30,11 +30,11 @@ mod_begin 165
 mod_voice 33
 mod_end 6
 master_block 976
-mix_loop 22
+mix_loop 25
 mix_loop_f 65
 mix_loop_s 23
 mix_loop_sf 69
-mix_loop_u 38
+mix_loop_u 42
 mix_loop_fu 80
 mix_loop_su 42
 mix_loop_sfu 83

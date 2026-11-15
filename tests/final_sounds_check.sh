@@ -93,7 +93,7 @@ int main(void)
     nb = cr_di_sound_banks();
     assert(nb == 7u);
     total = cr_di_sound_total();
-    assert(total > 200u);
+    assert(total == 151u);
 
     cr_di_sound_select(0, 0);
     cr_di_sound_select(1, 0);
@@ -103,59 +103,41 @@ int main(void)
     idx = 0;
     fm_organ_idx = total;
     drawbars_idx = total;
-    for (b = 0; b < nb; b++) {
+    for (idx = 0; idx < total; idx++) {
+        uint32_t at_b = 99u, at_p = 99u;
+        assert(cr_di_sound_at(idx, &at_b, &at_p));
+        b = at_b; p = at_p;
         uint32_t eng = cr_di_sound_engine(b);
-        uint32_t cnt = cr_di_sound_count(b);
-        assert(eng < NENGINES);
+        assert(eng < NENGINES && cr_di_sound_count(b) > 0u);
         assert(strcmp(ENGINES[eng]->name, "BASS") != 0);
-        assert(cnt > 0u);
-
-        for (p = 0; p < cnt; p++, idx++) {
-            uint32_t at_b = 99u, at_p = 99u;
-            assert(cr_di_sound_at(idx, &at_b, &at_p));
-            assert(at_b == b && at_p == p);
-
-            /* Both layers must be at the exact same bank, engine, preset, and number. */
-            assert(cr_di_sound_index_of(0) == idx);
-            assert(cr_di_sound_index_of(1) == idx);
-            assert(trk[0].eng_req == eng && trk[1].eng_req == eng);
-            assert(trk[0].preset == trk[1].preset);
-            assert(!strcmp(psnd[0].name, psnd[1].name));
-
-            /* No bass-named or bass-engine preset may remain. */
-            assert(!cr_di_sound_is_bass(psnd[0].name));
-            assert(!strstr(psnd[0].name, "BASS") && !strstr(psnd[0].name, "Bass") && !strstr(psnd[0].name, "bass"));
-            assert(strcmp(psnd[0].name, "DEEP SUB") != 0 && strcmp(psnd[0].name, "WOBBLE") != 0);
-
-            /* Numbers count 1..N within each bank, consistent with Home screen. */
-            assert(cr_di_sound_pos(0) == p + 1u);
-            assert(cr_di_sound_pos(1) == p + 1u);
-            assert(cr_di_layer_get(&cr_di_layers, 0, CR_DI_SOUND) == (int32_t)(p + 1u));
-            assert(cr_di_layer_get(&cr_di_layers, 1, CR_DI_SOUND) == (int32_t)(p + 1u));
-
-            cu_di_sound_label(0, lbl0, sizeof lbl0);
-            cu_di_sound_label(1, lbl1, sizeof lbl1);
-            assert(!strcmp(lbl0, lbl1));
-            snprintf(expected_lbl, sizeof expected_lbl, "%u/%u %s", (unsigned)(idx + 1u), (unsigned)total, psnd[0].name);
-            assert(!strcmp(lbl0, expected_lbl));
-
-            cu_di_home_state(&hs);
-            assert(hs.sound_pos[0] == idx + 1u && hs.sound_pos[1] == idx + 1u);
-            assert(hs.sound_total[0] == total && hs.sound_total[1] == total);
-
-            cr_di_sound_name(b, p, cname0, sizeof cname0);
-            cr_di_sound_name(b, p, cname1, sizeof cname1);
-            assert(!strcmp(cname0, cname1));
-
-            if (!strcmp(psnd[0].name, "FM ORGAN"))
-                fm_organ_idx = idx;
-            if (!strcmp(ENGINES[eng]->name, "WHEEL") && p == 0u)
-                drawbars_idx = idx;
-
-            if (idx + 1u < total) {
-                assert(cu_di_instrument_knob(EN_PRESET, 1));
-                assert(cu_di_instrument_knob(EN_ALGO, 1));
-            }
+        assert(cr_di_sound_index_of(0) == idx);
+        assert(cr_di_sound_index_of(1) == idx);
+        assert(trk[0].eng_req == eng && trk[1].eng_req == eng);
+        assert(trk[0].preset == trk[1].preset);
+        assert(!strcmp(psnd[0].name, psnd[1].name));
+        assert(!cr_di_sound_is_bass(psnd[0].name));
+        assert(!strstr(psnd[0].name, "BASS") && !strstr(psnd[0].name, "Bass") && !strstr(psnd[0].name, "bass"));
+        assert(strcmp(psnd[0].name, "DEEP SUB") != 0 && strcmp(psnd[0].name, "WOBBLE") != 0);
+        for (l = 0; l < 2; l++) {
+            assert(cr_di_sound_pos(l) == idx + 1u);
+            assert(cr_di_layer_get(&cr_di_layers, l, CR_DI_SOUND) == (int32_t)(idx + 1u));
+        }
+        cu_di_sound_label(0, lbl0, sizeof lbl0);
+        cu_di_sound_label(1, lbl1, sizeof lbl1);
+        assert(!strcmp(lbl0, lbl1));
+        snprintf(expected_lbl, sizeof expected_lbl, "%u/%u %s", (unsigned)(idx + 1u), (unsigned)total, psnd[0].name);
+        assert(!strcmp(lbl0, expected_lbl));
+        cu_di_home_state(&hs);
+        assert(hs.sound_pos[0] == idx + 1u && hs.sound_pos[1] == idx + 1u);
+        assert(hs.sound_total[0] == total && hs.sound_total[1] == total);
+        cr_di_sound_name(b, p, cname0, sizeof cname0);
+        cr_di_sound_name(b, p, cname1, sizeof cname1);
+        assert(!strcmp(cname0, cname1) && !strcmp(cname0, psnd[0].name));
+        if (!strcmp(psnd[0].name, "Organ 1")) fm_organ_idx = idx;
+        if (!strcmp(ENGINES[eng]->name, "WHEEL") && p == 0u) drawbars_idx = idx;
+        if (idx + 1u < total) {
+            assert(cu_di_instrument_knob(EN_PRESET, 1));
+            assert(cu_di_instrument_knob(EN_ALGO, 1));
         }
     }
     assert(idx == total);
@@ -166,16 +148,18 @@ int main(void)
     for (l = 0; l < 2u; l++) {
         cr_di_sound_select(l, fm_organ_idx);
         cu_di_apply(l);
-        assert_editor_rows_drawn(l, "FM ORGAN");
+        assert_editor_rows_drawn(l, "Organ 1");
 
         cr_di_sound_select(l, drawbars_idx);
         cu_di_apply(l);
-        assert_editor_rows_drawn(l, "FULL ORGAN");
+        assert_editor_rows_drawn(l, "Review 85");
 
         for (b = 0; b < nb; b++) {
             cr_di_sound_load(l, b, 0);
             cu_di_apply(l);
-            assert(cr_di_sound_pos(l) == 1u);
+            uint32_t first = 0, first_b;
+            while (cr_di_sound_at(first, &first_b, NULL) && first_b != b) first++;
+            assert(cr_di_sound_pos(l) == first + 1u);
             assert_editor_rows_drawn(l, NULL);
         }
     }

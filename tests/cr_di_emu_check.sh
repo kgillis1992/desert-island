@@ -122,6 +122,31 @@ off = Path('build/host/cr_di_off.log').read_text()
 assert 'desert-island:' not in off, 'default build unexpectedly includes DI path'
 print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, fixed layout, panic and audio passed')
 PY
+# Scroll both layers through every catalog position with actual panel input.
+python3 - <<'PY_CATALOG'
+from pathlib import Path
+counts = [7, 5, 10, 9, 8, 6, 4, 4, 4, 94]
+steps = ['wait 2100', 'dump']
+for _ in range(sum(counts) - 1):
+    steps += ['knob PRESETS +1', 'knob ALGORITHM +1', 'wait 100', 'dump']
+steps += ['knob PRESETS +1', 'knob ALGORITHM +1', 'wait 100', 'dump', 'quit']
+Path('build/host/cr_di_catalog.txt').write_text('\n'.join(steps) + '\n')
+PY_CATALOG
+build/host/emu_di_on --headless --no-flash --script build/host/cr_di_catalog.txt > build/host/cr_di_catalog.log
+python3 - <<'PY_CATALOG'
+from pathlib import Path
+import re
+log = Path('build/host/cr_di_catalog.log').read_text()
+groups = [('Organ', 7), ('Piano', 5), ('Pad', 10), ('Strings', 9), ('Brass', 8),
+          ('Lead', 6), ('Flute', 4), ('Choir', 4), ('Synth', 4), ('Review', 94)]
+expected = [f'{group} {n}' for group, count in groups for n in range(1, count + 1)]
+expected += [expected[-1]]  # At the end both knobs clamp instead of wrapping.
+for layer in ('chord', 'bass'):
+    names = re.findall(rf'^  session {layer}: .*? / (.*?) edited', log, re.M)
+    assert names == expected, (layer, names)
+print('cr_di_emu_check: both layers scrolled all 151 positions, Organ 1 through Review 94, and clamped at the end')
+PY_CATALOG
+
 # UI wiring persistence: cr_ui_init load + baseline, cr_ui_frame debounced save + key-held guard,
 # cu_di_press retains selection; cr_ui_draw -> cr_di_screen_draw.
 rm -f build/host/cr_di_persist_flash.bin build/host/cr_di_r1_init.ppm build/host/cr_di_r1_saved.ppm build/host/cr_di_r2_loaded.ppm

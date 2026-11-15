@@ -635,6 +635,28 @@ CR_HOT_NOTE static void glide_set(track_t *t, voice_t *v, int glide)
     v->gstep = glide_step(t, v);
 }
 
+#if CR_DESERT_ISLAND
+/* Apply Attack at the source of FM6's transient, leaving the patch and its
+ * later rates/levels intact. Zero retains the sound's native onset; higher
+ * values limit R1 (DX rates run in the opposite direction to the UI time). */
+__attribute__((noinline)) static void di_fm6_attack(track_t *t, voice_t *v)
+{
+    fm6_voice_t *s;
+    const uint8_t *ed = fm6_ed(t);
+    uint32_t k, rate = 99u - ((uint32_t)(t->p[P_ATK] & 127) * 99u) / 127u;
+    if (!FM6P(t))
+        return;
+    s = fm6_state(t, v);
+    for (k = 0; k < 6u; k++) {
+        uint8_t op[FP_OP];
+        memcpy(op, ed + k * FP_OP, FP_OP);
+        if (op[FP_R1] > rate)
+            op[FP_R1] = (uint8_t)rate;
+        fm6_eg_go(&s->eg[k], op, s->ol[k], s->rs[k], 0);
+    }
+}
+#endif
+
 CR_HOT_NOTE static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int glide)
 {
     const engine_t *e = ENGINES[t->engine];
@@ -659,6 +681,10 @@ CR_HOT_NOTE static void voice_start(track_t *t, voice_t *v, uint32_t note, uint3
         v->env_out = 0;
     }                                                   /* sounding: the attack starts from the current level */
     e->note_on(t, v);
+#if CR_DESERT_ISLAND
+    if (t->engine == ENGI_FM6 && t->p[P_ATK] > 0)
+        di_fm6_attack(t, v);
+#endif
     if (sounding && !e->sampled) {                     /* retrigger / steal: keep phases and filter */
         v->ph[0] = ph0;                                 /* states (resetting them clicks) */
         v->ph[1] = ph1;
@@ -1006,6 +1032,9 @@ CR_HOT_CORE static uint32_t track_render_x(track_t *t, int32_t *out, int32_t *si
      * them), and only when they are not 0, where their divides give 0 */
     int32_t tune = 0, tune_fine = 0, bend, bend16 = 0, bend_fine = 0, pitch_set = 0;
     uint32_t ti = (uint32_t)(t - trk);
+#if CR_DESERT_ISLAND && FELUCCA_VA
+    int8_t di_va_atk = 0;
+#endif
     if (ENGINES[eng_idx(t->eng_req)] == &ENG_DRUM) {
         midi_bend_q8[ti] = midi_bend_target[ti] = 0;
     } else {
@@ -1031,6 +1060,15 @@ CR_HOT_CORE static uint32_t track_render_x(track_t *t, int32_t *out, int32_t *si
         track_lfo_tick(t);
     if (e->block)                                       /* the engine's per-part work (WHEEL: bars, rotor) */
         e->block(t);
+#if CR_DESERT_ISLAND && FELUCCA_VA
+    if (t->engine == ENGI_VA && ti < VA_NPART) {
+        /* After the macros, before the native per-voice envelope ticks.
+         * Preserve the sound's onset and restore its patch after rendering. */
+        di_va_atk = va_patch[ti][VA_ENV(0, VE_ATK)];
+        if ((t->p[P_ATK] & 127) > di_va_atk)
+            va_patch[ti][VA_ENV(0, VE_ATK)] = (int8_t)(t->p[P_ATK] & 127);
+    }
+#endif
     for (i = 0; i < NVOICE; i++) {
         voice_t *v = &t->v[i];
         vmod_t m;
@@ -1125,6 +1163,10 @@ CR_HOT_CORE static uint32_t track_render_x(track_t *t, int32_t *out, int32_t *si
 #endif
     if (e->post)
         e->post(t, out, n, nr);
+#if CR_DESERT_ISLAND && FELUCCA_VA
+    if (t->engine == ENGI_VA && ti < VA_NPART)
+        va_patch[ti][VA_ENV(0, VE_ATK)] = di_va_atk;
+#endif
     if (!nr && e->tail)                                 /* (P5: the part's own tail after its last voice) */
         nr = e->tail(t);
     if (fade) {

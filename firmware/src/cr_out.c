@@ -509,16 +509,12 @@ __attribute__((noinline)) static void cr_di_env_block(void)
         int32_t sus = 1 << 22;                   /* 25% (-12 dB) sustain so decay is clearly audible */
         switch (e->stage) {
         case 1: {                                /* Attack */
-            int32_t atk = t->p[P_ATK] & 127;
-            if (atk <= 0) {
+            /* The engine shapes the onset. Only a short gain recovery here:
+             * a slow post-engine attack would discard its initial transient. */
+            e->env += (int32_t)ENV_LIN[0];
+            if (e->env >= (1 << 24)) {
                 e->env = 1 << 24;
                 e->stage = 2;
-            } else {
-                e->env += (int32_t)ENV_LIN[atk];
-                if (e->env >= (1 << 24)) {
-                    e->env = 1 << 24;
-                    e->stage = 2;
-                }
             }
             break;
         }
@@ -692,8 +688,8 @@ static void cr_di_note_on(uint32_t l, uint32_t note, uint32_t vel)
     if (p < CR_DI_NPART) {
         if (!cr_di_pnote[p][note]) {
             if (!cr_di_env[p].held) {
-                cr_di_env[p].env = trk[p].p[P_ATK] <= 0 ? (1 << 24) : 0;
-                cr_di_env[p].stage = trk[p].p[P_ATK] <= 0 ? 2 : 1;
+                /* Retarget from the current gain, including a ringing tail. */
+                cr_di_env[p].stage = 1;
             }
             cr_di_env[p].held++;
             cr_di_play(p, note, vel);

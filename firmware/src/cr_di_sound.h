@@ -2,6 +2,14 @@
 #ifndef CR_DI_SOUND_H
 #define CR_DI_SOUND_H
 #include "cr_di_layer.h"
+/* WHEEL is unconditional in engines.c; these local catalog defaults name its
+ * reserved slot and permit the catalog guard without changing build profiles. */
+#ifndef ENGI_WHEEL
+#define ENGI_WHEEL 7u
+#endif
+#ifndef FELUCCA_WHEEL
+#define FELUCCA_WHEEL 1
+#endif
 /* Firmware unity-build API. Include after voice.c and the engine tables. */
 static int16_t cr_di_sound_voice_mode(track_t *t)
 {
@@ -24,9 +32,9 @@ static int16_t cr_di_sound_voice_mode(track_t *t)
     t->p[P_VOICE] = saved;
     return cap > 1u ? V_POLY : V_MONO;
 }
-/* Shared factory catalog, zero-based bank/preset indices; display preset + 1.
- * Each bank follows ENGINE_ORDER. INIT and synth bass programs are omitted.
- * These helpers are defined by cr_di_sound.c after the UI's sound loaders. */
+/* Ordered shared catalog. Bank/preset arguments remain editor-compatible
+ * engine-bank and per-engine catalog ordinals; Home uses global positions.
+ * Defined after the UI loaders by cr_di_sound.c. */
 static int cr_di_sound_is_bass(const char *name);
 static uint32_t cr_di_sound_banks(void);
 static uint32_t cr_di_sound_engine(uint32_t bank);

@@ -26,7 +26,7 @@ FM-1 needed).
 Chrome or Edge, connect the FM-1 and press Install. The button names the version it writes (the newest), and the
 page lists what is new in it beside the button. "Other versions" under the button offers the older ones from 0.16
 on, each with its notes and a sentence on what going back means (0.15 and older are only on
-[Releases](https://github.com/Quixotic7/ChoralRootFM1/releases): no protected update path). Beta releases
+[Releases]([PLACEHOLDER]): no protected update path). Beta releases
 (`0.22-beta1`) are opt-in: tick "Show beta releases" under the versions to see them (the page remembers it in that
 browser). A beta may have bugs and the latest stable release can replace it at any time; Install's default is
 always the newest stable release, also when the FM-1 runs a beta. Nothing is
@@ -45,7 +45,7 @@ an install"); from 0.16 on it comes back in update mode (below), except during t
 0.16 itself over an older version.
 
 **From the command line:** download `choralroot-X.Y.fwsc` from
-[Releases](https://github.com/Quixotic7/ChoralRootFM1/releases) (`SHA256SUMS` next to it), then
+[Releases]([PLACEHOLDER]) (`SHA256SUMS` next to it), then
 
 ```
 pip3 install python-rtmidi
@@ -115,7 +115,7 @@ Installing firmware is at your own risk.
 
 A public beta. The latest stable release is the one the web installer installs by default; the next version, while in
 beta, is offered there too, behind "Show beta releases" ([docs/releases/](docs/releases/) has the notes of every
-version, betas included; [Releases](https://github.com/Quixotic7/ChoralRootFM1/releases) the files). This tree is the
+version, betas included; [Releases]([PLACEHOLDER]) the files). This tree is the
 newest version, so it may be ahead of the stable release. What is in it; the [manual](docs/MANUAL.md) says how to play
 each part:
 

@@ -62,7 +62,13 @@ check() {
 import hashlib, json, os, sys
 from pathlib import Path
 v, board, d = sys.argv[1], sys.argv[2], Path(sys.argv[3])
-sha = lambda name: hashlib.sha256((d / name).read_bytes()).hexdigest()
+def alt(name):      # the package's name under either release prefix: desert-island-* (new) or choralroot-* (old)
+    for pre in ("desert-island-", "choralroot-"):
+        n = pre + name.split("-", 1)[1]
+        if (d / n).is_file():
+            return n
+    return name
+sha = lambda name: hashlib.sha256((d / alt(name)).read_bytes()).hexdigest()
 if board == "fm1":
     entry = next((r for r in json.loads(Path("web/releases.json").read_text())["releases"] if r["version"] == v), None)
     if entry is None:
@@ -85,7 +91,7 @@ else:
             for key, sfx in (("pro", ""), ("elite", "-elite"), ("mke", "-mke"))
             for one, field in (("", "sha256"), ("-1core", "sha256_1core"))}
     listed = "web/releases-smk37.json"
-bad = [n for n, s in want.items() if not (d / n).is_file() or sha(n) != s]
+bad = [n for n, s in want.items() if not (d / alt(n)).is_file() or sha(n) != s]
 if bad:
     sys.exit(f"::error::{', '.join(bad)} in {d} differ from the sha256s {listed} lists for {v} (or are missing): "
              "the build is not the one the installer pins")
@@ -133,14 +139,16 @@ if [ "$board" = smk37 ]; then
     for m in pro elite mke; do
         PYTHON="$PY" BOARD=smk37 MODEL=$m ./build.sh --release "$v"
     done
+    P=choralroot; [ -e "$rel/desert-island-$v.fwsc" ] || [ -e "$rel/desert-island-$v-elite.fwsc" ] && P=desert-island
     names=()
     for sfx in "" -elite -mke; do
-        for one in "" -1core; do names+=("choralroot-$v$sfx$one.fwsc" "choralroot-$v$sfx$one-app.bin"); done
+        for one in "" -1core; do names+=("$P-$v$sfx$one.fwsc" "$P-$v$sfx$one-app.bin"); done
     done
     docs=(SHA256SUMS LICENSE LICENSING.md SMK37.md)
 else
     PYTHON="$PY" ./build.sh --release "$v"
-    names=("choralroot-$v.fwsc" "choralroot-$v-app.bin" "choralroot-$v-1core.fwsc" "choralroot-$v-1core-app.bin")
+    P=choralroot; [ -e "$rel/desert-island-$v.fwsc" ] && P=desert-island      # build.py's RELEASE_UNIT; choralroot-* = the old releases
+    names=("$P-$v.fwsc" "$P-$v-app.bin" "$P-$v-1core.fwsc" "$P-$v-1core-app.bin")
     docs=(SHA256SUMS LICENSE LICENSING.md)
 fi
 for f in "${names[@]}" "${docs[@]}"; do
@@ -161,7 +169,7 @@ check "$rel"
 # what the shared workflow signs and releases (its "packages": choralroot-*), in the root so that its SHA256SUMS
 # names them as ours does; on GitHub's runner only (on the Mac $rel/ has them)
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
-    rm -f choralroot-*
+    rm -f choralroot-* desert-island-*
     for f in "${names[@]}"; do cp "$rel/$f" .; done
-    ls -l choralroot-*
+    ls -l "$P"-*
 fi

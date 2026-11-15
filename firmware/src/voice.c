@@ -639,7 +639,7 @@ CR_HOT_NOTE static void glide_set(track_t *t, voice_t *v, int glide)
 /* Apply Attack at the source of FM6's transient, leaving the patch and its
  * later rates/levels intact. Zero retains the sound's native onset; higher
  * values limit R1 (DX rates run in the opposite direction to the UI time). */
-__attribute__((noinline)) static void di_fm6_attack(track_t *t, voice_t *v)
+static inline __attribute__((always_inline)) void di_fm6_attack(track_t *t, voice_t *v)
 {
     fm6_voice_t *s;
     const uint8_t *ed = fm6_ed(t);

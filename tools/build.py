@@ -9,9 +9,9 @@ The unit is firmware/src/desert-island.c (Desert Island's single compilation uni
 Outputs in build/: desert-island.bin (app.bin: the boot stub's 0xEE0 bytes, then the app), desert-island.elf,
 desert-island.dis (the app), stub/stub.{bin,elf,dis} (the boot stub, firmware/stub; docs/BOOT-SAFETY.md),
 loader/ota.bin (update loader), desert-island.fwsc (package, identity FM-1_920). A release build (--release X.Y) keeps the identity, sets the
-version string to "Desert Island X.Y" and writes choralroot-X.Y.fwsc and a folder release-X.Y/ with the package,
-the app (choralroot-X.Y-app.bin), the single-core package and its app (choralroot-X.Y-1core.fwsc,
-choralroot-X.Y-1core-app.bin: CR_SINGLE_CORE=1, docs/DUALCORE.md "Two packages"), SHA256SUMS and the licence files
+version string to "Desert Island X.Y" and writes desert-island-X.Y.fwsc and a folder release-X.Y/ with the package,
+the app (desert-island-X.Y-app.bin), the single-core package and its app (desert-island-X.Y-1core.fwsc,
+desert-island-X.Y-1core-app.bin: CR_SINGLE_CORE=1, docs/DUALCORE.md "Two packages"), SHA256SUMS and the licence files
 (Desert Island is all-synth, its image holds no samples: no sample attribution). CR_SINGLE_CORE=1 without --release: build/desert-island.fwsc is the single-core package.
 After the checks it prints the section sizes against the XIP slot and the RAM / POOL / NOINIT regions.
 
@@ -20,7 +20,7 @@ the boot stub, identity SMK-37 Pro_920 (constant, as the FM-1's), the SMK flash 
 stub's own lock (firmware/stub/stub_smk37.lock), and the package build/desert-island-smk37.fwsc. The default stays the FM-1.
 An SMK release names its board in its version, which every reader shows (--release X.Y-smk37, e.g. 0.24-beta2-smk37:
 "Desert Island 0.24-beta2-smk37"; one without "smk37" is refused, so that an SMK package never reads as the FM-1 release
-of the same number), and goes to build/release-smk37/ for the three models together: choralroot-X.Y-smk37.fwsc, its
+of the same number), and goes to build/release-smk37/ for the three models together: desert-island-X.Y-smk37.fwsc, its
 -app.bin, the -1core pair, the Elite's and the MKE-P37's with -elite / -mke after the version, SHA256SUMS over every
 package and app there, SMK37.md and the licences (another version's files there are dropped).
 MODEL=elite / mke (or --model) with smk37: the same build under the SMK-37 Elite's or the MKE-P37's model name
@@ -73,7 +73,7 @@ SDK_SHA256 = {
 }
 
 UNIT = "desert-island"              # firmware/src/UNIT.c; outputs build/UNIT.{bin,elf,dis,fwsc}
-RELEASE_UNIT = "choralroot"         # the published release packages' name (choralroot-X.Y.fwsc): every release on
+RELEASE_UNIT = "desert-island"      # the published release packages' name (desert-island-X.Y.fwsc)
                                     # GitHub, the site's firmware/, fetch_packages.py and pages.yml use it; kept
 PRODUCT = "FM-1_920"                # package identity (Desert Island: constant, releases too)
 BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
@@ -623,7 +623,7 @@ def main():
         rstem = RELEASE_UNIT + stem[len(UNIT):]     # the release packages keep their published name
         name = f"{rstem}-{a.release}.fwsc"
         name1 = f"{rstem}-{a.release}-1core.fwsc"     # the single-core package (docs/DUALCORE.md "Two packages")
-        if BOARD != "fm1":          # choralroot-X.Y-smk37[-elite|-mke][-1core].fwsc
+        if BOARD != "fm1":          # desert-island-X.Y-smk37[-elite|-mke][-1core].fwsc
             tag = f"{RELEASE_UNIT}-{a.release}" + stem[len(BOARD_STEM[BOARD]):]
             name, name1 = f"{tag}.fwsc", f"{tag}-1core.fwsc"
     fm1pkg_make.SDK = a.sdk

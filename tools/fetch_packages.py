@@ -51,17 +51,26 @@ def main(out):
     failed = 0
     # each release's package, and its single-core package where the release lists one (sha256_1core, docs/DUALCORE.md
     # "Two packages"; 0.16 .. 0.21 have none)
-    wanted = [(r, f"choralroot-{r['version']}.fwsc", r["sha256"]) for r in data["releases"]]
-    wanted += [(r, f"choralroot-{r['version']}-1core.fwsc", r["sha256_1core"]) for r in data["releases"] if r.get("sha256_1core")]
-    for r, name, want in wanted:
-        dst = out / name
-        if dst.is_file() and hashlib.sha256(dst.read_bytes()).hexdigest() == want:
-            print(f"{name}: there, sha256 ok")
+    wanted = [(r, (f"choralroot-{r['version']}.fwsc", f"desert-island-{r['version']}.fwsc"), r["sha256"])
+              for r in data["releases"]]
+    wanted += [(r, (f"choralroot-{r['version']}-1core.fwsc", f"desert-island-{r['version']}-1core.fwsc"), r["sha256_1core"])
+               for r in data["releases"] if r.get("sha256_1core")]
+    for r, names, want in wanted:
+        existing = next((out / n for n in names
+                         if (out / n).is_file() and hashlib.sha256((out / n).read_bytes()).hexdigest() == want), None)
+        if existing is not None:
+            print(f"{existing.name}: there, sha256 ok")
             continue
-        url = f"{data['repo']}/releases/download/{r['tag']}/{name}"
-        raw, how = download(url)
+        name, raw, how = names[0], None, ""
+        for candidate in names:
+            url = f"{data['repo']}/releases/download/{r['tag']}/{candidate}"
+            raw, how = download(url)
+            if raw is not None:
+                name = candidate
+                break
+        dst = out / name
         if raw is None:
-            print(f"{name}: FAILED to download {url}: {how}")
+            print(f"{names[0]} / {names[1]}: FAILED to download from {r['tag']}: {how}")
             failed += 1
             continue
         got = hashlib.sha256(raw).hexdigest()

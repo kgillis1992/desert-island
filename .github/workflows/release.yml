@@ -120,7 +120,7 @@ jobs:
               sed -e "s/@VERSION@/$VERSION/g" -e "s|@REPO@|$GITHUB_REPOSITORY|g" <<'EOT'
           Desert Island @VERSION@ for the M-Vave SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play, which takes the Pro's package). Tested on SMK-37s by their owners (the maintainer has none); genkigenki's port (https://github.com/genkigenki/fm1-to-smk37). Read SMK37.md first.
 
-          One package per model: `choralroot-@VERSION@.fwsc` (SMK-37 Pro, Starrykey 37 Play), `-elite`, `-mke`; each has a `-1core` twin for a keyboard that crashes or freezes with the standard one. Install with the SMK-37 web installer (SMK37.md, Install) or `python3 tools/fm1_install.py FILE`. The way back: M-VAVE's package for your model with M-UPGRADE.
+          One package per model: `desert-island-@VERSION@.fwsc` (SMK-37 Pro, Starrykey 37 Play), `-elite`, `-mke`; each has a `-1core` twin for a keyboard that crashes or freezes with the standard one. Install with the SMK-37 web installer (SMK37.md, Install) or `python3 tools/fm1_install.py FILE`. The way back: M-VAVE's package for your model with M-UPGRADE.
 
           `SHA256SUMS` lists every package and app; GitHub built and signed each from this tag's source (The Firmware Hub's shared workflow): `gh attestation verify FILE --repo @REPO@ --signer-workflow zvenson/fm1-build/.github/workflows/build.yml`. The packages hold three JieLi AC79 SDK files (Apache-2.0); `LICENSE`, `LICENSING.md` and `LICENSES.zip` carry every licence. Installing firmware is at your own risk.
           EOT
@@ -132,11 +132,11 @@ jobs:
             sed -e "s/@VERSION@/$VERSION/g" -e "s|@REPO@|$GITHUB_REPOSITORY|g" <<'EOT'
           Desert Island @VERSION@ for the M-VAVE FM-1 (identity FM-1_920).
 
-          Install from the browser at https://quixotic7.github.io/ChoralRootFM1/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py choralroot-@VERSION@.fwsc`.
+          Install from the browser at https://quixotic7.github.io/ChoralRootFM1/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py desert-island-@VERSION@.fwsc`.
 
-          `choralroot-@VERSION@-1core.fwsc` is the same firmware on one processor core, for an FM-1 that crashes or freezes with the standard package (the installer offers it under Advanced > Hardware fallback). Settings, sounds and loops stay when you switch between the two.
+          `desert-island-@VERSION@-1core.fwsc` is the same firmware on one processor core, for an FM-1 that crashes or freezes with the standard package (the installer offers it under Advanced > Hardware fallback). Settings, sounds and loops stay when you switch between the two.
 
-          `SHA256SUMS` lists both packages and their apps. GitHub built and signed each from this tag's source (The Firmware Hub's shared workflow); check one with `gh attestation verify choralroot-@VERSION@.fwsc --repo @REPO@ --signer-workflow zvenson/fm1-build/.github/workflows/build.yml`. The package holds three JieLi AC79 SDK files (Apache-2.0); `LICENSE`, `LICENSING.md` and `LICENSES.zip` carry every licence. Installing firmware is at your own risk.
+          `SHA256SUMS` lists both packages and their apps. GitHub built and signed each from this tag's source (The Firmware Hub's shared workflow); check one with `gh attestation verify desert-island-@VERSION@.fwsc --repo @REPO@ --signer-workflow zvenson/fm1-build/.github/workflows/build.yml`. The package holds three JieLi AC79 SDK files (Apache-2.0); `LICENSE`, `LICENSING.md` and `LICENSES.zip` carry every licence. Installing firmware is at your own risk.
           EOT
           } > release-body.md
 
@@ -179,7 +179,9 @@ jobs:
       attestations: write
     with:
       build: bash tools/hub_build.sh
-      packages: choralroot-*
+      packages: |
+        desert-island-*
+        choralroot-*
       sdk: false                      # the three SDK files are vendored (tools/sdk; tools/build.py checks their SHA-256)
 
   publish:
@@ -209,16 +211,17 @@ jobs:
           set -euo pipefail
           mkdir signed
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir signed \
-              --pattern 'choralroot-*' --pattern SHA256SUMS
+              --pattern 'desert-island-*' --pattern 'choralroot-*' --pattern SHA256SUMS
           if [ "$REL_BOARD" = smk37 ]; then n=12; else n=4; fi      # the packages and their apps
           ls -l signed
-          files=(signed/choralroot-*)
+          shopt -s nullglob
+          files=(signed/desert-island-* signed/choralroot-*)
           if [ "${#files[@]}" != $n ] || [ "$(grep -c . signed/SHA256SUMS)" != $n ]; then
             echo "::error::the draft $GITHUB_REF_NAME does not have the $n packages and apps with their SHA256SUMS"
             exit 1
           fi
           (cd signed && sha256sum -c SHA256SUMS)
-          for f in signed/choralroot-*; do
+          for f in "${files[@]}"; do
             gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" \
                 --signer-workflow "$FM1_BUILD" --signer-digest "$FM1_BUILD_V1_SHA" \
                 --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners

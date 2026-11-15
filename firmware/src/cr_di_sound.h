@@ -2,6 +2,14 @@
 #ifndef CR_DI_SOUND_H
 #define CR_DI_SOUND_H
 #include "cr_di_layer.h"
+/* WHEEL is unconditional in engines.c; these local catalog defaults name its
+ * reserved slot and permit the catalog guard without changing build profiles. */
+#ifndef ENGI_WHEEL
+#define ENGI_WHEEL 7u
+#endif
+#ifndef FELUCCA_WHEEL
+#define FELUCCA_WHEEL 1
+#endif
 /* Firmware unity-build API. Include after voice.c and the engine tables. */
 static int16_t cr_di_sound_voice_mode(track_t *t)
 {

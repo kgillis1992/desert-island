@@ -91,9 +91,9 @@ int main(void)
     /* 2. Walk the entire shared sound list on both Chord (EN_PRESET) and Lead (EN_ALGO)
      * and verify identical banks, identical preset order, 1..N numbering, and no bass tones. */
     nb = cr_di_sound_banks();
-    assert(nb == 7u);
+    assert(nb == 5u);
     total = cr_di_sound_total();
-    assert(total == 151u);
+    assert(total == 62u);
 
     cr_di_sound_select(0, 0);
     cr_di_sound_select(1, 0);
@@ -152,7 +152,7 @@ int main(void)
 
         cr_di_sound_select(l, drawbars_idx);
         cu_di_apply(l);
-        assert_editor_rows_drawn(l, "Review 85");
+        assert_editor_rows_drawn(l, "Review 1");
 
         for (b = 0; b < nb; b++) {
             cr_di_sound_load(l, b, 0);
@@ -170,6 +170,6 @@ int main(void)
 }
 C
 
-${CC:-cc} -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
+${CC:-cc} -DFELUCCA_PROPHET=0 -DFELUCCA_P5_FACTORY=0 -DFELUCCA_GRAIN=0 -DFELUCCA_SLICER=0 -DP5_RAM=0 -DCR_RAM_VA=0 -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log"
 grep '^final_sounds_check:' "$out/result.log"

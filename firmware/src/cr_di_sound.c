@@ -66,6 +66,7 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_VA, 7, 8}, /* old 44: VA / POLY KEYS */
     {ENGI_VA, 8, 8}, /* old 45: VA / PWM KEYS */
     {ENGI_VA, 11, 8}, /* old 48: VA / HOLLOW */
+#if FELUCCA_PROPHET
     {ENGI_PROPHET, 1, 9}, /* old 118: P5 / ITS PROPHET5 */
     {ENGI_PROPHET, 2, 9}, /* old 119: P5 / AFTER RINGER */
     {ENGI_PROPHET, 3, 9}, /* old 120: P5 / FOREVER KEYS */
@@ -150,16 +151,21 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_PROPHET, 110, 9}, /* old 220: P5 / SWEEP HARMS */
     {ENGI_PROPHET, 111, 9}, /* old 221: P5 / SLOW SYNC */
     {ENGI_PROPHET, 114, 9}, /* old 224: P5 / HOLLOW SOUND */
-    {7, 0, 9}, /* old 226: WHEEL / FULL ORGAN */
-    {7, 1, 9}, /* old 227: WHEEL / JAZZ PERC */
-    {7, 2, 9}, /* old 228: WHEEL / GOSPEL */
-    {7, 3, 9}, /* old 229: WHEEL / SOFT FLUTE */
-    {7, 4, 9}, /* old 230: WHEEL / ROCK DRIVE */
-    {8, 0, 9}, /* old 231: GRAIN / CLOUD PAD */
-    {8, 1, 9}, /* old 232: GRAIN / SHIMMER */
-    {8, 2, 9}, /* old 233: GRAIN / BREATH PAD */
-    {8, 3, 9}, /* old 234: GRAIN / FROZEN */
-    {8, 5, 9}, /* old 236: GRAIN / SWARM */
+#endif
+#if FELUCCA_WHEEL
+    {ENGI_WHEEL, 0, 9}, /* old 226: WHEEL / FULL ORGAN */
+    {ENGI_WHEEL, 1, 9}, /* old 227: WHEEL / JAZZ PERC */
+    {ENGI_WHEEL, 2, 9}, /* old 228: WHEEL / GOSPEL */
+    {ENGI_WHEEL, 3, 9}, /* old 229: WHEEL / SOFT FLUTE */
+    {ENGI_WHEEL, 4, 9}, /* old 230: WHEEL / ROCK DRIVE */
+#endif
+#if FELUCCA_GRAIN
+    {ENGI_GRAIN, 0, 9}, /* old 231: GRAIN / CLOUD PAD */
+    {ENGI_GRAIN, 1, 9}, /* old 232: GRAIN / SHIMMER */
+    {ENGI_GRAIN, 2, 9}, /* old 233: GRAIN / BREATH PAD */
+    {ENGI_GRAIN, 3, 9}, /* old 234: GRAIN / FROZEN */
+    {ENGI_GRAIN, 5, 9}, /* old 236: GRAIN / SWARM */
+#endif
 };
 /* Position is UI state, never inferred again after one of our own loads. The
  * observed identity detects external session/song restores without treating an
@@ -288,7 +294,13 @@ static uint32_t cr_di_sound_index_of(uint32_t layer)
             cr_di_sound_remember(l, i);
             return i;
         }
-    cr_di_sound_select(l, 0);
+    /* A removed factory sound or user patch keeps its complete restored state,
+     * including its name. Only the picker position falls back to the start. */
+    cr_di_sound_selected[l] = 0;
+    cr_di_sound_observed_engine[l] = trk[l].eng_req;
+    cr_di_sound_observed_preset[l] = trk[l].preset;
+    cr_di_sound_ready[l] = 1;
+    cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, 1);
     return 0;
 }
 static uint32_t cr_di_sound_preset_of(uint32_t layer)

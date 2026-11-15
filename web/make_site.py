@@ -168,13 +168,13 @@ def check_package(path, raw):
     return product
 
 
-def pkg_name(version):
-    return f"choralroot-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
+def pkg_name(version, unit="choralroot"):
+    return f"{unit}-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
 
 
-def pkg_name_1core(version):
+def pkg_name_1core(version, unit="choralroot"):
     """the single-core package (docs/DUALCORE.md "Two packages"): tools/build.py --release X.Y writes it beside the other"""
-    return f"choralroot-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}-1core.fwsc"
+    return f"{unit}-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}-1core.fwsc"
 
 
 def date_text(iso):
@@ -195,11 +195,14 @@ def collect(pkg, version, packages, require_all):
     product = check_package(pkg, raw)
     digest = hashlib.sha256(raw).hexdigest()
     notes, out = [], []
+    cur_unit = "desert-island" if Path(pkg).name.startswith("desert-island-") else "choralroot"
+    pkg_names = {version: pkg_name(version, cur_unit)}
+    pkg_names_1core = {}
     by_version = {r["version"]: r for r in listed}
     if version in by_version:
         want = by_version[version]["sha256"]
         if digest != want:
-            raise SystemExit(f"{pkg}: sha256 {digest} is not the released {pkg_name(version)} "
+            raise SystemExit(f"{pkg}: sha256 {digest} is not the released {pkg_names[version]} "
                              f"({want} in web/releases.json): the site publishes the release's own file")
         if require_all and listed[0]["version"] != version:
             raise SystemExit(f"version {version} is not the newest in web/releases.json ({listed[0]['version']} is): "
@@ -215,8 +218,9 @@ def collect(pkg, version, packages, require_all):
         if v == version:
             out.append((r, raw))
             continue
-        src = packages / name if packages else None
-        if src is None or not src.is_file():
+        candidates = [packages / pkg_name(v, u) for u in ("choralroot", "desert-island")] if packages else []
+        src = next((c for c in candidates if c.is_file()), None)
+        if src is None:
             where = f"not in {packages}" if packages else "no packages folder given"
             if require_all:
                 raise SystemExit(f"version {v}: {name} is missing ({where}). Every version of web/releases.json "
@@ -225,6 +229,7 @@ def collect(pkg, version, packages, require_all):
             notes.append(f"skipped: {name} ({where}): version {v} is not offered by this build "
                          "(--packages DIR or CR_PACKAGES_DIR; python3 tools/fetch_packages.py fetches them)")
             continue
+        pkg_names[v] = src.name
         old = src.read_bytes()
         got = hashlib.sha256(old).hexdigest()
         if got != r["sha256"]:
@@ -238,8 +243,11 @@ def collect(pkg, version, packages, require_all):
         v, want = r["version"], r.get("sha256_1core")
         if not want:
             continue
-        name = pkg_name_1core(v)
-        where = ([Path(pkg).parent / name] if v == version else []) + ([packages / name] if packages else [])
+        v_unit = "desert-island" if pkg_names.get(v, "").startswith("desert-island-") else "choralroot"
+        other_unit = "choralroot" if v_unit == "desert-island" else "desert-island"
+        name = pkg_name_1core(v, v_unit)
+        dirs = ([Path(pkg).parent] if v == version else []) + ([packages] if packages else [])
+        where = [d / pkg_name_1core(v, u) for d in dirs for u in (v_unit, other_unit)]
         src = next((w for w in where if w.is_file()), None)
         if src is None:
             if require_all:
@@ -256,7 +264,8 @@ def collect(pkg, version, packages, require_all):
         if check_package(src, b) != product:
             raise SystemExit(f"version {v}: {src} has the identity {product_of(b)}, the current package {product}: refused")
         one[v] = b
-    return data, out, product, notes, one
+        pkg_names_1core[v] = src.name
+    return data, out, product, notes, one, pkg_names, pkg_names_1core
 
 
 def front(offered, version):
@@ -290,7 +299,7 @@ def emu_line(data, offered, emu):
     return f'<p class="note note-beta">It runs Desert Island {html_escape(v)}, a beta{tail}.</p>'
 
 
-def news_html(data, offered, version):
+def news_html(data, offered, version, pkg_names=None):
     """the landing page's 'New in X': the current version's bullets, the links to its notes, the older versions.
     A beta (releases.json "beta": true) is opt-in in the installer: the landing page tells of the newest stable one"""
     cur = next((r for r, _ in offered if not r.get("beta")), offered[0][0])
@@ -308,25 +317,27 @@ def news_html(data, offered, version):
     older = [r for r, _ in offered if r is not cur and not r.get("beta")]
     if older:
         more += ("The installer also offers " + ", ".join(
-            f'<a href="firmware/{esc(pkg_name(r["version"]))}" download>{esc(r["version"])}</a>' for r in older)
+            f'<a href="firmware/{esc((pkg_names or {}).get(r["version"], pkg_name(r["version"])))}" download>{esc(r["version"])}</a>' for r in older)
             + ', each with what going back means; <a href="firmware/">all files and checksums</a>. ')
     more += f'<a href="{esc(repo)}/releases">Older versions are on GitHub</a>.'
     return f'{head}\n      {body}\n      <p class="note">{more}</p>'
 
 
-def firmware_index(data, offered, product, one=None):
+def firmware_index(data, offered, product, one=None, pkg_names=None, pkg_names_1core=None):
     """firmware/index.html: every package with its checksum, its notes and its source (the tag), and the licences;
     a version's single-core package (one: version -> bytes) beside it"""
     esc, repo, rows, one = html_escape, data["repo"], [], one or {}
     for r, raw in offered:
-        v, name = r["version"], pkg_name(r["version"])
+        v = r["version"]
+        name = (pkg_names or {}).get(v, pkg_name(v))
+        name1 = (pkg_names_1core or {}).get(v, pkg_name_1core(v))
         src = (f'<a href="{esc(repo)}/tree/{esc(r["tag"])}">source at {esc(r["tag"])}</a> '
                f'(<a href="{esc(repo)}/archive/refs/tags/{esc(r["tag"])}.zip">zip</a>) · '
                f'<a href="{esc(repo)}/blob/main/docs/releases/{esc(v)}.md">notes</a>'
                if r.get("tag") else "a local build of the working tree")
         rows.append(f'<li><a href="{esc(name)}" download>{esc(name)}</a> · {len(raw)} bytes · {esc(product)} · {src}'
                     f'<br><code>sha256 {esc(r["sha256"])}</code>'
-                    + (f'<br><a href="{esc(pkg_name_1core(v))}" download>{esc(pkg_name_1core(v))}</a> · {len(one[v])} bytes · '
+                    + (f'<br><a href="{esc(name1)}" download>{esc(name1)}</a> · {len(one[v])} bytes · '
                        f'single core (for an FM-1 that crashes or freezes with the standard package)'
                        f'<br><code>sha256 {esc(r["sha256_1core"])}</code>' if v in one else "") + '</li>')
     return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -342,8 +353,8 @@ def firmware_index(data, offered, product, one=None):
             f'it. {esc(data["minimum"]["note"])} <a href="{esc(repo)}/releases">Older versions are on GitHub</a>.</p>\n')
 
 
-def smk_name(version, key, one=False):
-    return f"choralroot-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}{SMK_MODELS[key][1]}{'-1core' if one else ''}.fwsc"
+def smk_name(version, key, one=False, unit="choralroot"):
+    return f"{unit}-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}{SMK_MODELS[key][1]}{'-1core' if one else ''}.fwsc"
 
 
 def check_smk_package(path, raw, key):
@@ -374,15 +385,16 @@ def smk_collect(smk, require_all):
                 if not want.get(field):
                     continue
                 name = smk_name(v, key, one)
-                src = smk / name if smk else None
-                if src is None or not src.is_file():
+                candidates = [smk / smk_name(v, key, one, u) for u in ("choralroot", "desert-island")] if smk else []
+                src = next((c for c in candidates if c.is_file()), None)
+                if src is None:
                     missing.append(name)
                     continue
                 raw = src.read_bytes()
                 digest = hashlib.sha256(raw).hexdigest()
                 if digest != want[field]:
                     raise SystemExit(f"SMK {v}: {src} has sha256 {digest}, web/releases-smk37.json says {want[field]}: refused")
-                got["one" if one else "std"] = (raw, digest, check_smk_package(src, raw, key))
+                got["one" if one else "std"] = (raw, digest, check_smk_package(src, raw, key), src.name)
             files[key] = got
         if missing:
             where = f"not in {smk}" if smk else "no SMK packages folder given"
@@ -422,20 +434,20 @@ def smk_site(out, collected, emu=None):
     for r, files in offered:
         models = {}
         for key, got in files.items():
-            raw, digest, product = got["std"]
-            m = {"product": product, "pkg": "../../firmware/smk37/" + smk_name(r["version"], key), "sha256": digest, "size": len(raw)}
-            (fw / smk_name(r["version"], key)).write_bytes(raw)
-            sums.append(f"{digest}  {smk_name(r['version'], key)}\n")
-            row = f'<li>{html_escape(smk_name(r["version"], key))} · {len(raw)} bytes · {html_escape(product)}<br><code>sha256 {digest}</code>'
+            raw, digest, product, fname = got["std"]
+            m = {"product": product, "pkg": "../../firmware/smk37/" + fname, "sha256": digest, "size": len(raw)}
+            (fw / fname).write_bytes(raw)
+            sums.append(f"{digest}  {fname}\n")
+            row = f'<li>{html_escape(fname)} · {len(raw)} bytes · {html_escape(product)}<br><code>sha256 {digest}</code>'
             if "one" in got:
-                raw1, d1, p1 = got["one"]
+                raw1, d1, p1, fname1 = got["one"]
                 if p1 != product:
                     raise SystemExit(f"SMK {r['version']} {key}: the single-core package's identity {p1} is not {product}")
-                m.update({"pkg_1core": "../../firmware/smk37/" + smk_name(r["version"], key, True), "sha256_1core": d1,
+                m.update({"pkg_1core": "../../firmware/smk37/" + fname1, "sha256_1core": d1,
                           "size_1core": len(raw1)})
-                (fw / smk_name(r["version"], key, True)).write_bytes(raw1)
-                sums.append(f"{d1}  {smk_name(r['version'], key, True)}\n")
-                row += f'<br>{html_escape(smk_name(r["version"], key, True))} · {len(raw1)} bytes · single core<br><code>sha256 {d1}</code>'
+                (fw / fname1).write_bytes(raw1)
+                sums.append(f"{d1}  {fname1}\n")
+                row += f'<br>{html_escape(fname1)} · {len(raw1)} bytes · single core<br><code>sha256 {d1}</code>'
             models[key] = m
             rows.append(row + "</li>")
         rels.append({**{k: x for k, x in r.items() if k != "packages"}, "models": models})
@@ -488,7 +500,7 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
         default = HERE.parent / "build" / "release-smk37"
         smk_packages = os.environ.get("CR_SMK_PACKAGES_DIR") or (default if default.is_dir() else None)
     smk_packages = Path(smk_packages) if smk_packages else None
-    data, offered, product, notes, one = collect(pkg, version, packages, require_all)
+    data, offered, product, notes, one, pkg_names, pkg_names_1core = collect(pkg, version, packages, require_all)
     smk = smk_collect(smk_packages, require_all)    # (its refusals, too, before anything is written)
     html = (HERE / "index_pkg.html").read_text(encoding="utf-8")
     lib = strip_module((HERE / "fm1pkg.js").read_text(encoding="utf-8")) + "\n" + \
@@ -497,12 +509,12 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
         strip_module((HERE / "fm1dnsnd.js").read_text(encoding="utf-8")) + "\n" + \
         strip_module((HERE / "fm1sounds.js").read_text(encoding="utf-8"))
     shown = front(offered, version)                 # (VERSION, or the newest stable one when VERSION is a beta)
-    name = pkg_name(shown)
+    name = pkg_names.get(shown, pkg_name(shown))
     meta = json.dumps({"version": shown, "product": product, "pkg": "../../firmware/" + name, "repo": data["repo"],
                        "minimum": data["minimum"],
                        "releases": [{**{k: x for k, x in r.items() if k != "sha256_1core"},
-                                     "pkg": "../../firmware/" + pkg_name(r["version"]), "size": len(raw),
-                                     **({"pkg_1core": "../../firmware/" + pkg_name_1core(r["version"]),
+                                     "pkg": "../../firmware/" + pkg_names.get(r["version"], pkg_name(r["version"])), "size": len(raw),
+                                     **({"pkg_1core": "../../firmware/" + pkg_names_1core.get(r["version"], pkg_name_1core(r["version"])),
                                          "sha256_1core": r["sha256_1core"], "size_1core": len(one[r["version"]])}
                                         if r["version"] in one else {})}
                                     for r, raw in offered]},
@@ -511,15 +523,14 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
         if html.count(mark) != 1:
             raise SystemExit(f"index_pkg.html must contain {mark} once; update make_site.py")
     index = fill({"VERSION": shown, "PKG": name, "PKG_URL": "firmware/" + name, "PRODUCT": product,
-                  "NEWS": news_html(data, offered, version), "LAYOUT": LAYOUT_LINK if has_lay else "",
+                  "NEWS": news_html(data, offered, version, pkg_names), "LAYOUT": LAYOUT_LINK if has_lay else "",
                   "SMK": SMK_LINK if smk[1] else "",
                   "EMU_NOTE": emu_line(data, offered, emu) if (emu / "index.html").is_file() else ""})
     html = html.replace("/*LIB*/", lib).replace("/*META*/", meta)
     inst, fw = out / "webapp" / "installer", out / "firmware"
     for d in (inst, fw):
         d.mkdir(parents=True, exist_ok=True)
-    for old in [*fw.glob("choralroot-*.fwsc"), *fw.glob("felucca-*.fwsc")]:   # only the versions offered now (and
-                                                                                # their single-core packages)
+    for old in [*fw.glob("desert-island-*.fwsc"), *fw.glob("choralroot-*.fwsc"), *fw.glob("felucca-*.fwsc")]:
         old.unlink()
     (inst / "index.html").write_text(html, encoding="utf-8")
     mgr = manager_page()
@@ -530,13 +541,15 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
     for f in pack_files:
         shutil.copy(f, packs_out / f.name)
     for r, raw in offered:
-        (fw / pkg_name(r["version"])).write_bytes(raw)
-        if r["version"] in one:
-            (fw / pkg_name_1core(r["version"])).write_bytes(one[r["version"]])
-    (fw / "SHA256SUMS").write_text("".join(f"{r['sha256']}  {pkg_name(r['version'])}\n"
-                                           + (f"{r['sha256_1core']}  {pkg_name_1core(r['version'])}\n" if r["version"] in one else "")
+        v = r["version"]
+        (fw / pkg_names.get(v, pkg_name(v))).write_bytes(raw)
+        if v in one:
+            (fw / pkg_names_1core.get(v, pkg_name_1core(v))).write_bytes(one[v])
+    (fw / "SHA256SUMS").write_text("".join(f"{r['sha256']}  {pkg_names.get(r['version'], pkg_name(r['version']))}\n"
+                                           + (f"{r['sha256_1core']}  {pkg_names_1core.get(r['version'], pkg_name_1core(r['version']))}\n"
+                                              if r["version"] in one else "")
                                            for r, _ in offered), encoding="utf-8")
-    (fw / "index.html").write_text(firmware_index(data, offered, product, one), encoding="utf-8")
+    (fw / "index.html").write_text(firmware_index(data, offered, product, one, pkg_names, pkg_names_1core), encoding="utf-8")
     lic = HERE.parent / "LICENSES"                  # the packages hold JieLi SDK files (Apache-2.0): their
     (fw / "LICENSES").mkdir(exist_ok=True)          # licence travels next to them, with Felucca's own
     names = sorted(f.name for f in lic.glob("*.txt"))
@@ -579,8 +592,9 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
         print(line)
     print(f"site: {out}: {', '.join(site)}; webapp/installer/index.html ({len(html)} B); "
           f"webapp/installer/manager.html ({len(mgr)} B, {len(pack_files)} pack files); "
-          + ", ".join(f"firmware/{pkg_name(r['version'])} ({len(raw)} B, {product})"
-                      + (f" + {pkg_name_1core(r['version'])} ({len(one[r['version']])} B)" if r["version"] in one else "")
+          + ", ".join(f"firmware/{pkg_names.get(r['version'], pkg_name(r['version']))} ({len(raw)} B, {product})"
+                      + (f" + {pkg_names_1core.get(r['version'], pkg_name_1core(r['version']))} ({len(one[r['version']])} B)"
+                         if r["version"] in one else "")
                       for r, raw in offered)
           + f", firmware/index.html, firmware/SHA256SUMS, firmware/LICENSE, firmware/LICENSING.md, "
           f"firmware/LICENSES/ ({len(names)} texts + index.html); {emu_note}; {lay_note}; {smk_note}")

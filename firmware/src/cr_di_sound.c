@@ -29,6 +29,7 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
 #endif
 #if FELUCCA_SAMPLE
     {4, 0, NELEM(cr_di_sound_groups) - 1}, /* measurement: SAMPLE / D VIBES */
+    {4, 1, NELEM(cr_di_sound_groups) - 1}, /* measurement: SAMPLE / A FLUTE */
 #endif
     {ENGI_CZ, 26, 1}, /* old 79: CZ-1 / PIANO 2 */
     {ENGI_CZ, 28, 1}, /* old 81: CZ-1 / ELEC.PIANO */

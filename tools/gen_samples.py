@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Measurement entry point: ONE FMEL D VIBES set from mel_tapes.h, no WAVs.
+"""Measurement entry point: FMEL D VIBES and A FLUTE from mel_tapes.h, no WAVs.
 
 The legacy WAV helpers below remain available but main() never calls them.
-The FMEL source is block ADPCM, transcoded to the restored IMA player format.
+The vibe is transcoded from block ADPCM; the flute already uses IMA ADPCM.
 
 Build the SAMPLER engine's sample sets from WAV files into a C header.
 
@@ -475,11 +475,53 @@ def fmel_vibes(path):
     return b, source_bytes
 
 
+def fmel_flute(b, path):
+    """Append FMEL's kind-3 IMA tape in the vibe's one-shot zone format.
+
+    Keep all 18944 samples per key at 11025 Hz, with the original key ranges.
+    As for the vibe, sustain loops and checkpoints are not imported.
+    """
+    text = Path(path).read_text()
+
+    def array(name):
+        match = re.search(r"\b" + name + r"\s*\[[^;=]*=\s*\{(.*?)\};", text, re.S)
+        if not match:
+            raise ValueError(f"missing FMEL array {name}")
+        return re.sub(r"/\*.*?\*/", "", match.group(1), flags=re.S)
+
+    def numbers(body):
+        return [int(v, 0) for v in re.findall(r"(?:0x[0-9a-fA-F]+|\b\d+)(?=[uU]?\b)", body)]
+
+    names = re.findall(r'"([^"\n]+)"', array("MEL_SET_NAME"))
+    si = names.index("FLUTE")
+    z0, nz = numbers(array("MEL_SET_Z0"))[si], numbers(array("MEL_SET_NZ"))[si]
+    zones = [numbers(row) for row in re.findall(r"\{([^{}]+)\}", array("MEL_ZONE"))][z0:z0 + nz]
+    data = bytes(numbers(array("MEL_DATA")))
+    if nz != 12 or len(zones) != nz:
+        raise ValueError("expected exactly twelve FMEL FLUTE zones")
+    first_zone, first_byte = len(b.zones), len(b.blob)
+    for z in zones:
+        off, n, ls, ck, root, lo, hi, sh, kind, gain, *_ = z
+        if n != 18944 or sh != 1 or kind != 3 or gain != 32:
+            raise ValueError("unexpected FMEL FLUTE zone format")
+        size = (n + 1) // 2
+        if off + size > len(data):
+            raise ValueError("FMEL FLUTE zone exceeds tape data")
+        dst = len(b.blob)
+        b.blob += data[off:off + size]  # IMA, low nibble first, initial state (0, 0)
+        b.zones.append(dict(off=dst, n=n, ls=n, le=n, sr=11025, root16=root * 16,
+                            pred=0, idx=0, lo=lo, hi=hi, looped=False))
+    b.sets.append(("A FLUTE", first_zone, nz))
+    b.kinds["A FLUTE"] = "oneshot"
+    return len(b.blob) - first_byte
+
+
 def main(out):
     b, source_bytes = fmel_vibes(FMEL_TAPES)
+    flute_bytes = fmel_flute(b, FMEL_TAPES)
     # No generated drums, CC0 libraries, BREAK, aliases or user sample slots.
     Path(out).write_text(b.header())
-    print(f"{b.summary()}; FMEL block ADPCM source {source_bytes} B")
+    print(f"{b.summary()}; FMEL block ADPCM source {source_bytes} B; flute data {flute_bytes} B")
 
 
 if __name__ == "__main__":

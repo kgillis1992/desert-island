@@ -612,7 +612,7 @@ static voice_t *voice_alloc(track_t *t, uint32_t note, uint32_t vel)
 /* glide (issue 46): GLIDE's time is 3 x F_TIME's, 3 ms .. 30 s (F_GLIDE shows it). RATE: an octave takes that time,
  * TIME: any interval does. The pitch moves in Q16 steps of 1/16 st (gpos), so a slow glide is smooth and as long as
  * the screen says (it moved 1/16 st a tick at least before: an octave took 0.14 s at most in RATE, 1.5 s in TIME) */
-static __attribute__((noinline)) int32_t glide_step(const track_t *t, const voice_t *v)
+CR_HOT_NOTE static __attribute__((noinline)) int32_t glide_step(const track_t *t, const voice_t *v)
 {
     uint32_t g = (uint32_t)t->p[P_GLIDE] & 127u, r = ENV_LIN[g ? g : 40u];   /* Q24 of the way per tick, F_TIME's */
     int32_t d = (v->pitch16 << 16) - v->gpos, st;
@@ -636,6 +636,37 @@ CR_HOT_NOTE static void glide_set(track_t *t, voice_t *v, int glide)
 }
 
 #if CR_DESERT_ISLAND
+/* RAM-local copies of fm6_core.c's envelope setup and its tiny helpers. Force
+ * the entire chain inline into voice_start; keep the shared flash routines and
+ * their callers in place. The arithmetic is identical to the originals. */
+static inline __attribute__((always_inline)) int32_t di_fm6_clamp(int32_t v, int32_t lo, int32_t hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+static inline __attribute__((always_inline)) int32_t di_fm6_scaleout(int32_t l)
+{
+    return l >= 20 ? 28 + l : FM6_LEVELLUT[l < 0 ? 0 : l];
+}
+static inline __attribute__((always_inline)) void di_fm6_eg_go(fm6_eg_t *e, const uint8_t *op,
+                                                            int32_t ol, int32_t rs, uint32_t ix)
+{
+    e->ix = (uint8_t)ix;
+    if (ix < 4u) {
+        int32_t lv = op[FP_L1 + ix], a = ((di_fm6_scaleout(lv) >> 1) << 6) + ol - 4256;
+        int32_t q = di_fm6_clamp(((op[FP_R1 + ix] * 41) >> 6) + rs, 0, 63);
+        e->target = (a < 16 ? 16 : a) << 16;
+        e->rising = e->target > e->level;
+        e->hold = 0;
+        if (e->target == e->level || (!ix && !lv)) {
+            int32_t r = di_fm6_clamp(op[FP_R1 + ix] + rs, 0, 99);
+            e->hold = r < 77 ? FM6_STATICS[r] : 20 * (99 - r);
+            if (r < 77 && !ix && !lv)
+                e->hold /= 20;
+        }
+        e->inc = (4 + (q & 3)) << (2 + FM6_LG_N + (q >> 2));
+    }
+}
+
 /* Apply Attack at the source of FM6's transient, leaving the patch and its
  * later rates/levels intact. Zero retains the sound's native onset; higher
  * values limit R1 (DX rates run in the opposite direction to the UI time). */
@@ -649,10 +680,13 @@ static inline __attribute__((always_inline)) void di_fm6_attack(track_t *t, voic
     s = fm6_state(t, v);
     for (k = 0; k < 6u; k++) {
         uint8_t op[FP_OP];
-        memcpy(op, ed + k * FP_OP, FP_OP);
+        uint32_t i;
+        /* Inlined into RAM-resident voice_start: keep the copy here, out of libc. */
+        for (i = 0; i < FP_OP; i++)
+            op[i] = ed[k * FP_OP + i];
         if (op[FP_R1] > rate)
             op[FP_R1] = (uint8_t)rate;
-        fm6_eg_go(&s->eg[k], op, s->ol[k], s->rs[k], 0);
+        di_fm6_eg_go(&s->eg[k], op, s->ol[k], s->rs[k], 0);
     }
 }
 #endif

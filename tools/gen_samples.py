@@ -478,7 +478,9 @@ def fmel_vibes(path):
 def fmel_flute(b, path):
     """Append FMEL's kind-3 IMA tape in the vibe's one-shot zone format.
 
-    Keep all 18944 samples per key at 11025 Hz, with the original key ranges.
+    Keep every other source key (MIDI 44, 50, 56, 62, 68, 74), retaining all
+    18944 samples per key at 11025 Hz: 6 * 9472 = 56832 bytes of 4-bit IMA.
+    Split ranges at the retained roots' midpoints to cover MIDI 0 through 127.
     As for the vibe, sustain loops and checkpoints are not imported.
     """
     text = Path(path).read_text()
@@ -499,9 +501,11 @@ def fmel_flute(b, path):
     data = bytes(numbers(array("MEL_DATA")))
     if nz != 12 or len(zones) != nz:
         raise ValueError("expected exactly twelve FMEL FLUTE zones")
+    zones = zones[::2]
+    ranges = key_split([z[4] for z in zones])
     first_zone, first_byte = len(b.zones), len(b.blob)
-    for z in zones:
-        off, n, ls, ck, root, lo, hi, sh, kind, gain, *_ = z
+    for z, (lo, hi) in zip(zones, ranges):
+        off, n, ls, ck, root, _lo, _hi, sh, kind, gain, *_ = z
         if n != 18944 or sh != 1 or kind != 3 or gain != 32:
             raise ValueError("unexpected FMEL FLUTE zone format")
         size = (n + 1) // 2
@@ -511,7 +515,7 @@ def fmel_flute(b, path):
         b.blob += data[off:off + size]  # IMA, low nibble first, initial state (0, 0)
         b.zones.append(dict(off=dst, n=n, ls=n, le=n, sr=11025, root16=root * 16,
                             pred=0, idx=0, lo=lo, hi=hi, looped=False))
-    b.sets.append(("A FLUTE", first_zone, nz))
+    b.sets.append(("A FLUTE", first_zone, len(zones)))
     b.kinds["A FLUTE"] = "oneshot"
     return len(b.blob) - first_byte
 

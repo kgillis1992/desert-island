@@ -50,6 +50,9 @@
 #ifndef FELUCCA_SLICER
 #define FELUCCA_SLICER 0         /* no SLICER insert (slicer.c stubs; frees its 32 KB POOL buffer) */
 #endif
+#ifndef FELUCCA_SAMPLE
+#define FELUCCA_SAMPLE 1         /* measurement: one FMEL D VIBES set, no user slots */
+#endif
 #ifndef FELUCCA_GRAIN
 #define FELUCCA_GRAIN 1          /* the GRAIN engine (engine 8), 0.22: grains over material it renders itself from four
                                   * knobs (eng_grain.c, grain_src.c, docs/GRAIN.md); two 32 KB buffers of POOL. Retired
@@ -163,7 +166,101 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
 
 /* ----------------------------------------------------------- sound --- */
 #include "core.h"
+/* Measurement registry overlay: engines.c is outside this branch's owned files.
+ * Keep its retired registry private, then restore SAMPLE at its reserved slot. */
+#if FELUCCA_SAMPLE
+#define ENGINES di_retired_ENGINES
+#define ENGINE_ORDER di_retired_ENGINE_ORDER
+#define eng_ok di_retired_eng_ok
+#define eng_vis di_retired_eng_vis
+#define eng_rank di_retired_eng_rank
+#define eng_step di_retired_eng_step
+#define SMP_ALL_NAMES di_retired_SMP_ALL_NAMES
+#define SMP_SET_ORIG di_retired_SMP_SET_ORIG
+#endif
 #include "engines.c"             /* dsp.c, the eng_*.c files */
+#if FELUCCA_SAMPLE
+#undef ENGINES
+#undef ENGINE_ORDER
+#undef eng_ok
+#undef eng_vis
+#undef eng_rank
+#undef eng_step
+#undef SMP_ALL_NAMES
+#undef SMP_SET_ORIG
+#undef SMP_NSETS
+#include "eng_sample.c"
+static const engine_t *const ENGINES[NENGINES] = {
+    &ENG_GONE,                   /* 0: reserved (ANALOG, retired: its records load on the VA) */
+    &ENG_GONE,                   /* 1: reserved (DIGITAL, retired in Felucca 1.0: its records load as the VA's init
+                                  * sound since 3y232, cr_ui.c cu_load_user; FM6 conversions before) */
+    &ENG_GONE,                   /* 2: reserved (PHASE, retired in 0.18) */
+    &ENG_GONE,                   /* 3: reserved (LOFI, retired in 0.18) */
+    &ENG_SAMPLE,                 /* 4: measurement VIBES */
+    &ENG_GONE,                   /* 5: reserved (VOICE, retired in 0.18) */
+    &ENG_GONE,                   /* 6: reserved (TRIO, retired in 0.18) */
+    &ENG_WHEEL,                  /* 7 */
+#if FELUCCA_GRAIN
+    &ENG_GRAIN,                  /* 8 */
+#else
+    &ENG_GONE,                   /* 8: reserved (GRAIN, retired: FELUCCA_GRAIN 0) */
+#endif
+    &ENG_GONE,                   /* 9: reserved (PHYS, retired in 0.18) */
+    &ENG_GONE,                   /* 10: reserved (DRUM, retired) */
+    &ENG_GONE,                   /* 11: reserved (NOISE, retired in 0.18) */
+    &ENG_FM6,                    /* 12 (ENGI_FM6) */
+#if FELUCCA_VA
+    &ENG_VA,                     /* 13 + FELUCCA_SLICE (ENGI_VA; Desert Island: 13) */
+#endif
+#if FELUCCA_CZ
+    &ENG_CZ,                     /* 13 + FELUCCA_SLICE + FELUCCA_VA (ENGI_CZ; Desert Island: 14) */
+#endif
+#if FELUCCA_QUAD
+    &ENG_QUAD,                   /* 13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ (ENGI_QUAD; Desert Island: 15) */
+#endif
+#if FELUCCA_PROPHET
+    &ENG_P5_TEST,                /* .. + FELUCCA_QUAD (ENGI_PROPHET; Desert Island: 16; Melodee's name for its engine) */
+#endif
+};
+
+static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
+    4,                           /* SAMPLE: measurement VIBES */
+    12,                          /* FM6 */
+#if FELUCCA_QUAD
+    ENGI_QUAD,                   /* FM TONE (code name QUAD; after FM6: the other FM engine) */
+#endif
+#if FELUCCA_VA
+    ENGI_VA,                     /* VA */
+#endif
+#if FELUCCA_CZ
+    ENGI_CZ,                     /* CZ-1 (after the VA since ChoralRoot 0.14; Melodee shows it after PHASE) */
+#endif
+#if FELUCCA_PROPHET
+    ENGI_PROPHET,                /* PROPHET (after CZ-1, before WHEEL) */
+#endif
+    7,                           /* WHEEL */
+#if FELUCCA_GRAIN
+    8,                           /* GRAIN */
+#endif
+};
+
+static int eng_ok(uint32_t e) { return e < NENGINES && (e == 4u || !((ENG_RETIRED >> e) & 1u)); }
+static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
+static uint32_t eng_rank(uint32_t e)
+{
+    uint32_t n;
+    if (!eng_ok(e))
+        e = ENGI_FM6;                            /* (a retired engine's place: FM6's) */
+    for (n = 0; n < NENG_SHOWN && ENGINE_ORDER[n] != e; n++)
+        ;
+    return n < NENG_SHOWN ? n : 0u;
+}
+static uint32_t eng_step(uint32_t e, int32_t dir)
+{
+    return eng_vis((eng_rank(e % NENGINES) + (dir > 0 ? 1u : NENG_SHOWN - 1u)) % NENG_SHOWN);
+}
+
+#endif
 #include "params.c"
 #include "mod.c"
 #if !BOARD_SMK37                 /* (SMK-37: the keys' two contacts give the velocity, hal/smk_input.h) */

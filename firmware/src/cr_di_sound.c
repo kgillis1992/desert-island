@@ -10,6 +10,9 @@ static const char *const cr_di_sound_groups[] = {
 #if FELUCCA_PROPHET || FELUCCA_GRAIN
     "Review",
 #endif
+#if FELUCCA_SAMPLE
+    "Vibe",
+#endif
 };
 static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_FM6, 6, 0}, /* old 6: FM6 / FM ORGAN */
@@ -25,6 +28,9 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_WHEEL, 2, 0}, /* old 228: WHEEL / GOSPEL */
     {ENGI_WHEEL, 3, 0}, /* old 229: WHEEL / SOFT FLUTE */
     {ENGI_WHEEL, 4, 0}, /* old 230: WHEEL / ROCK DRIVE */
+#endif
+#if FELUCCA_SAMPLE
+    {4, 0, NELEM(cr_di_sound_groups) - 1}, /* measurement: SAMPLE / D VIBES */
 #endif
     {ENGI_FM6, 0, 1}, /* old 1: FM6 / TINE EP */
     {ENGI_FM6, 8, 1}, /* old 8: FM6 / DX TINE */

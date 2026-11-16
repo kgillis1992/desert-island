@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Build the SAMPLER engine's sample sets from WAV files into a C header.
+"""Measurement entry point: ONE FMEL D VIBES set from mel_tapes.h, no WAVs.
+
+The legacy WAV helpers below remain available but main() never calls them.
+The FMEL source is block ADPCM, transcoded to the restored IMA player format.
+
+Build the SAMPLER engine's sample sets from WAV files into a C header.
 
 Samples are stored as IMA ADPCM (4 bit) at their native rate; loop points
 and roots come from the WAV 'smpl' chunk and the file name (C3 = MIDI 60
@@ -351,7 +356,7 @@ class Builder:
         for i, (name, _, _) in enumerate(named):
             k = self.kinds.get(name, "wave")
             a, d, s_, r = ENV[k]
-            loop = 0 if k == "kit" else 1
+            loop = 0 if k in ("kit", "oneshot") else 1
             pat = ", PAT(12)" if k == "kit" else ""     # a kit: engines.c PATTERNS[11] BEAT
             si = self.alias.get(i, i)                   # an alias: the original's preset (hidden by its name)
             L.append(f'    {{"{name}", {{{si}, 0, 0, {loop}, 127, 0, 0, 0}}, {{{a}, {d}, {s_}, {r}}}, 0, 0{pat}}},')
@@ -408,35 +413,73 @@ def input_key(have_cc0):
     return h.hexdigest()
 
 
-def main(out):
-    subprocess.run([sys.executable, str(Path(__file__).with_name("gen_waves.py")), str(GENDIR)], check=True)
-    have_cc0 = CC0.exists() and any(CC0.glob("*/*.wav"))
-    if not have_cc0:
-        print("samples: no CC0 samples in assets/samples-cc0 - generated material only")
-    key = input_key(have_cc0)
-    try:
-        ck, summary, text = CACHE.read_text().split("\n", 2)
-        if ck == key:
-            Path(out).write_text(text)
-            print(summary + " (cached)")
-            return
-    except (OSError, ValueError):
-        pass
+# Measurement build only. Read the cloned FMEL header, never the WAV libraries.
+# Override FMEL_TAPES when the owner builds on a different machine.
+FMEL_TAPES = Path(os.environ.get(
+    "FMEL_TAPES", "../fmel-1/firmware/gen/mel_tapes.h"))
+
+
+def fmel_vibes(path):
+    """FMEL v1.3 mel_zone_t / mel.c adpcm_next(kind 0), then historical IMA.
+
+    The 17-byte blocks hold 32 residuals, low nibble first. Predictor history
+    crosses block boundaries. Play each 8960-sample recording once; FMEL's
+    sustain loop, checkpoints and per-zone decay are deliberately not imported.
+    """
+    text = Path(path).read_text()
+
+    def array(name):
+        match = re.search(r"\b" + name + r"\s*\[[^;=]*=\s*\{(.*?)\};", text, re.S)
+        if not match:
+            raise ValueError(f"missing FMEL array {name}")
+        return re.sub(r"/\*.*?\*/", "", match.group(1), flags=re.S)
+
+    def numbers(body):
+        return [int(v, 0) for v in re.findall(r"(?:0x[0-9a-fA-F]+|\b\d+)(?=[uU]?\b)", body)]
+
+    names = re.findall(r'"([^"\n]+)"', array("MEL_SET_NAME"))
+    si = names.index("VIBES")
+    z0, nz = numbers(array("MEL_SET_Z0"))[si], numbers(array("MEL_SET_NZ"))[si]
+    zones = [numbers(row) for row in re.findall(r"\{([^{}]+)\}", array("MEL_ZONE"))][z0:z0 + nz]
+    data = bytes(numbers(array("MEL_DATA")))
+    filters = ((0, 0), (60, 0), (122, -60), (115, -52), (126, -63), (124, -61),
+               (118, -58), (108, -52), (98, -55), (88, -50), (76, -46), (60, -40),
+               (40, -36), (16, -32), (30, 0), (-30, -24))
     b = Builder()
-    if have_cc0:
-        for name, kind in CC0_SETS:
-            if kind == "alias":
-                b.alias_set(name)
-            elif kind != "kit":                     # the CC0 KIT feeds the GM kit
-                b.cc0_set(name, kind)
-    b.gm_kit(have_cc0)
-    if slice_on():                                  # SLICE's BREAK: only when that engine is built
-        b.slice_break()                             # last: the sets' offsets stay as they were
-    text = b.header()
-    Path(out).write_text(text)
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
-    CACHE.write_text(f"{key}\n{b.summary()}\n{text}")
-    print(b.summary())
+    source_bytes = 0
+    if nz != 5 or len(zones) != nz:
+        raise ValueError("expected exactly five FMEL VIBES zones")
+    for z in zones:
+        off, n, ls, ck, root, lo, hi, sh, kind, gain, *_ = z
+        if n != 8960 or sh != 1 or kind != 0 or gain != 32:
+            raise ValueError("unexpected FMEL VIBES zone format")
+        size = ((n + 31) // 32) * 17
+        if off + size > len(data):
+            raise ValueError("FMEL VIBES zone exceeds tape data")
+        source_bytes += size
+        pred = prev = 0
+        pcm = []
+        for i in range(n):
+            blk = off + (i >> 5) * 17
+            hd = data[blk]
+            c1, c2 = filters[hd >> 4]
+            code = (data[blk + 1 + ((i & 31) >> 1)] >> (4 * (i & 1))) & 15
+            value = ((c1 * pred + c2 * prev + 32) >> 6) + ((code ^ 8) - 8) * (1 << (hd & 15))
+            prev, pred = pred, max(-32768, min(32767, value))
+            pcm.append(pred)
+        dst, _ = b.add(pcm, n)
+        b.zones.append(dict(off=dst, n=n, ls=n, le=n, sr=11025, root16=root * 16,
+                            pred=0, idx=0, lo=lo, hi=hi, looped=False))
+    b.sets.append(("D VIBES", 0, nz))
+    b.kinds["D VIBES"] = "oneshot"
+    return b, source_bytes
+
+
+def main(out):
+    b, source_bytes = fmel_vibes(FMEL_TAPES)
+    # No generated drums, CC0 libraries, BREAK, aliases or user sample slots.
+    Path(out).write_text(b.header())
+    print(f"{b.summary()}; FMEL block ADPCM source {source_bytes} B")
 
 
 if __name__ == "__main__":

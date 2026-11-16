@@ -213,18 +213,22 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_GONE,                   /* 11: reserved (NOISE, retired in 0.18) */
 #if FELUCCA_FM6
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
+#else
+    &ENG_GONE,                   /* 12: reserved (FM6 cut) */
 #endif
 #if FELUCCA_VA
-    &ENG_VA,                     /* ENGI_VA (measurement: 12) */
+    &ENG_VA,                     /* ENGI_VA (Desert Island: 13) */
 #endif
 #if FELUCCA_CZ
-    &ENG_CZ,                     /* ENGI_CZ (measurement: 13) */
+    &ENG_CZ,                     /* ENGI_CZ (Desert Island: 14) */
 #endif
 #if FELUCCA_QUAD
-    &ENG_QUAD,                   /* 13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ (ENGI_QUAD; Desert Island: 15) */
+    &ENG_QUAD,                   /* ENGI_QUAD (Desert Island: 15) */
+#else
+    &ENG_GONE,                   /* ENGI_QUAD: reserved (FM TONE cut) */
 #endif
 #if FELUCCA_PROPHET
-    &ENG_P5_TEST,                /* ENGI_PROPHET (measurement: 14) */
+    &ENG_P5_TEST,                /* ENGI_PROPHET (Desert Island: 16) */
 #endif
 };
 
@@ -340,7 +344,18 @@ static int cr_erase_near(void);  /* cr_ui.c: a voice is active or an input came 
 #define ST_NEAR_NOW() cr_erase_near()
 #define ST_AHEAD 1               /* storage.c: the settings', the session's and the favourites' spare copies erased ahead */
 #include "storage_hw.c"
+/* storage.c's legacy QUAD guard also owns the shared pool and erase-ahead
+ * helpers. Keep that storage layout available without enabling the renderer. */
+#if !FELUCCA_QUAD
+#define DI_CUT_QUAD_STORAGE 1
+#undef FELUCCA_QUAD
+#define FELUCCA_QUAD 1
+#endif
 #include "storage.c"
+#if DI_CUT_QUAD_STORAGE
+#undef FELUCCA_QUAD
+#define FELUCCA_QUAD 0
+#endif
 #endif
 #include "cr_favs.c"             /* the favourites: a mark on a sound (before the sounds: upreset.c tells it of a slot) */
 #include "cr_bank.c"             /* upreset.c's UI names, upreset.c (32 user sounds, fm6_bank.c), the factory bank */
@@ -376,7 +391,7 @@ static int cr_erase_near(void);  /* cr_ui.c: a voice is active or an input came 
 #include "cr_shim.c"             /* what main.c and the kept files call of Felucca's dropped UI */
 #if !FELUCCA_FM6
 #undef ENGI_FM6
-#define ENGI_FM6 0u
+#define ENGI_FM6 12u
 #endif
 #if CR_BLE
 #include "cr_ble.c"              /* Bluetooth MIDI's glue and the stack (after usb.c, the stores, cr_out.c, cr_ui.c) */

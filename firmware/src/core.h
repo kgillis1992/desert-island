@@ -101,21 +101,19 @@
 #else
 #define ENG_QUAD_COUNT 0u
 #endif
-/* Measurement registries omit FM6 and QUAD; the twelve earlier slots stay reserved. */
-#define NENGINES (12 + FELUCCA_FM6 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + ENG_QUAD_COUNT + FELUCCA_PROPHET)
-#define ENGI_VA (12u + FELUCCA_FM6 + FELUCCA_SLICE)
+/* Saved records use registry indices: reserve FM6 and QUAD even when their renderers are cut. */
+#define NENGINES (14 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_PROPHET)
+#define ENGI_VA (13u + FELUCCA_SLICE)
 #define ENGI_CZ (ENGI_VA + FELUCCA_VA)
-#if FELUCCA_QUAD
 #define ENGI_QUAD (ENGI_CZ + FELUCCA_CZ)
-#else
-#define ENGI_QUAD 15u            /* legacy settings slot, outside the cut registry */
+#if !FELUCCA_QUAD
 #define QUAD_BLOB_V3 80u         /* legacy backup/pool format; no QUAD renderer */
 #endif
 #if FELUCCA_PROPHET
-#define ENGI_PROPHET (ENGI_CZ + FELUCCA_CZ + ENG_QUAD_COUNT)
+#define ENGI_PROPHET (ENGI_QUAD + 1u)
 #endif
 #define ENGI_DIGITAL 1u          /* reserved: never selectable (eng_ok), its records load as the VA's init sound */
-#define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM - !FELUCCA_ANALOG - \
+#define NENG_SHOWN (NENGINES - !FELUCCA_FM6 - !ENG_QUAD_COUNT - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM - !FELUCCA_ANALOG - \
                     !FELUCCA_PHASE - !FELUCCA_LOFI - !FELUCCA_VOICE - !FELUCCA_TRIO - !FELUCCA_NOISE - !FELUCCA_PHYS)
                                  /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order
                                   * of engines.c ENGINE_ORDER (the retired slots are not among them) */

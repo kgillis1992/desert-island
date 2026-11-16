@@ -13,8 +13,8 @@ static inline int32_t pd_cos(uint32_t ph16) { return -sine_i(((ph16 & 0xFFFFu) <
 #else
 /* Cut-measurement compatibility only: the legacy bank/backup code still needs
  * DX7 byte formats. No oscillator, voice renderer, factory patches or FM6 core.
- * Slot 0 is retired; it cannot alias any surviving engine. */
-#define ENGI_FM6 0u
+ * Keep the saved engine number reserved. */
+#define ENGI_FM6 12u
 #define FM6_NFAC 24u
 #define FM6_BANK_N 32u
 #define FM6_PACKED 128u
@@ -315,7 +315,7 @@ static void fm6_init(void)
 #define ENG_DEFAULT ENGI_VA
 #endif
 
-/* Measurement-only omissions shift the optional tail; core.h defines its indices. */
+/* Saved engine indices are append-only; cut renderers leave reserved entries. */
 static const engine_t *const ENGINES[NENGINES] = {
     &ENG_GONE,                   /* 0: reserved (ANALOG, retired: its records load on the VA) */
     &ENG_GONE,                   /* 1: reserved (DIGITAL, retired in Felucca 1.0: its records load as the VA's init
@@ -336,18 +336,22 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_GONE,                   /* 11: reserved (NOISE, retired in 0.18) */
 #if FELUCCA_FM6
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
+#else
+    &ENG_GONE,                   /* 12: reserved (FM6 cut) */
 #endif
 #if FELUCCA_VA
-    &ENG_VA,                     /* ENGI_VA (measurement: 12) */
+    &ENG_VA,                     /* ENGI_VA (Desert Island: 13) */
 #endif
 #if FELUCCA_CZ
-    &ENG_CZ,                     /* ENGI_CZ (measurement: 13) */
+    &ENG_CZ,                     /* ENGI_CZ (Desert Island: 14) */
 #endif
 #if FELUCCA_QUAD
-    &ENG_QUAD,                   /* 13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ (ENGI_QUAD; Desert Island: 15) */
+    &ENG_QUAD,                   /* ENGI_QUAD (Desert Island: 15) */
+#else
+    &ENG_GONE,                   /* ENGI_QUAD: reserved (FM TONE cut) */
 #endif
 #if FELUCCA_PROPHET
-    &ENG_P5_TEST,                /* ENGI_PROPHET (measurement: 14) */
+    &ENG_P5_TEST,                /* ENGI_PROPHET (Desert Island: 16) */
 #endif
 };
 
@@ -384,7 +388,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
 /* the six retired in ChoralRoot 0.18 (PHASE, LOFI, VOICE, TRIO, NOISE, then PHYS: their records carry what an init sound
  * can honestly take: cr_ui.c cu_load_user) */
 #define ENG_RETIRED_018 (1u << 2 | 1u << 3 | 1u << 5 | 1u << 6 | 1u << 11 | 1u << 9)
-#define ENG_RETIRED (1u << ENGI_DIGITAL | 1u << 4 | (FELUCCA_GRAIN ? 0u : 1u << 8) | 1u << ENGI_DRUM | 1u | ENG_RETIRED_018)
+#define ENG_RETIRED ((!FELUCCA_FM6 ? 1u << ENGI_FM6 : 0u) | (!ENG_QUAD_COUNT ? 1u << ENGI_QUAD : 0u) | 1u << ENGI_DIGITAL | 1u << 4 | (FELUCCA_GRAIN ? 0u : 1u << 8) | 1u << ENGI_DRUM | 1u | ENG_RETIRED_018)
 static int eng_ok(uint32_t e) { return e < NENGINES && !((ENG_RETIRED >> e) & 1u); }
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
 static uint32_t eng_rank(uint32_t e)

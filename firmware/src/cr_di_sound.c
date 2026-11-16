@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Included by cr_di_settings.c in the firmware unity build. Factory engine
- * numbers, preset indices and blobs remain unchanged. Old numbers below refer
+/* Included by cr_di_settings.c in the firmware unity build. Measurement catalog: FM6 and FM TONE entries omitted. Surviving
+ * preset indices and blobs remain unchanged. Old numbers below refer
  * to the captured 238-entry, bass-filtered catalog, before grouping. */
 typedef struct {
     uint8_t engine, preset, group;
@@ -15,8 +15,6 @@ static const char *const cr_di_sound_groups[] = {
 #endif
 };
 static const cr_di_catalog_entry_t cr_di_catalog[] = {
-    {ENGI_FM6, 6, 0}, /* old 6: FM6 / FM ORGAN */
-    {ENGI_FM6, 14, 0}, /* old 13: FM6 / DRAWBARS */
     {ENGI_VA, 15, 0}, /* old 52: VA / ORGANISH */
     {ENGI_CZ, 33, 0}, /* old 86: CZ-1 / JAZZ ORGAN 1 */
     {ENGI_CZ, 34, 0}, /* old 87: CZ-1 / JAZZ ORGAN 2 */
@@ -32,23 +30,14 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
 #if FELUCCA_SAMPLE
     {4, 0, NELEM(cr_di_sound_groups) - 1}, /* measurement: SAMPLE / D VIBES */
 #endif
-    {ENGI_FM6, 0, 1}, /* old 1: FM6 / TINE EP */
-    {ENGI_FM6, 8, 1}, /* old 8: FM6 / DX TINE */
-    {ENGI_FM6, 24, 1}, /* old 22: FM6 / PIANO */
     {ENGI_CZ, 26, 1}, /* old 79: CZ-1 / PIANO 2 */
     {ENGI_CZ, 28, 1}, /* old 81: CZ-1 / ELEC.PIANO */
-    {ENGI_FM6, 4, 2}, /* old 4: FM6 / FM PAD */
-    {ENGI_FM6, 16, 2}, /* old 15: FM6 / GLASS PAD */
-    {ENGI_QUAD, 5, 2}, /* old 27: FM TONE / GLASS PAD */
-    {ENGI_QUAD, 13, 2}, /* old 34: FM TONE / DRONE */
     {ENGI_VA, 0, 2}, /* old 37: VA / LUSH PAD */
     {ENGI_VA, 1, 2}, /* old 38: VA / WARM PAD */
     {ENGI_VA, 2, 2}, /* old 39: VA / GLASS PAD */
     {ENGI_VA, 13, 2}, /* old 50: VA / SWEEP PAD */
     {ENGI_VA, 20, 2}, /* old 53: VA / MORPH PAD */
     {ENGI_CZ, 61, 2}, /* old 114: CZ-1 / SWEEP 2 */
-    {ENGI_FM6, 15, 3}, /* old 14: FM6 / STRINGS */
-    {ENGI_QUAD, 11, 3}, /* old 32: FM TONE / STRINGS */
     {ENGI_VA, 3, 3}, /* old 40: VA / SLOW STRINGS */
     {ENGI_CZ, 4, 3}, /* old 61: CZ-1 / STRINGS 1 */
     {ENGI_CZ, 5, 3}, /* old 62: CZ-1 / STRINGS 2 */
@@ -56,21 +45,15 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_CZ, 7, 3}, /* old 64: CZ-1 / STRINGS 4 */
     {ENGI_CZ, 19, 3}, /* old 72: CZ-1 / CELLO */
     {ENGI_CZ, 50, 3}, /* old 103: CZ-1 / FAT ENSEMBLE */
-    {ENGI_FM6, 3, 4}, /* old 3: FM6 / BRASS */
-    {ENGI_FM6, 9, 4}, /* old 9: FM6 / BRASS SECT */
-    {ENGI_QUAD, 4, 4}, /* old 26: FM TONE / BRASS */
     {ENGI_VA, 6, 4}, /* old 43: VA / SOFT BRASS */
     {ENGI_CZ, 1, 4}, /* old 58: CZ-1 / BRASS 1 */
     {ENGI_CZ, 2, 4}, /* old 59: CZ-1 / BRASS 2 */
     {ENGI_CZ, 3, 4}, /* old 60: CZ-1 / BRASS 3 */
     {ENGI_CZ, 17, 4}, /* old 70: CZ-1 / BRASS 4 */
-    {ENGI_FM6, 17, 5}, /* old 16: FM6 / SYNC LEAD */
-    {ENGI_QUAD, 7, 5}, /* old 29: FM TONE / SQUARE LEAD */
     {ENGI_VA, 10, 5}, /* old 47: VA / SOFT LEAD */
     {ENGI_CZ, 53, 5}, /* old 106: CZ-1 / SYNTH.LEAD 2 */
     {ENGI_CZ, 54, 5}, /* old 107: CZ-1 / SYNTH.LEAD 3 */
     {ENGI_CZ, 55, 5}, /* old 108: CZ-1 / SYNTH.LEAD 4 */
-    {ENGI_FM6, 20, 6}, /* old 19: FM6 / FLUTE */
     {ENGI_CZ, 20, 6}, /* old 73: CZ-1 / FLUTE */
     {ENGI_CZ, 21, 6}, /* old 74: CZ-1 / WHISTLE */
     {ENGI_CZ, 23, 6}, /* old 76: CZ-1 / RECORDER */
@@ -78,7 +61,6 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
     {ENGI_CZ, 38, 7}, /* old 91: CZ-1 / VOICE 1 */
     {ENGI_CZ, 39, 7}, /* old 92: CZ-1 / VOICE 2 */
     {ENGI_CZ, 40, 7}, /* old 93: CZ-1 / VOICE 3 */
-    {ENGI_QUAD, 6, 8}, /* old 28: FM TONE / HOLLOW */
     {ENGI_VA, 7, 8}, /* old 44: VA / POLY KEYS */
     {ENGI_VA, 8, 8}, /* old 45: VA / PWM KEYS */
     {ENGI_VA, 11, 8}, /* old 48: VA / HOLLOW */

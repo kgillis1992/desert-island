@@ -81,26 +81,38 @@
 #ifndef FELUCCA_CZ
 #define FELUCCA_CZ 1             /* Melodee's CZ-1 engine (eng_cz.c, docs/CZ1.md): engine 14 */
 #endif
+#ifndef FELUCCA_FM6
+#define FELUCCA_FM6 1            /* FM6 synthesis and factory patches; 0 for the cut measurement */
+#endif
 #ifndef FELUCCA_QUAD
 #define FELUCCA_QUAD 1           /* Desert Island's QUAD engine (FM TONE: eng_quad.c, docs/QUAD.md): engine 15 */
 #endif
-#if !FELUCCA_VA || !FELUCCA_CZ || !FELUCCA_QUAD
-#error "the VA, CZ-1 and FM TONE are in every build: the sound pool (upool.c) and the engine numbers after them"
+#if !FELUCCA_VA || !FELUCCA_CZ
+#error "the sound pool requires the VA and CZ-1"
 #endif
 #ifndef FELUCCA_PROPHET
 #define FELUCCA_PROPHET 1        /* Melodee's Prophet-5 engine (eng_prophet_test.c, docs/PROPHET.md): engine 16; 0, an image
                                   * without it. FELUCCA_P5_FACTORY (its file): Sequential's 200 factory programs with it */
 #endif
-#define NENGINES (13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD + FELUCCA_PROPHET)   /* SLICE (13), VA, CZ-1,
-                                                                                  * QUAD and PROPHET come last: the other
-                                                                                  * engines keep their numbers */
-#define ENGI_CZ (13u + FELUCCA_SLICE + FELUCCA_VA)   /* engines.c ENGINES[] (append-only): 14 on Desert Island (Melodee: 15) */
+/* Freeze the registry count: the device unit briefly enables only legacy QUAD
+ * settings/backup format parsing later, without adding its engine back. */
 #if FELUCCA_QUAD
-#define ENGI_QUAD (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ)   /* engines.c ENGINES[]: 15 on Desert Island */
+#define ENG_QUAD_COUNT 1u
+#else
+#define ENG_QUAD_COUNT 0u
+#endif
+/* Measurement registries omit FM6 and QUAD; the twelve earlier slots stay reserved. */
+#define NENGINES (12 + FELUCCA_FM6 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + ENG_QUAD_COUNT + FELUCCA_PROPHET)
+#define ENGI_VA (12u + FELUCCA_FM6 + FELUCCA_SLICE)
+#define ENGI_CZ (ENGI_VA + FELUCCA_VA)
+#if FELUCCA_QUAD
+#define ENGI_QUAD (ENGI_CZ + FELUCCA_CZ)
+#else
+#define ENGI_QUAD 15u            /* legacy settings slot, outside the cut registry */
+#define QUAD_BLOB_V3 80u         /* legacy backup/pool format; no QUAD renderer */
 #endif
 #if FELUCCA_PROPHET
-#define ENGI_PROPHET (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD)   /* engines.c ENGINES[]: 16 on Desert Island
-                                                                                       * (Melodee: 19) */
+#define ENGI_PROPHET (ENGI_CZ + FELUCCA_CZ + ENG_QUAD_COUNT)
 #endif
 #define ENGI_DIGITAL 1u          /* reserved: never selectable (eng_ok), its records load as the VA's init sound */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM - !FELUCCA_ANALOG - \

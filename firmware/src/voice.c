@@ -649,7 +649,10 @@ static inline __attribute__((always_inline)) void di_fm6_attack(track_t *t, voic
     s = fm6_state(t, v);
     for (k = 0; k < 6u; k++) {
         uint8_t op[FP_OP];
-        memcpy(op, ed + k * FP_OP, FP_OP);
+        uint32_t i;
+        /* Inlined into RAM-resident voice_start: keep the copy here, out of libc. */
+        for (i = 0; i < FP_OP; i++)
+            op[i] = ed[k * FP_OP + i];
         if (op[FP_R1] > rate)
             op[FP_R1] = (uint8_t)rate;
         fm6_eg_go(&s->eg[k], op, s->ol[k], s->rs[k], 0);

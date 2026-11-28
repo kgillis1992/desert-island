@@ -187,7 +187,9 @@ jobs:
 
   publish:
     needs: [draft, build]
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    # Desert Island: a tag leaves a checked DRAFT; the owner reads it and presses Publish (which starts pages.yml).
+    # Set the repository variable AUTO_PUBLISH to "true" to publish it here instead.
+    if: github.event_name == 'push' && github.ref_type == 'tag' && vars.AUTO_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

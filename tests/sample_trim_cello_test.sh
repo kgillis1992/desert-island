@@ -76,6 +76,7 @@ static void check_dry(void)
             int32_t audio[CTL] = {0};
             ENG_SAMPLE.block(&t);
             sample_render(&t, &v, audio, CTL, &m);
+            ENG_SAMPLE.post(&t, audio, CTL, 1);
             for (unsigned i = 0; i < CTL; i++)
                 hash = (hash ^ (uint32_t)audio[i]) * 16777619u;
         }
@@ -122,8 +123,16 @@ static void check_wow(void)
     }
 
     track_t t = {0};
+    unsigned base = rendered_step(&t, 60, 60 * 16, 0);
+    t.p[P_E2] = 50;
+    assert(rendered_step(&t, 60, 60 * 16, 0) > base);
+    t.p[P_E2] = -50;
+    assert(rendered_step(&t, 60, 60 * 16, 0) < base);
+    t.p[P_E2] = 0;
+    t.p[P_E3] = 63;
+    assert(rendered_step(&t, 60, 60 * 16, 0) == base);
     t.p[P_E1] = 24;
-    t.p[P_E3] = 50;
+    t.p[P_E2] = 50;
     for (unsigned set = 0; set < SMP_NSETS; set++) {
         t.p[P_E5] = set;
         for (unsigned note = 0; note <= 127; note++) {
@@ -153,8 +162,81 @@ static int32_t max_movement(const int32_t *audio, unsigned from, unsigned to)
     return peak;
 }
 
+/* Exercise the actual part post hook with coherent tones and the maximum
+ * possible 16-voice sum. Measure after transients have settled. */
+static double filter_gain(int pos, double hz)
+{
+    track_t t = {0};
+    t.p[P_E3] = pos;
+    double dry = 0, wet = 0;
+    for (unsigned frame = 0; frame < 32768; frame += CTL) {
+        int32_t buf[CTL];
+        for (unsigned i = 0; i < CTL; i++) {
+            buf[i] = lround(32000 * sin(2 * M_PI * hz * (frame + i) / FS));
+            if (frame >= 16384)
+                dry += (double)buf[i] * buf[i];
+        }
+        ENG_SAMPLE.post(&t, buf, CTL, 1);
+        if (frame >= 16384)
+            for (unsigned i = 0; i < CTL; i++)
+                wet += (double)buf[i] * buf[i];
+    }
+    return sqrt(wet / dry);
+}
+
+static void check_filter(void)
+{
+    assert(filter_gain(-64, 50) > .98 && filter_gain(-64, 8000) < .002);
+    assert(filter_gain(63, 50) < .002 && filter_gain(63, 8000) > .97);
+    track_t t = {0};
+    int32_t prev = 0, dry_prev = 0, jump = 0, dry_jump = 0;
+    unsigned frame = 0;
+    for (int pos = -64; pos <= 63; pos++) {
+        t.p[P_E3] = pos;
+        for (unsigned block = 0; block < (pos == -64 ? 128u : 2u); block++) {
+            int32_t buf[CTL];
+            for (unsigned i = 0; i < CTL; i++, frame++) {
+                /* Rearticulated two-harmonic tone, with a 256-frame decay. */
+                double envelope = 1.0 - (frame % 256) / 512.0;
+                buf[i] = lround(envelope * (20000 * sin(2 * M_PI * (frame + .5) / 32)
+                                + 5000 * sin(2 * M_PI * (frame + .5) / 8)));
+                int d = abs(buf[i] - dry_prev);
+                if (d > dry_jump) dry_jump = d;
+                dry_prev = buf[i];
+            }
+            ENG_SAMPLE.post(&t, buf, CTL, 1);
+            for (unsigned i = 0; i < CTL; i++) {
+                int d = abs(buf[i] - prev);
+                if (d > jump) jump = d;
+                prev = buf[i];
+            }
+        }
+    }
+    printf("FILT sweep peak step %d (dry %d)\n", jump, dry_jump);
+    assert(jump <= dry_jump);
+    const int full = 2 * NVOICE * VOICE_FS;
+    uint32_t rng = 1;
+    for (int pos = -64; pos <= 63; pos++) {
+        t.p[P_E3] = pos;
+        for (unsigned block = 0; block < 2048; block++) {
+            int32_t buf[CTL];
+            for (unsigned i = 0; i < CTL; i++) {
+                rng = rng * 1664525u + 1013904223u;
+                buf[i] = block < 512 ? ((rng >> 31) ? full : -full) : block < 1024 ? full : 0;
+            }
+            ENG_SAMPLE.post(&t, buf, CTL, NVOICE);
+            for (unsigned i = 0; i < CTL; i++) {
+                assert(buf[i] > -3 * full && buf[i] < 3 * full);
+                if (block == 2047)
+                    assert(abs(buf[i]) <= 1);
+            }
+        }
+    }
+}
+
 int main(void)
 {
+    check_filter();
     check_dry();
     check_wow();
     assert(SMP_NSETS == 3);

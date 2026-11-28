@@ -92,6 +92,18 @@ class Builder:
         lines.append(f"#define SMP_HAS_CELLO {1 if cello else 0}")
         if cello:
             lines.append(f"#define SMP_CELLO_SET {cello[0]}")
+        # Q24 Butterworth numerator gain and second denominator coefficient.
+        lines.append("static const int32_t SMP_BIQUAD[][2] = {")
+        for highpass, positions in ((False, range(-64, 1)), (True, range(64))):
+            for pos in positions:
+                hz = 20 * 200 ** (pos / 63) if highpass else 18000 * 90 ** (pos / 64)
+                g = math.tan(math.pi * hz / 44100)
+                norm = 1 / (1 + math.sqrt(2) * g + g * g)
+                gain = norm if highpass else g * g * norm
+                pole = (1 - math.sqrt(2) * g + g * g) * norm
+                lines.append(f"    {{{round(gain * 2**24)}, {round(pole * 2**24)}}},")
+        lines.append("};")
+        # EDIT order: WOW, TUNE, FINE, FILT, CUT, SET, DRV, unused.
         lines.append("static const preset_t SMP_PRESET_TABLE[] = {")
         for i, (name, _, _) in enumerate(self.sets):
             lines.append(f'    {{"{name}", {{0, 0, 0, 0, 127, {i}, 0, 0}}, {{0, 127, 127, 70}}, 0, 0}},')

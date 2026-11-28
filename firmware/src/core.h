@@ -529,6 +529,11 @@ typedef struct track {
     int32_t m_env;               /* the amp envelope of voice m_vi, last block (Q15) */
     uint8_t foot, breath, porta; /* CC4 foot, CC2 breath, CC65 portamento on: FM6's DX7 controllers (mod.c) */
     int16_t bend_raw;            /* the pitch bend as sent (signed 14-bit): FM6 bends by its own range (its patch's) */
+#if FELUCCA_SAMPLE
+    struct {
+        int32_t position, x1, x2, y1, y2, error;
+    } dj;                        /* SAMPLE part filter, transient audio state */
+#endif
 } track_t;
 
 typedef struct {

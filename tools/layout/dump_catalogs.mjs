@@ -23,7 +23,8 @@ export async function staleLayoutFiles() {
   const files = await layoutFiles();
   const stale = files.filter((f) => !fs.existsSync(f.file) || fs.readFileSync(f.file, "utf8") !== f.text)
     .map((f) => ({ file: path.relative(ROOT, f.file), why: fs.existsSync(f.file) ? "differs from the firmware's tables" : "missing" }));
-  const known = new Set(files.map((f) => path.basename(f.file)));
+  const otherProfile = files.some((f) => f.name === "SAMPLE") ? ["FM6", "FM TONE", "P5", "GRAIN"] : ["SAMPLE"];
+  const known = new Set([...files.map((f) => path.basename(f.file)), ...otherProfile.map(layoutFileName)]);
   for (const n of fs.existsSync(DIR) ? fs.readdirSync(DIR) : [])
     if (n.endsWith(".json") && !known.has(n)) stale.push({ file: `design/layouts/${n}`, why: "no engine of the firmware has this file" });
   return { files, stale };

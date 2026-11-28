@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Desert Island FM-1 in the browser: the emulator's firmware side as a standalone WebAssembly module, and its page.
-#   [CR_VERSION=1.0] sh tools/emu/web/build_web.sh
+#   [CR_VERSION=1.0] sh tools/emu/web/build_web.sh [--standard] [--print-profile]
 #   -> build/emu-web/{index.html, emu.js, keymap.js, worklet.js, desert-island.wasm, version.txt (the version string)}
 #   -> build/emu-web-smk37/{index.html, smk.js, worklet.js, desert-island-smk37.wasm, version.txt}: the SMK-37's (SMK37.md,
 #      tools/emu/emu_smk_hal.h): the BOARD_SMK37 firmware on a modelled SMK-37 panel, its own page (tools/emu/web/smk)
@@ -10,15 +10,9 @@
 # CR_VERSION: the version the firmware shows ("1.0" -> "ChoralRoot 1.0", as tools/build.py --release); default
 # firmware/src/desert-island.c's FELUCCA_VERSION.
 set -e
-# Opt-in on both emulator builds; included in the host compiler cache key.
-case "${DESERT_ISLAND:-0}" in
-    0|1) ;;
-    *) echo "DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
-esac
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
-DI=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import build; print(build.host_profile_flags())')
-python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.configure_profile(); build.generate_samples()'
+. tools/host_build_profile.sh
 # P5's factory header follows the shipped list (assets/prophet5-factory/shipped.txt; written only when its text changes)
 [ -d build/gen ] && python3 tools/gen_prophet_factory.py build/gen/melodee_prophet_factory.h >/dev/null
 # the compiled layouts follow their designs (tools/gen_layout.py; written only when its text changes)
@@ -64,7 +58,7 @@ done
 # the SMK-37's module (EMU_SMK37, BOARD_SMK37: tools/emu/emu_smk_hal.h) and page, the version "... -smk37"
 OUT2=build/emu-web-smk37
 mkdir -p "$OUT2"
-sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB -DEMU_SMK37=1 -DBOARD_SMK37=1 \
+sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB -DEMU_SMK37=1 -DBOARD_SMK37=1 $DI \
     "-DFELUCCA_VERSION=\"$VER-smk37\"" --no-entry -sSTANDALONE_WASM -sFILESYSTEM=0 -sSTACK_SIZE=1048576 \
     -sINITIAL_MEMORY=33554432 -o "$OUT2/desert-island-smk37.wasm" $W/emu_web.c
 cp $W/smk/index.html $W/smk/smk.js $W/smk/worklet.js "$OUT2/"

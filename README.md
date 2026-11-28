@@ -223,9 +223,12 @@ panel mock-ups (made with the [Desert Island FM-1 designer](https://github.com/Q
 
 ## Building
 
-See [BUILDING.md](BUILDING.md). The host side (tests and the emulator) needs only Xcode's clang,
-Python 3 with Pillow and fontTools, and SDL2; the device build needs Docker and the JieLi toolchain
-(on Linux x86-64 the toolchain runs natively, without Docker).
+See [BUILDING.md](BUILDING.md). Builds default to the Desert Island sampled profile, which needs
+`FMEL_TAPES` set to `mel_tapes.h` from a local FMEL-1 v1.3 checkout (or a sibling `../fmel-1`
+checkout; missing tapes stop the build). Pass `DESERT_ISLAND=0` to build the legacy standard
+profile instead. The host side (tests and the emulator) needs only Xcode's clang, Python 3 with
+Pillow and fontTools, and SDL2; the device build needs Docker and the JieLi toolchain (on Linux
+x86-64 the toolchain runs natively, without Docker).
 
 ## Licence
 

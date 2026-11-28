@@ -178,7 +178,8 @@ jobs:
       id-token: write                 # the attestation's signing certificate
       attestations: write
     with:
-      build: bash tools/hub_build.sh
+      # The shared workflow runs the build command on its runner. hub_build.sh provisions the pinned tapes there.
+      build: DESERT_ISLAND=1 bash tools/hub_build.sh
       packages: |
         desert-island-*
         choralroot-*

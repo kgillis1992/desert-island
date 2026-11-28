@@ -93,6 +93,8 @@ RAM_SWITCHES = ("CR_RAM_FX", "CR_RAM_MASTER", "CR_RAM_CORE", "CR_RAM_CZ", "CR_RA
 RAM_DEFAULT_ON = ("CR_RAM_VA", "CR_RAM_NOTE")
 
 
+DEFAULT_TAPES = SRC.parent / "fmel-1" / "firmware/gen/mel_tapes.h"
+
 DESERT_ISLAND_DEFAULTS = {
     "FELUCCA_FM6": "0", "FELUCCA_QUAD": "0", "FELUCCA_SAMPLE": "1",
     "FELUCCA_PROPHET": "0", "FELUCCA_P5_FACTORY": "0", "FELUCCA_GRAIN": "0",
@@ -100,24 +102,57 @@ DESERT_ISLAND_DEFAULTS = {
 }
 
 
-def configure_profile(enabled=False):
-    """Set profile defaults for the app and generated data."""
-    if enabled or os.environ.get("DESERT_ISLAND") == "1":
+def desert_island_selected(enabled=None):
+    """Return True for the default Desert Island profile, False when opted out via DESERT_ISLAND=0."""
+    if enabled is not None:
+        return bool(enabled)
+    raw = os.environ.get("DESERT_ISLAND")
+    if raw in (None, "", "1"):
+        return True
+    if raw == "0":
+        return False
+    raise SystemExit("DESERT_ISLAND must be 0 or 1")
+
+
+def configure_profile(enabled=None):
+    """Set profile defaults for the app and generated data (Desert Island by default)."""
+    di = desert_island_selected(enabled)
+    if di:
+        if os.environ.get("FELUCCA_SAMPLE") == "0":
+            raise SystemExit("Desert Island profile requires samples (unset FELUCCA_SAMPLE or use DESERT_ISLAND=0)")
         os.environ["DESERT_ISLAND"] = "1"
         for flag, value in DESERT_ISLAND_DEFAULTS.items():
             os.environ.setdefault(flag, value)
+    else:
+        os.environ["DESERT_ISLAND"] = "0"
+    return di
+
+
+def tapes_path():
+    raw = os.environ.get("FMEL_TAPES", "").strip()
+    return Path(raw) if raw else DEFAULT_TAPES
+
+
+def require_tapes():
+    path = tapes_path()
+    if not path.is_file():
+        raise SystemExit(f"FMEL-1 tape header missing: {path} — set FMEL_TAPES=/path/to/mel_tapes.h")
+    return path
 
 
 def host_profile_flags():
     """Use the device profile in the emulators and native UI harnesses."""
-    configure_profile()
-    if os.environ.get("DESERT_ISLAND") != "1":
+    if not configure_profile():
         return "-DCR_DESERT_ISLAND=0"
     return " ".join(["-DCR_DESERT_ISLAND=1", *(f"-D{k}={os.environ[k]}" for k in DESERT_ISLAND_DEFAULTS)])
 
 
 def generate_samples():
-    if os.environ.get("FELUCCA_SAMPLE") == "1":
+    di = configure_profile()
+    if di or os.environ.get("FELUCCA_SAMPLE") == "1":
+        path = require_tapes()
+        if not os.environ.get("FMEL_TAPES", "").strip():
+            os.environ["FMEL_TAPES"] = str(path)
         from gen_samples import main as write_samples
         GEN.mkdir(parents=True, exist_ok=True)
         write_samples(GEN / "felucca_samples.h")
@@ -169,6 +204,9 @@ def tc_all(*cmds):
 
 def generate():
     """generated headers (UI fonts, icons, keycaps, palettes, tables, layouts, samples)"""
+    di = configure_profile()
+    if di or os.environ.get("FELUCCA_SAMPLE") == "1":
+        require_tapes()
     GEN.mkdir(parents=True, exist_ok=True)
     for old in ("felucca_font.h", "felucca_icons.h"):     # headers of the bitmap font and icon atlas
         (GEN / old).unlink(missing_ok=True)
@@ -324,7 +362,7 @@ def build_stub():
 
 def build_app(stub, single=False):
     flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
-    if os.environ.get("DESERT_ISLAND") == "1":
+    if desert_island_selected():
         flags.append("-DCR_DESERT_ISLAND=1")
     if single:                      # the single-core package (docs/DUALCORE.md "Two packages"): core 1 never started,
         flags.append("-DCR_SINGLE_CORE=1")  # the version string "Desert Island X.Y 1-core" (firmware/src/cr_ui.h)
@@ -417,7 +455,7 @@ def build_app(stub, single=False):
                                ("common/bin/objdump", "-d", elf),
                                ("common/bin/objdump", "-d", "-j", ".ram_text", elf),
                                ("common/bin/objdump", "-h", elf))
-    profile = "desert-island" if os.environ.get("DESERT_ISLAND") == "1" else "standard"
+    profile = "desert-island" if desert_island_selected() else "standard"
     (OUT / f"{UNIT}.dis").write_text(f"# build profile: {profile}\n" + dis)
     (OUT / f"{UNIT}.sym").write_text(syms)          # (tools/ram_code.py cmp: which of the listing's labels are code)
 
@@ -601,7 +639,13 @@ def mmio_check():
 def main():
     global VERSION, BOARD, PRODUCT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--desert-island", action="store_true", help="opt-in Desert Island hardware profile")
+    prof = ap.add_mutually_exclusive_group()
+    prof.add_argument("--desert-island", action="store_true",
+                      help="Desert Island sampled hardware profile (default)")
+    prof.add_argument("--standard", action="store_true",
+                      help="legacy standard profile (same as DESERT_ISLAND=0)")
+    ap.add_argument("--print-profile", action="store_true",
+                    help="print the resolved profile and exit without building")
     ap.add_argument("--release", metavar="X.Y", help=f"release build: identity {PRODUCT}, version string Desert Island X.Y")
     ap.add_argument("--board", choices=sorted(BOARD_DEFS), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
@@ -609,7 +653,13 @@ def main():
                     help="smk37: the model name, pro (default), elite or mke (default: $MODEL, else pro)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
-    configure_profile(a.desert_island)
+    selected = True if a.desert_island else (False if a.standard else None)
+    di = configure_profile(selected)
+    if a.print_profile:
+        print(f"profile={'desert-island' if di else 'standard'} DESERT_ISLAND={os.environ['DESERT_ISLAND']}")
+        return 0
+    if di:
+        require_tapes()
     BOARD = (a.board or os.environ.get("BOARD") or "fm1").lower().replace("-", "")
     if BOARD not in BOARD_DEFS:
         raise SystemExit(f"BOARD={BOARD}: use fm1 or smk37")

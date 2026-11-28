@@ -270,3 +270,22 @@ WEB_EXPORT uint32_t web_flash_dirty(void) { return emu_flash_writes; }  /* erase
 WEB_EXPORT const char *web_version(void) { return FELUCCA_VERSION; }
 WEB_EXPORT uint32_t web_cpu(void) { return song.cpu_q8 * 100u / 256u; }
 WEB_EXPORT void web_dump(void) { emu_fw_dump(); }                    /* to stdout (fd_write) */
+
+#if CR_DESERT_ISLAND && !EMU_SMK37
+/* Layout parity fixture. Desert Island's panel shortcuts own several editor group buttons.
+ * Open a known editor group here so the test can walk it with the real SELECT and knob events. */
+WEB_EXPORT void web_test_editor(uint32_t engine, uint32_t group)
+{
+    if (!booted || engine >= NENGINES || !eng_ok(engine) || group >= CE_NSEC)
+        return;
+    if (dev_ms < CR_SPLASH_MS + 15u)
+        web_step(CR_SPLASH_MS + 15u - dev_ms);
+    cu_pool_load(0, engine, 1);
+    cu_sends_to_fx();
+    web_step(60);
+    cu_edit_open(0);
+    if (group != cx.grp[0])
+        ce_group(group);
+    web_step(45);
+}
+#endif

@@ -1,20 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Build the FM-1 emulator: build/host/emu (clang, SDL2 from Homebrew, CoreMIDI, zlib from the SDK).
-#   sh tools/emu/build.sh            (from anywhere)
+#   sh tools/emu/build.sh [--standard] [--print-profile]  (from anywhere)
 # The firmware's generated headers (build/gen) must exist: python3 tools/build.py generates them
 # (Pillow needs: export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib); this script runs the generate
 # step itself when build/gen is missing.
 set -e
-# Opt-in on both emulator builds; included in the host compiler cache key.
-case "${DESERT_ISLAND:-0}" in
-    0|1) ;;
-    *) echo "DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
-esac
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-DI=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import build; print(build.host_profile_flags())')
-python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.configure_profile(); build.generate_samples()'
+. tools/host_build_profile.sh
 export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}
 # P5's factory header follows the shipped list (assets/prophet5-factory/shipped.txt): made again every time (written
 # only when its text changes, so nothing is compiled again for it)

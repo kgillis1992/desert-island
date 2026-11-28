@@ -386,8 +386,7 @@ export function factorySoundFile(packs, engine, pos) {
   if (!f) throw new Error(`No factory pack entry for ${poolLabel(engine, pos)}`);
   return { ...f, factory: true, engine, position: pos };
 }
-// P5's factory programs are Sequential's (LICENSING.md): the firmware carries the shipped ones, the site offers no pack
-// of them, so a P5 factory row has no file to keep (tools/make_packs.py NO_PACK)
+// P5 presets in older ChoralRoot builds have no downloadable pack. A saved user sound can still be kept.
 export const P5_NO_PACK = "P5's factory programs are Sequential's and the site has no file of them: to keep one, save it " +
   "on the FM-1 (SAVE > Save as new), then Keep that user sound";
 // a row Keep / Save as a file can take: a user sound, or a factory preset whose pack entry is there (none for P5's)

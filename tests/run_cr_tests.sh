@@ -9,8 +9,6 @@
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p build/host
-# P5's factory header follows the shipped list (assets/prophet5-factory/shipped.txt; written only when its text changes)
-[ -d build/gen ] && python3 tools/gen_prophet_factory.py build/gen/melodee_prophet_factory.h >/dev/null
 # the compiled layouts (tools/gen_layout.py: written only when its text changes)
 [ -d build/gen ] && python3 tools/gen_layout.py build/gen/cr_layouts.h >/dev/null
 . tests/par.sh
@@ -185,7 +183,7 @@ t logged_count_last cr_ble_diag_test
 t python3 tests/ble_tests.py
 # the sound templates the clients embed for .syx imports are the firmware's defaults (docs/SOUNDS.md), and their factory
 # tables the firmware's. Built with P5, as the unit is (3y80, the device manager's P5 tab; until then without it): the
-# clients hold P5's shipped programs (INIT P5, then assets/prophet5-factory/shipped.txt's list) and their Sequential
+# clients hold P5's shipped programs (INIT P5, then the legacy P5 preset list's list) and their Sequential
 # numbers, the favourites' keys; when the list changes this check says what to paste
 par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o build/host/sound_templates tests/sound_templates.c -lm
 t ./build/host/sound_templates --check web/fm1sounds.js tools/fm1_install.py

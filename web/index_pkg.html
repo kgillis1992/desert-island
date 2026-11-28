@@ -241,7 +241,6 @@
     <p class="small" data-t="sndText"></p>
     <p class="small" data-t="sndAll"></p>
     <p class="small" data-t="sndSyxText"></p>
-    <p class="small" data-t="sndDnText"></p>
     <p><button id="snd-read" disabled data-t="sndReadGo"></button></p>
     <input id="snd-file" type="file" accept=".json,.syx,.dnsnd,.dn2pst,.dn2snd,application/json" hidden>
     <div class="snd-wrap">
@@ -290,7 +289,7 @@
     <p>Built on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>:
       <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener">github.com/hugelton/Felucca</a>.</p>
     <p>Font: Inter Tight (The Inter Project Authors, SIL OFL 1.1).
-      Sampler: Mellotron M400S tapes from FMEL-1 (Antonio Altea, GPL-3.0; recorded by Bernie Kornowicz / Taijiguy, non-commercial use). CZ-1 engine: MAME uPD933 (Devin Acker, BSD-3-Clause) and Melodee (Kerem Kilic, GPL-3.0). VA and WHEEL engines (GPL-3.0).
+      The Mellotron M400S tapes come from FMEL-1 by Antonio Altea. Bernie Kornowicz (Taijiguy) recorded the tapes and shares them for non-commercial use. Melodee’s CZ-1 engine (Kerem Kilic, GPL-3.0) adapts Devin Acker’s MAME uPD933 model (BSD-3-Clause) and includes Casio’s CZ-1 tones, for which no licence is granted.
       Each package also holds three JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0).</p>
     <p><a href="../../firmware/LICENSING.md">Licences</a>: <a href="../../firmware/LICENSE">GPL-3.0</a>,
       <a href="../../firmware/LICENSES/Apache-2.0.txt">Apache-2.0</a>, <a href="../../firmware/LICENSES/">all</a>.</p>
@@ -308,17 +307,17 @@ const TEXT = {
     install: "Install",
     direct: "Connect the USB cable directly to the computer. No probe or Transporter is needed.",
     over: "Installing over the stock firmware, Felucca 1.0 or later, Melodee or Desert Island replaces it; the FM-1 reports FM-1_967 afterwards. Over Sloop, Bubba Machine, the Felucca 0.x betas and other firmwares the installer stops: switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher), which install any firmware's package, Desert Island's included. An interrupted install is resumed by pressing Install again.",
-    backupFirst: "Install first saves a backup of what is stored on the FM-1 (user sounds, loops, settings, FM6 patches) to a file on this computer. Felucca and Desert Island can be backed up; the stock firmware cannot.",
+    backupFirst: "Install saves a backup of settings, user sounds and other saved data before writing. The backup file stays on this computer. Backups are available for supported custom firmware.",
     skipBackup: "Skip the backup (I already saved one, or the FM-1 runs the stock firmware)",
     bkTitle: "Back up and restore",
-    bkText: "A backup is one .json file holding everything stored on the FM-1: the settings, the 32 user sounds with their VA, FM6 and CZ-1 patches, the 10 loops, the FM6 patch bank and the CZ-1 banks. Restore writes it back; each part is checked before anything is written, and the FM-1 restarts at the end. Stop any loop first. Each flash write holds the sound for about 45 ms.",
-    bkAcross: "Across firmwares: a Felucca backup restores its settings, user sounds and FM6 patches on Desert Island; a Desert Island backup restores the same on Felucca. What the other firmware cannot use (Felucca's songs and samples, Desert Island's VA patches and loops) stays in the file.",
+    bkText: "A backup is a .json file with settings, user sounds, patch banks and other saved data the connected firmware provides. Restore checks each part before writing and restarts the FM-1 when it finishes. Each flash write holds the sound for about 45 ms.",
+    bkAcross: "When restoring a backup across firmwares, only compatible backup entries are written. Keep the original backup file for its other entries.",
     backupGo: "Back up", restoreFile: "Backup file (.json)", restoreGo: "Restore",
     backup: "Saving a backup ", backupSaved: "Backup saved: ",
     noBackup: "The FM-1 cannot be backed up from this page (the stock firmware, or an older Felucca).",
     poolStepConfirm: "This FM-1 runs Desert Island {from}. Desert Island {version} no longer moves the 32 sounds of ChoralRoot 0.21 and older into the user slots. To keep them: Cancel, install {via} first (Other versions), switch the FM-1 on once, then install {version}. Install {version} now without those sounds?",
     noBackupConfirm: "The FM-1 could not be backed up. Install anyway, without a backup? Its user sounds, loops and settings may be lost.",
-    restoreOffer: "Desert Island is installed. Restore the backup just saved onto it now (settings, user sounds, FM6 patches)?",
+    restoreOffer: "Desert Island is installed. Restore the compatible settings and sounds from the backup just saved?",
     restoreConfirm: "Restore this backup onto the FM-1? What it holds replaces what is stored on the FM-1, and the FM-1 restarts afterwards.",
     restoring: "Restoring ", restoreBusy: "Stop the loop on the FM-1 to continue the restore",
     restored: "Restored: ", restoreSkipped: " (not used by this firmware, kept in the file: ", badBackup: "Not a usable backup file: ",
@@ -411,7 +410,7 @@ const TEXT = {
     notfound: "FM-1 not found. Check the USB cable (a data cable), close other apps that use MIDI, and press Install again.",
     model: "The connected device is not an FM-1.",
     several: "Several FM-1s are connected, and this page does not pick one: nothing was written. Unplug the others and press again (or use tools/fm1_install.py --unit ID, or the device manager, which asks which one). Connected: ",
-    other: "This keyboard runs one of ChanceTheMaker's SMK firmwares (Felucca SMK, Sloop SMK, Melodee SMK, Doom). They have their own updater, which takes only their packages, so Desert Island cannot be installed over them from here. Nothing was written.",
+    other: "The connected keyboard uses a different updater. Use the updater for that keyboard. Nothing was written.",
     foreign: "The device is in the update mode of another firmware: nothing was written. Finish that update with its own updater: ",
     lost: "The USB connection was lost. Replug it and press Install again.",
     noloader: "The FM-1 in update mode was not found. Replug the USB cable and press Install again (it stays in update mode until it is finished).",
@@ -422,7 +421,7 @@ const TEXT = {
     leave: "Writing. Do not close the page.",
     license: "Desert Island FM-1: GPL-3.0, no warranty. Source:",
     sndTitle: "Sounds",
-    sndText: "Each of the 32 user sounds (U01 to U32) can be saved as its own small .json file: the sound and, for a VA, FM6 or CZ-1 sound, its patch. Import puts a sound file into any slot (edit the name in the file to rename the sound), Rename and Delete change one slot. Only the parts that change are written; the FM-1 keeps playing. Needs Desert Island.",
+    sndText: "Each of the 32 user sounds (U01 to U32) can be saved as its own small .json file: the sound and, for a VA or CZ-1 sound, its patch. Import puts a sound file into any slot (edit the name in the file to rename the sound), Rename and Delete change one slot. Only the parts that change are written; the FM-1 keeps playing. Needs Desert Island.",
     sndAll: "Back up (above) saves everything at once: all the sounds, the loops and the settings. The Sounds are for single sounds, to keep, share or move between slots.",
     sndReadGo: "Read sounds",
     sndColSlot: "Slot", sndColName: "Name", sndColEngine: "Engine", sndColPatch: "Patch", sndColPool: "Preset",
@@ -437,10 +436,9 @@ const TEXT = {
     sndRenamePrompt: "New name for {slot} (1 to 12 characters):",
     sndBadName: "A name is 1 to 12 characters: letters, digits, symbols or spaces (no accents). Nothing was written.",
     sndBadFile: "Not a usable sound file: ",
-    sndDnText: "Import also accepts Elektron Digitone (.dnsnd) and Digitone II (.dn2pst, .dn2snd) files for FM TONE on this computer (nothing is uploaded); Desert Island's default build switches FM TONE off, so imported FM TONE sounds are only played if you build with FM TONE enabled.",
-    sndDnConfirm: "Write the Digitone sound \"{name}\" into {slot} as an FM TONE sound?\n\nApproximated or not imported:\n{notes}",
+    sndDnConfirm: "Write the converted sound \"{name}\" into {slot}?\n\nApproximated or not imported:\n{notes}",
     sndExportSyx: "Export .syx",
-    sndSyxText: "CZ-1 sounds also export as .syx (a Casio CZ-1 tone); import takes Casio CZ-1 .syx dumps (and DX7 .syx dumps into FM6 slots if built with FM6, which is switched off in Desert Island's default build).",
+    sndSyxText: "CZ-1 sounds can be imported and exported as Casio CZ-1 .syx files.",
     sndSyxSaved: ".syx saved: ",
     sndSyxPick: "This file holds {n} voices. Which one goes into {slot}? (1 to {n})",
     sndSyxBadPick: "Choose a voice from 1 to {n}. Nothing was written.",

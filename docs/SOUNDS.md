@@ -93,7 +93,7 @@ else 0), each compact on one line, and `"factory_ids": {"16": [0, 1, 2, 3, 6, ..
 clients embed the three strings verbatim (`FACTORY_PRESETS`, `FACTORY_FIRST`, `FACTORY_IDS`: a JSON object of
 strings and numbers is a JS and a Python literal), and its `--check` fails unless each client contains all three,
 so a renamed or added factory preset fails the suite until they are pasted again. Since 3y80 it is built with P5, as
-the unit is: P5's names are the shipped list's (`assets/prophet5-factory/shipped.txt`), so a changed list fails the
+the unit is: P5's names are the shipped list's (the legacy P5 preset list), so a changed list fails the
 check until both clients have it.
 
 Engines (`ENGINES[]`, append-only; the retired ones are never produced by this firmware but a record may carry them):

@@ -31,7 +31,7 @@
  * INIT TONE, and P5's preset 0, INIT P5, are the pools' INIT). Both printed compact on one line each; a client embeds
  * the two strings verbatim (a JSON object of strings and numbers is a JS and a Python literal) and names a binding from
  * them (docs/SOUNDS.md). Built with P5 (FELUCCA_PROPHET 1, as the unit): its names are the shipped list's
- * (assets/prophet5-factory/shipped.txt, through build/gen/melodee_prophet_factory.h), so a client cannot drift from it.
+ * (the legacy P5 preset list, through build/gen/melodee_prophet_factory.h), so a client cannot drift from it.
  * "factory_ids": {"16": [id, ..]}: per P5 preset k its favourites id (cr_ui.c cu_fav_key: the program's Sequential
  * number, eng_prophet_test.c p5_preset_id; 0 for INIT), the key under which object 23 marks it (cr_favs.c); every other
  * engine's id is the preset's index itself, so it is not listed. One line, embedded verbatim as the two above. */
@@ -277,11 +277,17 @@ int main(int argc, char **argv)
                     }
                 }
             }
+            /* The clients retain the original P5 names and IDs for ChoralRoot backups. */
+            if (!FELUCCA_P5_FACTORY) {
+                const char *p5 = strstr(fac, ",\"16\":");
+                if (p5)
+                    fac[p5 - fac + 6] = '\0';   /* include the engine key, before its preset list */
+            }
             if (!strstr(s, fac) || !strstr(s, first)) {
                 fprintf(stderr, "%s: the factory preset table differs from the firmware's (run tests/sound_templates and paste \"factory\" / \"factory_first\")\n", argv[i]);
                 bad = 1;
             }
-            if (!strstr(s, ids)) {
+            if (FELUCCA_P5_FACTORY && !strstr(s, ids)) {
                 fprintf(stderr, "%s: the factory presets' favourites ids differ from the firmware's (P5's Sequential numbers: run tests/sound_templates and paste \"factory_ids\")\n", argv[i]);
                 bad = 1;
             }

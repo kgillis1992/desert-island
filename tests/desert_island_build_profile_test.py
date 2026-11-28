@@ -38,7 +38,7 @@ def test_profile():
             ok(build.configure_profile(enabled) is di, "configured profile matches selection")
             ok(os.environ["DESERT_ISLAND"] == str(int(di)), "configuration exports the selected profile")
             if not di:
-                ok(dict(os.environ) == dict(env, DESERT_ISLAND="0"), "standard leaves other settings unchanged")
+                ok(dict(os.environ) == dict(env, DESERT_ISLAND="0", FELUCCA_P5_FACTORY="0"), "standard defaults to INIT for P5")
             else:
                 for name in ("FELUCCA_PROPHET", "FELUCCA_P5_FACTORY", "FELUCCA_GRAIN",
                              "FELUCCA_SLICER", "FELUCCA_FM6", "FELUCCA_QUAD", "P5_RAM", "CR_RAM_VA"):

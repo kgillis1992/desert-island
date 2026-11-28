@@ -1,5 +1,11 @@
 # Desert Island FM-1 — P5
 
+Desert Island ships without the P5 engine or its factory bank. The legacy standard profile can still build
+the engine with INIT. To build its optional factory presets, use `DESERT_ISLAND=0 FELUCCA_P5_FACTORY=1` and
+set `P5_FACTORY_SYX` to a local Prophet-5 / 10 v1.03 SysEx bank. Use `P5_SHIPPED` to select an optional
+program-number list. The generator uses all 200 programs when no list is supplied. The release
+history below describes what ChoralRoot shipped.
+
 **P5** is **engine 16** (`ENGI_PROPHET`): **Melodee's** Prophet-5 engine (Kerem Kilic's fork of Felucca,
 <https://github.com/keremimo/melodee>, GPL-3.0-only; its code name `p5_`). Native Sequential programs (the 133 raw
 bytes of a program dump), two band-limited oscillators with hard sync and audio-rate Poly-Mod into a four-pole ladder
@@ -15,7 +21,7 @@ this file keep their names (`FELUCCA_PROPHET`, `ENGI_PROPHET`, `eng_prophet_test
 instrument and Sequential's data.
 
 **Where it stands (0.22-beta1, 2026-10-14).** P5 ships in the release with the **115 programs of
-`assets/prophet5-factory/shipped.txt`** (the owner's favourites of Sequential's 200, 3y51; the other 85 are neither in
+the legacy P5 preset list** (the owner's favourites of Sequential's 200, 3y51; the other 85 are neither in
 a release nor on the site: [Open decisions](#open-decisions-the-owners) 2). Its sounds **save** like every engine's
 since the sound pool (3y57, [Saving](#saving)); eight voices on two cores, the bass always keeping one (3y46, 3y53),
 four and a one-voice bass on one core; the owner has played the eight-voice build on his unit (3y53: six- to
@@ -39,7 +45,7 @@ owner's plan; it needs that store), a release note. [Open decisions](#open-decis
 | `firmware/src/eng_prophet_test.c` | the engine: voices, envelopes, the sample loop, the wheel's source, the part's DC blocker; Desert Island's load hook, blob, deep pages | Melodee 8a3074b (+ 7cd66fb's DC blocker, 1bc4555's unpacking), the remix's three optimisations, ChoralRoot |
 | `firmware/src/prophet_patch.c` | the program: the 133 raw bytes and their indices, INIT, SysEx decode / encode (model 0x32 / 0x31, 133 / 128 bytes) | Melodee, as it is (8a3074b = 1.2.1, byte for byte below the header) |
 | `tools/gen_tables.py` `p5_tables` | the engine's nine tables and `P5_KEYTRACK_HALF_Q7` | Melodee 8a3074b's expressions |
-| `tools/gen_prophet_factory.py`, `assets/prophet5-factory/` | Sequential's 200 factory programs v1.03, of which `shipped.txt` names the ones in the build -> `build/gen/melodee_prophet_factory.h` (`tools/build.py` generate()) | Melodee 1.2.1 (the packed form), + the PRESETS names, the shipped list |
+| `tools/gen_prophet_factory.py` | Converts the local `P5_FACTORY_SYX` bank and optional `P5_SHIPPED` list -> `build/gen/melodee_prophet_factory.h` (`tools/build.py` generate()) | Melodee 1.2.1 (the packed form), + the PRESETS names, the shipped list |
 | `tools/p5_goldens.py` | P5's golden renders and CPU entries alone, after the list changed | ChoralRoot |
 | `tests/cr_prophet_test.c`, `tests/run_prophet_test.sh` | the host test | ChoralRoot |
 | `tools/p5_cost.py` | the cost on the unit, counted from the device compiler's code | ChoralRoot |
@@ -100,10 +106,8 @@ LICENSING.md).
   With Options > Dual Core On each part has its own 16: four and the bass.
 - **EDIT 1 / 2** are Melodee's eight offsets on the program (CUT RES TUNA TUNB PWA PWB MIXA MIXB), 0 in every preset;
   the editor shows the deep pages instead.
-- `FELUCCA_P5_FACTORY` (default 1): Sequential's programs in the build, the ones `assets/prophet5-factory/shipped.txt`
-  names ([The shipped list](#the-shipped-list)). **0: INIT alone** (no factory data in the image;
-  `tests/run_prophet_test.sh` builds and plays it). Whether a release carries Sequential's data at all is the owner's
-  decision: the data are Sequential's, no licence granted (LICENSING.md).
+- `FELUCCA_P5_FACTORY` (default 0): Sequential's programs from the local bank, selected by `P5_SHIPPED` ([The shipped list](#the-shipped-list)). **0: INIT alone** (no factory data in the image;
+  `tests/run_prophet_test.sh` builds and plays it).
 
 ### Voices
 
@@ -260,9 +264,9 @@ are the programs' in upper case, shortened to PRESETS' 12 characters where neede
 
 The owner, 2026-10-13: "I'd like to trim down the presets it ships with, maybe in the device manager you can have
 option to load up all 200". Which of Sequential's 200 are compiled in is **data**:
-**`assets/prophet5-factory/shipped.txt`**, one program number (1..200, the program's place in Sequential's file) a
+**`P5_SHIPPED`**, a local file with one program number (1..200, the program's place in Sequential's file) a
 line, comments after `#`, in the order of the pool. No file, or the word `all`: all 200.
-`tools/gen_prophet_factory.py` reads it at every build; everything else is sized from what it generates
+`tools/gen_prophet_factory.py` reads it for a factory-enabled build; everything else is sized from what it generates
 (`P5_FACTORY_N`: the engine's preset count, the pool, the tests, `va_levels p5`, the regression's entries).
 
 **A program's identity is its Sequential number**, not its place in the list. Every factory program carries that
@@ -283,9 +287,9 @@ in every build that ships it.
 
 **To change the list** (a one-file change):
 
-1. edit `assets/prophet5-factory/shipped.txt` (`python3 tools/gen_prophet_factory.py --list all` prints the 200 with
+1. edit your local `P5_SHIPPED` list (`python3 tools/gen_prophet_factory.py --list all` prints the 200 with
    their numbers and a `U` for UNISON; `--list` prints the list as it stands, with the places);
-2. `./build.sh` (any build generates the header again; the generator prints the count and any two programs of the
+2. Run the opt-in build with that list (see the flags above; the generator prints the count and any two programs of the
    list within 8 of the 55 panel bytes of each other);
 3. `python3 tools/p5_goldens.py`: P5's lines of `tests/golden.txt` and `tests/cpu_baseline.txt` made again, every
    other line left byte for byte (it refuses to write if a render of another engine moved). The entries are named
@@ -450,7 +454,7 @@ P5_SHIPPED=all ./build.sh                                   # the build with all
 # .. on the unit: OPT + PRESETS to P5; SAVE, KNOB 4 right on a program; or EDIT, PRESETS, KNOB 4 while browsing ..
 python3 tools/fm1_install.py --favorites > build/scratch/favorites.txt     # read-only; a moment after the last mark
 python3 tools/p5_shipped_from_favorites.py build/scratch/favorites.txt             # the new list, printed
-python3 tools/p5_shipped_from_favorites.py build/scratch/favorites.txt --write     # .. into assets/prophet5-factory/shipped.txt
+python3 tools/p5_shipped_from_favorites.py build/scratch/favorites.txt --out build/scratch/shipped.txt
 ./build.sh && python3 tools/p5_goldens.py && CR_VERSION=0.22 sh tests/run_all.sh
 ```
 
@@ -1487,8 +1491,8 @@ leaves to the owner:
 2. ~~**Sequential's data in a release at all** (`FELUCCA_P5_FACTORY`): the data are Sequential's ("no licence
    granted", as Melodee words it and as Desert Island words Casio's CZ-1 tones). 48 programs are 4.7 KB of flash, 200 are
    18.6.~~ **Decided (the owner, 2026-10-13, HISTORY 3y51):** a release ships exactly the 115 programs that
-   `assets/prophet5-factory/shipped.txt` lists (his favourites), not the other 85; and those 85 are not offered on the
-   site either (2026-10-14, 3y55). The data stay Sequential's (LICENSING.md).
+   the owner chose, not the other 85; and those 85 are not offered on the
+   site either (2026-10-14, 3y55). That decision applied to ChoralRoot 0.22.
 3. **The unit again**: the four-voice build's counters ([To read next](#does-it-fit)), and UNISON by ear, on the
    chord part and on the bass.
 4. **A UNISON bass** is four voices thick alone and one voice under a chord on one core ([UNISON](#unison)): the

@@ -128,6 +128,7 @@ def configure_profile(enabled=None):
             os.environ.setdefault(flag, value)
     else:
         os.environ["DESERT_ISLAND"] = "0"
+        os.environ.setdefault("FELUCCA_P5_FACTORY", "0")
     return di
 
 
@@ -146,7 +147,11 @@ def require_tapes():
 def host_profile_flags():
     """Use the device profile in the emulators and native UI harnesses."""
     if not configure_profile():
-        return "-DCR_DESERT_ISLAND=0"
+        flags = ["-DCR_DESERT_ISLAND=0"]
+        for flag in ("FELUCCA_PROPHET", "FELUCCA_P5_FACTORY", "FELUCCA_SAMPLE"):
+            if os.environ.get(flag) in ("0", "1"):
+                flags.append(f"-D{flag}={os.environ[flag]}")
+        return " ".join(flags)
     return " ".join(["-DCR_DESERT_ISLAND=1", *(f"-D{k}={os.environ[k]}" for k in DESERT_ISLAND_DEFAULTS)])
 
 
@@ -159,6 +164,16 @@ def generate_samples():
         from gen_samples import main as write_samples
         GEN.mkdir(parents=True, exist_ok=True)
         write_samples(GEN / "felucca_samples.h")
+
+
+def generate_prophet_factory():
+    di = configure_profile()
+    if os.environ.get("FELUCCA_PROPHET", "0" if di else "1") != "0" and os.environ["FELUCCA_P5_FACTORY"] == "1":
+        from gen_prophet_factory import main as write_prophet_factory
+        try:
+            write_prophet_factory(GEN / "melodee_prophet_factory.h")
+        except (ValueError, OSError) as e:
+            raise SystemExit(f"FELUCCA_P5_FACTORY=1: {e}") from None
 
 
 def ram_on(flag):
@@ -210,6 +225,7 @@ def generate():
     di = configure_profile()
     if di or os.environ.get("FELUCCA_SAMPLE") == "1":
         require_tapes()
+    generate_prophet_factory()
     GEN.mkdir(parents=True, exist_ok=True)
     for old in ("felucca_font.h", "felucca_icons.h"):     # headers of the bitmap font and icon atlas
         (GEN / old).unlink(missing_ok=True)
@@ -223,9 +239,7 @@ def generate():
             # the compiled layouts (docs/LAYOUT-TOOL.md "Step 4": P5's panel; no firmware file includes them yet)
             [tools / "gen_layout.py", GEN / "cr_layouts.h"],
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
-            [tools / "gen_cz1_factory.py", GEN / "melodee_cz1.h"],   # CZ-1: Casio's 64 tones (Melodee's)
-            # PROPHET: Sequential's 200 factory programs (Melodee's; included with FELUCCA_P5_FACTORY)
-            [tools / "gen_prophet_factory.py", GEN / "melodee_prophet_factory.h"]]
+            [tools / "gen_cz1_factory.py", GEN / "melodee_cz1.h"]]   # CZ-1: Casio's 64 tones (Melodee's)
     procs = [subprocess.Popen([sys.executable, *map(str, c)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True) for c in cmds]
     failed = []

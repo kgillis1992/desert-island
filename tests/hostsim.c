@@ -28,6 +28,9 @@
 #undef memcmp
 static struct { volatile uint32_t notes, buttons; } fm1_in;
 #include "../firmware/src/core.h"
+#ifndef FELUCCA_P5_FACTORY
+#define FELUCCA_P5_FACTORY 0
+#endif
 #include "../firmware/src/engines.c"
 #include "../firmware/src/params.c"
 #include "../firmware/src/mod.c"

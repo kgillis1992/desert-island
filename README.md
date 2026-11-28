@@ -1,8 +1,10 @@
 # Desert Island FM-1
 
-An Omnichord-style chord instrument for the **M-VAVE FM-1**, as a custom firmware. The top row of keys plays chords,
-the lower keys play a lead over them, and the chord and the lead each have their own sound. The home screen is a
-small pixel-art desert island.
+**A pocket songwriting instrument for the M-VAVE FM-1**
+
+The 11 top-row keys each hold a chord slot, and the lower keys play a lead that follows the current chord.
+Give each part its own sound from 48 choices in ten groups, including sampled Mellotron tapes, and save 11 songs
+on the unit in SEQUENCE song mode.
 
 Desert Island 1.0-beta1 is the first public release. It is a beta: it may have bugs, and the maker has so far tested
 it on an original FM-1 only; reports from owners of the newer FM-1s are welcome.
@@ -33,8 +35,7 @@ and unaffiliated with Telepathic Instruments and M-VAVE.
   0xB36014, which is slower to erase, and a screen that needs M-VAVE's own start-up values) are both handled: see the
   [release notes](docs/releases/1.0-beta1.md).
 
-It replaces the FM-1's firmware while it is installed, and you can switch to another firmware, or the stock one, when
-you like. The stock sequencer, sampler and drum sounds are not in it.
+You can switch to another firmware or back to the stock firmware after installing Desert Island.
 
 ## Try it, install it
 
@@ -101,10 +102,10 @@ Installing firmware is at your own risk.
 ## The manual
 
 [docs/MANUAL.md](docs/MANUAL.md) is the manual for the platform Desert Island inherits from ChoralRoot 0.39: the panel,
-the sound editor, MIDI and USB, updating and recovery, a quick-reference table. **It does not describe what is new in
-Desert Island**, and parts of it (the looper, the bass part, the performance modes, the FM6 and FM TONE engines) are
-ChoralRoot's and are not in Desert Island's build. What Desert Island does is in the list above and in the
-[1.0-beta1 release notes](docs/releases/1.0-beta1.md); [docs/DESERT-ISLAND.md](docs/DESERT-ISLAND.md) and
+the sound editor, MIDI and USB, updating and recovery, and a quick-reference table. For Desert Island's controls and
+features, use the list above and the [1.0-beta1 release notes](docs/releases/1.0-beta1.md).
+
+[docs/DESERT-ISLAND.md](docs/DESERT-ISLAND.md) and
 [docs/DESERT-ISLAND-SETTINGS.md](docs/DESERT-ISLAND-SETTINGS.md) are developer notes from its early design and are
 partly out of date. The older release notes in [docs/releases/](docs/releases/) are ChoralRoot's.
 
@@ -114,8 +115,6 @@ partly out of date. The older release notes in [docs/releases/](docs/releases/) 
 - Sampled notes stop rising more than two octaves above a sample's root.
 - Tested on an original FM-1 only. The slower flash chip and the newer screens are handled from M-VAVE's source and
   other firmwares' reports, not yet confirmed on a newer unit.
-- No SMK-37 build: ChoralRoot's SMK-37 port is still in the source ([SMK37.md](SMK37.md)), but Desert Island is not built
-  or tested for it.
 
 ## Layout
 
@@ -143,8 +142,7 @@ build needs Docker and the JieLi toolchain (on Linux x86-64 the toolchain runs n
 
 ## Licence and credits
 
-GPL-3.0-only ([LICENSE](LICENSE)). [CREDITS.md](CREDITS.md) lists every project whose code, data, samples or ideas
-Desert Island uses, with author, licence and what is used; [LICENSING.md](LICENSING.md) is the file-by-file record. The
-sampled tapes are Taijiguy's Mellotron M400S recordings, via FMEL-1, shared freely for non-commercial use; Desert Island
-is free and not for sale. The bundled font, icons, ported DSP, tapes and SDK files have their own terms, listed there.
+The firmware code is GPL-3.0-only ([LICENSE](LICENSE)). [CREDITS.md](CREDITS.md) names the work used in Desert Island
+1.0-beta1 and [LICENSING.md](LICENSING.md) gives the file-by-file record. Taijiguy's Mellotron M400S recordings come
+via FMEL-1 under non-commercial use terms. The bundled font, ported DSP, tapes and SDK files have their own terms.
 Orchid, M-VAVE and FM-1 are trademarks of their owners.

@@ -13,8 +13,6 @@ set -e
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
 . tools/host_build_profile.sh
-# P5's factory header follows the shipped list (assets/prophet5-factory/shipped.txt; written only when its text changes)
-[ -d build/gen ] && python3 tools/gen_prophet_factory.py build/gen/melodee_prophet_factory.h >/dev/null
 # the compiled layouts follow their designs (tools/gen_layout.py; written only when its text changes)
 [ -d build/gen ] && python3 tools/gen_layout.py build/gen/cr_layouts.h >/dev/null
 if ! command -v emcc >/dev/null 2>&1; then

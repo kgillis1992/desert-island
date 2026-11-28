@@ -334,7 +334,7 @@ installed on the owner's Mac.
     thins to one voice under a chord), both filters, sync and Poly-Mod programs for aliasing, the wheel and aftertouch.
 27. **P5, what is open** (docs/PROPHET.md "Open decisions"). Decided by the owner on 2026-10-13: the name P5, UNISON
     on a load, a trimmed list; and (3y51) **the list: the 115 programs he marked as favourites on the unit**
-    (`assets/prophet5-factory/shipped.txt`, by Sequential's number; "We should only ship with the presets I
+    (the legacy P5 preset list, by Sequential's number; "We should only ship with the presets I
     favorited. The other presets can be optionally loaded from the website."). **Closed (the owner, 2026-10-14):
     the other 85 programs will NOT be hosted on the site** (it was open as "optionally loadable from the website":
     a publishing decision, Sequential's data). Open: whether a release carries Sequential's data at all (`FELUCCA_P5_FACTORY`; no licence granted); **the
@@ -491,7 +491,7 @@ installed on the owner's Mac.
   and the emulator's, is 0). **Four voices (`P5_POLY`), three budget units each since 3y40 (a measurement build: the
   chord keeps four voices with a bass; c176dd4: four units, three voices with a bass).** **A factory program's identity is its
   Sequential number 1..200** (in the program's own bytes: `p5_patch_id`), never its place in the pool: the pool is
-  `assets/prophet5-factory/shipped.txt`, which changes; the session finds the place again from the number
+  the legacy P5 preset list, which changes; the session finds the place again from the number
   (`cr_settings.c css_part_put`), and the regression's P5 entries are named by the number. After the list changes:
   `python3 tools/p5_goldens.py` (P5's goldens and CPU entries only), not `GOLDEN_UPDATE=1`. **A load takes the
   program's UNISON switch** (`p5_track_loaded`); the two paths that restore a part from a record (`css_part_put`,

@@ -1,5 +1,5 @@
 {
-  "what": "An Omnichord-style chord instrument: the 11 top-row keys play chords, the lower keys play a lead over them, each with its own sound. 48 sounds in ten groups, including sampled Mellotron tapes, plus effects, latch, chord editing on the fly and 11 saved songs.",
+  "what": "A pocket songwriting instrument for the FM-1. Play chords on the 11 top-row keys and a lead that follows them on the lower keys. Save 11 songs in SEQUENCE mode and choose from 48 sounds in ten groups, including sampled Mellotron tapes.",
   "author": "Kyle Gillis",
   "kinds": [
     "chords"
@@ -7,5 +7,5 @@
   "play": "https://kgillis1992.github.io/desert-island/emu/",
   "image": "docs/hub/card.png",
   "color": "#F2A93B",
-  "sounds": "licensed: Mellotron M400S tapes recorded by Taijiguy, via FMEL-1 (Antonio Altea), free for non-commercial use; Casio CZ-1 factory tones (Casio, no licence granted, as in Melodee and ChoralRoot); in the repository only, unused: Sequential Prophet-5 factory bank (no licence granted) and VSCO-2 CE / VCSL samples (CC0); the rest made in code"
+  "sounds": "licensed: Taijiguy’s Mellotron M400S tapes via Antonio Altea’s FMEL-1, free for non-commercial use. Casio CZ-1 factory tones, no licence granted. The other sounds are synthesized in code."
 }

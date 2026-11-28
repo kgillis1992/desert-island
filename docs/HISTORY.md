@@ -1945,7 +1945,7 @@ before WHEEL; `p5_part_t` 788 B in the `eng_state` union (6884 B: no growth); fi
 load does not take a program's UNISON switch (the chord part stays POLY, the bass MONO); the editor's does.
 **Size.** XIP 483 396 -> 519 028 B (84.3 -> 90.5 %; the engine 17 264, the bank 18 368), RAM 81 332 -> 81 348, POOL
 315 500 -> 316 052 (the four programs). Tables and code in flash (`P5_RAM=1` links with 3796 B more RAMTEXT; not run).
-**Sounds.** INIT + Sequential's 200 factory programs v1.03 (`assets/prophet5-factory/`, generated at build time, the
+**Sounds.** INIT + Sequential's 200 factory programs v1.03 (the former factory-bank directory, generated at build time, the
 names cut to 12 characters by a table) behind `FELUCCA_P5_FACTORY` (1; 0: INIT alone, built and played by the test).
 Dry: the sends are the part's since 0.18, so nothing to give them. Level: a 4-note chord's median RMS −25.2 dB against
 the VA's −23.5 (FM6 −36.9: mostly decaying sounds): no trim. The pool read-out showed 11 of a name's 12 characters
@@ -2002,7 +2002,7 @@ at most**: the chord's lowest note on a program of LOW priority (most), the last
 program; 16 budget units, **the cost of a four-note chord, no more** (a voice is a voice); three voices with a bass
 sounding. On the bass part a UNISON program is four voices alone and **one voice under a chord** (measured, either
 order of arrival: the chord keeps three notes), so it does not starve the chord.
-**The shipped list.** `assets/prophet5-factory/shipped.txt`: one Sequential program number a line, comments, the
+**The shipped list.** the legacy P5 preset list: one Sequential program number a line, comments, the
 pool's order; no file or `all`: the 200 (`P5_SHIPPED` in the environment: another list). `tools/gen_prophet_factory.py`
 generates `P5_FACTORY_N`, `P5_FACTORY_ID[]` and the packed programs from it; the preset count, the pool, the tests,
 the level tool and the regression follow. **A program's identity is its Sequential number**, which every factory
@@ -2590,7 +2590,7 @@ Sequential's Prophet-5 programs on the P5 engine and marked his favourites on th
 ship with the presets I favorited. The other presets can be optionally loaded from the website." The marks were read
 off the unit read-only (`tools/fm1_install.py --favorites`, fm1-backups/p5-favorites-2026-10-13-all200.txt: 115
 programs; 83 typed Both, 21 Chord, 11 Bass) and written with `tools/p5_shipped_from_favorites.py --by-number`:
-`assets/prophet5-factory/shipped.txt` is the 115 by Sequential's number, each with its name and his type; it replaces
+the legacy P5 preset list is the 115 by Sequential's number, each with its name and his type; it replaces
 the provisional 48 (docs/PROPHET.md "The shipped list" has the table). 18 of the 115 have UNISON. Of the programs the
 tests and scripts named: 16 CANNED HAPPY and 20 WATERY PLUCK are in, 4 FUNK BASS II is not. Changed with it:
 `tools/emu/scripts/perf_p.txt` (the bass is 139 BASSMENT, place 85: ALGORITHM +86), `tools/prophet_listen.sh` (139
@@ -2981,7 +2981,7 @@ to keep that): `build_web.sh` writes `emu/version.txt`, and the landing page say
 it was (refused there: INIT). Now the destination becomes NONE and the VA patch is converted to version 3 (`vaToV3`:
 FENV rounded, a synced RATE the nearest of the 14 divisions), and `importSound` returns notes that the device manager
 and the installer page show; `tools/fm1_install.py` refuses a VA version 4 there with the reason. (4) Docs closed:
-LICENSING.md, `assets/prophet5-factory/README.md` and docs/PROPHET.md "Open decisions" 2 (a release ships exactly the
+LICENSING.md, the former factory-bank README and docs/PROPHET.md "Open decisions" 2 (a release ships exactly the
 115 of `shipped.txt`, the owner's decision of 2026-10-13; the other 85 are not on the site either, 3y55); PRESETS.md and
 PROPHET.md no longer say P5 cannot save; the README's status names no version that goes stale; the manual has P5 (the
 engines table, its editor pages), six engines and 128 sounds. Not done: anything on a unit; tagging and the Pages job.
@@ -7153,7 +7153,7 @@ generated headers and emulator, its firmware with PHASE .. PHYS on, as test_pool
 tags); `LICENSES/MIT-DaisySP.txt` and `MIT-Rings.txt` **stay**: the site still offers 0.16 and 0.17, whose images hold
 PHYS, and publishes LICENSES/ for them. Docs: BUILDING.md (the switch table, the tests), FLASH.md, HANDOFF.md,
 INTEGRATION.md, SOUNDS.md, INSTALL-COMPAT.md. **Left for later**: the generators and assets only Felucca's engines
-and UI read (`tools/gen_samples.py` -> `felucca_samples.h`, `assets/samples-cc0/`, `tools/fetch_cc0.py`,
+and UI read (`tools/gen_samples.py` -> `felucca_samples.h`, the former CC0 sample assets and downloader,
 `tools/gen_waves.py`, `tools/gen_aa_icons.py` -> `ui_icons.h`, `tools/gen_aa_keycaps.py` and `gfx.c`'s
 `FELUCCA_KEYCAPS` code) and Felucca's web editor (`web/editor.html`, its mock device, its DIGITAL converter in JS, most of
 `web/test_web.mjs`; not in the site). **Tests**: `sh tests/run_all.sh`: 23 suites passed (279 goldens, 0

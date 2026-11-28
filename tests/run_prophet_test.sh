@@ -9,7 +9,7 @@
 #    7 (the default) and the five outputs must be the same bytes.
 # 2. FELUCCA_P5_FACTORY=0: the engine with INIT alone (no factory data in the build) compiles, and
 #    cr_prophet_test's checks pass on it (the bank's are replaced by "INIT alone").
-# 3. THE SHIPPED LIST (assets/prophet5-factory/shipped.txt; docs/PROPHET.md "The shipped list"): the test is built
+# 3. THE SHIPPED LIST (the legacy P5 preset list; docs/PROPHET.md "The shipped list"): the test is built
 #    with three lists: the tree's (S), all 200 (A) and one of its own (B: seven programs in an order of their own,
 #    two of them not in the tree's list). Each build passes its own checks; a program's render (--pcm) is the same
 #    samples in every build that ships it; and the session's record of a part (--id-out: what cr_settings.c writes)
@@ -30,25 +30,34 @@ set -e
 cd "$(dirname "$0")/.."
 mkdir -p build/host/p5_all build/host/p5_b
 CC="sh tests/hostcc.sh cc -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests"
+NS=0
+P5=-DFELUCCA_P5_FACTORY=0
+if [ -n "${P5_FACTORY_SYX:-}" ]; then
+    P5=-DFELUCCA_P5_FACTORY=1
+    python3 tools/gen_prophet_factory.py build/gen/melodee_prophet_factory.h >/dev/null
+    list=$(python3 tools/gen_prophet_factory.py --list)
+    NS=$(printf '%s\n' "$list" | wc -l | tr -d ' ')
 # list B: reversed against the bank, with programs the provisional list has (1, 3, 82, 135) and has not (200, 2, 7)
 printf '# run_prophet_test.sh: a list of its own\n200  # CAT\n135\n82\n7    # NO WHINING (UNISON)\n3\n2\n1\n' > build/host/p5_b/shipped.txt
 python3 tools/gen_prophet_factory.py build/host/p5_all/melodee_prophet_factory.h all > /dev/null
 python3 tools/gen_prophet_factory.py build/host/p5_b/melodee_prophet_factory.h build/host/p5_b/shipped.txt > /dev/null
-NS=$(python3 tools/gen_prophet_factory.py --list | wc -l | tr -d ' ')
+fi
 for n in 0 1 2 4 7; do
-    $CC -DP5_STAGE36=$n -o build/host/cr_prophet_s$n tests/cr_prophet_test.c -lm &
+    $CC $P5 -DP5_STAGE36=$n -o build/host/cr_prophet_s$n tests/cr_prophet_test.c -lm &
 done
 $CC -DFELUCCA_P5_FACTORY=0 -o build/host/cr_prophet_init tests/cr_prophet_test.c -lm &
-$CC -DP5_IDLE_SKIP=0 -o build/host/cr_prophet_idle0 tests/cr_prophet_test.c -lm &
-$CC -DP5_STEAL_BLOCKS=0 -o build/host/cr_prophet_steal0 tests/cr_prophet_test.c -lm &
-$CC -DP5_DC_BLOCK=0 -o build/host/cr_prophet_half0 tests/cr_prophet_test.c -lm &
-$CC -DP5_DC_BLOCK=0 -DP5_OUT_SHIFT=1 -o build/host/cr_prophet_half1 tests/cr_prophet_test.c -lm &
-$CC -DP5_ONE_POOL=5 -o build/host/cr_prophet_pool5 tests/cr_prophet_test.c -lm &
-$CC -DP5_CORE=3 -o build/host/cr_prophet_core3 tests/cr_prophet_test.c -lm &
-$CC -DP5_WAIT_SLOT=0 -o build/host/cr_prophet_wait0 tests/cr_prophet_test.c -lm &
+$CC $P5 -DP5_IDLE_SKIP=0 -o build/host/cr_prophet_idle0 tests/cr_prophet_test.c -lm &
+$CC $P5 -DP5_STEAL_BLOCKS=0 -o build/host/cr_prophet_steal0 tests/cr_prophet_test.c -lm &
+$CC $P5 -DP5_DC_BLOCK=0 -o build/host/cr_prophet_half0 tests/cr_prophet_test.c -lm &
+$CC $P5 -DP5_DC_BLOCK=0 -DP5_OUT_SHIFT=1 -o build/host/cr_prophet_half1 tests/cr_prophet_test.c -lm &
+$CC $P5 -DP5_ONE_POOL=5 -o build/host/cr_prophet_pool5 tests/cr_prophet_test.c -lm &
+$CC $P5 -DP5_CORE=3 -o build/host/cr_prophet_core3 tests/cr_prophet_test.c -lm &
+$CC $P5 -DP5_WAIT_SLOT=0 -o build/host/cr_prophet_wait0 tests/cr_prophet_test.c -lm &
+if [ "$NS" -gt 0 ]; then
 # (the list's directory first: its header is the one the engine's #include finds)
-sh tests/hostcc.sh cc -std=gnu11 -O2 -w -Ibuild/host/p5_all -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_prophet_all tests/cr_prophet_test.c -lm &
-sh tests/hostcc.sh cc -std=gnu11 -O2 -w -Ibuild/host/p5_b -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_prophet_b tests/cr_prophet_test.c -lm &
+sh tests/hostcc.sh cc -std=gnu11 -O2 -w "$P5" -Ibuild/host/p5_all -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_prophet_all tests/cr_prophet_test.c -lm &
+sh tests/hostcc.sh cc -std=gnu11 -O2 -w "$P5" -Ibuild/host/p5_b -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_prophet_b tests/cr_prophet_test.c -lm &
+fi
 wait
 for n in 0 1 2 4 7; do
     [ -x build/host/cr_prophet_s$n ] || { echo "run_prophet_test.sh: build/host/cr_prophet_s$n did not build"; exit 1; }
@@ -101,6 +110,7 @@ echo "prophet: the level: every sample of every voice is exactly half of 3y45's 
 # -DP5_CORE=3 (three voices a core, six with two: docs/PROPHET.md "Will
 # it fit?"): they build; the test's own counts are the default's, so only the checks that do not name them are
 # asked for
+if [ "$NS" -gt 0 ]; then
 for v in pool5 core3; do
     [ -x build/host/cr_prophet_$v ] || { echo "run_prophet_test.sh: the build '$v' did not build"; exit 1; }
     ./build/host/cr_prophet_$v > build/host/cr_prophet_$v.log 2>&1 || true
@@ -110,6 +120,7 @@ echo "prophet: -DP5_ONE_POOL=5 (one core: 4 + 1) and -DP5_CORE=3 (three voices a
 c3=$(grep -a 'two cores: ten keys' build/host/cr_prophet_core3.log | sed -n 's/.*(core 0 \([0-9]*\), core 1 \([0-9]*\) at the most), the pool never above eight (\([0-9]*\)).*/\1 \2 \3/p')
 [ "$c3" = "3 3 6" ] || { echo "run_prophet_test.sh: -DP5_CORE=3: ten keys give '$c3' (core 0, core 1, the pool), want 3 3 6"; exit 1; }
 echo "prophet: -DP5_CORE=3: ten keys sound six voices, three rendered by each core"
+fi
 # the chord first, over its own release (voice.c voice_alloc: a note waits for a slot that is fading before it takes a
 # held voice of its own chord). Its proof (-DP5_WAIT_SLOT=0 lost chord notes in the progression) ended with 3y53: the
 # bass keeps its one voice, the eighth chord note takes one of its own chord either way, and the 6- and 7-note
@@ -122,6 +133,11 @@ echo "prophet: P5_STAGE36 1, 2, 4 and 7 render 8a3074b's samples ($lines renders
 [ -x build/host/cr_prophet_init ] || { echo "run_prophet_test.sh: FELUCCA_P5_FACTORY=0 did not build"; exit 1; }
 ./build/host/cr_prophet_init > build/host/cr_prophet_init.log || { grep -a "FAIL\|failed" build/host/cr_prophet_init.log; exit 1; }
 echo "prophet: FELUCCA_P5_FACTORY=0 builds and plays ($(grep -ac '^ok ' build/host/cr_prophet_init.log) checks ok, INIT alone)"
+
+if [ "$NS" -eq 0 ]; then
+    echo "prophet: skipped factory-bank checks (set P5_FACTORY_SYX to run them)"
+    exit 0
+fi
 
 # 3. the shipped list
 for v in all b; do
@@ -171,5 +187,5 @@ fav s7 all "favourites marked with all 200, read with the tree's list"
 fav b s7 "favourites marked with the tree's list, read with the list of 7"
 id all b "a session saved with the list of 7, read with all 200"
 id s7 all "a session saved with all 200, read with the tree's list"
-id b s "a session saved with the tree's list, read with the list of 7"
-id s7 s "a session saved and read with the tree's list"
+id b s7 "a session saved with the local list, read with the list of 7"
+id s7 s7 "a session saved and read with the local list"

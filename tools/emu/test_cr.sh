@@ -2483,8 +2483,9 @@ has '^edit: group ENV screen 6 ' "$ZL" && has '^edit: group FILT screen 1 ' "$ZL
     has '^edit: group MOD screen 1 ' "$ZL" && ok "CZ-1's groups: ENV DCW 1 (1-4, 5-8, END), FILT (DCW), LFO (VIB), MOD (TONE)" ||
     bad "CZ-1 groups: $(grep -c '^edit: group' "$ZL")"
 
+if [ "${FELUCCA_P5_FACTORY:-0}" = 1 ] && [ "${FELUCCA_PROPHET:-1}" = 1 ] && [ "${DESERT_ISLAND:-1}" = 0 ]; then
 echo "P5: Melodee's Prophet-5 engine, Sequential's programs (the shipped list), the deep pages, SAVE refused"
-# the places' names come from the shipped list (assets/prophet5-factory/shipped.txt): a list changed changes no line here
+# the places' names come from the shipped list (the legacy P5 preset list): a list changed changes no line here
 P5N=$(python3 tools/gen_prophet_factory.py --list | wc -l | tr -d ' ')
 p5name() { python3 tools/gen_prophet_factory.py --list | awk -v p="$1" '$1 == p { sub(/^ *[0-9]+ +[0-9]+ +[U-] +/, ""); print }'; }
 P5A=$(p5name 1); P5B=$(p5name 3); P5C=$(p5name 4)
@@ -2660,6 +2661,9 @@ rj=$(LC_ALL=C grep -a '^cpu: stages' "${FX8}_inline.log" | sed -n 's/.*reverb jo
     ok "eight P5 voices, three sends up: the reverb on core 1 ($rj blocks), the WAV inline and with EMU_C1=thread the same, bit for bit" ||
     bad "the reverb on core 1: ${rj:-no} reverb jobs, or the inline and the thread WAVs differ (${FX8}_*.log)"
 silent_end cr_p5_eight_fx_inline
+else
+    echo "skip: P5 factory presets require a legacy build with FELUCCA_P5_FACTORY=1 and P5_FACTORY_SYX"
+fi
 
 echo "the VA chord's voices on two cores (3y177, docs/VA.md \"Two cores\"): eight MORPH PAD voices over PUNCH BASS, shared out between the cores; one core: the chord seven under the bass"
 VA8="$OUT/cr_va_eight"
@@ -2738,6 +2742,7 @@ EMU_C1=thread "$EMU" --headless --script "$S/cr_quad_eight.txt" --wav "${Q8}_thr
     ok "EMU_C1=thread: core 1's share of the FM TONE chord and the bass part on a second thread: the WAV is the inline job's, bit for bit" ||
     bad "EMU_C1=thread, FM TONE's chord voices on two threads: the WAV differs from the inline job's"
 
+if [ "${FELUCCA_P5_FACTORY:-0}" = 1 ] && [ "${FELUCCA_PROPHET:-1}" = 1 ] && [ "${DESERT_ISLAND:-1}" = 0 ]; then
 echo "P5, the click at a short release's end (3y44): the part's DC blocker discharges after the last voice, it is not cut"
 p5pos=$(python3 tools/gen_prophet_factory.py --pos 168)          # PERC ORGAN: a release of 20 ms, in the tree's list
 if [ "${p5pos:-0}" -ge 2 ]; then
@@ -2754,6 +2759,9 @@ if [ "${p5pos:-0}" -ge 2 ]; then
     silent_end cr_p5_relclick
 else
     bad "cr_prophet_relclick: the shipped list has no program 168 (PERC ORGAN): name another with a short release here"
+fi
+else
+    echo "skip: P5 factory presets require a legacy build with FELUCCA_P5_FACTORY=1 and P5_FACTORY_SYX"
 fi
 
 echo "CZ-1's pops (docs/CZ1.md Pops): a chord struck again while it sounds, chord changes with common tones, the CZ-1 bass"
@@ -3034,6 +3042,7 @@ l=$(c1line "$OUT/cr_dualcore_thread.log")
 echo "$l" | grep -q "c1 ok [1-9]" && cmp -s "$OUT/cr_dualcore.wav" "$OUT/cr_dualcore_thread.wav" &&
     ok "EMU_C1=thread: the job on a second thread ($l), the WAV is the inline job's, bit for bit" ||
     bad "EMU_C1=thread: ${l:-none}, or the WAV differs from the inline job's"
+if [ "${FELUCCA_P5_FACTORY:-0}" = 1 ] && [ "${FELUCCA_PROPHET:-1}" = 1 ] && [ "${DESERT_ISLAND:-1}" = 0 ]; then
 dcflash
 EMU_UI_LOG=0 "$EMU" --headless --flash "$OUT/cr_dualcore_run_flash.bin" --script "$S/perf_p.txt" --wav "$OUT/cr_p5_dualcore.wav" >"$OUT/cr_p5_dualcore.log" 2>&1
 dcflash
@@ -3041,6 +3050,10 @@ EMU_C1=thread EMU_UI_LOG=0 "$EMU" --headless --flash "$OUT/cr_dualcore_run_flash
 [ -s "$OUT/cr_p5_dualcore.wav" ] && cmp -s "$OUT/cr_p5_dualcore.wav" "$OUT/cr_p5_dualcore_thread.wav" &&
     ok "EMU_C1=thread, P5 on the chord and on the bass part (perf_p.txt): the WAV is the inline job's, bit for bit" ||
     bad "EMU_C1=thread, P5 on both parts: the WAV differs from the inline job's"
+else
+    echo "skip: P5 factory presets require a legacy build with FELUCCA_P5_FACTORY=1 and P5_FACTORY_SYX"
+fi
+
 dcflash
 EMU_STAGES=1 EMU_UI_LOG=0 "$EMU" --headless --flash "$OUT/cr_dualcore_run_flash.bin" --script "$S/cr_dmaj.txt" --wav "$OUT/cr_dmaj_dualcore.wav" >"$OUT/cr_dmaj_dualcore.log" 2>&1
 LC_ALL=C grep -aq '^cpu: stages .* c1 ok, jobs [1-9]' "$OUT/cr_dmaj_dualcore.log" && cmp -s "$OUT/cr_dmaj.wav" "$OUT/cr_dmaj_dualcore.wav" &&

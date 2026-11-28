@@ -80,6 +80,11 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 ./build.sh
 ```
 
+Builds default to the Desert Island sampled profile (`DESERT_ISLAND=1`), which needs `FMEL_TAPES` set to
+`mel_tapes.h` from a local FMEL-1 v1.3 checkout (or a sibling `../fmel-1` checkout); if the header cannot be found,
+the build stops rather than building without samples. Pass `DESERT_ISLAND=0 ./build.sh` (or
+`python3 tools/build.py --standard`) to build the legacy standard profile instead.
+
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
@@ -132,14 +137,18 @@ at 0, 1 is an error; their engine numbers stay reserved) and `FELUCCA_ICONS`; th
 
 ## Sampled Desert Island profile
 
-Select the profile with `DESERT_ISLAND=1 ./build.sh` or `tools/build.py --desert-island`. The profile enables
-`FELUCCA_SAMPLE` and disables `FELUCCA_FM6`, `FELUCCA_QUAD`, `FELUCCA_PROPHET` and `FELUCCA_GRAIN`.
-The base configuration defaults to FM6 and QUAD enabled and SAMPLE disabled.
+The Desert Island sampled profile is the default (`DESERT_ISLAND=1`, or `--desert-island`). It enables
+`FELUCCA_SAMPLE` (`CR_DESERT_ISLAND=1`) and disables `FELUCCA_FM6`, `FELUCCA_QUAD`, `FELUCCA_PROPHET`,
+`FELUCCA_P5_FACTORY`, `FELUCCA_GRAIN`, `FELUCCA_SLICER`, `P5_RAM`, and `CR_RAM_VA`.
 
-For this profile, point `FMEL_TAPES` at `firmware/gen/mel_tapes.h` from a local FMEL-1 v1.3 checkout. The default
-looks for a sibling checkout named `fmel-1` beside this repository. The build converts D VIBES and copies every
+Point `FMEL_TAPES` at `firmware/gen/mel_tapes.h` from a local FMEL-1 v1.3 checkout. When unset, the build looks for a
+sibling checkout named `fmel-1` beside this repository (`../fmel-1/firmware/gen/mel_tapes.h`). If the header cannot be
+found, the build stops with an error instead of building without samples. The build converts D VIBES and copies every
 other A FLUTE key into `build/gen/felucca_samples.h`. See [LICENSING.md](LICENSING.md) for tape credits and terms.
-The native and WebAssembly emulators use the same profile and tape source when `DESERT_ISLAND=1`.
+
+To opt out to the legacy standard profile (`CR_DESERT_ISLAND=0`, with FM6, QUAD, PROPHET, and GRAIN enabled and SAMPLE
+disabled), pass `DESERT_ISLAND=0 ./build.sh` or `python3 tools/build.py --standard`. The native and WebAssembly
+emulators follow the same default and opt-out (`DESERT_ISLAND=0`).
 
 ## Tests
 

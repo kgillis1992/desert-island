@@ -178,7 +178,7 @@ jobs:
       id-token: write                 # the attestation's signing certificate
       attestations: write
     with:
-      build: bash tools/hub_build.sh
+      build: DESERT_ISLAND=1 bash tools/hub_build.sh
       packages: |
         desert-island-*
         choralroot-*

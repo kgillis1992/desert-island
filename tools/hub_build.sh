@@ -103,6 +103,16 @@ if [ "$mode" = check ]; then
     exit 0
 fi
 
+export DESERT_ISLAND="${DESERT_ISLAND:-1}"
+case "$DESERT_ISLAND" in
+    0|1) ;;
+    *) echo "::error::DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
+esac
+if [ "$DESERT_ISLAND" = 1 ]; then
+    TAPES="${FMEL_TAPES:-$(dirname "$PWD")/fmel-1/firmware/gen/mel_tapes.h}"
+    [ -f "$TAPES" ] || { echo "::error::FMEL-1 tape header missing: $TAPES (set FMEL_TAPES=/path/to/mel_tapes.h)" >&2; exit 1; }
+fi
+
 # GitHub's runner: the reference builds' Python packages and Raqm (Pillow's wheels carry Raqm and load FriBiDi at
 # run time; without it the UI fonts lose their kerning). The shared workflow installs the newest Pillow and no
 # fontTools: replaced here by the pinned ones
@@ -137,7 +147,7 @@ fi
 ulimit -n 8192 || true          # the JieLi linker opens many files (the toolchain's README)
 if [ "$board" = smk37 ]; then
     for m in pro elite mke; do
-        PYTHON="$PY" BOARD=smk37 MODEL=$m ./build.sh --release "$v"
+        PYTHON="$PY" DESERT_ISLAND="$DESERT_ISLAND" BOARD=smk37 MODEL=$m ./build.sh --release "$v"
     done
     P=choralroot; [ -e "$rel/desert-island-$v.fwsc" ] || [ -e "$rel/desert-island-$v-elite.fwsc" ] && P=desert-island
     names=()
@@ -146,16 +156,20 @@ if [ "$board" = smk37 ]; then
     done
     docs=(SHA256SUMS LICENSE LICENSING.md SMK37.md)
 else
-    PYTHON="$PY" ./build.sh --release "$v"
+    PYTHON="$PY" DESERT_ISLAND="$DESERT_ISLAND" ./build.sh --release "$v"
     P=choralroot; [ -e "$rel/desert-island-$v.fwsc" ] && P=desert-island      # build.py's RELEASE_UNIT; choralroot-* = the old releases
     names=("$P-$v.fwsc" "$P-$v-app.bin" "$P-$v-1core.fwsc" "$P-$v-1core-app.bin")
     docs=(SHA256SUMS LICENSE LICENSING.md)
 fi
+if [ "$DESERT_ISLAND" = 1 ] && ! grep -q '^# build profile: desert-island$' build/desert-island.dis; then
+    echo "::error::build/desert-island.dis does not record build profile desert-island"
+    exit 1
+fi
 for f in "${names[@]}" "${docs[@]}"; do
     [ -s "$rel/$f" ] || { echo "::error::$rel/$f is missing"; exit 1; }
 done
-if [ -e "$rel/ATTRIBUTION.txt" ]; then          # (FELUCCA_SAMPLE=1 only; Desert Island ships no samples)
-    echo "::error::$rel/ATTRIBUTION.txt: a build with samples needs its credit on the release (release.yml)"
+if [ -e "$rel/ATTRIBUTION.txt" ]; then          # (Desert Island's tape credits are in LICENSING.md; CC0 samples would write ATTRIBUTION.txt)
+    echo "::error::$rel/ATTRIBUTION.txt: unexpected attribution file outside LICENSING.md (release.yml)"
     exit 1
 fi
 # SHA256SUMS lists every package and app (4, or the SMK's 12): each must be there and match

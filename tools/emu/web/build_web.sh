@@ -10,8 +10,9 @@
 # CR_VERSION: the version the firmware shows ("1.0" -> "ChoralRoot 1.0", as tools/build.py --release); default
 # firmware/src/desert-island.c's FELUCCA_VERSION.
 set -e
-# Opt-in on both emulator builds; included in the host compiler cache key.
-case "${DESERT_ISLAND:-0}" in
+# Default: Desert Island sampled profile (DESERT_ISLAND=0 for the legacy standard profile); included in the host compiler cache key.
+export DESERT_ISLAND="${DESERT_ISLAND:-1}"
+case "$DESERT_ISLAND" in
     0|1) ;;
     *) echo "DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
 esac
@@ -64,7 +65,7 @@ done
 # the SMK-37's module (EMU_SMK37, BOARD_SMK37: tools/emu/emu_smk_hal.h) and page, the version "... -smk37"
 OUT2=build/emu-web-smk37
 mkdir -p "$OUT2"
-sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB -DEMU_SMK37=1 -DBOARD_SMK37=1 \
+sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB -DEMU_SMK37=1 -DBOARD_SMK37=1 $DI \
     "-DFELUCCA_VERSION=\"$VER-smk37\"" --no-entry -sSTANDALONE_WASM -sFILESYSTEM=0 -sSTACK_SIZE=1048576 \
     -sINITIAL_MEMORY=33554432 -o "$OUT2/desert-island-smk37.wasm" $W/emu_web.c
 cp $W/smk/index.html $W/smk/smk.js $W/smk/worklet.js "$OUT2/"

@@ -6,8 +6,9 @@
 # (Pillow needs: export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib); this script runs the generate
 # step itself when build/gen is missing.
 set -e
-# Opt-in on both emulator builds; included in the host compiler cache key.
-case "${DESERT_ISLAND:-0}" in
+# Default: Desert Island sampled profile (DESERT_ISLAND=0 for the legacy standard profile); included in the host compiler cache key.
+export DESERT_ISLAND="${DESERT_ISLAND:-1}"
+case "$DESERT_ISLAND" in
     0|1) ;;
     *) echo "DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
 esac

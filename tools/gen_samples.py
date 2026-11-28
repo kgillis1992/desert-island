@@ -94,7 +94,7 @@ class Builder:
             lines.append(f"#define SMP_CELLO_SET {cello[0]}")
         lines.append("static const preset_t SMP_PRESET_TABLE[] = {")
         for i, (name, _, _) in enumerate(self.sets):
-            lines.append(f'    {{"{name}", {{{i}, 0, 0, 0, 127, 0, 0, 0}}, {{0, 127, 127, 70}}, 0, 0}},')
+            lines.append(f'    {{"{name}", {{0, 0, 0, 0, 127, {i}, 0, 0}}, {{0, 127, 127, 70}}, 0, 0}},')
         names = ", ".join(f'"{name}"' for name, _, _ in self.sets)
         lines.extend(["};", f"static const char *const SMP_SET_NAMES[] = {{{names}}};"])
         return "\n".join(lines) + "\n"

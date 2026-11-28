@@ -462,6 +462,11 @@ typedef struct {
 } chain_config_t;
 
 typedef struct track {
+    uint32_t block_frames;       /* elapsed frames for the engine block hook */
+    struct {
+        uint32_t slow, fast, rng;
+        int32_t from, to, wave;
+    } motor;                     /* SAMPLE transport, shared by sounding tapes */
     int16_t p[P_COUNT];
     uint8_t engine, preset;      /* engine: what the audio ISR renders */
     uint8_t eng_req;             /* engine the UI asked for (the ISR switches at a block start) */

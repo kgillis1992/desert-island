@@ -8498,8 +8498,11 @@ static void cu_safe_screen(cr_screen_t *s)
  * (0.18) and the favourites 0xB6000..0xB7FFF (0.22: marks on sounds that are gone would name whatever takes their
  * slots), the sound pool 0xB8000..0xC7FFF (storage.c sp_*, the user sounds since 0.22: until 0.24-beta2 it was left out,
  * so the sounds stayed), the loop slots 0xC8000..0xDBFFF (CRL_FL_BASE), the settings A / B and FM6 bank copy B
- * 0xFC000..0xFEFFF: 60 sectors. The sectors of 0.21's sound objects (0x97000..0x9EFFF, 0xA0000, 0xB2000, 0xDC000) are
- * no longer Desert Island's (HISTORY 3y231): not erased. The asserts below tie the list to storage.c's map */
+ * 0xFC000..0xFEFFF, and the song bank (di_songs_storage.c di_song_sectors, two runs: copy A 0xB2000, 0xDC000, 0xDD000
+ * and copy B 0xB3000, 0xDE000, 0xDF000): 68 sectors. Of 0.21's sound objects (0x97000..0x9EFFF, 0xA0000, 0xB2000,
+ * 0xDC000) only 0x97000..0x9EFFF is no longer Desert Island's (HISTORY 3y231) and is not erased; 0xA0000 / 0xA1000
+ * hold Bluetooth since 3y236 and 0xB2000 / 0xB3000, 0xDC000..0xDFFFF hold the song bank, so both are erased. The
+ * asserts below tie the list to storage.c's map */
 #ifndef CR_REBOOT
 #define CR_REBOOT() do { bootguard_settled(&bootguard); usb_detach(); fm1_delay_ms(30); fm1_reboot(); } while (0)
 #endif

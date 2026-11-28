@@ -56,7 +56,7 @@
               "cells": [
                 {"knob": 1, "bind": "track", "param": 87, "label": "Perc", "short": "PERC", "fmt": "enum", "min": 0, "max": 6, "def": 0, "names": ["OFF", "2ND", "3RD", "2SOFT", "3SOFT", "2SLOW", "3SLOW"], "unit": null},
                 {"knob": 2, "bind": "track", "param": 88, "label": "Click", "short": "CLICK", "fmt": "pct", "min": 0, "max": 127, "def": 40, "names": null, "unit": null},
-                {"knob": 3, "bind": "track", "param": 89, "label": "Drv", "short": "DRV", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null},
+                {"knob": 3, "bind": "track", "param": 89, "label": "Drive", "short": "DRV", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null},
                 {"knob": 4, "bind": "track", "param": 90, "label": "Rotr", "short": "ROTR", "fmt": "enum", "min": 0, "max": 2, "def": 1, "names": ["OFF", "SLOW", "FAST"], "unit": null}
               ]
             }

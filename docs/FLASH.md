@@ -110,11 +110,11 @@ docs/BOOT-SAFETY.md. "Linked" sizes are from `nm -S` on build/desert-island.elf.
 | 0x9F000 | FM6 bank copy A | live |
 | 0xA0000..0xA1FFF | **Bluetooth since 3y236** (storage.c OBJ_BLE, copies A / B): On / Off, the address, the bond, a copy of the radio's trims. Before: 0.21's CZ-1 tones 17..32 | live (FM-1; never in a backup; Flash Data clears it) |
 | 0xA2000..0xB1FFF | the CZ-1 banks A..H | live |
-| 0xB2000..0xB3FFF | 0.21's FM TONE store | **free since 3y231** |
+| 0xB2000..0xB3FFF | **the Desert Island song bank** (di_songs_storage.c `di_song_sectors`: copy A 0xB2000, copy B 0xB3000). Before: 0.21's FM TONE store | live (Flash Data erases it) |
 | 0xB4000..0xB7FFF | the session, the favourites | live |
 | 0xB8000..0xC7FFF | the sound pool (13 banks over 16 sectors) | live |
 | 0xC8000..0xDBFFF | the ten loop slots | live |
-| 0xDC000..0xDFFFF | 0.21's user banks (before them Felucca's user presets) | **free since 3y231** |
+| 0xDC000..0xDFFFF | **the Desert Island song bank** (di_songs_storage.c `di_song_sectors`: copy A 0xDC000 / 0xDD000, copy B 0xDE000 / 0xDF000). Before: 0.21's user banks (before them Felucca's user presets) | live (Flash Data erases it) |
 | 0xE0000..0xE4FFF | the update loader's staging | during an update only |
 | 0xE5000..0xE7FFF | 12 KB (fm1-base and FIZZ keep their BLE store here; Melodee reads 0xE7000 as a possible VM) | **never used** |
 | 0xE8000 | the stock VM: the radio's factory calibration (records 106, 107, 108, 187) | kept, never written (Bluetooth would read it: docs/BLE-LINK.md) |
@@ -123,11 +123,15 @@ docs/BOOT-SAFETY.md. "Linked" sizes are from `nm -S` on build/desert-island.elf.
 | 0xFC000..0xFEFFF | the settings A / B, FM6 bank copy B | live |
 | 0xFF000.. | key_mac | never written |
 
-So 28 KB were never used (0x93000..0x96FFF, 0xE5000..0xE7FFF) and 64 KB are free since 3y231 (0.21's sound objects:
-0.22 .. 0.29.2 copied them into the pool once; nothing reads them now). 0x93000..0x9EFFF, one contiguous 48 KB run in
-the plain XIP window, is the resource region since 3y234 (docs/BOOT-SAFETY.md "The resource region"): free now are
-0xB2000..0xB3FFF, 0xDC000..0xDFFFF (24 KB) and 0xE5000..0xE7FFF (12 KB) (0xA0000..0xA1FFF holds Bluetooth since 3y236). On the SMK-37 the same retirement frees 0x9D000..0xA8FFF and
+So 28 KB were never used (0x93000..0x96FFF, 0xE5000..0xE7FFF) and 64 KB were free from 3y231 (0.21's sound objects:
+0.22 .. 0.29.2 copied them into the pool once; nothing reads them now), 24 KB of them since taken by the song bank
+(0xB2000..0xB3FFF, 0xDC000..0xDFFFF). 0x93000..0x9EFFF, one contiguous 48 KB run in
+the plain XIP window, is the resource region since 3y234 (docs/BOOT-SAFETY.md "The resource region"). Free now are
+0xE5000..0xE7FFF (12 KB), and 0xA0000..0xA1FFF has held Bluetooth since 3y236. On the SMK-37 the same retirement frees 0x9D000..0xA8FFF and
 0xB0000..0xB3FFF (storage.c's SMK map); its stock VM is Desert Island's store there.
+
+The song bank's six sectors are Desert Island's data, so SAFE MODE's Options > Flash Data erases them with the rest
+(`cr_ui.c cu_flash_erase`: 68 sectors; 62 before the song bank, 60 before Bluetooth's two in 3y236, 76 before 3y231).
 
 **Felucca's code that is still in the tree.** Nothing unused is linked: the image is a unity build, so a static
 function or table nothing calls is dropped by the compiler (Felucca's factory patterns, its sequencer, the retired

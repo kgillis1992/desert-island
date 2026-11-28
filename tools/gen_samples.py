@@ -171,6 +171,8 @@ def trim_loop(pcm, ls, root, sr=SAMPLE_RATE):
     if n - ls <= min_loop:
         return list(pcm)
     xf = min(TRIM_XFADE_SAMPLES, ls, min_loop // 2)
+    if xf <= 1:                                   # no room for a crossfade: the loop as it is
+        return list(pcm)
     a = pcm[ls - xf:ls]
     aa = sum(v * v for v in a) + 1e-12
     sims = []

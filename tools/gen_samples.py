@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from sampleio import ima_encode, key_split
+from sampleio import IMA_IDX, IMA_STEP, ima_encode, key_split
 
 DEFAULT_TAPES = Path(__file__).resolve().parents[2] / "fmel-1" / "firmware/gen/mel_tapes.h"
 
@@ -20,6 +20,11 @@ class FmelTapes:
         self.starts = self.numbers(self.array("MEL_SET_Z0"))
         self.counts = self.numbers(self.array("MEL_SET_NZ"))
         self.rows = [self.numbers(row) for row in re.findall(r"\{([^{}]+)\}", self.array("MEL_ZONE"))]
+        self.checkpoints = self.numbers(self.array("MEL_CKS"))
+        grid = re.search(r"^#define\s+MEL_CK\s+([1-9]\d*)u?\b", self.text, re.M)
+        if not grid:
+            raise ValueError("missing FMEL checkpoint interval MEL_CK")
+        self.grid = int(grid[1])
         self.data = bytes(self.numbers(self.array("MEL_DATA")))
 
     def array(self, name):
@@ -36,6 +41,13 @@ class FmelTapes:
         i = self.names.index(name)
         start = self.starts[i]
         return self.rows[start:start + self.counts[i]]
+
+    def loop_checkpoint(self, zone):
+        _, n, ls, ck, root, *_ = zone
+        index = ck + ls // self.grid
+        if not 0 < ls < n or ls % self.grid or index >= len(self.checkpoints):
+            raise ValueError(f"invalid FMEL loop checkpoint for MIDI {root}")
+        return self.checkpoints[index]
 
 
 class Builder:
@@ -58,8 +70,8 @@ class Builder:
         lines.extend(["};", "static const smp_zone_t SMP_ZONES[] = {"])
         for z in self.zones:
             rate = round(z["sr"] * 65536 / 44100)
-            lines.append(f"    {{{z['off']}, {z['n']}, {z['ls']}, {z['le']}, {rate}, {z['root16']}, {z['pred']}, "
-                         f"{z['idx']}, {z['lo']}, {z['hi']}, {int(z['looped'])}}},")
+            lines.append(f"    {{{z['off']}, {z['n']}, {z['ls']}, {rate}, {z['root16']}, {z['pred']}, "
+                         f"{z['decay']}, {z['peak']}, {z['idx']}, {z['lo']}, {z['hi']}}},")
         lines.extend(["};", "static const smp_set_t SMP_SETS[] = {"])
         for name, start, count in self.sets:
             lines.append(f'    {{"{name}", {start}, {count}}},')
@@ -82,12 +94,26 @@ def validate_vibe_ranges(ranges):
         raise ValueError("FMEL VIBES zones must end at MIDI 127")
 
 
+def ima_state(data, end):
+    """Decode the prefix from (0, 0) to the state before sample end."""
+    pred = idx = 0
+    for i in range(end):
+        code = (data[i >> 1] >> (4 * (i & 1))) & 15
+        step = IMA_STEP[idx]
+        delta = (step >> 3) + (step if code & 4 else 0)
+        delta += (step >> 1) if code & 2 else 0
+        delta += (step >> 2) if code & 1 else 0
+        pred = max(-32768, min(32767, pred - delta if code & 8 else pred + delta))
+        idx = max(0, min(88, idx + IMA_IDX[code & 7]))
+    return pred, idx
+
+
 def fmel_vibes(b, tapes):
     """FMEL v1.3 mel_zone_t / mel.c adpcm_next(kind 0), then historical IMA.
 
     The 17-byte blocks hold 32 residuals, low nibble first. Predictor history
-    crosses block boundaries. Play each 8960-sample recording once; FMEL's
-    sustain loop, checkpoints and per-zone decay are deliberately not imported.
+    crosses block boundaries. Keep FMEL's loop and decay, taking the IMA
+    loop state from the transcoded stream.
     """
     zones = tapes.zones("VIBES")
     data = tapes.data
@@ -99,9 +125,10 @@ def fmel_vibes(b, tapes):
         raise ValueError("expected exactly five FMEL VIBES zones")
     validate_vibe_ranges(z[5:7] for z in zones)
     for z in zones:
-        off, n, _ls, _ck, root, lo, hi, sh, kind, gain, *_ = z
+        off, n, ls, _ck, root, lo, hi, sh, kind, gain, _, decay, _, peak, _ = z
         if n != 8960 or sh != 1 or kind != 0 or gain != 32:
             raise ValueError("unexpected FMEL VIBES zone format")
+        checkpoint = tapes.loop_checkpoint(z)
         size = ((n + 31) // 32) * 17
         if off + size > len(data):
             raise ValueError("FMEL VIBES zone exceeds tape data")
@@ -109,6 +136,8 @@ def fmel_vibes(b, tapes):
         pred = prev = 0
         pcm = []
         for i in range(n):
+            if i == ls and ((pred & 0xFFFF) | ((prev & 0xFFFF) << 16)) != checkpoint:
+                raise ValueError(f"FMEL VIBES loop checkpoint mismatch for MIDI {root}")
             blk = off + (i >> 5) * 17
             hd = data[blk]
             c1, c2 = filters[hd >> 4]
@@ -117,21 +146,20 @@ def fmel_vibes(b, tapes):
             prev, pred = pred, max(-32768, min(32767, value))
             pcm.append(pred)
         dst = len(b.blob)
-        encoded, _ = ima_encode(pcm, n)
+        encoded, (pred, idx) = ima_encode(pcm, ls)
         b.blob.extend(encoded)
-        b.zones.append(dict(off=dst, n=n, ls=n, le=n, sr=11025, root16=root * 16,
-                            pred=0, idx=0, lo=lo, hi=hi, looped=False))
+        b.zones.append(dict(off=dst, n=n, ls=ls, sr=11025, root16=root * 16,
+                            pred=pred, decay=decay, peak=peak, idx=idx, lo=lo, hi=hi))
     b.sets.append(("D VIBES", 0, len(zones)))
     return source_bytes
 
 
 def fmel_flute(b, tapes):
-    """Append FMEL's kind-3 IMA tape in the vibe's one-shot zone format.
+    """Append FMEL's kind-3 IMA tape with its original loop state.
 
     Keep every other source key (MIDI 44, 50, 56, 62, 68, 74), retaining all
     18944 samples per key at 11025 Hz: 6 * 9472 = 56832 bytes of 4-bit IMA.
     Split ranges at the retained roots' midpoints to cover MIDI 0 through 127.
-    As for the vibe, sustain loops and checkpoints are not imported.
     """
     zones = tapes.zones("FLUTE")
     data = tapes.data
@@ -144,16 +172,22 @@ def fmel_flute(b, tapes):
     ranges = key_split(roots)
     first_zone, first_byte = len(b.zones), len(b.blob)
     for z, (lo, hi) in zip(zones, ranges):
-        off, n, _ls, _ck, root, _lo, _hi, sh, kind, gain, *_ = z
+        off, n, ls, _ck, root, _lo, _hi, sh, kind, gain, *_ = z
         if n != 18944 or sh != 1 or kind != 3 or gain != 32:
             raise ValueError("unexpected FMEL FLUTE zone format")
         size = (n + 1) // 2
         if off + size > len(data):
             raise ValueError("FMEL FLUTE zone exceeds tape data")
+        encoded = data[off:off + size]
+        checkpoint = tapes.loop_checkpoint(z)
+        pred = (checkpoint & 0x7FFF) - (checkpoint & 0x8000)
+        idx = checkpoint >> 16
+        if (pred, idx) != ima_state(encoded, ls):
+            raise ValueError(f"FMEL FLUTE loop checkpoint mismatch for MIDI {root}")
         dst = len(b.blob)
-        b.blob += data[off:off + size]  # IMA, low nibble first, initial state (0, 0)
-        b.zones.append(dict(off=dst, n=n, ls=n, le=n, sr=11025, root16=root * 16,
-                            pred=0, idx=0, lo=lo, hi=hi, looped=False))
+        b.blob += encoded
+        b.zones.append(dict(off=dst, n=n, ls=ls, sr=11025, root16=root * 16,
+                            pred=pred, decay=0, peak=0, idx=idx, lo=lo, hi=hi))
     b.sets.append(("A FLUTE", first_zone, len(zones)))
     return len(b.blob) - first_byte
 

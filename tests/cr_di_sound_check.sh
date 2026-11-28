@@ -25,14 +25,26 @@ cat > "$out/check.c" <<'C'
 #include "fixture.c"
 #include <math.h>
 
+static int32_t max_movement(const int32_t *audio, unsigned from, unsigned to)
+{
+    int32_t peak = 0;
+    for (unsigned i = from; i < to; i++) {
+        int32_t movement = abs(audio[i] - audio[i - 1]);
+        if (movement > peak)
+            peak = movement;
+    }
+    return peak;
+}
+
 static void check_samples(void)
 {
     static const int roots[] = {47,55,63,71,77,44,50,56,62,68,74};
+    static const unsigned starts[] = {4096,4096,4096,4096,4096,6400,6656,7168,6400,7168,6912};
     track_t t = {0};
     t.p[P_E4] = 127;
     assert(NELEM(SMP_ZONES) == NELEM(roots));
     for (unsigned k = 0; k < NELEM(roots); k++) {
-        voice_t v = {.active = 1, .note = roots[k]};
+        voice_t v = {.active = 1, .gate = 1, .note = roots[k]};
         vmod_t m = {.pitch16 = roots[k] * 16, .amp0 = 32767, .amp1 = 32767};
         int32_t audio[8192] = {0};
         t.p[P_E0] = k >= 5;
@@ -59,11 +71,43 @@ static void check_samples(void)
                k, roots[k], (double)FS / lag_best, best);
         assert(best > .65 && fabs(lag_best / period - 1) < .03);
 
-        /* Hit the end on this block, including the last interpolation. */
-        v.ph[0] = SMP_ZONES[k].n;
-        v.ph[1] = 65535;
-        sample_render(&t, &v, audio, CTL, &m);
-        assert(v.s[6] && !v.active);
+        const smp_zone_t *z = &SMP_ZONES[k];
+        assert(z->ls == starts[k]);
+        /* The root plays at one source sample per four output frames. */
+        unsigned frames = 4 * z->n * 3 + 1024, first_wrap = 0, wraps = 0;
+        int32_t *held = calloc(frames, sizeof(*held));
+        assert(held);
+        int32_t loop_sample = 0;
+        sample_note_on(&t, &v);
+        for (unsigned i = 0; i < frames; i++) {
+            unsigned pos = v.ph[0];
+            sample_render(&t, &v, held + i, 1, &m);
+            if (!wraps && v.ph[0] == z->ls + 1)
+                loop_sample = v.s[3];
+            if (v.ph[0] < pos) {
+                assert(v.ph[0] == z->ls + 1 && v.s[3] == loop_sample);
+                if (!wraps)
+                    first_wrap = i;
+                wraps++;
+            }
+        }
+        assert(v.active && v.gate && wraps >= 3);
+        /* At a wrap, interpolating from the last sample to the first
+         * takes four frames. Compare their largest jump with both sides. */
+        int32_t seam = max_movement(held, first_wrap + 1, first_wrap + 5);
+        int32_t before = max_movement(held, first_wrap - 64, first_wrap + 1);
+        int32_t after = max_movement(held, first_wrap + 5, first_wrap + 69);
+        assert(seam <= (before > after ? before : after));
+        assert(max_movement(held, frames - 1024, frames) > 0);
+        int32_t gain = sample_amp(&t, &v, 32767);
+        if (k < 5) {
+            double expected_gain = exp(-(double)z->decay * (frames / 4 - z->peak) / (1 << 24));
+            assert(z->decay && fabs(gain / 32767.0 - expected_gain) < .002);
+        } else
+            assert(gain == 32767);
+        printf("cr_di_sound_check: MIDI %d held %u frames, %u wraps, seam step %d (nearby %d/%d)\n",
+               roots[k], frames, wraps, seam, before, after);
+        free(held);
     }
 
     /* Recover the actual Q16 increment from a single rendered frame. */
@@ -81,6 +125,36 @@ static void check_samples(void)
         }
 }
 
+static void check_flute_release(void)
+{
+    const unsigned note = 62;
+    track_t *t = &trk[0];
+    int32_t audio[CTL];
+    cr_di_sound_select(0, 35);                       /* Flute 1 */
+    assert(t->eng_req == ENGI_SAMPLE && t->preset == 1);
+    t->engine = t->eng_req;
+    cr_di_note_on(0, note, 100);
+    voice_t *v = &t->v[0];
+    assert(v->active && v->gate && v->note == note);
+    const smp_zone_t *z = &SMP_ZONES[v->s[4]];
+    /* Release one block before the seam and let the real envelope run. */
+    for (unsigned i = CTL; i < 4 * z->n; i += CTL)
+        track_render(t, audio, CTL);
+    assert(v->ph[0] < z->n && v->ph[0] + CTL / 4 >= z->n);
+    cr_di_note_off(0, note);
+    assert(!v->gate && v->active && v->stage == 3);
+    track_render(t, audio, CTL);
+    assert(v->active && v->ph[0] >= z->ls + 1 && v->ph[0] <= z->ls + CTL / 4);
+    assert(max_movement(audio, 1, CTL) > 0);
+    for (unsigned i = 0; i < FS && v->active; i += CTL)
+        track_render(t, audio, CTL);
+    assert(!v->active);
+    assert(track_render(t, audio, CTL) == 0);
+    for (unsigned i = 0; i < CTL; i++)
+        assert(audio[i] == 0);
+    printf("cr_di_sound_check: Flute 1 releases across a loop seam and reaches silence\n");
+}
+
 int main(void)
 {
     uint32_t b, l, k, n, gated;
@@ -89,6 +163,7 @@ int main(void)
     assert(cr_di_sound_index_of(0) == 0u && cr_di_sound_index_of(1) == 0u);
     assert(!strcmp(psnd[0].name, "Organ 1"));
     assert(!strcmp(psnd[0].name, psnd[1].name));
+    check_flute_release();
     for (b = 0; b < cr_di_sound_banks(); b++) {
         uint32_t e = cr_di_sound_engine(b);
         char name[32];

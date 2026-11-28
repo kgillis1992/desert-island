@@ -154,6 +154,11 @@ static void cb_rec_raw(uint32_t k, uint32_t *e, uint32_t *n15, uint32_t *f15, in
 }
 static uint32_t cb_pool_of(uint32_t e)              /* the pool a record of engine e is in */
 {
+#if CR_DESERT_ISLAND
+    /* Keep the removed banks' slots out of VA's saved position numbering. */
+    if (e == ENGI_FM6 || e == ENGI_QUAD)
+        return e;
+#endif
     return eng_ok(e) ? e : CB_RETIRED_POOL;
 }
 static uint32_t cb_bind_of(uint32_t k)              /* the factory preset slot k's record names, PF_NONE */

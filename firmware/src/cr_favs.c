@@ -58,7 +58,7 @@
 #define CRF_T_CHORD 0x40u                            /* tag | this: the section's Chord-only bits */
 #define CRF_T_BASS 0x20u                             /* tag | this: its Bass-only bits */
 #define CRF_T_OPT 0xFFu                              /* one byte: bit 0 the filter */
-#define CRF_PACK_MAX 308u                            /* (0.22: 377264f's reader takes 264 at most: a longer object reads there as
+#define CRF_PACK_MAX 314u                            /* (0.22: 377264f's reader takes 264 at most: a longer object reads there as
                                                       * no marks, docs/PRESETS.md "Favourites") */
 enum { CRF_BOTH, CRF_CHORD, CRF_BASS };              /* a mark's type (crf_type; the SAVE menu's Favorite type) */
 static const struct { uint8_t tag, bytes; } CRF_SEC[] = {
@@ -70,10 +70,11 @@ static const struct { uint8_t tag, bytes; } CRF_SEC[] = {
     {14, 16},                                        /* CZ-1: 64 and INIT TONE */
     {15, 8},                                         /* FM TONE (QUAD): 16 */
     {CRF_T_P5, 26},                                  /* P5: Sequential's 1..200 (bit 0 unused) */
+    {4, 1},                                          /* SAMPLE: D VIBES and A FLUTE */
 };
 #define CRF_NSEC ((uint32_t)(sizeof CRF_SEC / sizeof CRF_SEC[0]))
-#define CRF_BYTES 84u
-typedef char crf_pack_ok[2u + 3u * (2u * 8u + CRF_BYTES) + 3u <= CRF_PACK_MAX && sizeof CRF_SEC == 16u ? 1 : -1];
+#define CRF_BYTES 85u
+typedef char crf_pack_ok[2u + 3u * (2u * CRF_NSEC + CRF_BYTES) + 3u <= CRF_PACK_MAX ? 1 : -1];
 static uint8_t crf_bits[CRF_BYTES];
 /* What 3y42 added to RAM is ONE object, crf_x (240 bytes), on purpose: the target compiler merges the small statics of
  * the image into blocks by size, and four new small ones moved a block's edge between fx.c's mix_r and mix_l, which
@@ -263,7 +264,7 @@ static int crf_unpack(const uint8_t *in, uint32_t n)
     crf_last_ver = in[0];
     return 0;
 }
-#define CRF_FLASH (FELUCCA_FLASH && FELUCCA_CZ && FELUCCA_QUAD)   /* (storage.c: OBJ_FAVS is in Desert Island's list) */
+#define CRF_FLASH (FELUCCA_FLASH && FELUCCA_CZ)   /* (storage.c: OBJ_FAVS is in Desert Island's list) */
 static void crf_boot(void)                           /* power-on, a restored object: flash -> the marks */
 {
     uint8_t b[CRF_PACK_MAX];

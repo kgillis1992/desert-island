@@ -379,6 +379,18 @@ static void crb_reload(uint32_t id)
 static uint32_t crb_select(const uint8_t *a, uint32_t na)
 {
     uint32_t part = a[0], e = a[1], pos = a[2] | (na > 3u ? (uint32_t)a[3] << 7 : 0u);
+#if CR_DESERT_ISLAND
+    if ((e == ENGI_FM6 || e == ENGI_QUAD) && !eng_ok(e) && part <= 1u) {
+        if (cu.page == PG_EDIT || cu.page == PG_SAVE)
+            return 3;
+        cr_di_sound_select(part, 0);
+        if (!part)
+            cu_sends_to_fx();
+        cu_sound_popup((int)part);
+        ui.force = 1;
+        return 0;
+    }
+#endif
     if (part > 1u || e >= NENGINES || !eng_ok(e) || cu_engine_rank(e) < 0)
         return 1;
     if (pos >= pool_count(e))

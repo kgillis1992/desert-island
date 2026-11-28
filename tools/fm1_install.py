@@ -3333,7 +3333,7 @@ def run(a, backend, out, ask):
 FAV_ID, FAV_VERSION, FAV_USER, FAV_P5 = 23, 2, 0x80, 16
 FAV_USER2 = 0x81                                 # 0.22: the pool's slots 33..128 (FAV_USER's ids 32..127 in the text)
 FAV_CHORD, FAV_BASS, FAV_OPT = 0x40, 0x20, 0xFF   # version 2: tag | FAV_CHORD / FAV_BASS: the sounds typed so; the options
-FAV_ORDER = (12, 15, 13, 14, 7)                  # the engines as the FM-1 shows them (P5 comes last: its own block)
+FAV_ORDER = (12, 15, 13, 14, 7, 4)                  # the engines as the FM-1 shows them (P5 comes last: its own block)
 
 
 def parse_favorites_full(b):
@@ -3455,9 +3455,9 @@ def run_favorites(up, out):
 
 
 # --restore-favorites FILE (3y54): a --favorites text back into object 23, packed as cr_favs.c crf_pack does
-FAV_SEC = ((FAV_USER, 4), (FAV_USER2, 12), (7, 2), (12, 8), (13, 8), (14, 16), (15, 8), (FAV_P5, 26))   # cr_favs.c
+FAV_SEC = ((FAV_USER, 4), (FAV_USER2, 12), (7, 2), (12, 8), (13, 8), (14, 16), (15, 8), (FAV_P5, 26), (4, 1))   # cr_favs.c
                                                  # CRF_SEC, in order (0.22: FAV_USER2 the pool's slots 33..128)
-FAV_PACK_MAX = 308                               # cr_favs.c CRF_PACK_MAX (cr_backup.c refuses more; 377264f: 264)
+FAV_PACK_MAX = 314                               # cr_favs.c CRF_PACK_MAX (cr_backup.c refuses more; 377264f: 264)
 
 
 def pack_favorites(marks, types=None, filt=False):

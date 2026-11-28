@@ -16,7 +16,7 @@ import sys
 
 FUNCS = ["wheel_render", "wheel_block",
          "grain_render", "grain_block", "grain_tick",     # GRAIN (eng_grain.c, ChoralRoot 0.22): the voice, the part, the ISR's tick
-         "fm6_render",
+         "fm6_render", "sample_render", "sample_next",
          "slicer_track",
          "va_render", "va_block",                            # VA (eng_va.c, Desert Island): the voice, the part's LFOs
          "cz_native_render", "cz_native_line", "cz_native_line_mv", "cz_native_noise", "cz_env_tick",   # CZ-1 (cz_native.c, Melodee's): the voice, a line's loops (one per wave and window; _mv: the same with the DCW depth ramped a sample at a time, for the blocks in which it changes), line 2 with NOISE, envelopes
@@ -78,6 +78,8 @@ def functions(path):
                 name = m.group(1)
                 if not name.startswith("."):
                     cur = out.setdefault(name, []) if name in FUNCS else None
+                    if name == "cr_di_catalog":
+                        out[name] = []  # profile marker, independent of the listing filename
                 continue
             m = INSN.match(line)
             if cur is not None and m and not m.group(3).lstrip().startswith("<"):
@@ -117,7 +119,14 @@ def main():
         return 0
     fns = functions(dis)
     res = {n: cost(fns[n]) for n in FUNCS if fns.get(n)}
-    missing = [n for n in FUNCS if n not in res and n not in OPTIONAL]
+    # The shipped Desert Island profile keeps the sampler and excludes these engines.
+    excluded = ({"fm6_render", "quad_render", "quad_block", "quad_drv_run", "quad_comb_lend",
+                 "p5_samples", "p5_render", "p5_mod_samples", "p5_post", "p5_block"}
+                if "cr_di_catalog" in fns else {"sample_render", "sample_next"})
+    # The ADPCM decoder is straight-line code called inside the render loop.
+    if "sample_next" in res:
+        res["sample_next"]["cost"] += res["sample_next"]["insns"]
+    missing = [n for n in FUNCS if n not in res and n not in OPTIONAL and n not in excluded]
     base = {}
     if os.path.exists(budget):
         for line in open(budget):
@@ -129,9 +138,11 @@ def main():
             f.write("# FELUCCA target cost budget (tests/target_budget.py): instructions in the loops of each\n"
                     f"# function in build/felucca.dis, x{NEST} per nesting level, divides x{1 + DIV_W}. The check allows "
                     f"+{TOL * 100:.0f} %.\n# Rewritten by BUDGET_UPDATE=1.\n")
-            for n, r in res.items():
-                if n not in OPTIONAL:
-                    f.write(f"{n} {r['cost']}\n")
+            for n in FUNCS:
+                if n in res and n not in OPTIONAL:
+                    f.write(f"{n} {res[n]['cost']}\n")
+                elif n in excluded and n in base:
+                    f.write(f"{n} {base[n]}\n")
         print(f"target: budget {budget} rewritten ({len(res)} functions)")
     fail = 0
     for n in missing:

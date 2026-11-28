@@ -764,8 +764,6 @@ static int32_t crs_slot(uint32_t r)
 static int crs_sound(uint32_t part, uint16_t v)
 {
     uint32_t e = v >> 8, pos = v & 0xFFu;
-    if (v == CRS_SOUND_DEFAULT)
-        return 0;
 #if CR_DESERT_ISLAND
     /* Resolve the old pool position before loading any patch data. */
     if (cu_engine_melodic(e) && pos < pool_count(e)) {
@@ -779,7 +777,7 @@ static int crs_sound(uint32_t part, uint16_t v)
     cr_di_sound_select(part, 0);
     return 1;
 #else
-    if (!cu_engine_melodic(e) || pos >= pool_count(e))
+    if (v == CRS_SOUND_DEFAULT || !cu_engine_melodic(e) || pos >= pool_count(e))
         return 0;
     if (e != trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req || pos != cu_part_pos(part))
         cu_pool_load(part, e, pos);

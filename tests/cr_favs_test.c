@@ -38,7 +38,7 @@ static int blocked;
 #define __attribute__(x)
 #define FELUCCA_FLASH 1
 #define FELUCCA_CZ 1                               /* Desert Island's object list (OBJ_FAVS is in it) */
-#define FELUCCA_QUAD 1
+#define FELUCCA_QUAD 0
 static uint32_t fm1_ms;
 #define ST_AHEAD 1                                 /* (desert-island.c's: the erase ahead) */
 #include "../firmware/src/storage.c"
@@ -97,7 +97,7 @@ int main(int argc, char **argv)
        "the object: the pair 0xB6000 / 0xB7000, the first free sectors after the session; then OBJ_BLE (3y236), the last");
     for (i = 0, n = 0; i < CRF_NSEC; i++)
         n += CRF_SEC[i].bytes;
-    ok(n == CRF_BYTES && sizeof crf_bits == 84u, "the marks: 84 bytes of bits in RAM");
+    ok(n == CRF_BYTES && sizeof crf_bits == 85u, "the marks: 85 bytes of bits in RAM");
 
     /* ---- a new unit ---- */
     crf_boot();
@@ -226,8 +226,8 @@ int main(int argc, char **argv)
         n = crf_pack(c);
         memset(crf_bits, 0, sizeof crf_bits);
         ok(!bad && n <= CRF_PACK_MAX && n == 2u + 2u * CRF_NSEC + CRF_BYTES && crf_unpack(c, n) == 0 && crf_count() == marks &&
-           marks == 128u + 16u + 64u + 64u + 128u + 64u + 200u,
-           "every sound marked: 664 marks in 102 bytes, read back whole");
+           marks == 128u + 16u + 64u + 64u + 128u + 64u + 200u + 8u,
+           "every sound marked: 672 marks in 105 bytes, read back whole");
     }
     /* ---- the type (Both / Chord / Bass) and the filter (0.22, the owner 2026-10-13); version 1 -> version 2 ---- */
     {
@@ -311,8 +311,8 @@ int main(int argc, char **argv)
             for (k = 0; k < CRF_NSEC; k++)
                 for (i = 0; i < CRF_SEC[k].bytes * 8u; i++)
                     bad += crf_has(CRF_SEC[k].tag, i) && crf_type(CRF_SEC[k].tag, i) != 1u + (i & 1u);
-            ok(!bad && n == 304u && n <= CRF_PACK_MAX && crf_count() == 664 && crf_filter && crf_pack(b) == n && !memcmp(b, c, n),
-               "every sound marked and typed, the filter on: 304 bytes (P5's Bass bits end a byte early), read back whole");
+            ok(!bad && n == 313u && n <= CRF_PACK_MAX && crf_count() == 672 && crf_filter && crf_pack(b) == n && !memcmp(b, c, n),
+               "every sound marked and typed, the filter on: 313 bytes (P5's Bass bits end a byte early), read back whole");
             (void)crf_set_filter(0);
             crf_dirty = 0;
         }

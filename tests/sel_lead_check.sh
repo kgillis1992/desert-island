@@ -130,7 +130,7 @@ int main(void)
      * maximum sends on BOTH layers. The host runs core 1 inline. */
     cr_di_panic(); cr_c1_off = 0; cr_c1_boot();
     cr_di_layers.lead[0] = 1;
-    cr_di_sound_load(1, cr_di_sound_bank_of(ENGI_SAMPLE), 0);
+    cr_di_sound_load(1, cr_di_sound_bank_of(ENGI_SAMPLE), 1);
     int32_t audio[HALF_FRAMES * 2];
     for (unsigned i = 0; i < 100; i++) mix_block(audio, CTL);
     assert(trk[1].engine == ENGI_SAMPLE && trk_nvoice(&trk[1]) == NPOLY);
@@ -146,8 +146,13 @@ int main(void)
     for (unsigned i = 0; i < 200; i++) mix_block(audio, CTL);
     struct rusage_info_v4 usage;
     assert(proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) == 0);
+    /* The flute holds these notes beyond all 1200 control blocks. */
+    assert(NPOLY == 8 && gates(1) == 8);
     uint64_t start_instr = usage.ri_instructions;
-    for (unsigned i = 0; i < 1000; i++) mix_block(audio, CTL);
+    for (unsigned i = 0; i < 1000; i++) {
+        mix_block(audio, CTL);
+        assert(gates(1) == 8);
+    }
     assert(proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) == 0);
     double instructions = (double)(usage.ri_instructions - start_instr) / 1000 * HALF_FRAMES / CTL;
     printf("sel_lead_check: CPU SAMPLE max %u voices + chord, both layers FX=127, Tone=126 Drive=127: %.0f host instructions/block, inline estimate %.0f us of %.0f us (both cores summed)\n",

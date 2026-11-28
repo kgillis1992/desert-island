@@ -88,8 +88,12 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     const int16_t *p = t->p;
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
     uint32_t i, frac = v->ph[1];
-    int32_t d16 = clamp(m->pitch16 + p[P_E1] * 16 - z->root16, -1536, 576);   /* <= 3 octaves up: bounded decode load */
-    uint32_t r = sample_pow2_q16(d16), stepq = (r >> 8) * (z->rate >> 8);   /* Q16 samples per output */
+    int32_t d16 = m->pitch16 + p[P_E1] * 16 - z->root16;   /* MIDI pitch plus up to two octaves of TUNE */
+    uint32_t r = sample_pow2_q16(d16);
+    /* The 11025 Hz tapes have rate 16384. Apply Q12 fine tune to the
+     * rate first, then do one wide multiply and round once per block. */
+    uint32_t rate = z->rate * (4096 + m->fine);
+    uint32_t stepq = (uint32_t)(((uint64_t)r * rate + (1u << 27)) >> 28);
     int32_t bits = p[P_E2], lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
     int32_t drv = p[P_E6], sh = bits / 10;
     if (v->s[6] || !z->n) {
@@ -105,6 +109,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
             frac -= 65536u;
             v->s[2] = v->s[3];
             if (v->ph[0] >= z->n) {                   /* one-shot reached its end */
+                v->active = 0;
                 v->s[6] = 1;
                 v->s[3] = 0;
                 if (frac >= 65536u) {                /* past the last sample-to-zero interval */

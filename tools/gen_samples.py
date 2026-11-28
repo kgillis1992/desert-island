@@ -72,6 +72,16 @@ class Builder:
         return "\n".join(lines) + "\n"
 
 
+def validate_vibe_ranges(ranges):
+    next_key = 0
+    for lo, hi in ranges:
+        if lo != next_key or not lo <= hi <= 127:
+            raise ValueError("FMEL VIBES zones must cover each MIDI key exactly once")
+        next_key = hi + 1
+    if next_key != 128:
+        raise ValueError("FMEL VIBES zones must end at MIDI 127")
+
+
 def fmel_vibes(b, tapes):
     """FMEL v1.3 mel_zone_t / mel.c adpcm_next(kind 0), then historical IMA.
 
@@ -87,6 +97,7 @@ def fmel_vibes(b, tapes):
     source_bytes = 0
     if len(zones) != 5:
         raise ValueError("expected exactly five FMEL VIBES zones")
+    validate_vibe_ranges(z[5:7] for z in zones)
     for z in zones:
         off, n, _ls, _ck, root, lo, hi, sh, kind, gain, *_ = z
         if n != 8960 or sh != 1 or kind != 0 or gain != 32:

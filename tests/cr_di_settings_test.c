@@ -478,17 +478,39 @@ int main(void)
         t_rec(bank, 0, ENGI_QUAD, "Old QUAD", 1);
         t_patch(bank, 0, ENGI_QUAD, legacy_quad, sizeof legacy_quad);
         t_rec(bank, 1, ENGI_FM6, "Old FM6", 1);
-        t_rec(bank, 2, ENGI_PROPHET, "Old P5", 1);
+        t_rec(bank, 2, ENGI_VA, "My VA", 1);
+        t_rec(bank, 3, ENGI_PROPHET, "Old P5", 1);
         assert(t_put(CRB_POOL, bank, sizeof bank) == 0);
         assert(sp_read(0, 0, slot, sizeof slot) == 0 && !memcmp(slot, bank, sizeof slot));
         assert(up_used(0) && up_used(1) && up_used(2));
-        for (i = 0; i < 3; i++) {
-            cr_di_sound_select(0, 1);
-            cu_pool_load(0, ENGI_VA, pool_pos_slot(ENGI_VA, i));
-            assert(trk[0].preset == 15 && !strcmp(psnd[0].name, "Organ 1"));
-        }
+        assert(pool_pos_slot(ENGI_VA, 0) == 0 && pool_pos_slot(ENGI_VA, 1) == 0);
+        old.cr.chord_sound = (ENGI_VA << 8) | (1 + pool_nf(ENGI_VA));
+        old.cr.bass_sound = CRS_SOUND_DEFAULT;
+        cr_settings_seal(&old.cr);
+        assert(t_put(1, (uint8_t *)&old, sizeof old) == 0);
+        power_on();
+        cr_di_sound_select(1, 1);
+        assert(!css_have);
+        cr_settings_load();
+        assert(psnd[0].kind == PK_USER && psnd[0].slot == 2);
+        assert(!strcmp(psnd[1].name, "Organ 1"));
         const uint8_t fm6[] = {0, ENGI_FM6, 1}, quad[] = {1, ENGI_QUAD, 1};
-        assert(crb_select(fm6, sizeof fm6) == 1 && crb_select(quad, sizeof quad) == 1);
+        cr_di_sound_select(1, 1);
+        assert(crb_select(fm6, sizeof fm6) == 0 && crb_select(quad, sizeof quad) == 0);
+        assert(!strcmp(psnd[0].name, "Organ 1") && !strcmp(psnd[1].name, "Organ 1"));
+    }
+    {
+        uint8_t legacy[] = {2, 1, ENGI_QUAD, 1, 4};
+        uint8_t packed[CRF_PACK_MAX], got[CRF_PACK_MAX];
+        assert(t_put(CRB_FAVS, legacy, sizeof legacy) == 0 && crf_has(ENGI_QUAD, 2));
+        assert(crf_set(ENGI_SAMPLE, 0, 1) && crf_set(ENGI_SAMPLE, 1, 1));
+        unsigned size = crf_pack(packed);
+        assert(t_list() == 0 && crb.copy[crb_index(CRB_FAVS)] == CRB_COPY_RAM);
+        assert(t_get(CRB_FAVS, 0, size, got) == 0 && !memcmp(packed, got, size));
+        assert(crf_flush() == 0);
+        crf_clear();
+        crf_boot();
+        assert(crf_has(ENGI_SAMPLE, 0) && crf_has(ENGI_SAMPLE, 1) && crf_has(ENGI_QUAD, 2));
     }
 #endif
     puts("Desert Island settings: defaults, clamps, journal cuts and backup passed"); return 0;

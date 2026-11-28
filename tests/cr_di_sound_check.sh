@@ -7,14 +7,84 @@ trap 'rm -rf "$out"' EXIT
 python3 - "$out/fixture.c" <<'PY'
 from pathlib import Path
 import sys
+sys.path.insert(0, "tools")
+from gen_samples import validate_vibe_ranges
+
+for ranges in ([(1, 127)], [(0, 126)], [(0, 40), (42, 127)],
+               [(0, 40), (40, 127)], [(0, 40), (41, 39), (40, 127)]):
+    try:
+        validate_vibe_ranges(ranges)
+    except ValueError:
+        continue
+    raise AssertionError(f"accepted invalid vibe zones {ranges}")
+validate_vibe_ranges([(0, 40), (41, 127)])
 Path(sys.argv[1]).write_text(Path('tests/cr_di_settings_test.c').read_text().replace(
     'int main(void)', 'int existing_settings_test_main(void)'))
 PY
 cat > "$out/check.c" <<'C'
 #include "fixture.c"
+#include <math.h>
+
+static void check_samples(void)
+{
+    static const int roots[] = {47,55,63,71,77,44,50,56,62,68,74};
+    track_t t = {0};
+    t.p[P_E4] = 127;
+    assert(NELEM(SMP_ZONES) == NELEM(roots));
+    for (unsigned k = 0; k < NELEM(roots); k++) {
+        voice_t v = {.active = 1, .note = roots[k]};
+        vmod_t m = {.pitch16 = roots[k] * 16, .amp0 = 32767, .amp1 = 32767};
+        int32_t audio[8192] = {0};
+        t.p[P_E0] = k >= 5;
+        sample_note_on(&t, &v);
+        assert(v.s[4] == k && SMP_ZONES[k].root16 == m.pitch16);
+        for (unsigned i = 0; i < NELEM(audio); i += CTL)
+            sample_render(&t, &v, audio + i, CTL, &m);
+
+        /* Estimate the period after the attack. Normalization handles decay. */
+        double period = FS / (440.0 * exp2((roots[k] - 69) / 12.0));
+        double best = -1;
+        unsigned lag_best = 0;
+        for (unsigned lag = (unsigned)(period * .75); lag <= period * 1.33; lag++) {
+            double xx = 0, yy = 0, xy = 0;
+            for (unsigned i = 2048; i < 7168; i++) {
+                double x = audio[i], y = audio[i + lag];
+                xx += x*x; yy += y*y; xy += x*y;
+            }
+            assert(xx > 0 && yy > 0);
+            double corr = xy / sqrt(xx * yy);
+            if (corr > best) { best = corr; lag_best = lag; }
+        }
+        printf("cr_di_sound_check: zone %u MIDI %d measured %.1f Hz (correlation %.2f)\n",
+               k, roots[k], (double)FS / lag_best, best);
+        assert(best > .65 && fabs(lag_best / period - 1) < .03);
+
+        /* Hit the end on this block, including the last interpolation. */
+        v.ph[0] = SMP_ZONES[k].n;
+        v.ph[1] = 65535;
+        sample_render(&t, &v, audio, CTL, &m);
+        assert(v.s[6] && !v.active);
+    }
+
+    /* Recover the actual Q16 increment from a single rendered frame. */
+    for (int pitch = 0; pitch <= 127; pitch += 127)
+        for (int fine = -9; fine <= 9; fine += 9) {
+            voice_t v = {.active = 1, .note = 74};
+            vmod_t m = {.pitch16 = pitch * 16 + 1, .fine = fine};
+            int32_t out = 0;
+            t.p[P_E1] = pitch ? 24 : -24;
+            sample_note_on(&t, &v);
+            sample_render(&t, &v, &out, 1, &m);
+            double step = 16384 * exp2((m.pitch16 / 16.0 + t.p[P_E1] - 74) / 12)
+                                * (1 + fine / 4096.0);
+            assert(fabs((v.ph[0] - 1) * 65536.0 + v.ph[1] - step) <= 1 + step * .00025);
+        }
+}
+
 int main(void)
 {
     uint32_t b, l, k, n, gated;
+    check_samples();
     emu_flash_open(); cr_bank_boot(); power_on(); cr_ui_init();
     assert(cr_di_sound_index_of(0) == 0u && cr_di_sound_index_of(1) == 0u);
     assert(!strcmp(psnd[0].name, "Organ 1"));

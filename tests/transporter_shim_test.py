@@ -82,6 +82,10 @@ check("FM-1_920 + marker accepted (rule 2, head-not-compared warning)", ok and "
 v15 = pkgfile("v15.fwsc", package("FM-1_015", marker=False))
 ok, out = review(pkgfile("cr.fwsc", cr), v15)
 check("FM-1_920 head equal to FM1_V15's accepted", ok and "equals V15" in out)
+ok, out = review(pkgfile("f9627184.fwsc", package("FM-1_9627184")))
+check("FM-1_9627184 (Desert Island 1.0-beta1's own identity) + marker accepted (rule 2)", ok and "rule 2" in out)
+ok, out = review(pkgfile("f9627185.fwsc", package("FM-1_9627185")))
+check("another FM-1_96271xx identity refused", not ok and "neither the official V15 nor Desert Island" in out)
 other = package("FM-1_015", marker=False, seed=11)
 ok, out = review(pkgfile("cr.fwsc", cr), pkgfile("v15b.fwsc", other))
 check("FM-1_920 head differing from FM1_V15's accepted with a note", ok and "differs from V15 in" in out and "rule 2" in out)
@@ -118,7 +122,7 @@ if real.exists():
     rf = Firmware(real.read_bytes())
     i0 = rf.image0()
     check("build/desert-island.fwsc accepted under rule 2, image0 0x93000 bytes",
-          ok and "rule 2" in out and len(i0) == IMG and rf.product == "FM-1_920")
+          ok and "rule 2" in out and len(i0) == IMG and rf.product == "FM-1_9627184")
     check("build/desert-island.fwsc flash.bin at 0x400, logical[0x400:0x410] == image0[:16]",
           rf.entries[0]["data_off"] == 0x400 and rf.raw[0x400:0x410] == i0[:16])
     check("build/desert-island.fwsc image0[0x4000:0x4010] is code, not erased", i0[0x4000:0x4010] != b"\xff" * 16)

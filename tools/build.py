@@ -8,7 +8,7 @@
 The unit is firmware/src/desert-island.c (Desert Island's single compilation unit, a fork of Felucca's felucca.c).
 Outputs in build/: desert-island.bin (app.bin: the boot stub's 0xEE0 bytes, then the app), desert-island.elf,
 desert-island.dis (the app), stub/stub.{bin,elf,dis} (the boot stub, firmware/stub; docs/BOOT-SAFETY.md),
-loader/ota.bin (update loader), desert-island.fwsc (package, identity FM-1_920). A release build (--release X.Y) keeps the identity, sets the
+loader/ota.bin (update loader), desert-island.fwsc (package, identity FM-1_9627184). A release build (--release X.Y) keeps the identity, sets the
 version string to "Desert Island X.Y" and writes desert-island-X.Y.fwsc and a folder release-X.Y/ with the package,
 the app (desert-island-X.Y-app.bin), the single-core package and its app (desert-island-X.Y-1core.fwsc,
 desert-island-X.Y-1core-app.bin: CR_SINGLE_CORE=1, docs/DUALCORE.md "Two packages"), SHA256SUMS and the licence files
@@ -75,7 +75,9 @@ SDK_SHA256 = {
 UNIT = "desert-island"              # firmware/src/UNIT.c; outputs build/UNIT.{bin,elf,dis,fwsc}
 RELEASE_UNIT = "desert-island"      # the published release packages' name (desert-island-X.Y.fwsc)
                                     # GitHub, the site's firmware/, fetch_packages.py and pages.yml use it; kept
-PRODUCT = "FM-1_920"                # package identity (Desert Island: constant, releases too)
+PRODUCT = "FM-1_9627184"            # package identity (Desert Island: constant, releases too; its own number on The Firmware
+                                    # Hub, not ChoralRoot's FM-1_920 any more: docs/INSTALL-COMPAT.md "Desert Island's identity")
+SMK_ID_SUFFIX = "_920"              # the SMK-37 models keep MODEL_920: the site and SMK installers expect MODEL_9xx
 BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
 BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}       # the FM-1 build gets no new flag (byte-identical)
 BOARD_STEM = {"fm1": UNIT, "smk37": f"{UNIT}-smk37"}        # package name: STEM.fwsc, STEM-X.Y.fwsc
@@ -672,14 +674,14 @@ def main():
         raise SystemExit(f"MODEL={model}: pro, elite or mke, with BOARD=smk37")
     fm1pkg_make.set_board(BOARD)
     if BOARD != "fm1":              # the board's identity, as constant as the FM-1's (SMK-37 Pro_920)
-        PRODUCT = MODELS[model] + PRODUCT[PRODUCT.index("_"):]
+        PRODUCT = MODELS[model] + SMK_ID_SUFFIX
     stem = BOARD_STEM[BOARD]
     if model != "pro":              # another model name: identity, loader, update record, the stub's record (SMK_MODEL)
         BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"']
         stem += "-" + model
         BOARD_LOCK[BOARD] = f"stub_smk37-{model}.lock"
     name = f"{stem}.fwsc"
-    if a.release:                   # the identity stays FM-1_920: only the version string and the names change
+    if a.release:                   # the identity stays FM-1_9627184: only the version string and the names change
         m = re.fullmatch(r"\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.]+)?", a.release)   # the identity never encodes it
         if BOARD != "fm1":          # (an SMK test build: X.Y-suffix-smk37 too, the board in the version)
             m = re.fullmatch(r"\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.]+)*", a.release)

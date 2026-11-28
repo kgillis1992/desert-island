@@ -250,7 +250,7 @@ jobs:
       - name: Make the site (web/make_site.py)
         run: |
           set -euo pipefail
-          # make_site.py refuses a package without the identity FM-1_9xx or without Felucca's loader, and one
+          # make_site.py refuses a package without the identity FM-1_9xx... or without Felucca's loader, and one
           # whose sha256 is not the one web/releases.json lists; --require-all: every listed version must be in
           # build/packages and VERSION must be the newest listed. It copies build/emu-web/ to emu/
           CR_SMK_PACKAGES_DIR=build/smk-packages python3 tests/releases_test.py

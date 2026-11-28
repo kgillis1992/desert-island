@@ -28,9 +28,9 @@ The build compiles `firmware/src/desert-island.c` (one compilation unit) and mak
 | `stub/stub.bin`, `stub/stub.dis` | the boot stub alone (`firmware/stub`, docs/BOOT-SAFETY.md "As built"); `firmware/stub/stub.lock` pins the one that ships |
 | `desert-island.elf`, `desert-island.dis` | the linked app and its disassembly |
 | `loader/ota.bin` | the update loader (Felucca's) |
-| `desert-island.fwsc` | the installable package (app + loader), identity `FM-1_920` |
+| `desert-island.fwsc` | the installable package (app + loader), identity `FM-1_9627184` |
 
-The package identity `FM-1_920` is what the device reports on the update handshake and what the installers check
+The package identity `FM-1_9627184` is what the device reports on the update handshake and what the installers check
 after an install; it is constant for Desert Island (releases too). After the checks the build prints a size line, e.g.
 
 ```
@@ -104,7 +104,7 @@ apps and `-1core` twins in `build/release-smk37/` with one `SHA256SUMS` ([SMK37.
 `build.sh` sets `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` itself on macOS (macOS drops `DYLD_*` variables
 on the way into `/bin/sh`); calling `python3 tools/build.py` directly needs it exported.
 
-`./build.sh --release 1.0` makes a release build: the identity stays `FM-1_920`, the version string becomes
+`./build.sh --release 1.0` makes a release build: the identity stays `FM-1_9627184`, the version string becomes
 `Desert Island 1.0`; the package is `build/desert-island-1.0.fwsc`, and
 `build/release-1.0/` holds what a release ships: the package, the app
 (`desert-island-1.0-app.bin`), `SHA256SUMS`, `LICENSE`, `LICENSING.md` and
@@ -192,7 +192,7 @@ From the command line (needs `pip3 install python-rtmidi`):
 
 ```
 python3 tools/fm1_install.py build/desert-island.fwsc --backup ~/fm1-backups/   # back up first, then install
-python3 tools/fm1_install.py --info          # identity of the connected FM-1 (FM-1_920 after the install)
+python3 tools/fm1_install.py --info          # identity of the connected FM-1 (FM-1_9627184 after the install)
 python3 tools/fm1_install.py --backup FILE   # save what is stored on the FM-1 (a directory: a dated file name)
 python3 tools/fm1_install.py --restore FILE  # write a backup back (Desert Island restarts afterwards)
 python3 tools/fm1_install.py --rescan-midi   # macOS: the FM-1 is on USB but "not found" (its MIDI port offline in
@@ -221,7 +221,7 @@ python3 web/make_site.py build/desert-island.fwsc dev build/site && python3 -m h
 # open http://localhost:8000/ (the landing page) or http://localhost:8000/webapp/installer/ (the installer)
 ```
 
-`make_site.py` reads the identity from the package (`FM-1_9xx`; Desert Island's `FM-1_920`) and refuses a package
+`make_site.py` reads the identity from the package (`FM-1_9xx...`; Desert Island's `FM-1_9627184`) and refuses a package
 without Felucca's own loader. Felucca's released installer (<https://hugelton.github.io/Felucca/webapp/installer/>)
 installs Felucca, not Desert Island.
 

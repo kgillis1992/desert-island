@@ -47,6 +47,7 @@ RELEASES = json.loads((ROOT / "web" / "releases.json").read_text(encoding="utf-8
 PACKAGES = Path(os.environ.get("CR_PACKAGES_DIR") or ROOT / "build" / "scratch" / "packages")
 SCRATCH = ROOT / "build" / "scratch"
 NAME = f"choralroot-{VERSION}.fwsc"
+PRODUCT = "FM-1_9627184"        # Desert Island 1.0-beta1 on: its own identity (tools/build.py PRODUCT)
 failed = 0
 
 
@@ -495,10 +496,10 @@ def main():
     inst = OUT / "webapp" / "installer" / "index.html"
     ih = inst.read_text(encoding="utf-8") if inst.is_file() else ""
     ok(inst.is_file(), "webapp/installer/index.html written")
-    ok("FM-1_920" in ih, "installer: identity FM-1_920")
+    ok(PRODUCT in ih, f"installer: identity {PRODUCT}")
     ok("/*LIB*/" not in ih and "/*META*/" not in ih, "installer: /*LIB*/ and /*META*/ replaced")
     meta = read_meta(ih)
-    ok(meta is not None and meta.get("version") == VERSION and meta.get("product") == "FM-1_920"
+    ok(meta is not None and meta.get("version") == VERSION and meta.get("product") == PRODUCT
        and meta.get("pkg") == f"../../firmware/{NAME}", "installer: META JSON (version, product, pkg)")
 
     fw = OUT / "firmware" / NAME

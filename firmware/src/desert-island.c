@@ -93,7 +93,7 @@
 #if BOARD_SMK37
 #define FELUCCA_ID "SMK-37 Pro_920"   /* package identity (build.py: the .fwsc marker string) */
 #else
-#define FELUCCA_ID "FM-1_920"    /* package identity (build.py: the .fwsc marker string) */
+#define FELUCCA_ID "FM-1_9627184" /* package identity (build.py: the .fwsc marker string) */
 #endif
 #endif
 #ifndef FELUCCA_VERSION

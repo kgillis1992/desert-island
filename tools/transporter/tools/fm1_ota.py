@@ -1,7 +1,7 @@
 """Stand-in for fm-1-research-lab's fm1_ota.require_reviewed: Desert Island's review policy for the Transporter.
 
 Accepts (1) the official V15 (identity FM-1_015, firmware region sha256 as MvaveFM1Unbricker), or
-(2) a Desert Island package (identity FM-1_920 with the Felucca loader marker; its head [0, 0x4000) is compared
+(2) a Desert Island package (identity FM-1_9627184, or FM-1_920 of the older builds, with the Felucca loader marker; its head [0, 0x4000) is compared
 with the V15 package's at $FM1_V15 when set, as a note only: the head is never written). Anything else, a UFW header that fails its CRCs or lacks flash.bin, or a flash.bin that is not 0x93000 bytes
 (a Desert Island one: 0x93000, or 0x9F000 with the resource region, which the Transporter does not write), exits. Reads files only; never writes, never uses the network.
 """
@@ -9,7 +9,7 @@ import hashlib
 import os
 import sys
 
-from _fm1pkg import (CR_IDENTITY, HEAD_END, IMAGE_LEN, LOADER_MARK, RES_LEN, V15_FILE_SHA256, V15_FW_SHA256,
+from _fm1pkg import (CR_IDENTITIES, HEAD_END, IMAGE_LEN, LOADER_MARK, RES_LEN, V15_FILE_SHA256, V15_FW_SHA256,
                      V15_IDENTITY, logical_image, product_of, ufw_flash)
 
 
@@ -31,7 +31,7 @@ def _load(path):
         fl_off, fl_len = ufw_flash(logical)
     except ValueError as e:
         _refuse(path, str(e))
-    if (fl_len != IMAGE_LEN and not (fl_len == RES_LEN and product == CR_IDENTITY)) or fl_off + fl_len > len(logical):
+    if (fl_len != IMAGE_LEN and not (fl_len == RES_LEN and product in CR_IDENTITIES)) or fl_off + fl_len > len(logical):
         _refuse(path, f"flash.bin is {fl_len:#x} bytes at {fl_off:#x}, not {IMAGE_LEN:#x} bytes inside the package")
     if fl_len == RES_LEN:
         print("fm1_ota: note: this package carries the resource region (0x93000..0x9EFFF); the Transporter writes "
@@ -50,8 +50,8 @@ def require_reviewed(path):
         return
     if product == V15_IDENTITY:
         _refuse(path, f"identity {product} but the firmware sha256 {fw_sha[:16]}... is not the official V15's")
-    if product != CR_IDENTITY:
-        _refuse(path, f"identity {product!r} is neither the official V15 nor Desert Island ({CR_IDENTITY})")
+    if product not in CR_IDENTITIES:
+        _refuse(path, f"identity {product!r} is neither the official V15 nor Desert Island ({" or ".join(CR_IDENTITIES)})")
     if LOADER_MARK not in raw:
         _refuse(path, f"identity {product} but no Felucca loader marker {LOADER_MARK.decode()}")
     v15 = os.environ.get("FM1_V15")

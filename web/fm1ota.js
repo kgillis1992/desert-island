@@ -85,7 +85,8 @@ function parseIdentity(pkt) {
 // backup protocol's INFO answers ("FELUCCA v1.0", "MELODEE v0.11.1", "ChoralRoot 0.12"), null when it does not answer.
 // -> { verdict: "allow" | "refuse" | "loader", kind, name }. The 9xx identities are shared by every Felucca-based
 // firmware (FM-1_9XY from the release number: Felucca 0.9-beta FM-1_909, Felucca 1.0 FM-1_910, Sloop 2.0 FM-1_920 =
-// Desert Island's), so they are told apart by the INFO text only.
+// ChoralRoot's and Desert Island's before 1.0-beta1), so they are told apart by the INFO text only. Desert Island
+// 1.0-beta1 on reports FM-1_9627184: any number >= 900 reaches the INFO test (docs/INSTALL-COMPAT.md).
 export const RECOVERY_URL = "https://github.com/Quixotic7/MvaveFM1Unbricker";
 // port: the MIDI port's name, when known. Bubba Machine (github.com/Erbubar23/bubba-machine) answers FM-1_003, as an
 // old official firmware would; its USB product name "FM-1 Bubba Machine" tells it apart. Its updater takes only a

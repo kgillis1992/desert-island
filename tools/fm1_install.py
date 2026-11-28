@@ -326,7 +326,9 @@ def same_keyboard(a, b):
 # which firmware runs: may Desert Island be installed over it? The same table as web/fm1ota.js classifyFirmware
 # (docs/INSTALL-COMPAT.md). identity: the handshake text; info: the backup protocol's INFO version, None when the
 # firmware does not answer. The 9xx identities are shared by every Felucca-based firmware (Felucca 0.9-beta FM-1_909,
-# Felucca 1.0 FM-1_910, Sloop 2.0 FM-1_920 = Desert Island's), so they are told apart by the INFO text only.
+# Felucca 1.0 FM-1_910, Sloop 2.0 FM-1_920 = ChoralRoot's and Desert Island's before 1.0-beta1), so they are told apart by the
+# INFO text only. Desert Island 1.0-beta1 on reports FM-1_9627184 (its own number on The Firmware Hub): any number
+# >= 900 reaches the INFO test, so no rule here names an identity (docs/INSTALL-COMPAT.md "Desert Island's identity").
 RECOVERY_URL = "https://github.com/Quixotic7/MvaveFM1Unbricker"
 REFUSE_REASON = "An install over it has left an FM-1 that no longer starts, and the data it leaves in the flash is not known to be safe for Desert Island."
 

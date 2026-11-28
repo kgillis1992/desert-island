@@ -279,6 +279,16 @@ GUARD_CASES = [
     ("FM-1_900", "FELUCCA SLOOP 2.2", "refuse", "sloop"),        # Sloop's dev build (ui.c FELUCCA_VERSION)
     ("FM-1_922", "FELUCCA 2.2 BETA", "refuse", "felucca-beta"),  # Sloop --release 2.2 (0.9-era build.py)
     ("FM-1_920", "FELUCCA 2.0 BETA", "refuse", "felucca-beta"),  # Sloop 2.0: Desert Island's identity, told apart by INFO
+    # Desert Island 1.0-beta1 has its own identity (tools/build.py PRODUCT); the verdict goes by the INFO text, so a
+    # unit on the new number, a unit on ChoralRoot's FM-1_920 and the older Desert Island builds are all one family
+    ("FM-1_9627184", "Desert Island 1.0-beta1", "allow", "choralroot"),
+    ("FM-1_9627184", "Desert Island 1.0-beta1 1-core", "allow", "choralroot"),
+    ("FM-1_9627184", "Desert Island 1.1", "allow", "choralroot"),
+    ("FM-1_920", "Desert Island 1.0-beta1", "allow", "choralroot"),   # a pre-change 1.0-beta1 build
+    ("FM-1_920", "Desert Island 0.3", "allow", "choralroot"),
+    ("FM-1_9627184", None, "refuse", "unknown"),                 # no INFO answer: not recognised, as FM-1_920 above
+    ("FM-1_9627184", "FELUCCA 2.0 BETA", "refuse", "felucca-beta"),
+    ("ota-FM-1_9627184", None, "loader", "loader"),
     ("FM-1_000", None, "refuse", "sloop"),                      # Sloop's rescue mode
     ("FM-1_900", None, "refuse", "unknown"),                    # a 9xx firmware without the backup protocol
     ("FM-1_920", None, "refuse", "unknown"),
@@ -357,6 +367,39 @@ def guard():
         rc, out, err, dev = over(ident, ver)
         ok(rc == 0 and dev.identity == "FM-1_920" and dev.bad == 0 and (not ver or ver in out),
            f"over {ver or ('RemoteFM1 ' if ident.startswith('FM-1_52') else 'the stock ') + ident}: installed")
+    # Desert Island's own identity (FM-1_9627184): the new package goes over every unit it went over before, and a
+    # unit on the new identity takes the packages the installer allows today (leaving Desert Island keeps working)
+    NEWID = "FM-1_9627184"
+    new_raw = package(NEWID)
+    ok(I.product_of(new_raw) == NEWID and I.product_of(package("FM-1_920")) == "FM-1_920",
+       "the new-identity package's identity is FM-1_9627184 (the FM-1_920 one still FM-1_920)")
+    new_p = pkgfile("cr_guard_newid.fwsc", new_raw)
+    new_image = I.logical_image(new_raw)
+
+    def over_new(pkg, img, after, identity, version, name="FM-1"):
+        side = BackupSide(version, I.FELUCCA_IDS) if version else None
+        dev = FakeFM1(img, identity=identity, name=name, after_write=after, bk=lambda i: side if i == identity else None)
+        return (*cli([pkg, "--yes"], dev), dev)
+
+    for ident, ver, what in (("FM-1_920", "Desert Island 1.0-beta1", "Desert Island 1.0-beta1 on FM-1_920 (the owner's unit)"),
+                             ("FM-1_920", "Desert Island 0.3", "Desert Island 0.x on FM-1_920"),
+                             ("FM-1_920", "ChoralRoot 0.25.1", "ChoralRoot on FM-1_920"),
+                             ("FM-1_920", "ChoralRoot 0.22 1-core", "ChoralRoot 1-core on FM-1_920"),
+                             ("FM-1_015", None, "the stock V15"), (NEWID, "Desert Island 1.0-beta1", "Desert Island on its new identity"),
+                             ("FM-1_910", "FELUCCA v1.0.1", "Felucca 1.0.1")):
+        rc, out, err, dev = over_new(new_p, new_image, NEWID, ident, ver)
+        ok(rc == 0 and dev.upgrades == 2 and dev.identity == NEWID and dev.bad == 0 and f"done: the FM-1 runs {NEWID}" in out,
+           f"new-identity package over {what}: installed with --yes, no --force, the FM-1 runs {NEWID}")
+    for pkg_id, label in (("FM-1_920", "ChoralRoot's FM-1_920 package"), ("FM-1_015", "the stock V15 package")):
+        other = package(pkg_id)
+        rc, out, err, dev = over_new(pkgfile(f"cr_guard_{pkg_id}.fwsc", other), I.logical_image(other), pkg_id, NEWID,
+                                     "Desert Island 1.0-beta1")
+        ok(rc == 0 and dev.upgrades == 2 and dev.identity == pkg_id and dev.bad == 0,
+           f"{label} over a Desert Island unit on {NEWID}: installed with --yes (leaving Desert Island works)")
+    rc, out, err, dev = over_new(p, image, "FM-1_920", NEWID, "Desert Island 1.0-beta1")
+    ok(rc == 0 and dev.identity == "FM-1_920" and dev.bad == 0, "an FM-1_920 Desert Island package over a unit on the new identity: installed")
+    rc, out, err, dev = over_new(new_p, new_image, NEWID, NEWID, None)
+    ok(rc == 8 and dev.upgrades == 0, "a unit on the new identity that does not answer INFO: refused, as FM-1_920 is without INFO")
     names = [I.classify_firmware(i, None)[2] for i in ("FM-1_52000201", "FM-1_52011203", "FM-1_5200")]
     ok(names == ["RemoteFM1 0.2.1", "RemoteFM1 1.12.3", "RemoteFM1 (development build)"],
        f"RemoteFM1's version read from its identity: {names}")

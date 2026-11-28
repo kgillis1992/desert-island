@@ -13,7 +13,7 @@ submitting.
 | --- | --- | --- |
 | 1 | Open source, a licence that allows passing it on, source public, a `LICENSE` in the root | GPL-3.0-only, `LICENSE` is in the root. Done once the repository is public. |
 | 2 | A release on GitHub with the `.fwsc` attached (a 0.x or beta version gets a beta tag) | `release.yml` makes it on the tag `v1.0-beta1`. The release has **two** packages: `desert-island-1.0-beta1.fwsc` and `desert-island-1.0-beta1-1core.fwsc`. The Hub asks which is the firmware when there is more than one: say `desert-island-1.0-beta1.fwsc` (the single-core one is a fallback). |
-| 3 | Its own identity, an `FM-1_` number no other firmware uses (check at <https://thefirmwarehub.com/submit/#check>) | **Open.** Desert Island's identity is `FM-1_920` (`tools/build.py` `PRODUCT`), the same as ChoralRoot's and Sloop 2.0's. The Hub's own list gives ChoralRoot's pattern as `FM-1_\d{3,8}` (any number), so it cannot tell the two apart by identity. Run the check; if it says shared, a changed identity is a firmware change (`PRODUCT` in `tools/build.py`, `FELUCCA_ID` in `firmware/src/desert-island.c`, and the installers' recognition in `web/fm1ota.js` and `tools/fm1_install.py`, which today match on the INFO text, not the number) that this release-prep lane did not make. Decide before tagging: after the tag the number is what installed units report. |
+| 3 | Its own identity, an `FM-1_` number no other firmware uses (check at <https://thefirmwarehub.com/submit/#check>) | **Done: `FM-1_9627184`** (`tools/build.py` `PRODUCT`, `firmware/src/desert-island.c` `FELUCCA_ID`). Checked on 2026-11-28 against the Hub's `catalog.json` (344 firmwares, `updated` 2026-11-28 18:01 UTC) with the same rule as the submit page's check: no firmware's `product` equals it, no catalogue pattern other than the catch-all `FM-1_\d{3,8}` matches it (the Hub lists ChoralRoot's pattern that way), and none of the 6 reserved patterns does. It is 7 digits, which the Hub accepts (3 to 8) and recommends ("long numbers with a part of your own"); it does not begin with `920`, so a future ChoralRoot version number cannot reach it. Re-run the check on the submit page just before submitting: the catalogue changes. Units that run the pre-change 1.0-beta1 or 0.x builds report `FM-1_920`; both installers still install the new package over them, because they recognise Desert Island by its INFO text and not by the number (docs/INSTALL-COMPAT.md "Desert Island's identity"). |
 | 4 | The update loader in the package, so players can leave Desert Island again | In the package (Felucca's loader, `FELUCCA-LOADER-1`). Check it with step 5 below. |
 | 5 | **Tested on a real FM-1**: installed from V15 and from another custom firmware, and another firmware installed from it; an interrupted update resumes; the USB port name is one the Hub knows | **Owner to do** (checklist below). Untested firmwares are not listed. |
 | 6 | An `fmhub.json` in the repository root, on the default branch, with the `verify` code once submitted | Drafted in `docs/hub/fmhub.json`; see "The card" below. |
@@ -92,7 +92,7 @@ writes in the submission what was done:
 - With Desert Island running, install another firmware from the Hub: Desert Island must start that package's update
   loader (otherwise players can only leave with OCT- held at power-on).
 - Unplug during "Writing" once, plug in again and press Install: the update continues.
-- USB: the FM-1 appears as a MIDI device, answers the identity request with `FM-1_920` (or the new number), and its port
+- USB: the FM-1 appears as a MIDI device, answers the identity request with `FM-1_9627184`, and its port
   name is **"Desert Island FM-1"** (`firmware/src/usb.c`, product string): the Hub knows the port name "FM-1" or the
   firmware's own, "tell us", so name it in the submission.
 - Has been tested on an original FM-1 (Puya, 0x856014) only; say so, and that newer units (0xB36014, the logo-front
@@ -105,7 +105,7 @@ writes in the submission what was done:
    the site follows (`pages.yml`).
 2. Check a package: `gh attestation verify desert-island-1.0-beta1.fwsc --repo kgillis1992/desert-island --signer-workflow zvenson/fm1-build/.github/workflows/build.yml`.
 3. Run the player tests above.
-4. Check the identity at <https://thefirmwarehub.com/submit/#check> (requirement 3).
+4. Check the identity `FM-1_9627184` once more at <https://thefirmwarehub.com/submit/#check> (requirement 3: free on 2026-11-28).
 5. Settle the `sounds` line, copy `docs/hub/fmhub.json` to the root as `fmhub.json`, push, and use "Check your file" at
    <https://thefirmwarehub.com/kb/#fmhub> to see exactly what the card will show.
 6. Fill in the form at <https://thefirmwarehub.com/submit/>: the firmware's name (Desert Island), the maker's name (Kyle

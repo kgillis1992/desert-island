@@ -15,7 +15,7 @@ host checks found, and the policy the installers follow (`web/fm1ota.js` `classi
 | Bubba Machine | the MIDI port "FM-1 Bubba Machine" (its handshake: `FM-1_003`); no INFO | **refused**, also with `--force` / the override ("Bubba Machine" below) |
 | Felucca 1.0 or later | `FM-1_9XY`, INFO `FELUCCA v1.0`, `v1.0.1`, `v1.1-rc1` ... | **allowed** |
 | Melodee | `FM-1_9...`, INFO `MELODEE v0.11.1` ... | **allowed** |
-| ChoralRoot, Desert Island | `FM-1_920`, INFO `ChoralRoot 0.12` ... `ChoralRoot 0.41`, `Desert Island 1.0-beta1` | **allowed** |
+| ChoralRoot, Desert Island | `FM-1_920` (ChoralRoot; Desert Island 0.x and the 1.0-beta1 test builds before the change) or `FM-1_9627184` (Desert Island 1.0-beta1 on), INFO `ChoralRoot 0.12` ... `ChoralRoot 0.41`, `Desert Island 1.0-beta1` | **allowed** |
 | RemoteFM1 0.2 and later | `FM-1_52XXYYZZ` (release X.Y.Z, two digits each: 0.2.1 `FM-1_52000201`), dev builds `FM-1_5200`; no INFO | **allowed** (RemoteFM1 below) |
 | Sloop | INFO `FELUCCA SLOOP 2.2` (dev build), `FELUCCA 2.2 BETA` (release build) | **refused** |
 | Sloop's rescue mode | `FM-1_000` | **refused** |
@@ -24,10 +24,31 @@ host checks found, and the policy the installers follow (`web/fm1ota.js` `classi
 | a device in update mode | `ota-FM-1_...` | the install / resume finishes the write |
 
 The 9xx identities cannot tell the firmwares apart: every Felucca-based build derives `FM-1_9XY` from its release
-number (Felucca 0.9-beta `FM-1_909`, Felucca 1.0 `FM-1_910`, Sloop 2.0 `FM-1_920`, which is Desert Island's own), and
+number (Felucca 0.9-beta `FM-1_909`, Felucca 1.0 `FM-1_910`, Sloop 2.0 `FM-1_920`, which was Desert Island's until 1.0-beta1 took its own number, see below), and
 the dev builds are all `FM-1_900`. So after the handshake both installers send the backup protocol's INFO
 (`web/EDITOR_PROTOCOL.md`; read-only) and classify by its text. The stock firmware does not answer INFO, which is
 fine: it is recognised by its `FM-1_0NN` identity.
+
+### Desert Island's identity (1.0-beta1)
+
+Desert Island 1.0-beta1 reports `FM-1_9627184`; ChoralRoot and Desert Island's earlier builds report `FM-1_920`, shared with
+Sloop 2.0. The Firmware Hub wants every firmware to have its own number (docs/HUB-LISTING.md, requirement 3). Neither
+installer needed a rule change, and the stub, the loader and every stored record are untouched, because none of them
+keys on the number:
+
+- the verdict above goes by the handshake's number only for the stock range (`FM-1_001`..`099`), RemoteFM1 and the
+  update-mode prefix `ota-`; for everything from `FM-1_900` up it goes by the INFO text. A number of any length at or
+  above 900 that is not RemoteFM1's (`52` + `00` or six digits) reaches the INFO test, and `Desert Island ...` is allowed.
+- so the new package installs over a unit on `FM-1_920` (Desert Island or ChoralRoot), over the stock V15 and over the
+  other allowed firmwares, and a unit on `FM-1_9627184` installs ChoralRoot's package, the stock V15 and the other
+  allowed firmwares. A unit on the new number that does not answer INFO is refused as unknown, exactly as `FM-1_920`
+  without INFO is. `tests/install_test.py` (the `GUARD_CASES` and the "new-identity package" cases), the same table in
+  `web/test_installer.mjs` and `fm1ota.js`'s `classifyFirmware` pin all of this.
+- the update loader reports `ota-FM-1_900` whatever the package's number, so the resume path is unchanged.
+- the SMK-37 models keep `SMK-37 Pro_920`, `SMK-37 Elite_920` and `MKE-P37_920`: `tools/build.py` used to derive them
+  from `PRODUCT`; it now sets their suffix on its own, because the SMK installers and `web/make_site.py` expect `MODEL_9xx`.
+  The Hub lists the FM-1's number; the SMK-37 packages are not offered there.
+- the Transporter (`tools/transporter`) accepts both `FM-1_9627184` and `FM-1_920` as a Desert Island package.
 
 A refusal says:
 
@@ -268,7 +289,7 @@ at all: no stub runs; go on below.
 
 ## Several FM-1s (the unit ID, 2026-10-14, HISTORY 3y66)
 
-Every FM-1 calls itself the same: the port "Desert Island FM-1", the identity `FM-1_920`, and on a restart into update
+Every FM-1 calls itself the same: the port "Desert Island FM-1", the identity `FM-1_9627184` (older builds: `FM-1_920`), and on a restart into update
 mode "Felucca Update" / `ota-FM-1_900`. With two units on one computer a tool that takes the first port that answers
 can talk to the wrong one, and an install that finds the unit again "by name" after its restarts can follow the other.
 Desert Island therefore gives each unit an ID.

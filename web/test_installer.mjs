@@ -291,7 +291,7 @@ const midiOf = (dev) => ({ requestMIDIAccess: async () => dev.access });
 const image = logicalImage(raw);
 ok(productOf(raw) === META.product, "test package: identity FM-1_920");
 const built920 = join(HERE, "../build/desert-island.fwsc");
-if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product, "build/desert-island.fwsc: identity FM-1_920");
+if (existsSync(built920)) ok(productOf(readFileSync(built920)) === "FM-1_9627184" && productOf(readFileSync(built920)) !== "FM-1_920", "build/desert-island.fwsc: its own identity FM-1_9627184, not FM-1_920");
 
 // no Web MIDI: the top level runs, the texts are applied, the status says why
 {
@@ -497,7 +497,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     ok(bp.$.unit.textContent === bubbaText && bp.$.unit.className === "unit bad" && bd.upgrades === 0,
        'check: "What is on my FM-1?" on Bubba Machine names it and says M-Flasher, writes nothing');
   }
-  for (const [identity, version] of [["FM-1_910", "FELUCCA v1.0.1"], ["FM-1_90111", "MELODEE v0.11.1"], ["FM-1_920", "ChoralRoot 0.12"], ["FM-1_015", null], ["FM-1_003", null]]) {
+  for (const [identity, version] of [["FM-1_910", "FELUCCA v1.0.1"], ["FM-1_90111", "MELODEE v0.11.1"], ["FM-1_920", "ChoralRoot 0.12"], ["FM-1_920", "Desert Island 1.0-beta1"], ["FM-1_9627184", "Desert Island 1.0-beta1"], ["FM-1_015", null], ["FM-1_003", null]]) {
     ({ p, dev } = await over(identity, version, { skip: true }));
     ok(dev.identity === "FM-1_920" && p.$.status.textContent === en.done && p.$["force-box"].hidden !== false,
       `guard: over ${version || "the stock " + identity} -> installed, no override shown`);

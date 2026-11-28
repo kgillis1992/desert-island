@@ -57,7 +57,7 @@ the build, the single-core package's as the standard one's.
 
 No web editor: Felucca's editor protocol is not in Desert Island, so webapp/editor/ is not written (an old one in
 OUT_DIR is left as it is). The package must be one made by tools/fm1pkg_make.py (Felucca's own loader, no
-vendor files). Its identity (FM-1_9xx; Desert Island's is FM-1_920) is read from the package; the device must
+vendor files). Its identity (FM-1_9xx...; Desert Island's is FM-1_9627184) is read from the package; the device must
 report it after the install.
 """
 import argparse
@@ -160,8 +160,8 @@ SMK_LINK = ('<div class="cell cell-wide">\n'
 def check_package(path, raw):
     """the identity of a package the site may publish: FM-1_9xx and Felucca's loader, or the build stops"""
     product = product_of(raw)
-    if not re.fullmatch(r"FM-1_9\d\d", product):
-        raise SystemExit(f"{path}: identity {product!r} is not a Felucca / Desert Island package (FM-1_9xx)")
+    if not re.fullmatch(r"FM-1_9\d{2,7}", product):
+        raise SystemExit(f"{path}: identity {product!r} is not a Felucca / Desert Island package (FM-1_9xx...)")
     if b"FELUCCA-LOADER-1" not in raw:              # Felucca loader marker: never publish a package with vendor files
         raise SystemExit(f"{path}: no Felucca loader in it; the site ships only fm1pkg_make.py packages "
                          "(a package patched from an official one carries vendor files)")

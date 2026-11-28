@@ -29,7 +29,7 @@ Desert Island 1.0-beta1 is a GPL-3.0-only fork of ChoralRoot 0.41 for the M-VAVE
 
 The VA and WHEEL sounds are synthesized in code. See the [licensing record](LICENSING.md) for notices covering legacy source code.
 
-## Ideas and solutions we followed
+## Ideas and solutions I followed
 
 | Project or instrument | Author or maker | Source licence | What Desert Island uses |
 | --- | --- | --- | --- |

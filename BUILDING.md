@@ -360,11 +360,11 @@ the hub lists that release without "Built from source on GitHub", and `gh attest
 
 The Firmware Hub (<https://thefirmwarehub.com/kb/#sign>) shows **Built from source on GitHub** on a firmware's card
 when its package was built and attested by its shared workflow `zvenson/fm1-build/.github/workflows/build.yml` at
-`refs/tags/v1`, from the project's own repository, for a release tag. A package built by our own workflow, or
+`refs/tags/v1`, from the project's own repository, for a release tag. A package built by this repository's own workflow, or
 uploaded or rebuilt by hand afterwards, does not get it. The workflow is one short file with every action pinned
 ([v1](https://github.com/zvenson/fm1-build/blob/v1/.github/workflows/build.yml)): it checks the tag out, sets up
-Python 3.12 with the newest Pillow, fetches JieLi's Linux toolchain from `pkgman.jieliapp.com`, runs our build
-command, attests the files our `packages` glob names (`desert-island-*`), keeps them as the run's artifact `packages`
+Python 3.12 with the newest Pillow, fetches JieLi's Linux toolchain from `pkgman.jieliapp.com`, runs this repository's build
+command, attests the files its `packages` glob names (`desert-island-*`), keeps them as the run's artifact `packages`
 and uploads them to the tag's release with a `SHA256SUMS` of its own. For that run it holds `contents: write` on
 this repository (release.yml's `build` job). A new tag of it (`v2`) means a review and a change of release.yml and
 `FM1_BUILD_V1_SHA`.

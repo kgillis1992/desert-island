@@ -110,7 +110,7 @@
 
 /* Four home knob labels */
 #define CR_TH_KNOB_CHORD_VOL "Chord volume"
-#define CR_TH_KNOB_CHORD_FX  "Chord FX/clean mix"
+#define CR_TH_KNOB_CHORD_FX  "Chord FX mix"
 #define CR_TH_KNOB_LEAD_VOL  "Lead volume"
 #define CR_TH_KNOB_LEAD_FX   "Lead FX mix"
 

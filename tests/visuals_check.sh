@@ -79,7 +79,7 @@ int main(void)
     assert(CR_TH_LIST_DY >= CR_TH_KEY_Y + CR_TH_KEY_H);
     assert(CR_TH_LIST_DY + CR_TH_SLOTS_Y + 11 * CR_TH_SLOT_STEP <= CR_TH_LIST_DY + CR_TH_LIST_H);
     assert(!strcmp(CR_TH_KNOB_CHORD_VOL, "Chord volume"));
-    assert(!strcmp(CR_TH_KNOB_CHORD_FX, "Chord FX/clean mix"));
+    assert(!strcmp(CR_TH_KNOB_CHORD_FX, "Chord FX mix"));
     assert(!strcmp(CR_TH_KNOB_LEAD_VOL, "Lead volume"));
     assert(!strcmp(CR_TH_KNOB_LEAD_FX, "Lead FX mix"));
 

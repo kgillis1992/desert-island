@@ -463,7 +463,7 @@ static void di_parse_layer_sound(const cr_di_screen_t *s, int l, int *fx_out, ch
  * - Right box: x=121, y=163, w=117, h=75 (Lead)
  * Shows each sound's position in the list before its name (e.g. 13/46 Vibe 1)
  * and the layer volume & FX mix with the four home knobs labelled:
- *   Chord volume, Chord FX/clean mix, Lead volume, Lead FX mix.
+ *   Chord volume, Chord FX mix, Lead volume, Lead FX mix.
  */
 static void di_draw_layer_boxes(const cr_di_screen_t *s, int top)
 {
@@ -518,7 +518,7 @@ static void di_draw_layer_boxes(const cr_di_screen_t *s, int top)
         cr_theme_gauge(bx + 30, by + 40, CR_TH_BOX_W - 34, 7, top,
                        ly->mute ? 0 : (int)ly->level, 127, bar_col);
 
-        /* Row 5 (by + 47): FX mix knob label ("Chord FX/clean mix" / "Lead FX mix") */
+        /* Row 5 (by + 47): FX mix knob label ("Chord FX mix" / "Lead FX mix") */
         di_screen_text_bg(bx + 4, by + 48, top, fx_label[l], CR_TH_BOX_W - 8, CR_TH_LABEL, CR_TH_WIN_BG);
 
         /* Row 6 (by + 58): FX mix value + segmented FX gauge */

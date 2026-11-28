@@ -3,10 +3,11 @@
 **A pocket songwriting instrument for the M-VAVE FM-1**
 
 The 11 top-row keys each hold a chord slot, and the lower keys play a lead that follows the current chord.
-Give each part its own sound from 48 choices in ten groups, including sampled Mellotron tapes, and save 11 songs
+Give each part its own sound from 48 choices in ten groups, including sampled Mellotron tapes, tonewheel organs, CZ-style phase-distortion strings and brass, and analog-style pads and leads,
+run them through a chorus, tremolo, delay and reverb chain, latch chords, edit chords on the fly, and save 11 songs
 on the unit in SEQUENCE song mode.
 
-Desert Island 1.0-beta1 is the first public release. It is a beta: it may have bugs, and the maker has so far tested
+Desert Island 1.0-beta1 is the first public release. It is a beta: it may have bugs, and I have so far tested
 it on an original FM-1 only; reports from owners of the newer FM-1s are welcome.
 
 **Built on ChoralRoot by Michael P Jones (Quixotic7)** ([github.com/Quixotic7/ChoralRootFM1](https://github.com/Quixotic7/ChoralRootFM1)):

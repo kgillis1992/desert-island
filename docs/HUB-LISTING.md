@@ -76,12 +76,12 @@ flash (JEDEC ID `0x856014`) using `tools/fm1_install.py`. The unit ID is withhel
 
 ### Hub form text for “How you tested”
 
-> On 2026-11-28 we used tools/fm1_install.py on an original M-VAVE FM-1 with Puya flash (0x856014, unit ID
+> On 2026-11-28 I used tools/fm1_install.py on an original M-VAVE FM-1 with Puya flash (0x856014, unit ID
 > withheld). Desert Island 1.0-beta1 FM-1_967 installed over Desert Island 1.0-beta1 FM-1_920. It reported
 > FM-1_967 and the USB product string “Desert Island FM-1” (macOS may display a cached older port name).
-> We switched to official V15 (SHA-256 db1642b2…edb8a), booted FM-1_015, then reinstalled Desert Island
-> and booted FM-1_967. We switched to ChoralRoot 0.41 from its GitHub release (SHA-256 8da57076…0652)
-> and booted FM-1_920. We stopped the transfer back to Desert Island at 40%. The unit waited as
+> I switched to official V15 (SHA-256 db1642b2…edb8a), booted FM-1_015, then reinstalled Desert Island
+> and booted FM-1_967. I switched to ChoralRoot 0.41 from its GitHub release (SHA-256 8da57076…0652)
+> and booted FM-1_920. I stopped the transfer back to Desert Island at 40%. The unit waited as
 > ota-FM-1_900 with “update not finished”. The retry reported “in update mode: the write will be finished”
 > and the unit booted FM-1_967. A power cut during the write and the newer FM-1 hardware are untested.
 > The firmware package is desert-island-1.0-beta1.fwsc. The separate 1-core package is a hardware fallback.

@@ -12,7 +12,7 @@ loader/ota.bin (update loader), desert-island.fwsc (package, identity FM-1_920).
 version string to "Desert Island X.Y" and writes desert-island-X.Y.fwsc and a folder release-X.Y/ with the package,
 the app (desert-island-X.Y-app.bin), the single-core package and its app (desert-island-X.Y-1core.fwsc,
 desert-island-X.Y-1core-app.bin: CR_SINGLE_CORE=1, docs/DUALCORE.md "Two packages"), SHA256SUMS and the licence files
-(Desert Island is all-synth, its image holds no samples: no sample attribution). CR_SINGLE_CORE=1 without --release: build/desert-island.fwsc is the single-core package.
+(including the tape credits in LICENSING.md). CR_SINGLE_CORE=1 without --release: build/desert-island.fwsc is the single-core package.
 After the checks it prints the section sizes against the XIP slot and the RAM / POOL / NOINIT regions.
 
 BOARD=smk37 (or --board smk37) builds Desert Island for the M-Vave SMK-37: -DBOARD_SMK37=1 for the app, the loader and
@@ -93,17 +93,34 @@ RAM_SWITCHES = ("CR_RAM_FX", "CR_RAM_MASTER", "CR_RAM_CORE", "CR_RAM_CZ", "CR_RA
 RAM_DEFAULT_ON = ("CR_RAM_VA", "CR_RAM_NOTE")
 
 
+DESERT_ISLAND_DEFAULTS = {
+    "FELUCCA_FM6": "0", "FELUCCA_QUAD": "0", "FELUCCA_SAMPLE": "1",
+    "FELUCCA_PROPHET": "0", "FELUCCA_P5_FACTORY": "0", "FELUCCA_GRAIN": "0",
+    "FELUCCA_SLICER": "0", "P5_RAM": "0", "CR_RAM_VA": "0",
+}
+
+
 def configure_profile(enabled=False):
-    """Shared by the shell wrapper and direct Python entry points; default is inert."""
+    """Set profile defaults for the app and generated data."""
     if enabled or os.environ.get("DESERT_ISLAND") == "1":
         os.environ["DESERT_ISLAND"] = "1"
-        # Keep the retained VA engine in flash: RAMTEXT is a fixed 24 KiB region.
-        # Source-level Desert Island omissions use the compile define below;
-        # the source in this lane does not yet implement those guards.
-        for flag, value in {"FELUCCA_PROPHET": "0", "FELUCCA_P5_FACTORY": "0",
-                            "FELUCCA_GRAIN": "0", "FELUCCA_SLICER": "0", "P5_RAM": "0",
-                            "CR_RAM_VA": "0"}.items():
+        for flag, value in DESERT_ISLAND_DEFAULTS.items():
             os.environ.setdefault(flag, value)
+
+
+def host_profile_flags():
+    """Use the device profile in the emulators and native UI harnesses."""
+    configure_profile()
+    if os.environ.get("DESERT_ISLAND") != "1":
+        return "-DCR_DESERT_ISLAND=0"
+    return " ".join(["-DCR_DESERT_ISLAND=1", *(f"-D{k}={os.environ[k]}" for k in DESERT_ISLAND_DEFAULTS)])
+
+
+def generate_samples():
+    if os.environ.get("FELUCCA_SAMPLE") == "1":
+        from gen_samples import main as write_samples
+        GEN.mkdir(parents=True, exist_ok=True)
+        write_samples(GEN / "felucca_samples.h")
 
 
 def ram_on(flag):
@@ -167,8 +184,7 @@ def generate():
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
             [tools / "gen_cz1_factory.py", GEN / "melodee_cz1.h"],   # CZ-1: Casio's 64 tones (Melodee's)
             # PROPHET: Sequential's 200 factory programs (Melodee's; included with FELUCCA_P5_FACTORY)
-            [tools / "gen_prophet_factory.py", GEN / "melodee_prophet_factory.h"],
-            [tools / "gen_samples.py", GEN / "felucca_samples.h"]]
+            [tools / "gen_prophet_factory.py", GEN / "melodee_prophet_factory.h"]]
     procs = [subprocess.Popen([sys.executable, *map(str, c)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True) for c in cmds]
     failed = []
@@ -178,6 +194,7 @@ def generate():
             failed.append(c[0].name)
     if failed:
         raise SystemExit(f"build: {', '.join(failed)} failed")
+    generate_samples()
 
 
 # ---- update loader
@@ -311,12 +328,10 @@ def build_app(stub, single=False):
         flags.append("-DCR_DESERT_ISLAND=1")
     if single:                      # the single-core package (docs/DUALCORE.md "Two packages"): core 1 never started,
         flags.append("-DCR_SINGLE_CORE=1")  # the version string "Desert Island X.Y 1-core" (firmware/src/cr_ui.h)
-    # (Felucca's sequencer and the retired engines' switches, FELUCCA_SEQ, _SLICE, _FM4, _SAMPLE, _DRUM, _ANALOG,
-    # _PHASE .. _PHYS, and FELUCCA_ICONS left with their sources in 3y232: core.h keeps them 0; the VA, CZ-1 and
-    # FM TONE are in every build)
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_KEYCAPS", "FELUCCA_SLICER", "FELUCCA_GRAIN",
-                 "FELUCCA_PROPHET", "FELUCCA_P5_FACTORY", "FELUCCA_DATA_UNTAGGED_OK",
+                 "FELUCCA_PROPHET", "FELUCCA_P5_FACTORY", "FELUCCA_FM6", "FELUCCA_QUAD", "FELUCCA_SAMPLE",
+                 "FELUCCA_DATA_UNTAGGED_OK",
                  "CR_BLE",          # CR_BLE=0: the FM-1 without Bluetooth (cr_ble.h; the radio-off comparison, 3y236)
                  "FM1_POWER_STOCK_LEVELS",    # 1: a radio boot's supplies at stock's VDC14 7 / SYSVDD 15 (3y240)
                  "BLE_DIAG"):       # 1: the BLE driver's counters in 81 BLE (cr_ble.h, 3y241; a debug build)
@@ -665,7 +680,7 @@ def main():
             (OUT / name1).write_bytes(pkg)
             print(f"package  {OUT / name1}  {len(pkg)} B, identity {PRODUCT} (single core)")
     (OUT / name).write_bytes(pkg)
-    (OUT / "ATTRIBUTION.txt").unlink(missing_ok=True)  # (the SAMPLE sets' credit: no build has samples since 3y232)
+    (OUT / "ATTRIBUTION.txt").unlink(missing_ok=True)  # tape credits are in LICENSING.md
     print(f"app      {OUT / f'{UNIT}.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
     print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}" + (" (single core)" if single_env and not a.release else "") +

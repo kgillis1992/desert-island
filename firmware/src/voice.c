@@ -635,7 +635,7 @@ CR_HOT_NOTE static void glide_set(track_t *t, voice_t *v, int glide)
     v->gstep = glide_step(t, v);
 }
 
-#if CR_DESERT_ISLAND
+#if CR_DESERT_ISLAND && FELUCCA_FM6
 /* RAM-local copies of fm6_core.c's envelope setup and its tiny helpers. Force
  * the entire chain inline into voice_start; keep the shared flash routines and
  * their callers in place. The arithmetic is identical to the originals. */
@@ -715,7 +715,7 @@ CR_HOT_NOTE static void voice_start(track_t *t, voice_t *v, uint32_t note, uint3
         v->env_out = 0;
     }                                                   /* sounding: the attack starts from the current level */
     e->note_on(t, v);
-#if CR_DESERT_ISLAND
+#if CR_DESERT_ISLAND && FELUCCA_FM6
     if (t->engine == ENGI_FM6 && t->p[P_ATK] > 0)
         di_fm6_attack(t, v);
 #endif

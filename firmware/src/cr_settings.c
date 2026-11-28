@@ -745,12 +745,12 @@ static void cr_settings_boot(void)                 /* persist_boot (flash_ok kno
  * in 0.13's display order, so a 0.13 record means what it meant whatever the order shown today; ANALOG's slot 0 is FM
  * TONE's since version 7 (ANALOG retired, FELUCCA_ANALOG 0). PHASE's, LOFI's, VOICE's, TRIO's, PHYS's and NOISE's slots (3, 5, 6, 7,
  * 9, 10) are reserved since 0.18 (the engines retired: no rank asks for them, the record keeps their bytes). -1: an engine
- * with no slot (none on Desert Island) */
-#if FELUCCA_ANALOG || !FELUCCA_VA || !FELUCCA_CZ || !FELUCCA_QUAD
-#error "cr_settings.c: the record's engine slots are Desert Island's (FELUCCA_ANALOG 0, FELUCCA_VA / CZ / QUAD 1)"
+ * with no slot (including SAMPLE) */
+#if FELUCCA_ANALOG || !FELUCCA_VA || !FELUCCA_CZ
+#error "cr_settings.c: the record's engine slots are Desert Island's (FELUCCA_ANALOG 0, FELUCCA_VA / CZ 1)"
 #endif
 typedef char crs_neng_ok[CRS_NENG >= NENG_SHOWN && CRS_ENG_QUAD == ENGI_QUAD ? 1 : -1];   /* (a slot per engine shown) */
-static const uint8_t CRS_SLOT_ENG[CRS_NENG] = {ENGI_QUAD, ENGI_FM6, ENGI_VA, 2, ENGI_CZ, 3, 5, 6, 7, ENGI_PHYS, 11};
+static const uint8_t CRS_SLOT_ENG[CRS_NENG] = {ENGI_QUAD, ENGI_FM6, ENGI_VA, 2, ENGI_CZ, 3, 5, 6, ENGI_WHEEL, ENGI_PHYS, 11};
 static int32_t crs_slot(uint32_t r)
 {
     uint32_t e = eng_vis(r), k;
@@ -760,15 +760,31 @@ static int32_t crs_slot(uint32_t r)
     return -1;
 }
 
-/* a stored sound (engine << 8 | pool position) into the part, if it is one of a pool today; 1 loaded */
+/* A stored engine and pool position into the part. On Desert Island a deleted sound loads Organ 1. */
 static int crs_sound(uint32_t part, uint16_t v)
 {
     uint32_t e = v >> 8, pos = v & 0xFFu;
-    if (v == CRS_SOUND_DEFAULT || !cu_engine_melodic(e) || pos >= pool_count(e))
+    if (v == CRS_SOUND_DEFAULT)
+        return 0;
+#if CR_DESERT_ISLAND
+    /* Resolve the old pool position before loading any patch data. */
+    if (cu_engine_melodic(e) && pos < pool_count(e)) {
+        pool_ent_t entry = pool_entry(e, pos);
+        if ((entry.kind == PK_FACTORY && cr_di_sound_find_factory(e, entry.fk) < cr_di_sound_total()) ||
+            (entry.kind == PK_USER && eng_ok(upn[entry.slot].engine))) {
+            cu_pool_load(part, e, pos);
+            return 1;
+        }
+    }
+    cr_di_sound_select(part, 0);
+    return 1;
+#else
+    if (!cu_engine_melodic(e) || pos >= pool_count(e))
         return 0;
     if (e != trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req || pos != cu_part_pos(part))
         cu_pool_load(part, e, pos);
     return 1;
+#endif
 }
 
 /* the UI's mirror -> the record (with the engine's fields read under the IRQ lock) */
@@ -932,8 +948,7 @@ static int css_trim_row(unsigned e, unsigned fk)   /* cr_bank.c's table, for cr_
 {
     return e < NENGINES && fk < ENGINES[e]->npresets ? cb_trim(e, fk) : 0;
 }
-/* .. and back (cu_pick_end's restore; the trim: the table's, cr_settings.h); 0: not this firmware's (another parameter count, an engine gone or without
- * this blob, a pool entry that cannot be): the part keeps the sound the block's chord_sound / bass_sound loaded */
+/* Restore a complete part snapshot. A zero result leaves recovery to css_apply. */
 static int css_part_put(uint32_t part, const css_part_t *r)
 {
     track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
@@ -971,6 +986,10 @@ static int css_part_put(uint32_t part, const css_part_t *r)
             }
         }
     }
+#endif
+#if CR_DESERT_ISLAND
+    if (r_kind != PK_USER && cr_di_sound_find_factory(e, r_preset) == cr_di_sound_total())
+        return 0;
 #endif
     d = ENGINES[e]->deep;
     if (r->nblob != (d && d->pages && d->npages && d->get && d->set && d->blob_get && d->blob_set &&
@@ -1098,6 +1117,13 @@ static void css_apply(const cr_session_t *x)
     int v;
     got[0] = (uint32_t)css_part_put(0, &x->part[0]);
     got[1] = (uint32_t)css_part_put(1, &x->part[1]);
+#if CR_DESERT_ISLAND
+    /* Sessions and songs share the part loader. Only absent session parts
+     * inherit the sounds already loaded from settings. */
+    for (i = 0; i < 2u; i++)
+        if (x->part[i].valid && !got[i])
+            cr_di_sound_select(i, 0);
+#endif
     for (i = 0; i < NELEM(CSS_FXG); i++)             /* (a tag not stored, a value out of range: the default stays; a
                                                     * 0.17 / early 0.18 record's retired tags are not read) */
         if (cr_session_fx_get(x, CSS_FXG[i].tag, &v) && css_fxg_ok(i, v))
@@ -1641,8 +1667,13 @@ static void crs_reinit(void)
     cs.fx_page = CU_FXPG_SENDS;                    /* (the FX layer's first page: cr_ui_init's) */
     trk[CR_PART_CHORD].p[P_LEVEL] = (int16_t)(TP[P_LEVEL].def - 12);   /* (cr_ui_init's) */
     trk[CR_PART_BASS].p[P_LEVEL] = (int16_t)(TP[P_LEVEL].def - 12);
-    cu_pool_load(0, ENGI_FM6, cu_pool_find(ENGI_FM6, "TINE EP"));
+#if CR_DESERT_ISLAND
+    cr_di_sound_select(0, 0);
+    cr_di_sound_select(1, 0);
+#else
+    cu_pool_load(0, ENG_DEFAULT, cu_pool_find(ENG_DEFAULT, "TINE EP"));
     cu_pool_load(1, ENGI_VA, cu_pool_find(ENGI_VA, "DEEP SUB"));
+#endif
     cs.bass_sound = 0;                             /* ALGORITHM at OFF: the bass off */
     cs.bass_on = 0;
     cs.loop_rate = CRL_RATE_1;                     /* the loop's Rate: x1 */

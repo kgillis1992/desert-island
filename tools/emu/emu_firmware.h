@@ -164,7 +164,9 @@ static void emu_core0_us(uint32_t *avg, uint32_t *mx)
 }
 #include "../../firmware/src/cr_ui.c"
 #include "../../firmware/src/cr_settings.c"           /* the settings record (after cr_ui.c and storage.c) */
+#if FELUCCA_FM6
 #include "../../firmware/src/fm6_store.c"             /* FM6: DX7 SysEx (Melodee's; after cr_ui.c: the editor's part) */
+#endif
 #include "../../firmware/src/cz_store.c"              /* CZ-1: Casio tone SysEx (Melodee's; after cr_ui.c) */
 /* the update gesture's leaving (cr_backup.c cr_update_poll): the emulator says what the unit would do and ends.
  * EMU_STUB=N: a boot stub of version N ran before this boot (the unit: 3; unset: none, as a firmware started by

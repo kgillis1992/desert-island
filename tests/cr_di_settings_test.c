@@ -14,7 +14,9 @@ int main(void)
     return 0;
 }
 #else
+#ifndef CR_DESERT_ISLAND
 #define CR_DESERT_ISLAND 1
+#endif
 #include <os/lock.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -47,8 +49,6 @@ static unsigned t_uboot_went;
 #define CRB_UPDATE_SCREEN(t) (t_upd_screen = (t))
 #define CRB_UBOOT_GO() (t_uboot_went++)
 #include "../tools/emu/emu_firmware.h"
-/* 0.22: the patches live in the sound pool (upool.c); the stores' readers of before, as the checks below use them */
-#include "cr_pool_shim.h"
 #include "../firmware/stub/stub_core.h"            /* the request words the stub knows */
 
 static int fails, checks;
@@ -229,16 +229,6 @@ static uint32_t make_loop(uint32_t k, uint32_t nev)   /* slot k: nev events; -> 
     n = cr_loop_pack(&d, cu_loop_buf, sizeof cu_loop_buf);
     crl_fl_save(k, cu_loop_buf, n);
     return n;
-}
-
-/* a version-3 FM TONE blob (the init patch in version 3's units) in a QUAD_BLOB buffer, zeros after its 80 bytes */
-static void qb_v3(uint8_t *b)
-{
-    uint32_t i;
-    memset(b, 0, QUAD_BLOB);
-    b[0] = QUAD_MAGIC, b[1] = 3;
-    for (i = 0; i < QP_NP5; i++)
-        b[2 + i] = (uint8_t)(quad_range_v3(i).def - quad_range_v3(i).min);
 }
 
 /* a pool bank as the device manager sends one (ids 50..62: SP_PER slots of SP_SLOT bytes): slot j = a record of engine
@@ -461,6 +451,46 @@ int main(void)
         }
         memcpy(emu_flash+base,after,8192); power_on(); cr_di_settings_load(&t); same(&s,&t);
     }
+#if !FELUCCA_FM6 && !FELUCCA_QUAD
+    /* Exercise the actual wire restore and the boot loader's stored
+     * engine/pool references, including an omitted VA factory sound. */
+    old = backup;
+    old.cr.chord_sound = (ENGI_FM6 << 8) | 1;
+    old.cr.bass_sound = (ENGI_QUAD << 8) | 1;
+    cr_settings_seal(&old.cr);
+    assert(t_put(1, (uint8_t *)&old, sizeof old) == 0);
+    power_on(); cr_ui_init();
+    for (i = 0; i < 2; i++) {
+        assert(trk[i].eng_req == ENGI_VA && trk[i].preset == 15);
+        assert(!strcmp(psnd[i].name, "Organ 1"));
+    }
+    cr_di_sound_select(0, 1);
+    assert(crs_sound(0, (ENGI_VA << 8) | pool_pos_factory(ENGI_VA, 4)));
+    assert(trk[0].eng_req == ENGI_VA && trk[0].preset == 15);
+    assert(!strcmp(psnd[0].name, "Organ 1"));
+
+    /* A pool object may contain retired engines and their opaque blobs.
+     * Preserve the QUAD v3 record byte for byte, and fall back when selected. */
+    {
+        uint8_t bank[SP_PER * SP_SLOT] = {0};
+        uint8_t legacy_quad[QUAD_BLOB_V3] = {0x51, 3};
+        uint8_t slot[SP_SLOT];
+        t_rec(bank, 0, ENGI_QUAD, "Old QUAD", 1);
+        t_patch(bank, 0, ENGI_QUAD, legacy_quad, sizeof legacy_quad);
+        t_rec(bank, 1, ENGI_FM6, "Old FM6", 1);
+        t_rec(bank, 2, ENGI_PROPHET, "Old P5", 1);
+        assert(t_put(CRB_POOL, bank, sizeof bank) == 0);
+        assert(sp_read(0, 0, slot, sizeof slot) == 0 && !memcmp(slot, bank, sizeof slot));
+        assert(up_used(0) && up_used(1) && up_used(2));
+        for (i = 0; i < 3; i++) {
+            cr_di_sound_select(0, 1);
+            cu_pool_load(0, ENGI_VA, pool_pos_slot(ENGI_VA, i));
+            assert(trk[0].preset == 15 && !strcmp(psnd[0].name, "Organ 1"));
+        }
+        const uint8_t fm6[] = {0, ENGI_FM6, 1}, quad[] = {1, ENGI_QUAD, 1};
+        assert(crb_select(fm6, sizeof fm6) == 1 && crb_select(quad, sizeof quad) == 1);
+    }
+#endif
     puts("Desert Island settings: defaults, clamps, journal cuts and backup passed"); return 0;
 }
 #endif

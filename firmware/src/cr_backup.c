@@ -29,7 +29,7 @@
  *   favourites (cr_favs.c, 0.22: the marks on sounds; an older firmware has no id 23: it does not list it and answers a
  *   PUT begin of it rc 1, which the clients report as skipped), 40..49 loop slots 1..10 (cr_ui.c's flash records,
  *   docs/LOOPER.md), 50..62 the sound pool's banks (below). 0.21's sound objects 6, 7, 9..13 and 22 are refused (below).
- *   No sample objects: Desert Island has no SAMPLE engine; Felucca's 32..34 and SMP_BEGIN .. SMP_ERASE (11..14) are not
+ *   Factory tapes are compiled into the image; Felucca's 32..34 and SMP_BEGIN .. SMP_ERASE (11..14) are not
  *   answered, so the installer page reports a Felucca archive's samples (and a ChoralRoot 0.1 archive's 32 / 33)
  *   skipped.
  *
@@ -47,7 +47,7 @@
  * session state below). Device unit (desert-island.c) and the emulator / host test (tools/emu/emu_firmware.h,
  * tests/cr_backup_test.c): CRB_SEND / CRB_REBOOT are the transport hooks; the device's ed_service (main.c) is here. */
 #if FELUCCA_FLASH
-#if !FELUCCA_VA || !FELUCCA_CZ || !FELUCCA_QUAD || !UP_POOL || !CR_HAVE_SETTINGS
+#if !FELUCCA_VA || !FELUCCA_CZ || !UP_POOL || !CR_HAVE_SETTINGS
 #error "cr_backup.c: Desert Island's objects (the sound pool, the CZ-1 banks, the settings record) are the backup"
 #endif
 #define CRB_HDR0 0x7Du

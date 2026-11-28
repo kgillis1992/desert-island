@@ -9,7 +9,7 @@
  *   the main loop: ui_input -> cr_ui_input (the first call: cr_ui_init, the engine's power-on), ui_leds ->
  *     cr_ui_frame, ui_draw -> cr_ui_draw (the update gesture's countdown, OCT- + OCT+ + HOME held, is a big message
  *     of cr_backup.c cr_update_poll)
- *   persist_boot: the flash part (the user sample sets with FELUCCA_SAMPLE only), the user sounds and the settings
+ *   persist_boot: the user sounds and the settings
  *     record; settings_save / settings_poll: cr_settings.c; panel_setup: main.c's own (cr_panel_setup); ed_service:
  *     cr_backup.c's (backup and restore over SysEx: Felucca's protocol, a subset; editor.c is dropped) */
 
@@ -33,7 +33,7 @@ static void set_engine_of(track_t *t, uint32_t ei)
 {
     const engine_t *e = ENGINES[ei % NENGINES];
     uint32_t i;
-    t->eng_req = (uint8_t)(eng_ok(ei % NENGINES) ? ei % NENGINES : ENGI_FM6);
+    t->eng_req = (uint8_t)(eng_ok(ei % NENGINES) ? ei % NENGINES : ENG_DEFAULT);
     for (i = 0; i < 8u; i++)
         t->p[P_E0 + i] = e->edit[i].def;
 }

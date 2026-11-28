@@ -367,7 +367,7 @@ static int32_t kn_snap(const param_desc_t *d, int32_t v0, int32_t s)
     return kn_snap_rng(v0, s, d->min, d->max, g, a);
 }
 
-/* KNOB detents -> the new value (Felucca's ranges; an F_ENUM skips its aliases: params.c enum_step): a named choice
+/* KNOB detents -> the new value (Felucca's ranges): a named choice
  * one item a detent, a value at the knob's speed (kn_lin), snap (OPT held): kn_snap */
 static int32_t cp_dstep(const param_desc_t *d, int32_t v0, int32_t s, uint32_t snap)
 {
@@ -390,10 +390,7 @@ static int32_t cp_dstep(const param_desc_t *d, int32_t v0, int32_t s, uint32_t s
                 ;
         return v;
     }
-    v = clamp(v0 + s, d->min, d->max);
-    if (d->fmt == F_ENUM && v != v0)
-        v = enum_step(d, v0, v);
-    return v;
+    return clamp(v0 + s, d->min, d->max);
 }
 static int32_t cp_step(const track_t *t, uint32_t id, int32_t s, uint32_t snap)
 {

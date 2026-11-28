@@ -11,163 +11,21 @@ static inline int32_t pd_cos(uint32_t ph16) { return -sine_i(((ph16 & 0xFFFFu) <
 #if FELUCCA_FM6
 #include "eng_fm6.c"            /* FM6: 6-operator FM rendered as Dexed renders it (fm6_core.c; Melodee's, Kerem Kilic) */
 #else
-/* Cut-measurement compatibility only: the legacy bank/backup code still needs
- * DX7 byte formats. No oscillator, voice renderer, factory patches or FM6 core.
- * Keep the saved engine number reserved. */
-#define ENGI_FM6 12u
+/* The DX7 bank and older backups use this format even without FM6 synthesis. */
+#include "fm6_format.h"
 #define FM6_NFAC 24u
-#define FM6_BANK_N 32u
-#define FM6_PACKED 128u
-enum {
-    FP_R1 = 0, FP_L1 = 4, FP_BP = 8, FP_LD, FP_RD, FP_LC, FP_RC, FP_RS, FP_AMS, FP_KVS, FP_OL, FP_MODE, FP_FC, FP_FF,
-    FP_DET, FP_OP = 21,
-    FP_PR1 = 126, FP_PL1 = 130, FP_ALG = 134, FP_FB, FP_OKS, FP_LFS, FP_LFD, FP_LPMD, FP_LAMD, FP_LKS, FP_LFW,
-    FP_LPMS, FP_TRNSP, FP_NAME, FP_SIZE = 155
-};
-
-/* Legacy bank header fields and the CC5 compatibility stub. */
-enum { FN_PBUP, FN_PBDN, FN_PBSTEP, FN_PMODE, FN_PTIME, FN_GLISS, FN_MWR, FN_MWA, FN_FCR, FN_FCA, FN_BCR, FN_BCA,
-       FN_ATR, FN_ATA, FN_VNORM, FN_ENGINE, FM6_NFN };
-enum { FM6_MODERN, FM6_MARK1, FM6_OPL };
-static const uint8_t FM6_FNMAX[FM6_NFN] = {12, 12, 12, 1, 127, 1, 99, 7, 99, 7, 99, 7, 99, 7, 1, 2};
-static const uint8_t FM6_FNDEF[FM6_NFN] = {3, 3, 0, 0, 0, 0, 99, 1, 0, 0, 0, 0, 0, 0, 0, FM6_MARK1};   /* Dexed's */
-
-static uint32_t fm6_max(uint32_t i)
-{
-    static const uint8_t OPMAX[21] = {99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 3, 3, 7, 3, 7, 99, 1, 31, 99, 14};
-    static const uint8_t VMAX[19] = {99, 99, 99, 99, 99, 99, 99, 99, 31, 7, 1, 99, 99, 99, 99, 1, 5, 7, 48};
-    if (i < 126u)
-        return OPMAX[i % 21u];
-    if (i < FP_NAME)
-        return VMAX[i - 126u];
-    return 126u;
-}
-
-/* every value inside its range (a name byte outside 32..126 becomes a space) */
-static void fm6_sanitize(uint8_t *v)
-{
-    uint32_t i;
-    for (i = 0; i < FP_SIZE; i++) {
-        if (i >= FP_NAME)
-            v[i] = v[i] < 32u || v[i] > 126u ? ' ' : v[i];
-        else if (v[i] > fm6_max(i))
-            v[i] = (uint8_t)fm6_max(i);
-    }
-    v[FP_SIZE] = 0;
-}
-
-/* 128-byte packed record (VMEM, the 32-voice bank's) -> 155-byte voice; bits a record does not use are ignored */
-static void fm6_unpack(const uint8_t *b, uint8_t *v)
-{
-    uint32_t k, i;
-    for (k = 0; k < 6u; k++) {
-        const uint8_t *o = b + k * 17u;
-        uint8_t *d = v + k * FP_OP;
-        for (i = 0; i < 11u; i++)
-            d[i] = o[i] & 0x7Fu;
-        d[FP_LC] = o[11] & 3u;
-        d[FP_RC] = (o[11] >> 2) & 3u;
-        d[FP_RS] = o[12] & 7u;
-        d[FP_DET] = (o[12] >> 3) & 15u;
-        d[FP_AMS] = o[13] & 3u;
-        d[FP_KVS] = (o[13] >> 2) & 7u;
-        d[FP_OL] = o[14] & 0x7Fu;
-        d[FP_MODE] = o[15] & 1u;
-        d[FP_FC] = (o[15] >> 1) & 31u;
-        d[FP_FF] = o[16] & 0x7Fu;
-    }
-    for (i = 0; i < 9u; i++)
-        v[FP_PR1 + i] = b[102 + i] & 0x7Fu;              /* pitch EG, algorithm */
-    v[FP_ALG] &= 31u;
-    v[FP_FB] = b[111] & 7u;
-    v[FP_OKS] = (b[111] >> 3) & 1u;
-    for (i = 0; i < 4u; i++)
-        v[FP_LFS + i] = b[112 + i] & 0x7Fu;
-    v[FP_LKS] = b[116] & 1u;
-    v[FP_LFW] = (b[116] >> 1) & 7u;
-    v[FP_LPMS] = (b[116] >> 4) & 7u;
-    v[FP_TRNSP] = b[117] & 0x7Fu;
-    for (i = 0; i < 10u; i++)
-        v[FP_NAME + i] = b[118 + i] & 0x7Fu;
-    fm6_sanitize(v);
-}
-
-/* 155-byte voice -> 128-byte packed record (7-bit bytes: it travels in SysEx as it is) */
-static void fm6_pack(const uint8_t *v, uint8_t *b)
-{
-    uint32_t k, i;
-    for (k = 0; k < 6u; k++) {
-        const uint8_t *o = v + k * FP_OP;
-        uint8_t *d = b + k * 17u;
-        for (i = 0; i < 11u; i++)
-            d[i] = o[i] & 0x7Fu;
-        d[11] = (uint8_t)((o[FP_LC] & 3u) | (o[FP_RC] & 3u) << 2);
-        d[12] = (uint8_t)((o[FP_RS] & 7u) | (o[FP_DET] & 15u) << 3);
-        d[13] = (uint8_t)((o[FP_AMS] & 3u) | (o[FP_KVS] & 7u) << 2);
-        d[14] = o[FP_OL] & 0x7Fu;
-        d[15] = (uint8_t)((o[FP_MODE] & 1u) | (o[FP_FC] & 31u) << 1);
-        d[16] = o[FP_FF] & 0x7Fu;
-    }
-    for (i = 0; i < 9u; i++)
-        b[102 + i] = v[FP_PR1 + i] & 0x7Fu;
-    b[110] &= 31u;
-    b[111] = (uint8_t)((v[FP_FB] & 7u) | (v[FP_OKS] & 1u) << 3);
-    for (i = 0; i < 4u; i++)
-        b[112 + i] = v[FP_LFS + i] & 0x7Fu;
-    b[116] = (uint8_t)((v[FP_LKS] & 1u) | (v[FP_LFW] & 7u) << 1 | (v[FP_LPMS] & 7u) << 4);
-    b[117] = v[FP_TRNSP] & 0x7Fu;
-    for (i = 0; i < 10u; i++)
-        b[118 + i] = v[FP_NAME + i] & 0x7Fu;
-}
-
-/* eight 7-bit bytes <-> seven: the eighth rides in the top bits of the other seven */
-static void fm6_pack7(uint8_t *d, const uint8_t *s, uint32_t n)
-{
-    uint32_t i, j;
-    for (i = 0; i < n; i += 8u, d += 7, s += 8)
-        for (j = 0; j < 7u; j++)
-            d[j] = (uint8_t)((s[j] & 0x7Fu) | ((s[7] >> j) & 1u) << 7);
-}
-
-static void fm6_unpack7(uint8_t *d, const uint8_t *s, uint32_t n)
-{
-    uint32_t i, j;
-    for (i = 0; i < n; i += 8u, d += 8, s += 7) {
-        d[7] = 0;
-        for (j = 0; j < 7u; j++) {
-            d[j] = s[j] & 0x7Fu;
-            d[7] |= (uint8_t)((s[j] >> 7) << j);
-        }
-    }
-}
-
 static uint8_t fm6_rx[4104u] __attribute__((section(".pool")));
-static uint8_t fm6_slot[NTRK], fm6_lgen[NTRK], fm6_patch[NTRK][FP_SIZE + 1u];
-static struct { uint8_t p[FP_SIZE + 1u]; } fm6_eff[NTRK];
+static uint8_t fm6_slot[NTRK];
 static uint8_t fm6_user_pending;
 static int (*fm6_store_read)(uint32_t, uint8_t *);
 static int (*fm6_bank_read)(uint32_t, uint8_t *);
 static uint32_t fm6_bank_gen;
-/* Type-only stand-ins for voice.c's unreachable FM6 attack helper. */
-typedef struct { int32_t level, target, inc, hold; uint8_t ix, rising; } fm6_eg_t;
-typedef struct { fm6_eg_t eg[6]; int32_t ol[6], rs[6]; } fm6_voice_t;
-typedef struct { struct { uint8_t trn; } pt; } fm6_part_t;
-#define FM6P(t) ((fm6_part_t *)0)
-#define FM6_LG_N 6u
-static const uint8_t FM6_LEVELLUT[20] = {0};
-static const int32_t FM6_STATICS[77] = {0};
-static const uint8_t *fm6_ed(const track_t *t) { (void)t; return 0; }
-static fm6_voice_t *fm6_state(const track_t *t, const voice_t *v) { (void)t; (void)v; return 0; }
 static void fm6_fn_set(uint32_t tr, uint32_t k, int32_t v) { (void)tr; (void)k; (void)v; }
 static void fm6_poll(void) { }
 static void fm6_service(void) { }
 static void fm6_sx_byte(uint8_t b) { (void)b; }
 static void fm6_track_loaded(const track_t *ct); /* after the surviving engines below */
 static void fm6_init(void);                     /* retains CZ-1's initialization */
-#endif
-#if !FELUCCA_QUAD
-static uint8_t quad_user_pending;
-static int (*quad_store_read)(uint32_t, uint8_t *);
 #endif
 #if FELUCCA_CZ
 #if !FELUCCA_VA
@@ -236,7 +94,7 @@ static void eng_state_clear(uint32_t part)
         memset(&eng_state[part], 0, sizeof eng_state[part]);
 }
 
-/* a retired engine's slot (ANALOG, DIGITAL, SAMPLE, DRUM, and since 0.18 PHASE, LOFI, VOICE, TRIO, NOISE, PHYS: their
+/* a retired engine's slot (ANALOG, DIGITAL, DRUM, and since 0.18 PHASE, LOFI, VOICE, TRIO, NOISE, PHYS: their
  * sources left the tree in 3y232, DIGITAL's converter to FM6 with them; GRAIN's with FELUCCA_GRAIN 0): no DSP, no
  * presets, silent, never offered
  * (eng_ok: PRESETS, the EDIT layer, the pickers skip it); its number stays reserved (the stores hold numbers) */
@@ -258,10 +116,9 @@ static const engine_t ENG_GONE = {
     .render = eng_gone_render,
     .knob = {P_E4, P_E5, P_E6, P_REL},
 };
-/* what the kept files read of SAMPLE: params.c enum_orig's alias table (no set: never an alias) */
-#define SMP_NSETS 0
-static const char *const SMP_ALL_NAMES[1] = {"-"};
-static const uint8_t SMP_SET_ORIG[1] = {0};
+#if FELUCCA_SAMPLE
+#include "eng_sample.c"
+#endif
 /* what the kept files call of DRUM: voice.c (a part on engine 10 shares a lane's voice; never one here), upreset.c
  * (a DRUM part's grid into a user slot; never one here) */
 #define ENG_DRUM ENG_GONE
@@ -284,7 +141,6 @@ static uint32_t step_accents(const step_t *s) { (void)s; return 0; }
 static void fm6_track_loaded(const track_t *ct)
 {
     track_t *t = (track_t *)ct;
-    if (t->eng_req == ENGI_FM6) t->eng_req = ENGI_VA;
 #if FELUCCA_VA
     va_track_loaded(t);
 #endif
@@ -322,7 +178,11 @@ static const engine_t *const ENGINES[NENGINES] = {
                                   * sound since 3y232, cr_ui.c cu_load_user; FM6 conversions before) */
     &ENG_GONE,                   /* 2: reserved (PHASE, retired in 0.18) */
     &ENG_GONE,                   /* 3: reserved (LOFI, retired in 0.18) */
-    &ENG_GONE,                   /* 4: reserved (SAMPLE, retired) */
+#if FELUCCA_SAMPLE
+    &ENG_SAMPLE,                 /* 4 (ENGI_SAMPLE) */
+#else
+    &ENG_GONE,                   /* 4: reserved (SAMPLE disabled) */
+#endif
     &ENG_GONE,                   /* 5: reserved (VOICE, retired in 0.18) */
     &ENG_GONE,                   /* 6: reserved (TRIO, retired in 0.18) */
     &ENG_WHEEL,                  /* 7 */
@@ -352,6 +212,8 @@ static const engine_t *const ENGINES[NENGINES] = {
 #endif
 #if FELUCCA_PROPHET
     &ENG_P5_TEST,                /* ENGI_PROPHET (Desert Island: 16) */
+#else
+    &ENG_GONE,                   /* ENGI_PROPHET: reserved */
 #endif
 };
 
@@ -368,6 +230,9 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
 #if FELUCCA_QUAD
     ENGI_QUAD,                   /* FM TONE (code name QUAD; after FM6: the other FM engine) */
 #endif
+#if FELUCCA_SAMPLE
+    ENGI_SAMPLE,
+#endif
 #if FELUCCA_VA
     ENGI_VA,                     /* VA */
 #endif
@@ -377,19 +242,17 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
 #if FELUCCA_PROPHET
     ENGI_PROPHET,                /* PROPHET (after CZ-1, before WHEEL) */
 #endif
-    7,                           /* WHEEL */
+    ENGI_WHEEL,                  /* WHEEL */
 #if FELUCCA_GRAIN
-    8,                           /* GRAIN */
+    ENGI_GRAIN,                  /* GRAIN */
 #endif
 };
 
-/* the engines one can pick (not the retired slots 0..6, 9..11; 8 only with FELUCCA_GRAIN), in ENGINE_ORDER: eng_ok(e), the n-th of them eng_vis(n), e's place among them eng_rank(e), the next / previous one
- * eng_step(e, dir) (wraps) */
+/* The selectable engines in ENGINE_ORDER. Reserved slots use ENG_GONE. */
 /* the six retired in ChoralRoot 0.18 (PHASE, LOFI, VOICE, TRIO, NOISE, then PHYS: their records carry what an init sound
  * can honestly take: cr_ui.c cu_load_user) */
 #define ENG_RETIRED_018 (1u << 2 | 1u << 3 | 1u << 5 | 1u << 6 | 1u << 11 | 1u << 9)
-#define ENG_RETIRED ((!FELUCCA_FM6 ? 1u << ENGI_FM6 : 0u) | (!ENG_QUAD_COUNT ? 1u << ENGI_QUAD : 0u) | 1u << ENGI_DIGITAL | 1u << 4 | (FELUCCA_GRAIN ? 0u : 1u << 8) | 1u << ENGI_DRUM | 1u | ENG_RETIRED_018)
-static int eng_ok(uint32_t e) { return e < NENGINES && !((ENG_RETIRED >> e) & 1u); }
+static int eng_ok(uint32_t e) { return e < NENGINES && ENGINES[e] != &ENG_GONE; }
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
 static uint32_t eng_rank(uint32_t e)
 {

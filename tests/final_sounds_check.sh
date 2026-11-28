@@ -67,7 +67,7 @@ static void assert_editor_rows_drawn(uint32_t layer, const char *expect_name)
 int main(void)
 {
     cr_di_screen_t hs;
-    uint32_t nb, total, b, p, idx, l, fm_organ_idx, drawbars_idx;
+    uint32_t nb, total, b, p, idx, l, organ_idx, wheel_idx;
     char lbl0[40], lbl1[40], cname0[32], cname1[32], expected_lbl[40];
 
     emu_flash_open();
@@ -91,24 +91,41 @@ int main(void)
     /* 2. Walk the entire shared sound list on both Chord (EN_PRESET) and Lead (EN_ALGO)
      * and verify identical banks, identical preset order, 1..N numbering, and no bass tones. */
     nb = cr_di_sound_banks();
-    assert(nb == 5u);
+    assert(nb == 4u);
     total = cr_di_sound_total();
-    assert(total == 62u);
+    assert(total == 46u);
 
     cr_di_sound_select(0, 0);
     cr_di_sound_select(1, 0);
     cu_di_apply(0);
     cu_di_apply(1);
 
+    static const struct { const char *first, *last; unsigned count; } groups[] = {
+        {"Organ 1", "Organ 10", 10}, {"Piano 1", "Piano 2", 2}, {"Vibe 1", "Vibe 1", 1},
+        {"Pad 1", "Pad 6", 6}, {"Strings 1", "Strings 7", 7}, {"Brass 1", "Brass 5", 5},
+        {"Lead 1", "Lead 4", 4}, {"Flute 1", "Flute 4", 4}, {"Choir 1", "Choir 4", 4},
+        {"Synth 1", "Synth 3", 3},
+    };
+    unsigned boundary = 0;
+    for (unsigned g = 0; g < NELEM(groups); g++) {
+        cr_di_sound_catalog_name(boundary, cname0, sizeof cname0);
+        assert(!strcmp(cname0, groups[g].first));
+        boundary += groups[g].count;
+        cr_di_sound_catalog_name(boundary - 1, cname0, sizeof cname0);
+        assert(!strcmp(cname0, groups[g].last));
+    }
+    assert(boundary == total);
+
     idx = 0;
-    fm_organ_idx = total;
-    drawbars_idx = total;
+    organ_idx = total;
+    wheel_idx = total;
     for (idx = 0; idx < total; idx++) {
         uint32_t at_b = 99u, at_p = 99u;
         assert(cr_di_sound_at(idx, &at_b, &at_p));
         b = at_b; p = at_p;
         uint32_t eng = cr_di_sound_engine(b);
         assert(eng < NENGINES && cr_di_sound_count(b) > 0u);
+        assert(eng != ENGI_FM6 && eng != ENGI_QUAD);
         assert(strcmp(ENGINES[eng]->name, "BASS") != 0);
         assert(cr_di_sound_index_of(0) == idx);
         assert(cr_di_sound_index_of(1) == idx);
@@ -133,26 +150,26 @@ int main(void)
         cr_di_sound_name(b, p, cname0, sizeof cname0);
         cr_di_sound_name(b, p, cname1, sizeof cname1);
         assert(!strcmp(cname0, cname1) && !strcmp(cname0, psnd[0].name));
-        if (!strcmp(psnd[0].name, "Organ 1")) fm_organ_idx = idx;
-        if (!strcmp(ENGINES[eng]->name, "WHEEL") && p == 0u) drawbars_idx = idx;
+        if (!strcmp(psnd[0].name, "Organ 1")) organ_idx = idx;
+        if (!strcmp(ENGINES[eng]->name, "WHEEL") && p == 0u) wheel_idx = idx;
         if (idx + 1u < total) {
             assert(cu_di_instrument_knob(EN_PRESET, 1));
             assert(cu_di_instrument_knob(EN_ALGO, 1));
         }
     }
     assert(idx == total);
-    assert(fm_organ_idx < total);
-    assert(drawbars_idx < total);
+    assert(organ_idx < total);
+    assert(wheel_idx < total);
 
-    /* 3. EDIT screen for FM ORGAN and DRAWBARS (and every bank) draws its parameter rows for both Chord and Lead. */
+    /* 3. EDIT screen for Organ 1 and the first Wheel organ (and every bank) draws its parameter rows for both Chord and Lead. */
     for (l = 0; l < 2u; l++) {
-        cr_di_sound_select(l, fm_organ_idx);
+        cr_di_sound_select(l, organ_idx);
         cu_di_apply(l);
         assert_editor_rows_drawn(l, "Organ 1");
 
-        cr_di_sound_select(l, drawbars_idx);
+        cr_di_sound_select(l, wheel_idx);
         cu_di_apply(l);
-        assert_editor_rows_drawn(l, "Organ 8");
+        assert_editor_rows_drawn(l, "Organ 6");
 
         for (b = 0; b < nb; b++) {
             cr_di_sound_load(l, b, 0);
@@ -164,12 +181,13 @@ int main(void)
         }
     }
 
-    printf("final_sounds_check: %u shared presets across %u banks verified; 1..N numbering, bass removal, and FM ORGAN / DRAWBARS editor rows passed\n",
+    printf("final_sounds_check: %u shared presets across %u banks verified; 1..N numbering, bass removal, and Organ 1 / Organ 6 editor rows passed\n",
            (unsigned)total, (unsigned)nb);
     return 0;
 }
 C
 
-${CC:-cc} -DFELUCCA_PROPHET=0 -DFELUCCA_P5_FACTORY=0 -DFELUCCA_GRAIN=0 -DFELUCCA_SLICER=0 -DP5_RAM=0 -DCR_RAM_VA=0 -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
+. tests/cr_di_profile.sh
+${CC:-cc} $profile_flags -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log"
 grep '^final_sounds_check:' "$out/result.log"

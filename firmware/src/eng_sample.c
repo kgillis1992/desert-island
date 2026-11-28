@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* Measurement subset restored from c1c3cec: decoder and voice only.
- * FMEL D VIBES is transcoded by gen_samples.py; no user slots or percussion. */
+/* Factory one-shots from FMEL-1: D VIBES and A FLUTE (tools/gen_samples.py). */
 static const char *const N_ONOFF_E[] = {"OFF", "ON"};
 /* IMA ADPCM sample sets (tools/gen_samples.py), native rates, zones across
  * the keyboard, loops with the ADPCM state stored at the loop start.
@@ -18,7 +17,6 @@ typedef struct {
     uint16_t z0, nz;
 } smp_set_t;
 #include "felucca_samples.h"
-#define SMP_ALL_NAMES SMP_SET_NAMES
 
 static const int16_t IMA_STEP[89] = {
     7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
@@ -69,7 +67,6 @@ static void sample_note_on(track_t *t, voice_t *v)
         const smp_set_t *set = &SMP_SETS[si];
         for (i = 0; i < set->nz; i++) {
             const smp_zone_t *z = &SMP_ZONES[set->z0 + i];
-            /* A single-note hat/cymbal takes precedence over a broad tom zone. */
             if (v->note >= z->lo && v->note <= z->hi && z->hi - z->lo <= width) {
                 zi = set->z0 + i;
                 width = z->hi - z->lo;
@@ -82,7 +79,7 @@ static void sample_note_on(track_t *t, voice_t *v)
     v->s[0] = 0;
     v->s[1] = 0;
     v->s[2] = v->s[3] = 0;
-    v->s[6] = zi == 0xFFFFu;     /* 1 = sample ended (one-shot); a kit key with no sound stays silent */
+    v->s[6] = zi == 0xFFFFu;     /* sample finished or no zone covers the note */
     v->s[7] = 0;                 /* lo-pass state */
 }
 
@@ -145,7 +142,7 @@ static const engine_t ENG_SAMPLE = {
         {"-", F_INT, 0, 0, 0, 0, 0},
     },
     .presets = SMP_PRESET_TABLE,
-    .npresets = SMP_NPRESETS,
+    .npresets = NELEM(SMP_PRESET_TABLE),
     .note_on = sample_note_on,
     .render = sample_render,
     .knob = {P_E0, P_E4, P_ATK, P_REL},

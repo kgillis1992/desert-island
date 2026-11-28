@@ -7,21 +7,21 @@
 # step itself when build/gen is missing.
 set -e
 # Opt-in on both emulator builds; included in the host compiler cache key.
-DI=-DCR_DESERT_ISLAND=0
 case "${DESERT_ISLAND:-0}" in
-    0) ;;
-    1) DI=-DCR_DESERT_ISLAND=1 ;;
+    0|1) ;;
     *) echo "DESERT_ISLAND must be 0 or 1" >&2; exit 1 ;;
 esac
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
+DI=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import build; print(build.host_profile_flags())')
+python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.configure_profile(); build.generate_samples()'
 export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}
 # P5's factory header follows the shipped list (assets/prophet5-factory/shipped.txt): made again every time (written
 # only when its text changes, so nothing is compiled again for it)
 [ -d build/gen ] && python3 tools/gen_prophet_factory.py build/gen/melodee_prophet_factory.h >/dev/null
 # the compiled layouts follow their designs (tools/gen_layout.py; written only when its text changes)
 [ -d build/gen ] && python3 tools/gen_layout.py build/gen/cr_layouts.h >/dev/null
-for h in ui_fonts.h ui_icons.h ui_keycaps.h ui_palettes.h felucca_tables.h felucca_fm6.h melodee_cz1.h melodee_prophet_factory.h felucca_samples.h cr_layouts.h; do
+for h in ui_fonts.h ui_icons.h ui_keycaps.h ui_palettes.h felucca_tables.h felucca_fm6.h melodee_cz1.h melodee_prophet_factory.h cr_layouts.h; do
     if [ ! -f "build/gen/$h" ]; then
         echo "build/gen/$h missing: running the generate step (tools/build.py)"
         python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'

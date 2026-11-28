@@ -27,11 +27,6 @@ void cr_di_layer_clamp(cr_di_layer_t *s)
 void cr_di_layer_defaults(cr_di_layer_t *s)
 {
     unsigned l, f;
-#ifdef CR_DI_NLAYER
-    /* The firmware initializes its shared layers after the boot engine picks.
-     * Local/plain-data layer objects have no audio side effects. */
-    if (s == &cr_di_layers) cr_di_sound_defaults();
-#endif
     s->lead[CR_DI_POLYPHONY] = 1;
     s->lead[CR_DI_SCALE_MODE] = CR_DI_SCALE;
     s->lead[CR_DI_TONE] = 127;

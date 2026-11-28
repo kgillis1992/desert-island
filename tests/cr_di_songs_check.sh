@@ -121,11 +121,32 @@ int main(void)
     di_song_boot(); assert(di_song_copy == old_copy);
     assert(!di_song_load(3, &loaded));
     assert(!memcmp(&loaded, &saved[3], sizeof loaded));
+    /* An old song has complete snapshots for both removed engines, including
+     * an 80-byte QUAD v3 patch. Both layers start from other sounds. */
+    changed = loaded;
+    changed.part[0].eng = ENGI_FM6;
+    changed.part[1].eng = ENGI_QUAD;
+    changed.part[1].nblob = QUAD_BLOB_V3;
+    memset(changed.part[1].blob, 0, CSS_BLOB);
+    changed.part[1].blob[0] = 0x51;
+    changed.part[1].blob[1] = 3;
+    assert(!di_song_save(3, &changed, 3));
+    assert(!di_song_load(3, &loaded));
+    cr_di_sound_select(0, 1);
+    cr_di_sound_select(1, 2);
+    cu_di_song_apply(&loaded);
+    for (i = 0; i < 2; i++) {
+        assert(trk[i].eng_req == ENGI_VA && trk[i].preset == 15);
+        assert(!strcmp(psnd[i].name, "Organ 1"));
+        assert(cr_di_layer_get(&cr_di_layers, i, CR_DI_SOUND) == 1);
+        assert(trk[i].p[P_LEVEL] == changed.layer[i][CR_DI_LEVEL]);
+    }
     puts("cr_di_songs_check: 1024 bytes/song, 11280-byte bank, 24576-byte A/B allocation; 2048-byte song RAM");
     puts("cr_di_songs_check: all 11 full patches, independent tones/FX, song-mode key routing, reboot, failed writes and CRC fallback passed");
     return 0;
 }
 C
-${CC:-cc} -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
+. tests/cr_di_profile.sh
+${CC:-cc} $profile_flags -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log"
 tail -n 2 "$out/result.log"

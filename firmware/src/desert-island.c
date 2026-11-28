@@ -7,7 +7,7 @@
  * call (cr_shim.c). Of editor*.c's SysEx only the backup / restore subset stays, on Desert Island's objects (cr_backup.c).
  *
  * Felucca's sequencer (seq.c with song_chain.c, chord.c, motion.c, midi_control.c, midi_clock.c), its UI and editor,
- * and the engines Desert Island retired (ANALOG, DIGITAL, SAMPLE, DRUM, SLICE, and since 0.18 PHASE, LOFI, VOICE, TRIO,
+ * and the engines Desert Island retired (ANALOG, DIGITAL, DRUM, SLICE, and since 0.18 PHASE, LOFI, VOICE, TRIO,
  * NOISE, PHYS) left the tree in 3y232 (docs/HISTORY.md; core.h keeps their switches at 0, engines.c their numbers as
  * retired slots). cr_out.c provides what the kept files called of the sequencer under the same names: events_block
  * (fx.c, every block: the engine switches, voice.c engine_block, and the releases a sound load asks for, panic_req),
@@ -50,13 +50,10 @@
 #ifndef FELUCCA_SLICER
 #define FELUCCA_SLICER 0         /* no SLICER insert (slicer.c stubs; frees its 32 KB POOL buffer) */
 #endif
-#ifndef FELUCCA_SAMPLE
-#define FELUCCA_SAMPLE 1         /* measurement: one FMEL D VIBES set, no user slots */
-#endif
 #ifndef FELUCCA_GRAIN
 #define FELUCCA_GRAIN 1          /* the GRAIN engine (engine 8), 0.22: grains over material it renders itself from four
                                   * knobs (eng_grain.c, grain_src.c, docs/GRAIN.md); two 32 KB buffers of POOL. Retired
-                                  * with SAMPLE from 2026-10-07 until then */
+                                  * from 2026-10-07 until then */
 #endif
 #ifndef GRAIN_ASYNC
 #define GRAIN_ASYNC 1            /* GRAIN renders its buffers in slices from main.c's idle loop (grain_poll) */
@@ -66,13 +63,6 @@
 #endif
 #ifndef FELUCCA_CZ
 #define FELUCCA_CZ 1             /* Melodee's CZ-1 engine (eng_cz.c, engine 14), its tone store and banks (docs/CZ1.md) */
-#endif
-#ifndef FELUCCA_FM6
-#define FELUCCA_FM6 0            /* measurement: omit FM6 synthesis and factory patches */
-#endif
-#ifndef FELUCCA_QUAD
-#define FELUCCA_QUAD 0           /* the QUAD engine (eng_quad.c, engine 15: four-operator FM) and its patch store (quad_store.c,
-                                  * docs/QUAD.md) */
 #endif
 #ifndef FELUCCA_PROPHET
 #define FELUCCA_PROPHET 1        /* P5: Melodee's Prophet-5 engine (eng_prophet_test.c, engine 16; docs/PROPHET.md). 0: the image
@@ -169,122 +159,13 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
 
 /* ----------------------------------------------------------- sound --- */
 #include "core.h"
-/* Measurement registry overlay: keep the retired registry private, then restore
- * SAMPLE at its reserved slot. Both registries use the optional engine switches. */
-#if FELUCCA_SAMPLE
-#define ENGINES di_retired_ENGINES
-#define ENGINE_ORDER di_retired_ENGINE_ORDER
-#define eng_ok di_retired_eng_ok
-#define eng_vis di_retired_eng_vis
-#define eng_rank di_retired_eng_rank
-#define eng_step di_retired_eng_step
-#define SMP_ALL_NAMES di_retired_SMP_ALL_NAMES
-#define SMP_SET_ORIG di_retired_SMP_SET_ORIG
-#endif
 #include "engines.c"             /* dsp.c, the eng_*.c files */
-#if FELUCCA_SAMPLE
-#undef ENGINES
-#undef ENGINE_ORDER
-#undef eng_ok
-#undef eng_vis
-#undef eng_rank
-#undef eng_step
-#undef SMP_ALL_NAMES
-#undef SMP_SET_ORIG
-#undef SMP_NSETS
-#include "eng_sample.c"
-static const engine_t *const ENGINES[NENGINES] = {
-    &ENG_GONE,                   /* 0: reserved (ANALOG, retired: its records load on the VA) */
-    &ENG_GONE,                   /* 1: reserved (DIGITAL, retired in Felucca 1.0: its records load as the VA's init
-                                  * sound since 3y232, cr_ui.c cu_load_user; FM6 conversions before) */
-    &ENG_GONE,                   /* 2: reserved (PHASE, retired in 0.18) */
-    &ENG_GONE,                   /* 3: reserved (LOFI, retired in 0.18) */
-    &ENG_SAMPLE,                 /* 4: measurement VIBES */
-    &ENG_GONE,                   /* 5: reserved (VOICE, retired in 0.18) */
-    &ENG_GONE,                   /* 6: reserved (TRIO, retired in 0.18) */
-    &ENG_WHEEL,                  /* 7 */
-#if FELUCCA_GRAIN
-    &ENG_GRAIN,                  /* 8 */
-#else
-    &ENG_GONE,                   /* 8: reserved (GRAIN, retired: FELUCCA_GRAIN 0) */
-#endif
-    &ENG_GONE,                   /* 9: reserved (PHYS, retired in 0.18) */
-    &ENG_GONE,                   /* 10: reserved (DRUM, retired) */
-    &ENG_GONE,                   /* 11: reserved (NOISE, retired in 0.18) */
-#if FELUCCA_FM6
-    &ENG_FM6,                    /* 12 (ENGI_FM6) */
-#else
-    &ENG_GONE,                   /* 12: reserved (FM6 cut) */
-#endif
-#if FELUCCA_VA
-    &ENG_VA,                     /* ENGI_VA (Desert Island: 13) */
-#endif
-#if FELUCCA_CZ
-    &ENG_CZ,                     /* ENGI_CZ (Desert Island: 14) */
-#endif
-#if FELUCCA_QUAD
-    &ENG_QUAD,                   /* ENGI_QUAD (Desert Island: 15) */
-#else
-    &ENG_GONE,                   /* ENGI_QUAD: reserved (FM TONE cut) */
-#endif
-#if FELUCCA_PROPHET
-    &ENG_P5_TEST,                /* ENGI_PROPHET (Desert Island: 16) */
-#endif
-};
-
-static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
-    4,                           /* SAMPLE: measurement VIBES */
-#if FELUCCA_FM6
-    ENGI_FM6,                    /* FM6 */
-#endif
-#if FELUCCA_QUAD
-    ENGI_QUAD,                   /* FM TONE (code name QUAD; after FM6: the other FM engine) */
-#endif
-#if FELUCCA_VA
-    ENGI_VA,                     /* VA */
-#endif
-#if FELUCCA_CZ
-    ENGI_CZ,                     /* CZ-1 (after the VA since ChoralRoot 0.14; Melodee shows it after PHASE) */
-#endif
-#if FELUCCA_PROPHET
-    ENGI_PROPHET,                /* PROPHET (after CZ-1, before WHEEL) */
-#endif
-    7,                           /* WHEEL */
-#if FELUCCA_GRAIN
-    8,                           /* GRAIN */
-#endif
-};
-
-static int eng_ok(uint32_t e) { return e < NENGINES && (e == 4u || !((ENG_RETIRED >> e) & 1u)); }
-static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
-static uint32_t eng_rank(uint32_t e)
-{
-    uint32_t n;
-    if (!eng_ok(e))
-        e = ENG_DEFAULT;                         /* a surviving engine for retired slots */
-    for (n = 0; n < NENG_SHOWN && ENGINE_ORDER[n] != e; n++)
-        ;
-    return n < NENG_SHOWN ? n : 0u;
-}
-static uint32_t eng_step(uint32_t e, int32_t dir)
-{
-    return eng_vis((eng_rank(e % NENGINES) + (dir > 0 ? 1u : NENG_SHOWN - 1u)) % NENG_SHOWN);
-}
-
-#endif
 #include "params.c"
 #include "mod.c"
 #if !BOARD_SMK37                 /* (SMK-37: the keys' two contacts give the velocity, hal/smk_input.h) */
 #include "cr_sense.c"             /* the keys' velocity and pressure from their contact resistance (Velo's sensing) */
 #endif
 #include "voice.c"
-#if !FELUCCA_FM6
-/* voice.c saw a constant null FM6P, so its FM6 attack helper is inert. The
- * UI's legacy transpose assignment still needs a harmless writable target. */
-static fm6_part_t di_cut_fm6_part;
-#undef FM6P
-#define FM6P(t) (&di_cut_fm6_part)
-#endif
 #include "slicer.c"
 #define mix_block fx_mix_block   /* fx.c's mix; audio.c gets Desert Island's (below) */
 #include "fx.c"
@@ -344,18 +225,7 @@ static int cr_erase_near(void);  /* cr_ui.c: a voice is active or an input came 
 #define ST_NEAR_NOW() cr_erase_near()
 #define ST_AHEAD 1               /* storage.c: the settings', the session's and the favourites' spare copies erased ahead */
 #include "storage_hw.c"
-/* storage.c's legacy QUAD guard also owns the shared pool and erase-ahead
- * helpers. Keep that storage layout available without enabling the renderer. */
-#if !FELUCCA_QUAD
-#define DI_CUT_QUAD_STORAGE 1
-#undef FELUCCA_QUAD
-#define FELUCCA_QUAD 1
-#endif
 #include "storage.c"
-#if DI_CUT_QUAD_STORAGE
-#undef FELUCCA_QUAD
-#define FELUCCA_QUAD 0
-#endif
 #endif
 #include "cr_favs.c"             /* the favourites: a mark on a sound (before the sounds: upreset.c tells it of a slot) */
 #include "cr_bank.c"             /* upreset.c's UI names, upreset.c (32 user sounds, fm6_bank.c), the factory bank */
@@ -368,11 +238,6 @@ static int cr_erase_near(void);  /* cr_ui.c: a voice is active or an input came 
 #endif
 #include "cr_ui.c"
 #if CR_HAVE_SETTINGS
-#if !FELUCCA_QUAD
-#define DI_CUT_QUAD_FORMAT 1
-#undef FELUCCA_QUAD
-#define FELUCCA_QUAD 1           /* settings/backup legacy format checks only */
-#endif
 #include "cr_settings.c"         /* the settings record (after cr_ui.c and storage.c) */
 #endif
 #if FELUCCA_FM6
@@ -380,19 +245,7 @@ static int cr_erase_near(void);  /* cr_ui.c: a voice is active or an input came 
 #endif
 #include "cz_store.c"            /* CZ-1: Casio tone SysEx in / out (Melodee's; after cr_ui.c) */
 #include "cr_backup.c"           /* backup / restore over SysEx (after usb.c, the stores, cr_ui.c, cr_settings.c) */
-#if DI_CUT_QUAD_FORMAT
-#undef FELUCCA_QUAD
-#define FELUCCA_QUAD 0
-#endif
-#if !FELUCCA_FM6
-#undef ENGI_FM6
-#define ENGI_FM6 ENGI_VA         /* cr_shim.c's retired-engine fallback only */
-#endif
 #include "cr_shim.c"             /* what main.c and the kept files call of Felucca's dropped UI */
-#if !FELUCCA_FM6
-#undef ENGI_FM6
-#define ENGI_FM6 12u
-#endif
 #if CR_BLE
 #include "cr_ble.c"              /* Bluetooth MIDI's glue and the stack (after usb.c, the stores, cr_out.c, cr_ui.c) */
 #endif

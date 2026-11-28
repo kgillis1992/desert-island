@@ -103,10 +103,9 @@ int main(void)
     assert(trk[1].p[P_VOICE] == V_MONO && gates(1) == 1);
     assert(trk[0].p[P_DIST] == 0 && trk[1].p[P_DIST] == 0);
     /* Factory sound loads retain the SEL session values and never engage
-     * the ordinary part distortion, including FM TONE's PRE routing. */
+     * the ordinary part distortion. */
     uint8_t controls[4]; memcpy(controls, cr_di_layers.lead, 4);
     int32_t switch_audio[2 * CTL];
-    unsigned mono_engines = 0;
     cr_di_panic();
     for (unsigned bank = 0; bank < cr_di_sound_banks(); bank++) {
         cr_di_sound_load(1, bank, 0);
@@ -118,28 +117,26 @@ int main(void)
         unsigned cap = trk_nvoice(&trk[1]);
         trk[1].p[P_VOICE] = saved;
         assert(cr_di_sound_voice_mode(&trk[1]) == (cap > 1 ? V_POLY : V_MONO));
-        mono_engines += cap == 1;
         cr_di_layers.lead[0] = controls[0];
         assert(trk[1].p[P_DIST] == 0 && trk[0].p[P_DIST] == 0);
     }
-    assert(mono_engines > 0); /* P5 lead has one voice with core 1 off. */
     double h0, ht, hd, hc;
     double clean = measure_signal(127, 0, 0, &h0), dark = measure_signal(0, 0, 0, &ht);
     measure_signal(127, 127, 0, &hd); measure_signal(0, 127, 1, &hc);
     assert(dark < clean / 4 && hd > h0 * 10 && hd > .005);
     printf("sel_lead_check: independent knobs, SEL toggle, poly voices 3/1, Scale/Arpeggio/Pentatonic passed\n");
     printf("sel_lead_check: lead RMS open %.1f dark %.1f; harmonic power clean %.6f drive %.6f; chord bit-exact\n", clean, dark, h0, hd);
-    /* FM6 at its configured maximum (the application caps it at eight), plus a chord and
+    /* The sampler at its voice cap, plus a chord and
      * maximum sends on BOTH layers. The host runs core 1 inline. */
     cr_di_panic(); cr_c1_off = 0; cr_c1_boot();
     cr_di_layers.lead[0] = 1;
-    cr_di_sound_load(1, 0, 0); /* first shared bank is FM6 */
+    cr_di_sound_load(1, cr_di_sound_bank_of(ENGI_SAMPLE), 0);
     int32_t audio[HALF_FRAMES * 2];
     for (unsigned i = 0; i < 100; i++) mix_block(audio, CTL);
-    assert(trk[1].engine == ENGI_FM6 && trk_nvoice(&trk[1]) == FM6_POLY);
-    for (unsigned i = 0; i < FM6_POLY; i++) cr_di_note_on(1, 60 + i, 100);
+    assert(trk[1].engine == ENGI_SAMPLE && trk_nvoice(&trk[1]) == NPOLY);
+    for (unsigned i = 0; i < NPOLY; i++) cr_di_note_on(1, 60 + i, 100);
     cr_di_note_on(0, 48, 100); cr_di_note_on(0, 52, 100); cr_di_note_on(0, 55, 100);
-    assert(gates(1) == FM6_POLY);
+    assert(gates(1) == NPOLY);
     cr_di_layers.lead[2] = 126; cr_di_layers.lead[3] = 127;
     fx_off = 0;
     for (unsigned p = 0; p < 2; p++) {
@@ -153,12 +150,13 @@ int main(void)
     for (unsigned i = 0; i < 1000; i++) mix_block(audio, CTL);
     assert(proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) == 0);
     double instructions = (double)(usage.ri_instructions - start_instr) / 1000 * HALF_FRAMES / CTL;
-    printf("sel_lead_check: CPU FM6 max %u voices + chord, both layers FX=127, Tone=126 Drive=127: %.0f host instructions/block, inline estimate %.0f us of %.0f us (both cores summed)\n",
-           FM6_POLY, instructions, instructions / 259, HALF_FRAMES * 1e6 / FS);
+    printf("sel_lead_check: CPU SAMPLE max %u voices + chord, both layers FX=127, Tone=126 Drive=127: %.0f host instructions/block, inline estimate %.0f us of %.0f us (both cores summed)\n",
+           NPOLY, instructions, instructions / 259, HALF_FRAMES * 1e6 / FS);
     return 0;
 }
 C
-${CC:-cc} -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
+. tests/cr_di_profile.sh
+${CC:-cc} $profile_flags -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log" || { cat "$out/result.log"; exit 1; }
 tail -n 3 "$out/result.log"
 # Saturate the allocator with all physical lead keys while a chord sounds.

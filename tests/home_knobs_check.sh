@@ -129,6 +129,7 @@ int main(void)
     return mix_failures ? 1 : 0;
 }
 C
-${CC:-cc} -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
+. tests/cr_di_profile.sh
+${CC:-cc} $profile_flags -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log" || { tail -n 8 "$out/result.log"; exit 1; }
 tail -n 5 "$out/result.log"

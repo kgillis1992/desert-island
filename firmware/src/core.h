@@ -39,7 +39,7 @@
                                   * converter to FM6 (fm4_convert.c) went too: its records load as the others' */
 #endif
 #ifndef FELUCCA_SAMPLE
-#define FELUCCA_SAMPLE 0         /* the SAMPLE engine (eng_sample.c, gone), engine 4, its sets and user sample slots */
+#define FELUCCA_SAMPLE 0         /* factory tapes for Desert Island (eng_sample.c), engine 4 */
 #endif
 #ifndef FELUCCA_DRUM
 #define FELUCCA_DRUM 0           /* the DRUM engine (eng_drum.c, drum_voice.c, gone), engine 10 */
@@ -67,7 +67,7 @@
 #ifndef FELUCCA_PHYS
 #define FELUCCA_PHYS 0
 #endif
-#if FELUCCA_SEQ || FELUCCA_SLICE || FELUCCA_FM4 || (FELUCCA_SAMPLE && !CR_DESERT_ISLAND) || FELUCCA_DRUM || \
+#if FELUCCA_SEQ || FELUCCA_SLICE || FELUCCA_FM4 || FELUCCA_DRUM || \
     FELUCCA_ANALOG || FELUCCA_PHASE || FELUCCA_LOFI || FELUCCA_VOICE || FELUCCA_TRIO || FELUCCA_NOISE || FELUCCA_PHYS
 #error "Felucca's sequencer and the retired engines left the tree (docs/HISTORY.md 3y232): their switches are 0"
 #endif
@@ -82,7 +82,7 @@
 #define FELUCCA_CZ 1             /* Melodee's CZ-1 engine (eng_cz.c, docs/CZ1.md): engine 14 */
 #endif
 #ifndef FELUCCA_FM6
-#define FELUCCA_FM6 1            /* FM6 synthesis and factory patches; 0 for the cut measurement */
+#define FELUCCA_FM6 1            /* FM6 synthesis and factory patches */
 #endif
 #ifndef FELUCCA_QUAD
 #define FELUCCA_QUAD 1           /* Desert Island's QUAD engine (FM TONE: eng_quad.c, docs/QUAD.md): engine 15 */
@@ -94,26 +94,18 @@
 #define FELUCCA_PROPHET 1        /* Melodee's Prophet-5 engine (eng_prophet_test.c, docs/PROPHET.md): engine 16; 0, an image
                                   * without it. FELUCCA_P5_FACTORY (its file): Sequential's 200 factory programs with it */
 #endif
-/* Freeze the registry count: the device unit briefly enables only legacy QUAD
- * settings/backup format parsing later, without adding its engine back. */
-#if FELUCCA_QUAD
-#define ENG_QUAD_COUNT 1u
-#else
-#define ENG_QUAD_COUNT 0u
-#endif
-/* Saved records use registry indices: reserve FM6 and QUAD even when their renderers are cut. */
-#define NENGINES (14 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_PROPHET)
+/* Saved records use registry indices. Disabled engines retain their slots. */
+#define ENGI_SAMPLE 4u
+#define ENGI_WHEEL 7u
+#define ENGI_FM6 12u
 #define ENGI_VA (13u + FELUCCA_SLICE)
 #define ENGI_CZ (ENGI_VA + FELUCCA_VA)
 #define ENGI_QUAD (ENGI_CZ + FELUCCA_CZ)
-#if !FELUCCA_QUAD
-#define QUAD_BLOB_V3 80u         /* legacy backup/pool format; no QUAD renderer */
-#endif
-#if FELUCCA_PROPHET
+#define QUAD_BLOB_V3 80u         /* QUAD versions 1..3 in backups, pool slots and sessions */
 #define ENGI_PROPHET (ENGI_QUAD + 1u)
-#endif
+#define NENGINES (ENGI_PROPHET + 1u)
 #define ENGI_DIGITAL 1u          /* reserved: never selectable (eng_ok), its records load as the VA's init sound */
-#define NENG_SHOWN (NENGINES - !FELUCCA_FM6 - !ENG_QUAD_COUNT - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM - !FELUCCA_ANALOG - \
+#define NENG_SHOWN (NENGINES - !FELUCCA_PROPHET - !FELUCCA_FM6 - !FELUCCA_QUAD - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM - !FELUCCA_ANALOG - \
                     !FELUCCA_PHASE - !FELUCCA_LOFI - !FELUCCA_VOICE - !FELUCCA_TRIO - !FELUCCA_NOISE - !FELUCCA_PHYS)
                                  /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order
                                   * of engines.c ENGINE_ORDER (the retired slots are not among them) */

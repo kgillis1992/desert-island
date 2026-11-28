@@ -43,8 +43,7 @@ What exists already:
 
 Deliverables:
 1. **`web/site/`**: the landing page source (one `index.html` + `site.css`, no build step beyond make_site.py;
-   vanilla HTML/CSS/JS). Sections, in order: title + one line ("a chord instrument for the M-VAVE FM-1, after
-   the Telepathic Orchid"), three screenshots (idle stripes, a chord, the sound editor), the four buttons
+   vanilla HTML/CSS/JS). Sections, in order: title + one line ("A pocket songwriting instrument for the FM-1"), three screenshots (idle stripes, a chord, the sound editor), the four buttons
    **Install** (→ `webapp/installer/`, with the note "From Chrome or Edge, with the FM-1 connected by USB.
    Nothing to install on the computer."), **Download choralroot-X.Y.fwsc**, **Source** (the GitHub repo),
    **Manual** (→ `manual.html` or the README section), then **Playing** (the keybed: chord block on
@@ -53,8 +52,7 @@ Deliverables:
    **Sounds** (the bank, the VA in two sentences), **MIDI**, **Recovery** ("the web installer can put the stock
    firmware back" only if that is true for Felucca's installer; else link FM-1-transporter as `BUILDING.md`
    does), **Credits and licence**: GPL-3.0; built on Felucca by Leo Kuroshita / Hügelton Instruments; the
-   chord logic after the Telepathic Instruments Orchid; CC0 samples (Versilian, `assets/samples-cc0/
-   ATTRIBUTION.txt`); "not affiliated with Telepathic Instruments, M-VAVE or Cuvave". The page in the mod look
+   [credits and sound-source notices](../CREDITS.md). The page in the mod look
    (big type, flat colour blocks, the stripes as a motif), responsive, no external assets except Google Fonts
    (or self-hosted Inter Tight), dark.
 2. **`web/make_site.py`** extended: copies `web/site/` to the root of the output (the landing page becomes

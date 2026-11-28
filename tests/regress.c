@@ -818,7 +818,7 @@ int main(int argc, char **argv)
             slug(en, ENGINES[e]->name, sizeof en);   /* ("FM TONE": FM_TONE; the golden file splits at spaces) */
             snprintf(name, sizeof name, "preset/%s/%02u_%s", en, pi, s);
 #if FELUCCA_PROPHET
-            /* P5's programs are a list that changes (assets/prophet5-factory/shipped.txt): an entry is named by the
+            /* P5's programs are a list that changes (the legacy P5 preset list): an entry is named by the
              * program's Sequential number (000: INIT), so a list changed adds and drops lines and moves none */
             if (e == ENGI_PROPHET)
                 snprintf(name, sizeof name, "preset/%s/%03u_%s", en, (unsigned)p5_preset_id(pi), s);
@@ -957,6 +957,9 @@ int main(int argc, char **argv)
     }
     for (i = 0; i < ng; i++) {                      /* in the file, not rendered any more */
         uint32_t k, found = 0;
+        if (!FELUCCA_P5_FACTORY && !strncmp(gold[i].name, "preset/P5/", 10) &&
+            strncmp(gold[i].name, "preset/P5/000_", 14))
+            continue;           /* legacy bank entries require an opt-in factory build */
         for (k = g0; k < g1 && !found; k++)
             found = !strcmp(J[k].name, gold[i].name);
         if (!found) {

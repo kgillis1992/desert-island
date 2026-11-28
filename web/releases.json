@@ -14,12 +14,12 @@
       "tag": "v1.0-beta1",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "sha256_1core": "0000000000000000000000000000000000000000000000000000000000000001",
-      "title": "The first Desert Island: an Omnichord-style chord instrument",
+      "title": "A pocket songwriting instrument for the FM-1",
       "bullets": [
-        "Chords across the top row: all 11 top-row keys are chord keys, each holding its own chord slot (11 slots in all). The lower keys play a lead over the current chord and scale.",
+        "Play chords on the 11 top-row keys, play a lead that follows them on the lower keys, and save 11 songs on the unit in SEQUENCE song mode.",
         "Chord and lead are two layers with their own sound, level, glide and effect sends; the home screen shows both over a pixel-art desert island.",
         "48 sounds in ten groups (Organ, Piano, Vibe, Pad, Strings, Brass, Lead, Flute, Choir, Synth), with sampled Mellotron tapes for the vibes, the flute and the cello, a WOW tape wobble and a low- and high-pass filter.",
-        "An effects chain (Chorus, Tremolo, Delay, Reverb), latch on PLAY, ARP as a chord mute, chord-edit mode, a SEL menu for the lead and a song mode with 11 saved songs.",
+        "An effects chain (Chorus, Tremolo, Delay, Reverb), latch on PLAY, ARP as a chord mute, chord-edit mode and a SEL menu for the lead.",
         "Both FM-1 production runs: the original Puya flash chip and the late-2026 chip (0xB36014) with its slow erases waited out, and the newer units' screen start-up values from M-VAVE, so colours are right on them.",
         "Tested by its maker on an original FM-1 only; reports from owners of the newer FM-1s are welcome."
       ],

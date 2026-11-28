@@ -11,7 +11,7 @@ JSON: the output of `./build/host/sound_templates --packs` (default: run that bi
 
 A pack: {"format": "choralroot-pack", "version": 1, "name", "author", "licence", "engine", "sounds": [..]}, each
 sound a choralroot-sound file (web/fm1sounds.js readSoundFile): the record SAVE would store for the factory preset
-(bound to its own pool position) and the engine's patch where the engine has one (VA, FM6, CZ-1, FM TONE).
+(bound to its own pool position) and the engine's patch where the engine has one (VA and CZ-1).
 """
 import base64
 import json
@@ -21,11 +21,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KIND = {13: "va", 12: "fm6", 14: "cz", 15: "quad"}
-ORDER = [12, 15, 13, 14, 16, 7]                        # the picker's order (docs/DEVICE-MANAGER.md; five since 0.18, P5 in 0.22)
-# no pack: P5's factory programs are Sequential's data (no licence granted, LICENSING.md): a release carries the shipped
-# ones in the firmware, the site does not offer them as files (docs/PROPHET.md "Open decisions" 2; the owner's to decide)
-NO_PACK = {16: "P5: Sequential's programs, not offered as a pack"}
+KIND = {13: "va", 14: "cz"}
+ORDER = [13, 14, 7]  # VA, CZ-1 and WHEEL, the engines with downloadable packs
 
 
 def slug(name):
@@ -39,12 +36,11 @@ def main(src=None, out=None):
     out = Path(out or ROOT / "web/packs")
     out.mkdir(parents=True, exist_ok=True)
     index = []
-    engines = sorted(data, key=lambda e: ORDER.index(int(e)) if int(e) in ORDER else 99)
-    for e in engines:
-        v, eng = data[e], int(e)
-        if eng in NO_PACK:
-            print(f"packs: no pack for engine {eng} ({NO_PACK[eng]})")
+    for eng in ORDER:
+        e = str(eng)
+        if e not in data:
             continue
+        v = data[e]
         sounds = []
         for p in v["presets"]:
             rec = base64.b64decode(p["record"])
@@ -57,7 +53,8 @@ def main(src=None, out=None):
                            "patch": {"kind": KIND[eng], "data": p["patch"]} if p["patch"] and eng in KIND else None})
         fname = f"factory-{slug(v['name'])}.json"
         pack = {"format": "choralroot-pack", "version": 1, "name": f"{v['name']} factory sounds",
-                "author": "Desert Island FM-1 firmware (tools/make_packs.py)", "licence": "GPL-3.0-only",
+                "author": "Casio Computer Co., Ltd." if eng == 14 else "Desert Island FM-1 firmware (tools/make_packs.py)",
+                "licence": "No licence granted" if eng == 14 else "GPL-3.0-only",
                 "engine": eng, "sounds": sounds}
         (out / fname).write_text(json.dumps(pack, indent=0) + "\n")
         index.append({"file": fname, "name": pack["name"], "engine": eng, "count": len(sounds),

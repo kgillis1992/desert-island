@@ -327,6 +327,10 @@ int main(int argc, char **argv)
     printf("cr_c1_thread: the bass part's job on a second thread (%u pairs, %u blocks each%s)\n", (unsigned)np, (unsigned)nb,
            tsan ? "; the sanitizer's run" : "");
     for (i = 0; i < np; i++) {
+        if (!FELUCCA_P5_FACTORY && P[i].ce == ENGI_PROPHET)
+            P[i].cpos = 0;
+        if (!FELUCCA_P5_FACTORY && P[i].be == ENGI_PROPHET)
+            P[i].bpos = 0;
         if (tsan) {
             uint64_t h = phrase(&P[i], nb, 1);
             uint32_t fxj = cr_dbg.c1x_jobs;

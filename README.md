@@ -1,8 +1,10 @@
 # Desert Island FM-1
 
-An Omnichord-style chord instrument for the **M-VAVE FM-1**, as a custom firmware. The top row of keys plays chords,
-the lower keys play a lead over them, and the chord and the lead each have their own sound. The home screen is a
-small pixel-art desert island.
+**A pocket songwriting instrument for the M-VAVE FM-1**
+
+The 11 top-row keys each hold a chord slot, and the lower keys play a lead that follows the current chord.
+Give each part its own sound from 48 choices in ten groups, including sampled Mellotron tapes, and save 11 songs
+on the unit in SEQUENCE song mode.
 
 Desert Island 1.0-beta1 is the first public release. It is a beta: it may have bugs, and the maker has so far tested
 it on an original FM-1 only; reports from owners of the newer FM-1s are welcome.

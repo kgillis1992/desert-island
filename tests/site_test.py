@@ -520,10 +520,18 @@ def main():
     editor = OUT / "webapp" / "editor"
     had_editor = editor.exists()
     t0 = time.time() - 1
+    packs = OUT / "webapp" / "installer" / "packs"
+    packs.mkdir(parents=True, exist_ok=True)
+    stale = packs / "factory-retired.json"
+    stale.write_text("{}")
     r = make([PKG, VERSION, OUT, "--packages", PACKAGES])
     if not ok(r.returncode == 0, "make_site.py builds build/site"):
         print(r.stdout + r.stderr)
         return 1
+
+    ok({p.name for p in packs.glob("*.json")} ==
+       {"index.json", "factory-va.json", "factory-cz-1.json", "factory-wheel.json"},
+       "installer packs: publish the supported packs and clean up stale factory packs")
 
     index = OUT / "index.html"
     html = index.read_text(encoding="utf-8") if index.is_file() else ""

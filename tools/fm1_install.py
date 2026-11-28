@@ -28,7 +28,7 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py --sounds             (Desert Island: list the 32 user sounds U01..U32)
   fm1_install.py --restore-favorites FILE [--yes]   (0.22 on: a --favorites text's marks back into object 23)
   fm1_install.py --favorites          (ChoralRoot 0.22 on: the sounds marked as favorites, read-only; P5's programs as
-                                       lines for assets/prophet5-factory/shipped.txt: tools/p5_shipped_from_favorites.py)
+                                       lines for the legacy P5 preset list: tools/p5_shipped_from_favorites.py)
   fm1_install.py --export-sound N FILE   (user sound N to a sound file; FILE may be a directory)
   fm1_install.py --import-sound N FILE   (a sound file into slot N) [--yes]
   fm1_install.py --rename-sound N NAME   /   --delete-sound N [--yes]
@@ -1840,7 +1840,7 @@ WHOLE_STORES = ("va", "quad")                  # one store of 32 (the others: tw
 SOUND_FORMAT = "choralroot-sound"
 # the factory presets of each engine (ENGINES[e]->presets[k].name) and the first of them in the engine's pool (the
 # CZ-1's preset 0, INIT TONE, and P5's, INIT P5, are the pools' INIT; P5's presets are the shipped list,
-# assets/prophet5-factory/shipped.txt); FACTORY_IDS: a preset's favourites id where it is not its index (P5: its
+# the legacy P5 preset list); FACTORY_IDS: a preset's favourites id where it is not its index (P5: its
 # Sequential program number, the device manager's marks): tests/sound_templates.c prints the three from the firmware
 # built as the unit is, and its --check fails until the three lines below hold its strings verbatim (docs/SOUNDS.md
 # "The binding")
@@ -3392,21 +3392,23 @@ def parse_favorites(b):
 
 
 def p5_program_names():
-    """Sequential's 200 programs' PRESETS names by number (tools/gen_prophet_factory.py and the bank in assets/);
-    {} where the bank is not beside this tool"""
+    """P5 names by program number, using legacy metadata or a configured local bank."""
+    legacy = dict(zip(FACTORY_IDS["16"][1:], FACTORY_PRESETS["16"][1:]))
+    if not os.environ.get("P5_FACTORY_SYX"):
+        return legacy
     try:
         here = os.path.dirname(os.path.abspath(__file__))
         if here not in sys.path:
             sys.path.insert(0, here)
         import gen_prophet_factory as g
         return dict(enumerate(g.names(g.records()), 1))
-    except Exception:                             # (no bank, no generator: the numbers alone)
-        return {}
+    except (ImportError, OSError, ValueError):
+        return legacy
 
 
 def favorites_text(marks, version, user_names=None, p5_names=None, types=None, filt=False):
     """the marks as text. Every line but P5's begins with '#', and P5's are 'NUMBER  # NAME': the whole text is a
-    valid assets/prophet5-factory/shipped.txt (tools/p5_shipped_from_favorites.py turns it into the list). A mark
+    valid P5 program list (tools/p5_shipped_from_favorites.py turns it into the list). A mark
     typed Chord or Bass says so after the name, "  (chord)" / "  (bass)" (in the comment: the line is still the
     list's); a sound that is typed and not marked is not listed."""
     user_names, p5_names, types = user_names or {}, p5_names or {}, types or {}
@@ -3425,7 +3427,7 @@ def favorites_text(marks, version, user_names=None, p5_names=None, types=None, f
         lines.append(f"# user U{k + 1:02d} {user_names.get(k + 1, '')}".rstrip() + ty(FAV_USER, k))
     p5 = sorted(marks.get(FAV_P5, []))
     lines.append(f"# P5: {len(p5)} program{'' if len(p5) == 1 else 's'}, by Sequential's number"
-                 + (" (the lines below as they are: assets/prophet5-factory/shipped.txt)" if p5 else ""))
+                 + (" (the lines below form a P5 program list)" if p5 else ""))
     lines += [(f"{i:<6d} # {p5_names.get(i, '')}".rstrip() + ty(FAV_P5, i)) if p5_names.get(i) or ty(FAV_P5, i) else str(i)
               for i in p5]
     return "\n".join(lines) + "\n"
@@ -3644,7 +3646,7 @@ def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
                     help="Desert Island 0.22 on: print the sounds marked as favorites (read-only: the backup protocol's "
                          "read of object 23). Per engine a '# FM6 01 TINE EP' line, a marked user sound '# user U03 "
                          "NAME', and P5's programs by their Sequential number, one a line, 'NUMBER  # NAME': the output "
-                         "is a valid assets/prophet5-factory/shipped.txt (tools/p5_shipped_from_favorites.py)")
+                         "is a valid P5 program list (tools/p5_shipped_from_favorites.py)")
     ap.add_argument("--restore-favorites", metavar="FILE",
                     help="Desert Island 0.22 on: write the marks of a --favorites text FILE back to the FM-1 (object 23 "
                          "alone: P5's numbers, the engines' and user sounds' lines, the types, the filter; asks "

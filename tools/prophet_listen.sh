@@ -8,7 +8,7 @@
 #   sh tools/prophet_listen.sh [OUTDIR [REMIX_DIR]]
 #       OUTDIR     default ../audio-0.22/prophet beside the repository
 #       REMIX_DIR  default ../ChoralRootRemix/Choralroot-remix-step20-timing (skipped with a line when it is not there)
-#   builds nothing of the emulator: build/host/emu must be this tree's (sh tools/emu/build.sh)
+#   build/host/emu must be a standard build with FELUCCA_P5_FACTORY=1 and P5_FACTORY_SYX set.
 # Headless: export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
 set -e
 cd "$(dirname "$0")/.."

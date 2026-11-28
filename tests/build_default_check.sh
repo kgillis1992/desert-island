@@ -80,7 +80,8 @@ assert "-DCR_DESERT_ISLAND=1" in def_host and "-DFELUCCA_SAMPLE=1" in def_host, 
 
 std_flags, std_host = capture_flags({"DESERT_ISLAND": "0"})
 assert "-DCR_DESERT_ISLAND=1" not in std_flags, std_flags
-assert std_host == ["-DCR_DESERT_ISLAND=0"], std_host
+assert "-DFELUCCA_P5_FACTORY=0" in std_flags, std_flags
+assert std_host == ["-DCR_DESERT_ISLAND=0", "-DFELUCCA_P5_FACTORY=0"], std_host
 
 for call in (lambda: build.generate(), lambda: build.generate_samples()):
     with patch.dict(os.environ, {"FMEL_TAPES": "/nonexistent/mel_tapes.h"}, clear=True):

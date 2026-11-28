@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
-"""P5's golden renders and CPU entries alone, after assets/prophet5-factory/shipped.txt changed (docs/PROPHET.md "The
+"""P5's golden renders and CPU entries alone, after the legacy P5 preset list changed (docs/PROPHET.md "The
 shipped list"):
 
     python3 tools/p5_goldens.py            tests/golden.txt and tests/cpu_baseline.txt: P5's lines made again
@@ -70,7 +70,7 @@ def main():
     run(sys.executable, "tools/gen_prophet_factory.py", "build/gen/melodee_prophet_factory.h")
     exe = "build/host/regress_p5old" if level else "build/host/regress"
     run("sh", "tests/hostcc.sh", "cc", "-O1", "-Wall", "-Wno-unused-function", "-O2", "-w", "-Ibuild/gen", "-Ifirmware/src",
-        *(["-DP5_OUT_SHIFT=1", "-DP5_STACK_PHASE=0"] if level else []), "-o", exe, "tests/regress.c", "-lm")
+        *(["-DP5_OUT_SHIFT=1", "-DP5_STACK_PHASE=0"] if level else []), "-DFELUCCA_P5_FACTORY=1", "-o", exe, "tests/regress.c", "-lm")
     for f in ("golden.txt", "cpu_baseline.txt"):
         shutil.copyfile(ROOT / "tests" / f, W / f)
     if level:

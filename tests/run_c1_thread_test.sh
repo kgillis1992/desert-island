@@ -11,9 +11,13 @@
 #    reports it. A host whose compiler has no ThreadSanitizer skips 2 and 3 and says so.
 set -e
 cd "$(dirname "$0")/.."
-mkdir -p build/host/p5_c1
-python3 tools/gen_prophet_factory.py build/host/p5_c1/melodee_prophet_factory.h all > /dev/null
-I="-Ibuild/host/p5_c1 -Ibuild/gen -Ifirmware/src -Itests"
+I="-Ibuild/gen -Ifirmware/src -Itests"
+if [ -n "${P5_FACTORY_SYX:-}" ]; then
+    python3 tools/gen_prophet_factory.py build/host/p5_c1/melodee_prophet_factory.h all >/dev/null
+    I="-DFELUCCA_P5_FACTORY=1 -Ibuild/host/p5_c1 $I"
+else
+    echo "c1 thread: using INIT for P5 (set P5_FACTORY_SYX to test the factory bank)"
+fi
 sh tests/hostcc.sh cc -std=gnu11 -O2 -w $I -o build/host/cr_c1_thread_test tests/cr_c1_thread_test.c -lm
 ./build/host/cr_c1_thread_test > build/host/cr_c1_thread_test.log || { cat build/host/cr_c1_thread_test.log; exit 1; }
 echo "c1 thread: $(grep -c '^  ok ' build/host/cr_c1_thread_test.log) pairs of engines render the inline job's samples with the job on a second thread"

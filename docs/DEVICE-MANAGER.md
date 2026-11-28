@@ -40,7 +40,7 @@ and layer count read from the record (`cr_loop_unpack`'s header: len ticks, nlay
 **Right: Library.** Sources in a dropdown: **This browser** (sounds the user saved as files or kept here:
 IndexedDB), **a folder / files** (choralroot-sound JSON, .syx DX7 single or bank, Casio tone dumps, Digitone .dnsnd and Digitone .syx dumps (a sound, the pool, a project: docs/SOUNDS.md), Digitone II .dn2pst and .dn2snd (3y211), loop files,
 whole backups), and **packs** served from the site (`web/packs/*.json`: a pack = a name, an author, a licence, a
-list of sounds in the choralroot-sound format; the first packs: the factory sounds of each engine as files, and
+list of sounds in the choralroot-sound format; the downloadable VA, CZ-1 and WHEEL factory sounds, and
 Melodee's CZ-1 banks). Rows as on the left.
 
 **Between them: Place and Keep.** Place puts the library's selected sound into the FM-1: into the selected
@@ -72,7 +72,7 @@ Editing parameters (that is the editor page), the FM-1's screen on the page, sha
 fm1sounds.js unchanged where possible (additions there: swap, place-over with the binding, the loop header
 decode); `web/test_manager.mjs` against the simulated FM-1 of web/test_installer.mjs; `make_site.py` emits
 `manager.html` and links it from the landing page and the installer; `web/packs/` with the generator
-`tools/make_packs.py` (the factory sounds of every engine from `sound_templates`); docs: this file, README,
+`tools/make_packs.py` (the VA, CZ-1 and WHEEL factory sounds from `sound_templates`); docs: this file, README,
 docs/SOUNDS.md.
 
 ## As built (2026-10-10)
@@ -109,8 +109,8 @@ docs/SOUNDS.md.
 - **Packs:** `tools/make_packs.py` writes `web/packs/factory-<engine>.json` and `index.json` from
   `./build/host/sound_templates --packs` (new in `tests/sound_templates.c`: every factory preset loaded on a part as
   `cu_load` does, stored as `cb_store` would, bound to its own position, with the engine's patch from `blob_preset` /
-  `blob_get`). VA, FM6, CZ-1 and FM TONE carry their patches; WHEEL's are records
-  (the sound is the record's values). Melodee's CZ-1 banks are not a pack yet.
+  `blob_get`). The site offers VA, CZ-1 and WHEEL. VA and CZ-1 carry their patches, and WHEEL carries records
+  with its parameter values.
 - **Library:** This browser (IndexedDB "choralroot-manager"; in memory when IndexedDB is unavailable), files (sound
   files, .syx DX7 / Casio, packs, whole backups, loop files), the packs. Loop files: `choralroot-loop` version 1
   (`data` = the slot's record in base64, with `sig`, `len`, `ppqn`, `bars`, `nlayers`, `nev`).
@@ -291,7 +291,7 @@ The owner: P5 is a current engine (engine 16, Melodee's Prophet-5 model: docs/PR
   pool's objects). A 0.21 FM-1 has no P5: its five tabs as before, and `?tab=P5` opens FM6 (`managerEngines`).
 - **The pool** as PRESETS turns it: 00 INIT, the shipped programs (01 ITS PROPHET5 .. 115, the unit's names), then the
   added P5 sounds. The names come from the firmware: `tests/sound_templates.c` is now built with P5, as the unit is,
-  so `FACTORY_PRESETS["16"]` is INIT P5 and the list of `assets/prophet5-factory/shipped.txt`, `FACTORY_FIRST["16"]`
+  so `FACTORY_PRESETS["16"]` is INIT P5 and the legacy P5 preset names, `FACTORY_FIRST["16"]`
   is 1 (`cr_bank.c pool_f0`), and the new `FACTORY_IDS["16"]` holds each program's Sequential number (the
   favourites' key). `--check` pins the three lines in `web/fm1sounds.js` and `tools/fm1_install.py`, so a changed
   shipped list fails `tests/run_cr_tests.sh` until they are pasted again (docs/SOUNDS.md "The binding").
@@ -303,9 +303,7 @@ The owner: P5 is a current engine (engine 16, Melodee's Prophet-5 model: docs/PR
 - **Files**: Keep, Save as a file and Save all user sounds give a P5 user sound as the `choralroot-sound` file the
   installer has written since 0.22 (its whole program: patch kind `p5`, 138 bytes; a sound over a program carries
   its `position`). A P5 file in the library (files, a pack of one's own, This browser) is listed on the P5 tab ("this
-  engine only") and goes into P5's pool. **A P5 factory program has no file**: the site offers no P5 pack (Sequential's
-  programs, no licence granted: LICENSING.md, docs/PROPHET.md "Open decisions" 2; `tools/make_packs.py` skips engine
-  16), so Keep / Save are off for those rows with the reason in their title, and Select all on P5 takes the user sounds
+  engine only") and goes into P5's pool. **A P5 factory program has no file**: the site has no P5 pack, so Keep / Save are off for those rows with the reason in their title, and Select all on P5 takes the user sounds
   (`keepable`, `P5_NO_PACK`). To keep a program as a file: save it on the FM-1 (SAVE > Save as new), then Keep that.
   A 0.21 FM-1 refuses a P5 sound, its record as well as its program ("ChoralRoot 0.22 or later needed": 0.21 reads a
   record of engine 16 as an empty slot, so the next save there would take it).

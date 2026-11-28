@@ -27,6 +27,8 @@ Desert Island 1.0-beta1 is a GPL-3.0-only fork of ChoralRoot 0.41 for the M-VAVE
 | [Desert Island pixel art](firmware/src/cr_di_screen.c) | Kyle Gillis (kgillis1992) | GPL-3.0-only | The pixel-art island drawn on the home and idle screens. |
 | [M-VAVE V15 radio tables](docs/ble/BLE_MIDI.md) | M-VAVE, captured by Optimist and carried through Melodee | No upstream licence stated | The WL82 radio start-up register values in the FM-1 package's resource region. |
 
+The VA and WHEEL sounds are synthesized in code. See the [licensing record](LICENSING.md) for notices covering legacy source code.
+
 ## Ideas and solutions we followed
 
 | Project or instrument | Author or maker | Source licence | What Desert Island uses |

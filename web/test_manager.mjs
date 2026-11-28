@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import { captureBackup, loopHeader, deviceInfo, readBackup, restoreBackup, backupFileName } from "./fm1backup.js";
-import { FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, readSoundFile, exportSound, exportSyx, parseSoundObjects, recordValid, withBinding, rawBindings, placeSound, writeSounds, POOL_IDS } from "./fm1sounds.js";
+import { SOUND_TEMPLATES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, readSoundFile, exportSound, exportSyx, parseSoundObjects, recordValid, withBinding, rawBindings, placeSound, writeSounds, POOL_IDS } from "./fm1sounds.js";
 import { quadToV3 } from "./fm1dnsnd.js";
 import {
   selectOnUnit, selectRequest, playingText, managerDrop, factorySoundFile, factoryFiles, usedSlots, makePack, packFileName, userSoundsPack, renameSoundFile, MANAGER_ENGINES, managerPools, managerLoops, loopSummary, managerPlace, managerPlaceAll, managerSwap, managerRename, managerDelete, managerReplacePlan, managerReplaceFactory, managerRestoreFactory, replaceFactoryText,
@@ -76,7 +76,23 @@ const step = async (what, res, check) => {
 const packIdx = await loadPackIndex(async (url) => JSON.parse(readFileSync(join(HERE, url), "utf8")));
 const packs = {};
 for (const p of packIdx) packs[p.engine] = await loadPack(async (url) => JSON.parse(readFileSync(join(HERE, url), "utf8")), p);
-const vaPad = packs[13][0], fmBass = packs[12][2], czBrass = packs[14][0];
+const downloadedEngines = [13, 14, 7];
+const servedFactoryFiles = factoryFiles(downloadedEngines.map((engine) => ({ engine, sounds: packs[engine].map((it) => it.file) })));
+const legacyItems = (engine, kind, patch) => {
+  const sounds = FACTORY_PRESETS[engine].map((name, i) => {
+    const rec = withBinding(Buffer.from(SOUND_TEMPLATES[kind], "base64"), i);
+    return renameSoundFile({ format: "choralroot-sound", version: 1, engine, name,
+      record: Buffer.from(rec).toString("base64"), patch: {kind, data: Buffer.from(patch).toString("base64")} }, name);
+  });
+  return libraryItemsFromFile("fixtures.json", JSON.stringify(makePack(sounds)));
+};
+const fm6Patch = new Uint8Array(128);
+fm6Patch.set([0x46, 1], 112);
+const fm6Fixtures = legacyItems(12, "fm6", fm6Patch);
+const quadPatch = new Uint8Array(96);
+quadPatch.set([0x51, 5]);
+const quadFixtures = legacyItems(15, "quad", quadPatch);
+const vaPad = packs[13][0], fmBass = fm6Fixtures[2], czBrass = packs[14][0];
 
 await step("place new: a VA pack sound with nothing selected -> U04, added to VA", managerPlace(s.objs, vaPad.file, null), (o) => {
   const r = P(o)[13].at(-1); return r.slot === 4 && r.name === "LUSH PAD" && r.f === -1;
@@ -106,8 +122,8 @@ await step("loops: the kept loop placed into slot 2", placeLoop(s.objs, 2, lf), 
 await step("loops: swap slots 1 and 4", swapLoops(s.objs, 1, 4), (o) => managerLoops(o)[0].header.sigName === "3/4" && managerLoops(o)[3].header.bars === 4);
 await step("loops: delete slot 2", deleteLoop(s.objs, 2), (o) => !managerLoops(o)[1].used && sim.objs.get(41).length === 0);
 const free = parseSoundObjects(s.objs).slots.filter((x) => !x.used).length;
-const all = managerPlaceAll(s.objs, packs[12].map((it) => it.file));
-ok(all.placed === free && all.skipped === packs[12].length - free, `place all: ${all.placed} placed into the free slots, ${all.skipped} skipped`);
+const all = managerPlaceAll(s.objs, fm6Fixtures.map((it) => it.file));
+ok(all.placed === free && all.skipped === fm6Fixtures.length - free, `place all: ${all.placed} placed into the free slots, ${all.skipped} skipped`);
 await step("place all: written, every user slot used", all, (o) => parseSoundObjects(o).slots.every((x) => x.used));
 let fullErr = null; try { managerPlace(s.objs, vaPad.file, null); } catch (e) { fullErr = e; }
 ok(fullErr && /All 32 user slots/.test(fullErr.message), "place new with 32 slots used: refused");
@@ -131,8 +147,9 @@ for (let k = 0; k < UNDO_DEPTH + 3; k++) await s2.apply(managerRename(s2.objs, P
 ok(s2.history.length === UNDO_DEPTH, `undo: at most ${UNDO_DEPTH} steps kept`);
 
 /* ------------------------------------- capacity, packs of one's own, factory keep, reorder --- */
-const PACKED = MANAGER_ENGINES.filter((e) => e !== 16);   // (P5: no pack, Sequential's programs: tools/make_packs.py NO_PACK)
-const fpacks = factoryFiles(PACKED.map((e) => ({ engine: e, sounds: packs[e].map((it) => it.file) })));
+const fpacks = { ...servedFactoryFiles, 12: fm6Fixtures.map((it) => it.file) };
+ok(!keepable(servedFactoryFiles, fm6[1]) && !keepable(servedFactoryFiles, pools[15][1]),
+  "legacy FM6 and FM TONE factory rows have no downloadable file");
 const o30 = simObjects(30);
 ok(usedSlots(o30) === 30 && MANAGER_ENGINES.every((e) => managerPools(o30)[e].at(-1).type === "empty"), "capacity: the 30-sound simulator; every pool ends with an empty \"Place here\" row");
 const fit = managerPlaceAll(o30, packs[13].slice(0, 5).map((it) => it.file));
@@ -156,7 +173,7 @@ ok(all6.sounds.length === 6 && reloaded.placed === 6 && P(reloaded.objs)[12][2].
   "pack: Save all user sounds -> 6 in one file; loaded back, overwrites return to their positions");
 let rn = renameSoundFile(tine, "MY EP"); let longErr = null; try { renameSoundFile(tine, "THIRTEEN CHAR"); } catch (e) { longErr = e; }
 ok(readSoundFile(rn).name === "MY EP" && longErr, "library rename: a file renamed (12-character rule)");
-const two = managerPlace(objs0, packs[12][3].file, null).objs;          // FM6: U04 BRASS (added), U05 BELL TOO (added)
+const two = managerPlace(objs0, fm6Fixtures[3].file, null).objs;          // FM6: U04 BRASS (added), U05 BELL TOO (added)
 const pre = P(two)[12], a1 = pre.findIndex((r) => r.slot === 4), a2 = pre.findIndex((r) => r.slot === 5);
 const d1 = managerDrop(two, pre[a2], pre[a1]).objs;
 ok(P(d1)[12][a1].name === "BELL TOO" && P(d1)[12][a1].slot === 4 && P(d1)[12][a2].name === "BRASS", "reorder: an added sound dragged onto another -> their slots swap, the order follows");
@@ -189,19 +206,19 @@ await store.remove(key);
 ok(got.length === 2 && (await store.all()).length === 1, "library: the store (in memory in node): add, list, remove");
 
 /* ------------------------------------------------------------- the packs --- */
-ok(packIdx.length === PACKED.length && packIdx.map((p) => p.engine).join() === PACKED.join() && !packs[16],
-  "packs: the index lists one pack per engine, in the picker's order, none for P5 (Sequential's programs)");
-ok(PACKED.every((e) => packs[e].length === FACTORY_PRESETS[e].length - FACTORY_FIRST[e] &&
+ok(packIdx.map((p) => p.engine).join() === downloadedEngines.join(),
+  "packs: the index offers VA, CZ-1 and WHEEL");
+ok(downloadedEngines.every((e) => packs[e].length === FACTORY_PRESETS[e].length - FACTORY_FIRST[e] &&
    packs[e].every((it, k) => it.name === FACTORY_PRESETS[e][k + FACTORY_FIRST[e]] && it.engine === e && recordValid(readSoundFile(it.file).record))),
   "packs: every pack holds its engine's factory presets, named and valid");
-ok([12, 13, 14, 15].every((e) => packs[e].every((it) => it.patch)) && [7].every((e) => packs[e].every((it) => !it.patch)),
-  "packs: VA, FM6, CZ-1 and FM TONE carry their patches; the others are records (macros) only");
+ok([13, 14].every((e) => packs[e].every((it) => it.patch)) && packs[7].every((it) => !it.patch),
+  "packs: VA and CZ-1 carry their patches, WHEEL uses records only");
 { // 0.18: PHASE, LOFI, VOICE, TRIO, NOISE, then PHYS retired: no pool, no pack; a record of one is an added row of the VA's pool
   const old = { record: Uint8Array.from(readSoundFile(packs[7][0].file).record), name: "PD BRASS", engine: 2, kind: null, patch: null };
   old.record[2] = 2;
   const withOld = managerPlace(objs0, old, null), row = P(withOld.objs)[13].at(-1);
-  ok(MANAGER_ENGINES.join() === "12,15,13,14,16,7" && [2, 3, 5, 6, 9, 11].every((e) => !(e in pools) && !(e in packs)) && Object.keys(packs).length === 5,
-    "0.18: five engines, 0.22 six (FM6, FM TONE, VA, CZ-1, P5, WHEEL), five packs (none for P5)");
+  ok(MANAGER_ENGINES.join() === "12,15,13,14,16,7" && [2, 3, 5, 6, 9, 11].every((e) => !(e in pools) && !(e in packs)) && Object.keys(packs).length === 3,
+    "0.18: five engines, 0.22 six (FM6, FM TONE, VA, CZ-1, P5, WHEEL), three downloadable packs");
   { // .. and a PHYS sound (a 0.17 slot, an old pack's file): the same
     const ph = { record: Uint8Array.from(readSoundFile(packs[7][0].file).record), name: "HARP", engine: 9, kind: null, patch: null };
     ph.record[2] = 9;
@@ -451,7 +468,7 @@ ok(site.includes('"manager.html"') && site.includes("fm1manager.js") && site.inc
   }
   // FM6 / CZ-1 .syx and a P5 sound file in pool mode
   const s2 = new ManagerSession(makeSimFM1(simObjects(6, true), { version: "ChoralRoot 0.22", ids: SIM_POOL_IDS }).request); await s2.read();
-  const withFm6 = managerPlace(objs0, packs[12][3].file, null);
+  const withFm6 = managerPlace(objs0, fm6Fixtures[3].file, null);
   const fm6Syx = libraryItemsFromFile("f.syx", exportSyx(withFm6.objs, withFm6.slot).bytes)[0].file, czSyx = libraryItemsFromFile("c.syx", exportSyx(objs0, 2).bytes)[0].file;
   const p5rec = readSoundFile(fm6Syx).record.slice(); p5rec[2] = 16;
   const p5file = { format: "choralroot-sound", version: 1, name: "MY P5", engine: 16, record: Buffer.from(p5rec).toString("base64"),
@@ -478,10 +495,10 @@ ok(site.includes('"manager.html"') && site.includes("fm1manager.js") && site.inc
   // 9 (stale: U009 is over a factory preset), 40, 45 marked, slot 5 typed Chord; FM6 02 FM BELL marked and typed Bass,
   // P5 program 12 marked, the filter on
   let o = simObjects(30, true);
-  const q3 = quadToV3(readSoundFile(packs[15][0].file).patch), b51 = new Uint8Array(3840);
+  const q3 = quadToV3(readSoundFile(quadFixtures[0].file).patch), b51 = new Uint8Array(3840);
   ok(q3.length === 80 && q3[0] === 0x51 && q3[1] === 3, "3y79 setup: an 80-byte version-3 FM TONE patch (0.21's)");
   for (let j = 0; j < 10; j++) {
-    const r = withBinding(readSoundFile(packs[15][j].file).record, j < 3 ? j : j === 9 ? 0 : -1);
+    const r = withBinding(readSoundFile(quadFixtures[j].file).record, j < 3 ? j : j === 9 ? 0 : -1);
     b51.set(r, j * 384); b51[j * 384 + 192] = 16; b51[j * 384 + 193] = 80; b51.set(q3, j * 384 + 196);
   }
   o.set(51, b51); o.set(53, new Uint8Array(3840));

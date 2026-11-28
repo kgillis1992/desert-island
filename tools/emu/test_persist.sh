@@ -258,8 +258,9 @@ grep -q "^deep: part 0 page 11 DCW 1+ col 0 L1 [0-9]* -> 0 " "$OUT/persist_cz_1.
 grep -q "^deep: part 0 page 11 DCW 1+ col 0 L1 0 -> " "$OUT/persist_cz_2.log" && grep -q '^expect sound .*: ok' "$OUT/persist_cz_2.log" &&
     ok "CZ-1 run 2: DCW 1's L1 is 0 as saved, the sound plays" || bad "CZ-1 run 2: $(grep -m1 '^deep:' "$OUT/persist_cz_2.log")"
 
+if [ "${FELUCCA_P5_FACTORY:-0}" = 1 ] && [ "${FELUCCA_PROPHET:-1}" = 1 ] && [ "${DESERT_ISLAND:-1}" = 0 ]; then
 # P5 (engine 16; docs/PROPHET.md): no store yet, so no user slot: run 1 puts the chord part on a program of the
-# shipped list (assets/prophet5-factory/shipped.txt: its first with UNISON on, so that the part's voice mode is in the
+# shipped list (the legacy P5 preset list: its first with UNISON on, so that the part's voice mode is in the
 # case; without one, place 03), turns its cutoff down a detent, marks it as a favourite in the SAVE dialog and saves it
 # (0.22, the sound pool: OCT+ on Overwrite, the edited program into U001 over its place), then the global save (SAVE
 # held); run 2 (the same file) powers on with U001 (the user sound, not edited: the saved program, its cutoff as
@@ -295,6 +296,9 @@ grep -a 'session chord:' "$OUT/persist_p5_2.log" | sed -n 1p | grep -q "P5 / $P5
 grep -a 'part 0:' "$OUT/persist_p5_2.log" | sed -n 1p | grep -q "part 0: P5 / $P5NAME, .* voice mode $P5MODE\$" &&
     ok "P5 run 2: the part's voice mode is $P5MODE as it was left (3: UNISON, the program's switch taken by the load)" ||
     bad "P5 run 2: $(grep -a -m1 'part 0:' "$OUT/persist_p5_2.log")"
+else
+    echo "skip: P5 factory presets require a legacy build with FELUCCA_P5_FACTORY=1 and P5_FACTORY_SYX"
+fi
 
 # Favourites (0.22, docs/PRESETS.md "Favourites"; cr_favs.c, the object at 0xB6000 / 0xB7000): run 1 marks FM6 01 in
 # the SAVE dialog and FM6 04 in the editor's browser and quits WITHOUT a SAVE held: a mark is written by itself once

@@ -119,12 +119,17 @@ def landing(out, index):
     return written
 
 
+def pack_index():
+    path = HERE / "packs" / "index.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"packs": []}
+
+
 def manager_page():
     """web/manager.html with /*LIB*/ (fm1backup.js, fm1dnsnd.js, fm1sounds.js, fm1manager.js) and the packs (web/packs) inlined"""
     html = (HERE / "manager.html").read_text(encoding="utf-8")
     lib = "\n".join(strip_module((HERE / n).read_text(encoding="utf-8")) for n in ("fm1backup.js", "fm1dnsnd.js", "fm1sounds.js", "fm1manager.js"))
     packs = HERE / "packs"
-    index = json.loads((packs / "index.json").read_text(encoding="utf-8")) if (packs / "index.json").is_file() else {"packs": []}
+    index = pack_index()
     embed = {"index": [{**p, "url": "packs/" + p["file"]} for p in index["packs"]],
              "packs": {p["file"]: json.loads((packs / p["file"]).read_text(encoding="utf-8")) for p in index["packs"]}}
     for mark in ("/*LIB*/", "/*PACKS*/null"):
@@ -537,9 +542,15 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
     (inst / "manager.html").write_text(mgr, encoding="utf-8")
     packs_out = inst / "packs"
     packs_out.mkdir(exist_ok=True)
-    pack_files = sorted((HERE / "packs").glob("*.json"))
-    for f in pack_files:
-        shutil.copy(f, packs_out / f.name)
+    pack_names = {p["file"] for p in pack_index()["packs"]}
+    for old in packs_out.glob("factory-*.json"):
+        if old.name not in pack_names:
+            old.unlink()
+    index_file = HERE / "packs" / "index.json"
+    if index_file.is_file():
+        shutil.copy(index_file, packs_out / index_file.name)
+    for name in sorted(pack_names):
+        shutil.copy(HERE / "packs" / name, packs_out / name)
     for r, raw in offered:
         v = r["version"]
         (fw / pkg_names.get(v, pkg_name(v))).write_bytes(raw)
@@ -591,7 +602,7 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
     for line in notes:
         print(line)
     print(f"site: {out}: {', '.join(site)}; webapp/installer/index.html ({len(html)} B); "
-          f"webapp/installer/manager.html ({len(mgr)} B, {len(pack_files)} pack files); "
+          f"webapp/installer/manager.html ({len(mgr)} B, {len(pack_names)} pack files); "
           + ", ".join(f"firmware/{pkg_names.get(r['version'], pkg_name(r['version']))} ({len(raw)} B, {product})"
                       + (f" + {pkg_names_1core.get(r['version'], pkg_name_1core(r['version']))} ({len(one[r['version']])} B)"
                          if r["version"] in one else "")

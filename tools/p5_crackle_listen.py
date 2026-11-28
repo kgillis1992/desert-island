@@ -3,7 +3,7 @@
 # Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
 """The owner's crackle on P5 (HISTORY 3y44, docs/PROPHET.md "The crackle"): his gesture, to listen to.
 
-    P5_SHIPPED=all sh tools/emu/build.sh && python3 tools/p5_crackle_listen.py [OUT-DIR]
+    FELUCCA_P5_FACTORY=1 P5_SHIPPED=all sh tools/emu/build.sh --standard && python3 tools/p5_crackle_listen.py [OUT-DIR]
 
 OUT-DIR: ../audio-0.22/prophet/crackle by default (beside the repository: in a git worktree, name it). The emulator must be built with all 200 programs (his build: place
 16 is Sequential's program 16, CANNED HAPPY); the tool stops when place 16 is another program. Every file is the
@@ -33,8 +33,8 @@ release, before and after:
   8_click_NNN_NAME_after.wav    3y44: the blocker discharges
 
 The "before" files need an emulator with the old behaviour beside the other (skipped without it):
-    P5_SHIPPED=all CC="clang -DP5_DC_REST=0x7FFFFFFF" sh tools/emu/build.sh && cp build/host/emu build/host/emu_p5cut
-    P5_SHIPPED=all sh tools/emu/build.sh
+    FELUCCA_P5_FACTORY=1 P5_SHIPPED=all CC="clang -DP5_DC_REST=0x7FFFFFFF" sh tools/emu/build.sh --standard && cp build/host/emu build/host/emu_p5cut
+    FELUCCA_P5_FACTORY=1 P5_SHIPPED=all sh tools/emu/build.sh --standard
 Prints each file's peak, whether 1 and 5 are the same samples, and wavclicks.py's count for the click files."""
 import os
 import random
@@ -102,7 +102,7 @@ def main():
     alone.write_text("\n".join(l for l in text.splitlines() if not l.startswith("btn F3")) + "\n")
     log = emu(gesture, out / "1_gesture.wav")
     if "sound: part 0 pos 16 CANNED HAPPY" not in log:
-        sys.exit("p5_crackle_listen: place 16 is not CANNED HAPPY: build the emulator with P5_SHIPPED=all")
+        sys.exit("p5_crackle_listen: place 16 is not CANNED HAPPY: build the standard emulator with FELUCCA_P5_FACTORY=1, P5_FACTORY_SYX and P5_SHIPPED=all")
     emu(alone, out / "2_minor9_alone.wav")
     emu(gesture, out / "3_shed_four_voices.wav", {"EMU_SHED_OVER": "4"})
     emu(gesture, out / "4_shed_three_voices.wav", {"EMU_SHED_OVER": "3"})
@@ -187,7 +187,7 @@ silence: the part's DC blocker (the output's coupling capacitor, 5 Hz) was set t
 last voice ended, with all it still held: up to 8 dB under the chord's peak on DIRTY LEAD. after: it discharges.
 Listen to the moment just after each stab.
 
-Made by: P5_SHIPPED=all sh tools/emu/build.sh && python3 tools/p5_crackle_listen.py (and its text for the "before")
+Made by: FELUCCA_P5_FACTORY=1 P5_SHIPPED=all sh tools/emu/build.sh --standard && python3 tools/p5_crackle_listen.py (and its text for the "before")
 
 """
 

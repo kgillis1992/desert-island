@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/Quixotic7/RemoteFM1FW/main/docs/RemoteFM1Metadata.schema.json",
   "schema": 1,
   "card": {
-    "tag": "Omnichord-style chords and lead",
-    "what": "An Omnichord-style chord instrument. The 11 top-row keys play chords, the lower keys play a lead over the current chord and scale, and each has its own sound: 48 sounds in ten groups, including sampled Mellotron tapes, with a chorus, tremolo, delay and reverb chain, latch, chord editing on the fly and 11 saved songs. A fork of ChoralRoot, built on Felucca.",
+    "tag": "A pocket songwriting instrument for the FM-1",
+    "what": "A pocket songwriting instrument for the FM-1. Play chords on the 11 top-row keys and a lead that follows them on the lower keys. Save 11 songs in SEQUENCE mode and choose from 48 sounds in ten groups, including sampled Mellotron tapes. PLAY latches the chord. The effects chain is Chorus, Tremolo, Delay and Reverb. A fork of ChoralRoot, built on Felucca.",
     "category": "Chords",
     "site": "https://kgillis1992.github.io/desert-island/",
     "port": "Desert Island FM-1"

@@ -99,7 +99,7 @@ it, no way to save over a factory sound). Mock-ups: `design/desert-island-fm1-pr
 
 - **00 INIT** is the engine's init sound (its preset 0 is the pool's INIT, as the CZ-1's INIT TONE: `cr_bank.c
   pool_f0`); **01 ..** are the **shipped** factory programs: the ones of Sequential's 200 (v1.03) that
-  `assets/prophet5-factory/shipped.txt` names, in that file's order, with 12-character PRESETS names made from the
+  the legacy P5 preset list names, in that file's order, with 12-character PRESETS names made from the
   programs' own (`tools/gen_prophet_factory.py`). Since 3y51 the owner's 115 favourites, by Sequential's number (the table is
   in docs/PROPHET.md "The shipped list", with the steps to change it); no list or `all`: the 200. A build with
   `FELUCCA_P5_FACTORY=0` has INIT alone. The read-out is `P5 · 03/115`; the stripe meter has 32 stripes, as every

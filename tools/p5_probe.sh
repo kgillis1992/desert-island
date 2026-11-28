@@ -21,7 +21,7 @@ W=${1:-all}
 D=${2:-}
 mkdir -p build/host/p5_all
 python3 tools/gen_prophet_factory.py build/host/p5_all/melodee_prophet_factory.h all > /dev/null
-CC="cc -std=gnu11 -O2 -w -Ibuild/host/p5_all -Ibuild/gen -Ifirmware/src -Itests -Itools"
+CC="cc -std=gnu11 -O2 -w -DFELUCCA_P5_FACTORY=1 -Ibuild/host/p5_all -Ibuild/gen -Ifirmware/src -Itests -Itools"
 b() {   # b NAME [flags]
     n=$1
     shift

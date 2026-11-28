@@ -2,8 +2,8 @@
 "format": "choralroot-pack",
 "version": 1,
 "name": "CZ-1 factory sounds",
-"author": "Desert Island FM-1 firmware (tools/make_packs.py)",
-"licence": "GPL-3.0-only",
+"author": "Casio Computer Co., Ltd.",
+"licence": "No licence granted",
 "engine": 14,
 "sounds": [
 {

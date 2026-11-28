@@ -1386,7 +1386,8 @@ int main(int argc, char **argv)
         static uint8_t syx[200 * 159 + 1];
         uint8_t f[P5_FRAME_MAX];
         char nm[21];
-        FILE *fh = fopen("assets/prophet5-factory/prophet5-v1.03.syx", "rb");
+        const char *bank = getenv("P5_FACTORY_SYX");
+        FILE *fh = bank ? fopen(bank, "rb") : NULL;
         size_t got = fh ? fread(syx, 1, sizeof syx, fh) : 0;
         uint32_t uni = 0, ssi = 0, sync = 0, over = 0, suni = 0, seen[201] = {0};
         if (fh)

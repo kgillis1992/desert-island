@@ -1,5 +1,5 @@
 {
-  "what": "An Omnichord-style chord instrument: the 11 top-row keys play chords, the lower keys play a lead over them, each with its own sound. 48 sounds in ten groups, including sampled Mellotron tapes, plus effects, latch, chord editing on the fly and 11 saved songs.",
+  "what": "A pocket songwriting instrument for the FM-1. Play chords on the 11 top-row keys and a lead that follows them on the lower keys. Save 11 songs in SEQUENCE mode and choose from 48 sounds in ten groups, including sampled Mellotron tapes.",
   "author": "Kyle Gillis",
   "kinds": [
     "chords"
@@ -7,5 +7,5 @@
   "play": "https://kgillis1992.github.io/desert-island/emu/",
   "image": "docs/hub/card.png",
   "color": "#F2A93B",
-  "sounds": "licensed: Taijiguy’s Mellotron M400S Vibe 1, Flute 1 and cello tapes via Antonio Altea’s FMEL-1, free for non-commercial use. Casio CZ-1 factory tones (assets/cz1-factory/cz1-factory.syx and web/packs/factory-cz-1.json, no licence granted). Synthesized preset packs: web/packs/factory-va.json and factory-wheel.json. Legacy packs in web/packs/ for ChoralRoot: factory-fm6.json and factory-fm-tone.json. Repository-only sounds: Sequential Prophet-5 factory bank (assets/prophet5-factory/prophet5-v1.03.syx, no licence granted) and Versilian Studios VSCO-2 CE / VCSL samples (CC0, assets/samples-cc0/). FLUTE/: 00_LDFlute_susvib_C4_v1_1.wav, 01_LDFlute_susvib_C5_v1_1.wav, 02_LDFlute_susvib_C6_v1_1.wav. KIT/: 00_Tamb1_Hit_v2_rr1_Mid.wav, 01_Mid_ShakerDouble_Down_rr1.wav, 02_Conga_HitN_v2_rr1_Sum.wav, 03_Claves1_Hit_v2_rr1_Mid.wav, 04_wood_click_mp.wav. PIANO/: 00_GPiano_sus_C1_v2_rr1_Player.wav, 01_GPiano_sus_C2_v2_rr1_Player.wav, 02_GPiano_sus_C3_v2_rr1_Player.wav, 03_GPiano_sus_C4_v2_rr1_Player.wav, 04_GPiano_sus_C5_v2_rr1_Player.wav. SAX/: 00_BrettTenor_NV_Main_A#1_vl2_rr1.wav, 01_BrettTenor_NV_Main_A#2_vl2_rr1.wav, 02_BrettTenor_NV_Main_A#3_vl2_rr1.wav."
+  "sounds": "licensed: Taijiguy’s Mellotron M400S tapes via Antonio Altea’s FMEL-1, free for non-commercial use. Casio CZ-1 factory tones, no licence granted. The other sounds are synthesized in code."
 }

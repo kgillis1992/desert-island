@@ -133,7 +133,7 @@ at 0, 1 is an error; their engine numbers stay reserved) and `FELUCCA_ICONS`; th
 | `CR_RAM_VA`, `CR_RAM_NOTE` | 1 | the VA's render (3y177) and the tick's note path (`trk_note_on` and what it calls, `trk_note_off`, FM TONE's `quad_note_on`: 3y216) in RAM, 9046 + 5542 B; `0`: from flash, to measure against |
 | `CR_RAM_TABLES_P5` | 0 | the four tables the P5 engine reads every sample in RAM `.data` (5376 B) |
 | `FELUCCA_GRAIN` | 1 | the GRAIN engine (engine 8, 0.22: grains over material it renders itself; two 32 KB buffers of POOL); 0: engine 8 a retired slot |
-| `FELUCCA_PROPHET` | 1 | Melodee's Prophet-5 engine (engine 16, docs/PROPHET.md); `FELUCCA_P5_FACTORY` its factory programs |
+| `FELUCCA_PROPHET` | 1 | Melodee's Prophet-5 engine (engine 16, docs/PROPHET.md). For optional factory programs, explicitly set `FELUCCA_P5_FACTORY=1` and provide a local `P5_FACTORY_SYX` bank. `P5_SHIPPED` selects a program list and defaults to all 200. |
 
 ## Sampled Desert Island profile
 

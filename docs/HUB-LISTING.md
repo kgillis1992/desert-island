@@ -24,30 +24,13 @@ submitting.
 ## The card
 
 The card's text comes from `fmhub.json` in the repository root, and the Hub reads it every three hours once the
-firmware is listed. A draft is in **`docs/hub/fmhub.json`**, with the picture **`docs/hub/card.png`** (a 240 x 240 PNG,
-8.6 KB, of the home screen as the firmware draws it, captured from the headless host emulator, so not a photo of a unit;
-retake it from a real FM-1 if you prefer):
+firmware is listed. The [draft card](hub/fmhub.json) uses a [240 × 240 screenshot](hub/card.png) captured from the headless host emulator.
+The optional fields `editor`, `cheat` and `video` are omitted. The card's `sounds` field lists the sources in the firmware
+and the sound files in the published repository so the Hub can account for what it scans.
 
-```json
-{
-  "what": "An Omnichord-style chord instrument: the 11 top-row keys play chords, the lower keys play a lead over them, each with its own sound. 48 sounds in ten groups, including sampled Mellotron tapes, plus effects, latch, chord editing on the fly and 11 saved songs.",
-  "author": "Kyle Gillis",
-  "kinds": ["chords"],
-  "play": "https://kgillis1992.github.io/desert-island/emu/",
-  "image": "docs/hub/card.png",
-  "color": "#F2A93B",
-  "sounds": "licensed: Mellotron M400S tapes recorded by Taijiguy, via FMEL-1 (Antonio Altea), free for non-commercial use; Casio CZ-1 factory tones (Casio, no licence granted, as in Melodee and ChoralRoot); in the repository only, unused: Sequential Prophet-5 factory bank (no licence granted) and VSCO-2 CE / VCSL samples (CC0); the rest made in code"
-}
-```
-
-Checked against the Hub's rules: valid JSON; `what` is 258 characters of English with no links, code or HTML (limit 300);
-`kinds` is one of the allowed values; the picture is square, 240 x 240, PNG, under 300 KB; only allowed fields.
-Not included: `editor` (the device manager at `webapp/installer/manager.html` would qualify, but it still describes
-ChoralRoot's engines), `cheat` and `video` (all optional).
-
-**The `sounds` line: the owner chose to submit as-is (2026-11-28), naming every source honestly.** The Hub's rule asks makers to take other companies' factory banks out; Melodee and ChoralRoot are listed with the same Casio CZ-1 tones, and the Hub's review decides. The Hub asks the maker to state where every sample and sound bank in
-the package comes from, and by writing it the maker confirms they may share all of it and answer for it; the Hub reads
-"licensed" lines before listing. What the repository shows (CREDITS.md has the sources and licences):
+The owner chose to declare every sound source for review (2026-11-28). The Hub asks makers to remove other
+companies' factory banks and reviews the declared rights before listing. Melodee and ChoralRoot are listed with
+the same Casio CZ-1 tones. The shipped sound sources are documented in [CREDITS.md](../CREDITS.md).
 
 - the Vibe 1, Flute 1 and cello (Strings 1) samples are Taijiguy's Mellotron M400S recordings, taken from FMEL-1
   (GPL-3.0). FMEL-1's own licensing says they are "free to use, but cannot be used in any commercial, for profit

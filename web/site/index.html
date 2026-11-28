@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- The landing page of Desert Island FM-1. web/make_site.py copies it to the site's root and fills
      {{VERSION}} {{PKG}} {{PKG_URL}} {{PRODUCT}} {{NEWS}} ("New in X": the version's bullets from web/releases.json); no other templating. The keybed SVGs are plain markup.
-     Also LAYOUT (the layout viewer's link), EMU_NOTE (a line when the browser emulator runs a beta) and SMK (the
-     SMK-37 installer's cell, when the site offers an SMK-37 build), each in double braces below. When the published version is a beta, VERSION, PKG and NEWS are the newest stable one's, or the newest beta if no stable release exists yet. -->
+     Optional links and emulator notes also use double braces. When the published version is a beta, VERSION, PKG
+     and NEWS are the newest stable version's, or the newest beta if no stable release exists yet. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -188,7 +188,7 @@
         <ol class="bank">
           <li>SAMPLE · 3</li><li>VA · 13</li><li>CZ-1 · 27</li><li>WHEEL · 5</li>
         </ol>
-        <p><b>Sampled Mellotron tapes</b> from <a href="https://github.com/AntonioAltea/fmel-1">FMEL-1</a> provide Vibe 1 (D VIBES), Strings 1 (C CELLO) and Flute 1 (A FLUTE); sampled notes stop rising more than two octaves above a sample's root. Alongside the sampler are ChoralRoot's fixed-point <b>VA</b>, Melodee's <b>CZ-1</b> phase-distortion engine and Felucca's <b>WHEEL</b> tonewheel organ. ChoralRoot's FM6, FM TONE, P5, GRAIN and SLICER engines remain in the source tree and are switched off in Desert Island's default build.</p>
+        <p><b>Sampled Mellotron tapes</b> from <a href="https://github.com/AntonioAltea/fmel-1">FMEL-1</a> provide Vibe 1 (D VIBES), Strings 1 (C CELLO) and Flute 1 (A FLUTE); sampled notes stop rising more than two octaves above a sample's root. Alongside the sampler are ChoralRoot's fixed-point <b>VA</b>, Melodee's <b>CZ-1</b> phase-distortion engine and Felucca's <b>WHEEL</b> tonewheel organ.</p>
       </div>
     </div>
   </div>
@@ -228,11 +228,12 @@
     <h2 id="credits">Credits and licence</h2>
     <p class="intro">Built on <a href="https://github.com/Quixotic7/ChoralRootFM1">ChoralRoot</a> by Michael P Jones (Quixotic7), which builds on <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita (@kurogedelic, <a href="https://hugelton.com">Hügelton Instruments</a>). Desert Island FM-1 is free software under the GNU General Public License, version 3 only: <a href="firmware/LICENSE">LICENSE</a>. See <a href="https://github.com/kgillis1992/desert-island/blob/main/CREDITS.md">CREDITS.md</a>, <a href="firmware/LICENSING.md">LICENSING.md</a> and <a href="firmware/LICENSES/">LICENSES/</a> for the complete record.</p>
     <ul class="credit-list">
-      <li><b>ChoralRoot</b> by Michael P Jones (Quixotic7), GPL-3.0: the chord engine, VA synthesizer, sound editor, settings and storage, web installer, device manager and emulators. <a href="https://github.com/Quixotic7/ChoralRootFM1">github.com/Quixotic7/ChoralRootFM1</a></li>
-      <li><b>Felucca</b> by Leo Kuroshita (@kurogedelic), Hügelton Instruments, GPL-3.0: the FM-1 hardware layer, update loader, boot stub, WHEEL organ, effects and Fukiai icons (MIT). <a href="https://github.com/hugelton/Felucca">github.com/hugelton/Felucca</a></li>
-      <li><b>FMEL-1</b> by Antonio Altea, GPL-3.0, and Mellotron M400S tapes recorded by Bernie Kornowicz (Taijiguy): shared freely for non-commercial use; Desert Island is free and not for sale. <a href="https://github.com/AntonioAltea/fmel-1">github.com/AntonioAltea/fmel-1</a></li>
-      <li><b>Melodee</b> by Kerem Kilic (Ellic Studio), GPL-3.0: the CZ-1 engine (with Devin Acker's MAME uPD933 model, BSD-3-Clause, and Casio CZ-1 factory tones as data), USB audio recording and dual-core support. <a href="https://github.com/keremimo/melodee">github.com/keremimo/melodee</a></li>
-      <li><b>Newer FM-1 support and recovery</b>: <b>felucca-bsp</b> busy-safe flash wait by Julius Vitkauskas (MPL-2.0); <b>fm1_open</b> (GPL-3.0-only), <b>Dinghy</b> (GPL-3.0) and <b>h1</b> (MIT) for the ST7789V screen start-up values; <b>M-Flasher</b> and <b>M-Bootloader</b> (MIT); <b>Velo</b> and <b>MONK-1</b> (GPL-3.0); <b>SLOOP</b> (GPL-3.0); <b>fm1-x0x</b> (GPL-3.0).</li>
+      <li><b>ChoralRoot</b> by Michael P Jones (Quixotic7), GPL-3.0: the chord engine, VA synthesizer, sound editor, settings and storage, recovery stub, web installer, device manager and emulators. <a href="https://github.com/Quixotic7/ChoralRootFM1">github.com/Quixotic7/ChoralRootFM1</a></li>
+      <li><b>Felucca</b> by Leo Kuroshita (@kurogedelic), Hügelton Instruments, GPL-3.0: the FM-1 hardware layer, update loader, WHEEL organ, sampler and effects. <a href="https://github.com/hugelton/Felucca">github.com/hugelton/Felucca</a></li>
+      <li><b>FMEL-1</b> by Antonio Altea, with Mellotron M400S tapes recorded by Bernie Kornowicz (Taijiguy). The recordings are shared for non-commercial use under Taijiguy's terms. <a href="https://github.com/AntonioAltea/fmel-1">github.com/AntonioAltea/fmel-1</a></li>
+      <li><b>Melodee</b> by Kerem Kilic (Ellic Studio), GPL-3.0: the CZ-1 engine (with Devin Acker's MAME uPD933 model, BSD-3-Clause, and Casio's CZ-1 factory tones, for which no licence is granted), USB audio recording and dual-core support. <a href="https://github.com/keremimo/melodee">github.com/keremimo/melodee</a></li>
+      <li><b>Newer FM-1 support</b> uses Julius Vitkauskas's <b>felucca-bsp</b> busy-safe flash wait (MPL-2.0) and M-VAVE's <b>fm1_open</b> ST7789V register values, following <b>Dinghy</b> and Jake Handy's <b>h1</b>.</li>
+      <li><b>M-Flasher</b> and <b>M-Bootloader</b> by Julius Vitkauskas (MIT) are included with the release source for recovery and switching firmware.</li>
       <li><b>Inter Tight</b> by The Inter Project Authors (SIL OFL 1.1, <a href="OFL.txt">OFL.txt</a>) and three unmodified <b>JieLi AC79 SDK</b> files (uboot.boot, cfg_tool.bin, eq_cfg_hw.bin; Apache-2.0) in every package.</li>
     </ul>
   </div>

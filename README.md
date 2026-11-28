@@ -15,7 +15,7 @@ and unaffiliated with Telepathic Instruments and M-VAVE.
 
 ## What it does
 
-- **Chords across the top row.** All 11 top-row keys are chord keys, holding six chord slots that loop across the row.
+- **Chords across the top row.** All 11 top-row keys are chord keys, each holding its own chord slot (11 slots in all).
   The lower keys play a lead over the current chord and its scale, and keep following it after you let go.
 - **Two layers, two sounds.** Chord and lead each have their own sound, level, mute, glide and effect sends.
 - **48 sounds in ten groups**, in the same order for both layers: Organ, Piano, Vibe, Pad, Strings, Brass, Lead,
@@ -25,7 +25,7 @@ and unaffiliated with Telepathic Instruments and M-VAVE.
   4 FILT).
 - **An effects chain**: Chorus, Tremolo, Delay, Reverb.
 - **Playing aids**: PLAY latches a chord and its scale; ARP mutes the chord so you can play a lead over the key;
-  SEQUENCE enters song mode (11 saved songs, top-row keys 1 to 11); tap GLO to change a chord on the fly (root,
+  SEQUENCE enters song mode (11 saved songs, top-row keys 1 to 11); tap GLO to enter chord-edit mode (`CHORD EDIT` screen) and change a chord on the fly (root,
   voicing, inversion, quality, added notes); SEL opens a small menu for the lead (polyphony, scale mode, tone, drive);
   ENV and LFO open the chord layer's and the lead layer's envelope screens; the sound editor's header says whether you
   are editing the CHORD or the LEAD.

@@ -16,7 +16,7 @@
       "sha256_1core": "0000000000000000000000000000000000000000000000000000000000000001",
       "title": "The first Desert Island: an Omnichord-style chord instrument",
       "bullets": [
-        "Chords across the top row: all 11 top-row keys are chord keys, six chord slots looping across the row. The lower keys play a lead over the current chord and scale.",
+        "Chords across the top row: all 11 top-row keys are chord keys, each holding its own chord slot (11 slots in all). The lower keys play a lead over the current chord and scale.",
         "Chord and lead are two layers with their own sound, level, glide and effect sends; the home screen shows both over a pixel-art desert island.",
         "48 sounds in ten groups (Organ, Piano, Vibe, Pad, Strings, Brass, Lead, Flute, Choir, Synth), with sampled Mellotron tapes for the vibes, the flute and the cello, a WOW tape wobble and a low- and high-pass filter.",
         "An effects chain (Chorus, Tremolo, Delay, Reverb), latch on PLAY, ARP as a chord mute, chord-edit mode, a SEL menu for the lead and a song mode with 11 saved songs.",

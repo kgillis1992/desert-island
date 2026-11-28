@@ -290,7 +290,7 @@
     <p>Built on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>:
       <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener">github.com/hugelton/Felucca</a>.</p>
     <p>Font: Inter Tight (The Inter Project Authors, SIL OFL 1.1).
-      FM6 engine: msfa from Dexed (Google, Pascal Gauthier, Apache-2.0). PHYS engine (in 0.16 and 0.17, and in the source; not in the firmware since 0.18): DaisySP (Electrosmith, Emilie Gillet) and Rings (Emilie Gillet), MIT.
+      Sampler: Mellotron M400S tapes from FMEL-1 (Antonio Altea, GPL-3.0; recorded by Bernie Kornowicz / Taijiguy, non-commercial use). CZ-1 engine: MAME uPD933 (Devin Acker, BSD-3-Clause) and Melodee (Kerem Kilic, GPL-3.0). VA and WHEEL engines (GPL-3.0).
       Each package also holds three JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0).</p>
     <p><a href="../../firmware/LICENSING.md">Licences</a>: <a href="../../firmware/LICENSE">GPL-3.0</a>,
       <a href="../../firmware/LICENSES/Apache-2.0.txt">Apache-2.0</a>, <a href="../../firmware/LICENSES/">all</a>.</p>
@@ -352,7 +352,7 @@ const TEXT = {
     betaNote: "Beta releases are previews: they may have bugs, and the latest stable release can replace them at any time.",
     chBeta: "Beta",
     cnBeta: "On your FM-1: {name}, a beta release. Install writes {stable}, the latest stable release, unless you choose a beta.",
-    chOlder: "0.15 and older are on GitHub.",
+    chOlder: "Previous releases are on GitHub.",
     chNewest: "Newest", chOld: "Older version", chHas: "On your FM-1", chDev: "Local build",
     chNoNotes: "A build that is not in the list of releases: no notes for it.",
     chNew: "New in {version}",
@@ -387,7 +387,7 @@ const TEXT = {
     flTitle: "The files",
     flText: "For the command-line tool (python3 tools/fm1_install.py FILE) and for checking: every version this page installs, its SHA-256, its notes and its source. The page checks the SHA-256 itself before it writes.",
     licAll: "Every package offered here is under the same licences (GPL-3.0; the parts listed below), and the source of each version is the repository at that version's tag: the links are with the files above.",
-    bubba: "Your FM-1 runs {name}. Its updater takes only M-VAVE's official package, so Desert Island cannot be installed over it directly; nothing was written. Switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher): M-Flasher installs Desert Island's package (choralroot-X.Y.fwsc) through the chip's download mode.",
+    bubba: "Your FM-1 runs {name}. Its updater takes only M-VAVE's official package, so Desert Island cannot be installed over it directly; nothing was written. Switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher): M-Flasher installs Desert Island's package (desert-island-X.Y.fwsc) through the chip's download mode.",
     stockTitle: "Return to official V15", stockFile: "Official FM-1.fwsc", stockGo: "Back up and return to official V15",
     stockWarn: "To switch to another firmware, use M-Flasher with the M-Bootloader (github.com/jvitkauskas/m-flasher): it backs up the whole flash and installs any firmware's package. To restore the official firmware completely, use M-VAVE's own updater (M-Updater, from M-VAVE's downloads): it reflashes everything, the factory presets included. This page's return writes the V15 firmware only: the FM-1 comes back without M-VAVE's presets. Either way the stock firmware cannot use Desert Island's user sounds, loops or settings: they are saved to a backup file first; to bring them back, reinstall Desert Island and press Restore.",
     stockRecovery: "Resume an interrupted update: I already saved a backup to this computer",
@@ -437,10 +437,10 @@ const TEXT = {
     sndRenamePrompt: "New name for {slot} (1 to 12 characters):",
     sndBadName: "A name is 1 to 12 characters: letters, digits, symbols or spaces (no accents). Nothing was written.",
     sndBadFile: "Not a usable sound file: ",
-    sndDnText: "Import also reads Elektron Digitone sounds (.dnsnd) and Digitone II FM TONE sounds (.dn2pst, .dn2snd) as FM TONE sounds, on this computer (nothing is uploaded). Some settings have no FM TONE equal or are not decoded yet: the import lists them before anything is written. ChoralRoot 0.28 and older play a version-5 copy (no filter machines, AHD, CRUSH or the sound's own sends).",
+    sndDnText: "Import also accepts Elektron Digitone (.dnsnd) and Digitone II (.dn2pst, .dn2snd) files for FM TONE on this computer (nothing is uploaded); Desert Island's default build switches FM TONE off, so imported FM TONE sounds are only played if you build with FM TONE enabled.",
     sndDnConfirm: "Write the Digitone sound \"{name}\" into {slot} as an FM TONE sound?\n\nApproximated or not imported:\n{notes}",
     sndExportSyx: "Export .syx",
-    sndSyxText: "FM6 and CZ-1 sounds also export as .syx: a DX7 voice (Dexed and other DX7 editors) or a CZ-1 tone (Casio tools). Import takes these .syx files too (and raw DX7 / CZ-1 dumps): the voice or tone becomes the slot's sound, with every other setting at the engine's default.",
+    sndSyxText: "CZ-1 sounds also export as .syx (a Casio CZ-1 tone); import takes Casio CZ-1 .syx dumps (and DX7 .syx dumps into FM6 slots if built with FM6, which is switched off in Desert Island's default build).",
     sndSyxSaved: ".syx saved: ",
     sndSyxPick: "This file holds {n} voices. Which one goes into {slot}? (1 to {n})",
     sndSyxBadPick: "Choose a voice from 1 to {n}. Nothing was written.",
@@ -768,7 +768,7 @@ function renderChips() {                         // "Other versions": one button
     `<button type="button" class="chip" data-ver="${esc(r.version)}" aria-pressed="${r === sel}"${writing ? " disabled" : ""}>` +
     `<b>${esc(r.version)}</b><span>${dateText(r.date)}</span>${isBeta(r) ? `<span class="beta">${t("chBeta")}</span>` : ""}` +
     `${uv === r.version ? `<span class="has">${t("chHas")}</span>` : ""}</button>`).join("");
-  $("beta-opt").hidden = !releases.some(isBeta);
+  $("beta-opt").hidden = !releases.some((r) => r !== newest && isBeta(r));
   $("show-beta").checked = showBeta;
   $("show-beta").disabled = writing;
   $("beta-note").hidden = !(releases.some(isBeta) && (showBeta || isBeta(sel)));
@@ -799,7 +799,7 @@ function showUnit() {                            // the answer of "What is on my
   else if (unit.kind === "choralroot") {
     const one = !!cur().one;
     text = tv(unitOne() && !one ? "cn1core" : unitVersion() === sel.version && unitOne() === one ? "cnSame" :
-      isBeta({ version: unitVersion() }) && sel === newest ? "cnBeta" : "cnCr", { name: unitName(), stable: newest.version });
+      isBeta({ version: unitVersion() }) && sel === newest && !isBeta(newest) ? "cnBeta" : "cnCr", { name: unitName(), stable: newest.version });
   }
   else text = tv("cnOther", { name: unit.name });
   if (unit && unit.unitId) text += tv("cnUnitId", { id: unit.unitId });
@@ -808,8 +808,8 @@ function showUnit() {                            // the answer of "What is on my
 function renderPick() {                          // the version over the button, the button, the other versions, the notes
   const v = sel.version, back = goingBack(sel);
   $("rel").innerHTML = `<b>Desert Island ${esc(v)}</b>${sel.date ? " · " + dateText(sel.date) : ""}` +
-    (!sel.tag ? ` <span class="tag">${t("chDev")}</span>` : sel === newest ? ` <span class="tag rec">${t("chNewest")}</span>` :
-      isBeta(sel) ? ` <span class="tag beta">${t("chBeta")}</span>` : ` <span class="tag old">${t("chOld")}</span>`) +
+    (!sel.tag ? ` <span class="tag">${t("chDev")}</span>` : isBeta(sel) ? ` <span class="tag beta">${t("chBeta")}</span>` :
+      sel === newest ? ` <span class="tag rec">${t("chNewest")}</span>` : ` <span class="tag old">${t("chOld")}</span>`) +
     (unitVersion() === v ? ` <span class="tag has">${t("chHas")}</span>` : "");
   const one = !!cur().one;
   $("go").textContent = tv(one ? "installV1" : "installV", { version: v });
@@ -924,7 +924,7 @@ $("nomidi").hidden = canMidi;
 if (DEMO) {                                      // made-up states; see DEMO above for why nothing can reach an FM-1
   $("demo-note").hidden = false;
   const on = (v) => ({ verdict: "allow", kind: "choralroot", name: "Desert Island " + v, version: "Desert Island " + v, identity: meta.product });
-  if (DEMO === "older") sel = stables[2] || stables[stables.length - 1];
+  if (DEMO === "older") sel = stables[2] || stables[stables.length - 1] || newest;
   if (DEMO === "idle" || DEMO === "older") { unit = on((stables[1] || newest).version); unitAsked = true; }
   if (DEMO === "single") { oneCore = true; $("adv").open = true; }   // Advanced open, Single core picked (newest)
 }

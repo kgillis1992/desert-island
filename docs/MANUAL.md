@@ -2561,7 +2561,7 @@ a way into download mode from the keys (hold REC while switching on) and a recov
    M-Bootloader installed, you can also hold REC while switching on.
 3. In M-Flasher: back up the whole flash, install the M-Bootloader (once), then install the other firmware's package.
 
-To come back, install Desert Island's package (`choralroot-X.Y.fwsc`, from the [Releases](https://github.com/kgillis1992/desert-island/releases))
+To come back, install Desert Island's package (`desert-island-X.Y.fwsc`, from the [Releases](https://github.com/kgillis1992/desert-island/releases))
 the same way, or with Desert Island's web installer if the other firmware lets it, then press Restore in the installer.
 You never need to go through the stock firmware in between. M-Flasher's own instructions are in its README.
 

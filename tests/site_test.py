@@ -167,10 +167,21 @@ def versions(out, meta, want, stdout):
     """the multi-version layout: exactly the wanted packages under firmware/, each with its sha256, each offered by
     the installer with a link that resolves, SHA256SUMS and firmware/index.html agreeing"""
     fw = out / "firmware"
-    names = [f"choralroot-{w['version']}.fwsc" for w in want]
+    rel = (meta or {}).get("releases", [])
+    rel_by_v = {r.get("version"): r for r in rel}
+    names = [Path(rel_by_v[w["version"]]["pkg"]).name if w["version"] in rel_by_v and rel_by_v[w["version"]].get("pkg")
+             else f"choralroot-{w['version']}.fwsc" for w in want]
     # a version that lists sha256_1core publishes its single-core package beside it, unless make_site.py said it skipped
     # that file (a local build without it)
-    ones = {w["version"]: f"choralroot-{w['version']}-1core.fwsc" for w in want if w.get("sha256_1core")}
+    ones = {}
+    for w, n in zip(want, names):
+        if w.get("sha256_1core"):
+            r = rel_by_v.get(w["version"], {})
+            if r.get("pkg_1core"):
+                ones[w["version"]] = Path(r["pkg_1core"]).name
+            else:
+                unit = "desert-island" if n.startswith("desert-island-") else "choralroot"
+                ones[w["version"]] = f"{unit}-{w['version']}-1core.fwsc"
     skipped1 = [v for v, n in ones.items() if f"skipped: {n} (" in stdout]
     ones = {v: n for v, n in ones.items() if v not in skipped1}
     ok(sorted(p.name for p in fw.glob("*.fwsc")) == sorted(names + list(ones.values())),
@@ -178,13 +189,12 @@ def versions(out, meta, want, stdout):
     ok(all((fw / n).is_file() and sha(fw / n) == w["sha256"] for n, w in zip(names, want)) and
        all((fw / ones[w["version"]]).is_file() and sha(fw / ones[w["version"]]) == w["sha256_1core"] for w in want if w["version"] in ones),
        "firmware/: every package has its listed sha256 (a single-core one its sha256_1core)")
-    rel = (meta or {}).get("releases", [])
     ok([r.get("version") for r in rel] == [w["version"] for w in want] and all(r.get("sha256") == w["sha256"] for r, w in zip(rel, want)),
        "installer: offers exactly these versions, in this order, with these sha256")
     inst = out / "webapp" / "installer"
     ok(all((inst / r["pkg"]).resolve() == (fw / n).resolve() and (inst / r["pkg"]).is_file() and r.get("size") == (fw / n).stat().st_size
            for r, n in zip(rel, names)), "installer: every version's package link resolves to its file")
-    stable0 = next(r["version"] for r in RELEASES["releases"] if not r.get("beta"))   # (a beta: no going-back note)
+    stable0 = next((r["version"] for r in RELEASES["releases"] if not r.get("beta")), None)   # (a beta: no going-back note)
     ok(all(r.get("bullets") and r.get("date") and r.get("tag") for r in rel if r["version"] != VERSION)
        and all("going_back" in r for r in rel if r.get("tag") and not r.get("beta") and r["version"] != stable0),
        "installer: every listed version carries its bullets, date and tag; the older ones their going-back note")
@@ -346,6 +356,32 @@ def beta_site():
     lst.unlink()
 
 
+def beta_only_site():
+    """a beta-only releases.json (no stable release yet): front() falls back to the beta on the landing page"""
+    out, lst = SCRATCH / "site-beta-only", SCRATCH / "site-beta-only-releases.json"
+    if out.exists():
+        shutil.rmtree(out)
+    base = {k: x for k, x in RELEASES["releases"][0].items() if k not in ("going_back", "beta", "sha256_1core")}
+    beta = {**base, "version": "9.9-beta1", "beta": True, "tag": "v9.9-beta1", "sha256": sha(PKG),
+            "bullets": ["First beta with no stable release yet."]}
+    lst.write_text(json.dumps({**RELEASES, "releases": [beta]}), encoding="utf-8")
+    env = no_smk_env({**os.environ, "CR_RELEASES_JSON": str(lst)})
+    r = subprocess.run([sys.executable, str(ROOT / "web" / "make_site.py"), str(PKG), "9.9-beta1", str(out), "--require-all"],
+                       capture_output=True, text=True, env=env)
+    if not ok(r.returncode == 0, "beta-only: make_site.py --require-all builds the site for 9.9-beta1"):
+        print(r.stdout + r.stderr)
+        return
+    html = (out / "index.html").read_text(encoding="utf-8")
+    body = html.split("-->", 2)[-1]
+    meta = read_meta((out / "webapp" / "installer" / "index.html").read_text(encoding="utf-8")) or {}
+    ok("Version 9.9-beta1:" in body and "New in 9.9-beta1" in body and 'href="firmware/choralroot-9.9-beta1.fwsc" download>Download' in body,
+       "beta-only: landing page falls back to 9.9-beta1 when no stable release exists")
+    ok(meta.get("version") == "9.9-beta1" and [x.get("version") for x in meta.get("releases", [])] == ["9.9-beta1"],
+       "beta-only: installer META carries 9.9-beta1")
+    shutil.rmtree(out)
+    lst.unlink()
+
+
 def release_site(cur):
     """the site as the Pages job builds it: the newest release as the current version, every listed version required"""
     out = SCRATCH / "site-release"
@@ -359,11 +395,17 @@ def release_site(cur):
     news = next((r for r in RELEASES["releases"] if not r.get("beta")), cur)   # (a beta is opt-in: the newest stable's news)
     ok(f'New in {news["version"]}' in html and all(escape_html(b) in html for b in news["bullets"]) and 'href="webapp/installer/"' in html,
        f"index.html: \"New in {news['version']}\" with its bullets, and the button to the installer")
-    # a beta is opt-in (BUILDING.md "A beta release"): in the installer's list only, no link on the landing page
-    link = lambda x: f'href="firmware/choralroot-{x["version"]}.fwsc"' in html
-    ok(all(link(x) for x in RELEASES["releases"] if not x.get("beta"))
-       and not any(link(x) for x in RELEASES["releases"] if x.get("beta")),
-       "index.html: a download link for every stable version, none for a beta")
+    # a beta is opt-in (BUILDING.md "A beta release"): in the installer's list only, no link on the landing page,
+    # unless the list has no stable release yet and front() falls back to the newest beta
+    has_stable = any(not x.get("beta") for x in RELEASES["releases"])
+    link = lambda x: any(f'href="firmware/{u}-{x["version"]}.fwsc"' in html for u in ("desert-island", "choralroot"))
+    if has_stable:
+        ok(all(link(x) for x in RELEASES["releases"] if not x.get("beta"))
+           and not any(link(x) for x in RELEASES["releases"] if x.get("beta")),
+           "index.html: a download link for every stable version, none for a beta")
+    else:
+        ok(link(cur) and not any(link(x) for x in RELEASES["releases"] if x is not cur),
+           "index.html: beta-only list falls back to the newest beta download link")
     emu = (ROOT / "build" / "emu-web" / "index.html").is_file()
     pages, count, bad, frags = walk(() if emu else ((out / "emu").resolve(),), out)
     for b in bad + frags:
@@ -507,15 +549,17 @@ def main():
     ok(all((OUT / "firmware" / f).is_file() for f in ("LICENSE", "LICENSING.md", "LICENSES/index.html")),
        "firmware/: LICENSE, LICENSING.md, LICENSES/index.html")
     ok('id="new"' in html and "a local build" in html, "index.html: the version block (a local build: no notes)")
-    here = [r for r in RELEASES["releases"] if (PACKAGES / f"choralroot-{r['version']}.fwsc").is_file()]
+    here = [r for r in RELEASES["releases"]
+            if any((PACKAGES / f"{u}-{r['version']}.fwsc").is_file() for u in ("desert-island", "choralroot"))]
     for x in RELEASES["releases"]:
         if x not in here:
-            print(f"skipped: choralroot-{x['version']}.fwsc not in {PACKAGES}: version {x['version']} is not "
+            print(f"skipped: desert-island-{x['version']}.fwsc not in {PACKAGES}: version {x['version']} is not "
                   "published by this local build (python3 tools/fetch_packages.py; the Pages job has them all)")
     versions(OUT, meta, [{"version": VERSION, "sha256": sha(PKG)}] + here, r.stdout)
     refusals()
     one_core()
     beta_site()
+    beta_only_site()
     smk_site()
     cur =next((r for r in RELEASES["releases"] if r["sha256"] == sha(PKG)), None)
     if cur is not None and cur is RELEASES["releases"][0] and len(here) == len(RELEASES["releases"]):

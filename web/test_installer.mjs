@@ -967,7 +967,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        `other versions: ${vers.slice(1).join(", ")} from web/releases.json, each with its date; none chosen`);
     ok(!/0\.1[45]/.test(v) && !/choralroot-0\.1[45]\.fwsc/.test(p.$.files.innerHTML + n) && vers.every((x) => verOk(x)) &&
        p.$["older-note"].textContent === list.minimum.note && /0\.15 and older are not offered/.test(list.minimum.note) &&
-       html.includes('<a href="https://github.com/kgillis1992/desert-island/releases" target="_blank" rel="noopener" data-t="chOlder">') && en.chOlder === "0.15 and older are on GitHub.",
+       html.includes('<a href="https://github.com/kgillis1992/desert-island/releases" target="_blank" rel="noopener" data-t="chOlder">') && en.chOlder === "Previous releases are on GitHub.",
        "other versions: 0.14 and 0.15 are not offered; one line links the releases on GitHub");
     const f = p.$.files.innerHTML;
     ok(all.every((x) => f.includes(`href="${pkgOf(x)}" download`) && f.includes(`/tree/v${x}"`) && f.includes(`/docs/releases/${x}.md"`)) &&
@@ -1360,6 +1360,34 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     const cmp = ord && new Function(`${ord[0]}; return verCmp;`)();
     const sorted = ["0.22", "0.21", "0.22-beta2", "0.22-beta1", "0.21.1"].sort((a, b) => cmp(a, b));
     ok(cmp && sorted.join() === "0.21,0.21.1,0.22-beta1,0.22-beta2,0.22", `beta: version order ${sorted.join(" < ")}`);
+  }
+
+  // beta-only releases.json (e.g. Desert Island 1.0-beta1 alone, no stable release yet)
+  {
+    const B1 = "1.0-beta1", RAWB1 = makePackage("FM-1_9627184", 401);
+    const mbOnly = {
+      version: B1, product: "FM-1_9627184", pkg: `../../firmware/desert-island-${B1}.fwsc`,
+      repo: list.repo, minimum: { version: B1, note: "Starts at 1.0-beta1.", boot_safe: "Boot safe." },
+      releases: [{
+        version: B1, beta: true, date: "2026-11-28", tag: "v" + B1, title: "First beta",
+        bullets: ["Initial beta."], pkg: `../../firmware/desert-island-${B1}.fwsc`,
+        size: RAWB1.length, sha256: await sha256(RAWB1),
+      }],
+    };
+    const pageOnly = pageFor(mbOnly);
+    const fetchOnly = async (url) => (url === mbOnly.pkg ? { ok: true, status: 200, arrayBuffer: async () => RAWB1.buffer.slice(0) } : { ok: false, status: 404 });
+    const p = runPage({ navigator: midiOf(new FakeFM1(logicalImage(RAWB1), { identity: "FM-1_9627184", bk: () => crSide("0.9-beta1") })), fetch: fetchOnly, page: pageOnly });
+    await settle();
+    ok(!p.error && p.$["beta-opt"].hidden === true && p.$.rel.innerHTML.includes(`>${en.chBeta}<`) && !p.$.rel.innerHTML.includes(`>${en.chNewest}<`),
+       "beta-only: #beta-opt hidden when newest is the only beta, and newest beta is badged Beta (not Newest)");
+    await p.$["check-go"].fire("click");
+    await settle();
+    ok(p.$.unit.textContent === en.cnCr.replace("{name}", "Desert Island 0.9-beta1") && !p.$.unit.textContent.includes("latest stable release"),
+       "beta-only: connected earlier beta unit is not told that 1.0-beta1 is the latest stable release");
+    const q = runPage({ navigator: midiOf(new FakeFM1(logicalImage(RAWB1))), fetch: async () => { throw new Error("no fetch in demo mode"); }, page: pageOnly, extra: { location: { search: "?demo=older" } } });
+    await settle();
+    ok(!q.error && q.$.go.textContent === label(B1) && q.$.rel.innerHTML.includes(`>${en.chBeta}<`),
+       "beta-only: ?demo=older falls back to newest without crashing");
   }
 }
 /* ------------ several FM-1s (docs/INSTALL-COMPAT.md "Several FM-1s"): the unit's ID shown, the writes refused --- */

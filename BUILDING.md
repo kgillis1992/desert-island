@@ -277,12 +277,15 @@ the installer with the one in `web/releases.json`).
    sha256s against `web/releases.json` (a package that is not the listed one stops the release before anything is
    signed); the workflow then signs a build attestation for `desert-island-X.Y.fwsc`, `desert-island-X.Y-app.bin`,
    `desert-island-X.Y-1core.fwsc` and `desert-island-X.Y-1core-app.bin` and uploads them with its `SHA256SUMS` into the
-   draft. **publish**: downloads the draft's files and checks `SHA256SUMS`, each file's attestation (signed by
-   fm1-build's `v1` as it was reviewed, `FM1_BUILD_V1_SHA` in release.yml: the annotated tag's own SHA, which
-   the attestation records as its signer digest, not the commit's; for this tag and commit) and `web/releases.json` again, then publishes the release (a full release, 0.x too since 0.22; a
-   pre-release for `X.Y-suffix`). A failure in any job leaves a draft nobody sees: re-run the failed jobs, or
-   delete the draft (and the tag, to release another commit) on the Releases page. Run from the Actions tab (Run
-   workflow, with a version) it only builds and signs, and the packages are the run's artifact `packages`.
+   draft. **publish**: gated on `vars.AUTO_PUBLISH == 'true'` in `release.yml`, so by default pushing a tag leaves a
+   checked draft release for the owner to read and press Publish (which starts `pages.yml`). With `AUTO_PUBLISH=true`,
+   it downloads the draft's files and checks `SHA256SUMS`, each file's attestation (signed by fm1-build's `v1` as it was
+   reviewed, `FM1_BUILD_V1_SHA` in release.yml: the annotated tag's own SHA, which the attestation records as its signer
+   digest, not the commit's; for this tag and commit) and `web/releases.json` again, then publishes the release (a full
+   release, 0.x too since 0.22; a pre-release for `X.Y-suffix`). A failure in any job leaves a draft nobody sees:
+   re-run the failed jobs, or delete the draft (and the tag, to release another commit) on the Releases page. Run from the
+   Actions tab (Run workflow, with a version) it only builds and signs, and the packages are the run's artifact
+   `packages`.
 3. Then it starts `.github/workflows/pages.yml`, which downloads `desert-island-X.Y.fwsc` from the release and the
    package of every other version in `web/releases.json` from that version's release (the installer offers them
    all, and a browser cannot fetch a release asset itself: the download has no CORS headers, so the site hosts

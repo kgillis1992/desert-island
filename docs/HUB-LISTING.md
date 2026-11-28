@@ -71,10 +71,11 @@ Release-build facts the owner must settle first (BUILDING.md "Releasing"):
    `web/releases.json`. `tools/hub_build.sh` compares what GitHub builds with them and stops the release before anything
    is signed if they differ (the build is reproducible: GitHub's runner makes the same bytes as the Mac). Then
    `python3 tests/releases_test.py`.
-2. **The release publishes itself.** `release.yml`'s last job (`publish`) checks the signed files and then runs
-   `gh release edit --draft=false`, so a passing run makes the release public without a pause for the owner. To keep a
-   human step, either add `environment: release` to the `publish` job and put a required reviewer on that environment
-   in the repository's Settings, or let the draft job run first and dispatch the rest by hand. Not changed here.
+2. **The release stays a draft until you publish it.** `release.yml`'s last job (`publish`) is gated on
+   `vars.AUTO_PUBLISH == 'true'`, so pushing a tag leaves a checked draft release with the signed packages for the
+   owner to read and press Publish (which starts `pages.yml`). Setting the repository variable `AUTO_PUBLISH=true`
+   restores the automatic `publish` job (checking `SHA256SUMS`, attestations and `web/releases.json`, then running
+   `gh release edit --draft=false`).
 3. GitHub settings of the new repository: **Settings > Pages > Source: GitHub Actions** (once, before the first
    release; `pages.yml` deploys to the `github-pages` environment from the default branch). Actions must be allowed to
    use `zvenson/fm1-build` and the actions `release.yml` pins.
@@ -101,8 +102,8 @@ writes in the submission what was done:
 ## The submission, step by step
 
 1. Finish "Before tagging", make the repository `kgillis1992/desert-island` public with its full history, and
-   push the tag `v1.0-beta1`. Watch **Actions > release**; when it is green the release has the signed packages and
-   the site follows (`pages.yml`).
+   push the tag `v1.0-beta1`. Watch **Actions > release**; when it is green, review the draft release with the
+   signed packages and press Publish (unless `AUTO_PUBLISH=true` is set); the site follows (`pages.yml`).
 2. Check a package: `gh attestation verify desert-island-1.0-beta1.fwsc --repo kgillis1992/desert-island --signer-workflow zvenson/fm1-build/.github/workflows/build.yml`.
 3. Run the player tests above.
 4. Check the identity `FM-1_9627184` once more at <https://thefirmwarehub.com/submit/#check> (requirement 3: free on 2026-11-28).

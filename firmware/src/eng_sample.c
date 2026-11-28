@@ -135,9 +135,10 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     rate = z->rate * (uint32_t)(4096 + fine);
     stepq = (uint32_t)(((uint64_t)r * rate + (1u << 27)) >> 28);
     if (p[P_E0] && stepq < 65536u) {
-        /* A Q16 depth of 454 is about 12 cents. Square the knob for 3 cents at halfway.
-         * Limit both directions by the upward headroom before applying phase. */
-        uint32_t depth = (461u * p[P_E0] * p[P_E0] + 8192u) >> 14;
+        /* A Q16 depth of 1842 is about 48 cents (knob 127). Square the knob: about 12
+         * cents at halfway, 3 at a quarter. Limit both directions by the upward
+         * headroom before applying phase. */
+        uint32_t depth = (1871u * p[P_E0] * p[P_E0] + 8192u) >> 14;
         int32_t span = (int32_t)((stepq * depth + 32768u) >> 16);
         if ((uint32_t)span > 65536u - stepq)
             span = (int32_t)(65536u - stepq);

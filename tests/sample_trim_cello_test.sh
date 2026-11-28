@@ -116,9 +116,9 @@ static void check_wow(void)
             low = fmin(low, cents);
             high = fmax(high, cents);
         }
-        double min_peak = knob == 64 ? 2 : 11, max_peak = knob == 64 ? 4 : 12.2;
-        assert(-low >= min_peak && -low <= max_peak && high >= min_peak && high <= max_peak);
+        double min_peak = knob == 64 ? 10 : 44, max_peak = knob == 64 ? 13 : 50;
         printf("WOW %d: %.2f to %+.2f cents\n", knob, low, high);
+        assert(-low >= min_peak && -low <= max_peak && high >= min_peak && high <= max_peak);
     }
 
     track_t t = {0};

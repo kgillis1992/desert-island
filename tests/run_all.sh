@@ -13,6 +13,8 @@
 #
 # The suites (name: command), in the order of the summary:
 #   build          ./build.sh                           (Docker; first and alone: everything reads build/)
+#   build_default  sh tests/build_default_check.sh     (profile and tape preflight without a toolchain)
+#   build_profile  python3 tests/desert_island_build_profile_test.py (host checks, without --hardware or --artifacts)
 #   cr_tests       sh tests/run_cr_tests.sh
 #   cr_draw        sh tests/run_cr_draw.sh
 #   emu_build      sh tools/emu/build.sh
@@ -65,7 +67,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 export DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib}"
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
-ALL="build cr_tests cr_draw emu_build test_cr test_persist test_retired test_res run_tests install releases layout_gen web_backup web_manager web_sounds web_dnsnd web_dn2 web_installer web_web web_emu_build layout_build layout_test web_emu_smk web_emu_test"
+ALL="build build_default build_profile cr_tests cr_draw emu_build test_cr test_persist test_retired test_res run_tests install releases layout_gen web_backup web_manager web_sounds web_dnsnd web_dn2 web_installer web_web web_emu_build layout_build layout_test web_emu_smk web_emu_test"
 only=
 while [ $# -gt 0 ]; do
     case $1 in
@@ -99,6 +101,8 @@ now() { python3 -c 'import time; print("%.2f" % time.time())'; }
 command_of() {
     case $1 in
         build) echo "./build.sh" ;;
+        build_default) echo "sh tests/build_default_check.sh" ;;
+        build_profile) echo "python3 tests/desert_island_build_profile_test.py" ;;
         cr_tests) echo "sh tests/run_cr_tests.sh" ;;
         cr_draw) echo "sh tests/run_cr_draw.sh" ;;
         emu_build) echo "sh tools/emu/build.sh" ;;

@@ -5,12 +5,12 @@
 // 1. build/layout-web/crlayout.wasm: lay_version, lay_presets, lay_catalog of every engine (every cell bound to a
 //    parameter has a label and a range; P5: 19 pages, 56 cells, its screens the compiled rows' (design/layouts/designs/
 //    p5-rows.json), its pages the engine's own), lay_load refusing what it cannot read.
-// 2. Every screen x lane of P5, VA and FM TONE on the engine's first factory sound: not blank, the same bytes when
+// 2. Every screen x lane of the comparison engines on the first factory sound: not blank, the same bytes when
 //    drawn twice and when shown again; a knob turn changes its cell's value and the picture and marks the cell hot
 //    (and 800 ms later the mark is gone); SELECT moves the lane.
 // 3. The same frames from the browser emulator (build/emu-web/desert-island.wasm: the firmware without the layout API,
 //    driven by its panel alone: GLO + PRESETS to the engine, EDIT, the group buttons, SELECT, a knob): the LCD's
-//    RGB565 must be identical, pixel for pixel, on every screen x lane of the three engines (P5's: the compiled rows).
+//    RGB565 must be identical, pixel for pixel (P5's: the compiled rows in the standard profile).
 // 7. P5's rows compiled (tools/gen_layout.py) and designed: packDesign's bytes of p5-rows.json are the compiled tables
 //    (lay_compiled), and lay_load of the design gives the compiled editor's frames, every screen x lane and every cell
 //    turned; a design's free screens (the owner's panel, p5-panel.json) through lay_load and the generator's reasons.
@@ -64,7 +64,11 @@ const ver = m.version();
 ok(/^Desert Island \d/.test(ver.firmware) && ver.api === 2 && ver.format === L.FORMAT && ver.format_version === L.DESIGN_VERSION,
    `lay_version: ${ver.firmware}, api ${ver.api}, ${ver.format} v${ver.format_version}`);
 const names = ver.engines.map((e) => e.name);
-ok(["FM6", "FM TONE", "VA", "CZ-1", "P5", "WHEEL"].every((n) => names.includes(n)), `engines: ${names.join(", ")}`);
+const sampled = names.includes("SAMPLE");
+const expected = sampled ? ["SAMPLE", "VA", "CZ-1", "WHEEL"] : ["FM6", "FM TONE", "VA", "CZ-1", "P5", "WHEEL", "GRAIN"];
+if (!ok(names.join(",") === expected.join(","), `engines: ${names.join(", ")}`)) process.exit(1);
+const comparison = sampled ? expected : ["P5", "VA", "FM TONE"];
+const viewer = sampled ? "VA" : "P5";
 ok(ver.engines.every((e) => /^[0-9a-f]{16}$/.test(e.params_hash)) && new Set(ver.engines.map((e) => e.params_hash)).size === ver.engines.length,
    "every engine has its own params_hash");
 ok(true, `instantiated in ${tLoad.toFixed(0)} ms, power-on + snapshot (${m.snapshotBytes()} B of static data) in ${tBoot.toFixed(0)} ms (node, this machine)`);
@@ -91,8 +95,9 @@ for (const e of ver.engines) {
   const lost = all.filter((k) => !seen.has(k));
   ok(lost.length === 0, `${e.name}: every page cell is on a screen` + (lost.length ? ` (not shown: ${lost.join(" ")})` : ""));
 }
-ok(cats.P5.pages.length === 19 && cats.P5.page_cells === 56, `P5: ${cats.P5.pages.length} pages, ${cats.P5.page_cells} cells (19 / 56)`);
-{   // P5's screens are its compiled rows (build/gen/cr_layouts.h), its pages the engine's own; the built-in derivation apart
+if (cats.P5) {
+  ok(cats.P5.pages.length === 19 && cats.P5.page_cells === 56, `P5: ${cats.P5.pages.length} pages, ${cats.P5.page_cells} cells (19 / 56)`);
+  // P5's screens are its compiled rows (build/gen/cr_layouts.h), its pages the engine's own; the built-in derivation apart
   const c = cats.P5, b = m.catalogBuiltin(ver.engines.find((x) => x.name === "P5").index), ts = L.tiles(c);
   const n = (g) => c.groups.find((x) => x.name === g).screens.length;
   ok(c.layout && c.layout.design === "design/layouts/designs/p5-rows.json" && c.layout.pages === 17 && c.layout.screens === 11 &&
@@ -102,13 +107,12 @@ ok(cats.P5.pages.length === 19 && cats.P5.page_cells === 56, `P5: ${cats.P5.page
      `P5's catalog: the compiled rows (${c.layout && c.layout.design}: OSC 2, FILT 3, ENV 2, LFO 2, MOD 2 + EXPR; ${ts.length} screen x lane), ` +
      `the pages the engine's 19; the built-in derivation (catalogBuiltin): the same pages and params_hash, ${L.tiles(b).length} screen x lane`);
 }
-ok(L.checkLayout({ ...cats.P5, params_hash: "0".repeat(16) }, ver) !== null && L.checkLayout({ ...cats.P5, version: 2 }, ver) !== null,
+ok(L.checkLayout({ ...cats[viewer], params_hash: "0".repeat(16) }, ver) !== null && L.checkLayout({ ...cats[viewer], version: 2 }, ver) !== null,
    "checkLayout refuses another params_hash and another format version");
 ok(JSON.stringify(JSON.parse(L.formatLayout(cats.VA))) === JSON.stringify(cats.VA), "formatLayout: the file's text parses back to the catalog");
 
 // ===================================================================================================== 2 ===
-console.log("every screen x lane of P5, VA and FM TONE, on the first factory sound");
-const THREE = ["P5", "VA", "FM TONE"];
+console.log(`every screen x lane of ${comparison.join(", ")}, on the first factory sound`);
 const eq = (a, b) => a.length === b.length && L.diffCount(a, b) === 0;
 const frames = {};   // engine name -> [{tile, fb}]
 const lintAll = {};
@@ -127,14 +131,14 @@ for (const e of ver.engines) {
       sum[f.kind]++;
       sum.notes.push(`${L.tileLabel(t)}: ${f.kind} "${f.text}" [${f.box}]` + (f.other ? ` / "${f.other.text}" [${f.other.box}]` : ""));
     }
-    if (!THREE.includes(e.name)) continue;
+    if (!comparison.includes(e.name)) continue;
     if (L.inkCount(a) < 500) blank.push(t.key);
     if (!eq(a, m.render())) unstable.push(t.key);
     if (nl !== t.lanes || !s.editor || s.group !== t.group || s.screen !== t.screen || s.lane !== t.lane || s.engine !== e.index || s.page !== t.title) wrong.push(t.key);
     frames[e.name].push({ tile: t, fb, rgba: a });
   }
   lintAll[e.name] = sum;
-  if (!THREE.includes(e.name)) continue;
+  if (!comparison.includes(e.name)) continue;
   for (const f of frames[e.name]) {   // shown again, after every other place: the same bytes (the instance is reset)
     m.show(e.index, 1, f.tile.group, f.tile.screen, f.tile.lane);
     if (!eq(f.rgba, m.render())) reshown.push(f.tile.key);
@@ -156,8 +160,8 @@ for (const e of ver.engines) {
 ok(ver.engines.every((e) => lintAll[e.name]["off-screen"] === 0 && lintAll[e.name].overlap === 0),
    "lint: no text off the screen or overlapping on today's pages (cut texts are notes)");
 
-// the knobs: on each lane of the three engines, the first knob with a parameter is turned
-for (const name of THREE) {
+// the knobs: on each lane of the comparison engines, the first knob with a parameter is turned
+for (const name of comparison) {
   const e = ver.engines.find((x) => x.name === name);
   let turned = 0, bad = [];
   for (const f of frames[name]) {
@@ -184,39 +188,54 @@ for (const name of THREE) {
      (bad.length ? `\n          ${bad.join("\n          ")}` : ""));
 }
 {
-  const e = ver.engines.find((x) => x.name === "P5"), t = L.tiles(cats.P5).find((x) => x.lanes > 1 && x.lane === 0);
+  const e = ver.engines.find((x) => x.name === viewer), t = L.tiles(cats[viewer]).find((x) => x.lanes > 1 && x.lane === 0);
   m.show(e.index, 1, t.group, t.screen, 0);
   const a = m.render();
   m.select(1);
   const s = m.state();
-  ok(s.lane === 1 && s.screen === t.screen && L.diffCount(a, m.render()) > 0, `SELECT +1 on P5 ${L.tileLabel(t)}: lane 2, the picture changes`);
+  ok(s.lane === 1 && s.screen === t.screen && L.diffCount(a, m.render()) > 0, `SELECT +1 on ${viewer} ${L.tileLabel(t)}: lane 2, the picture changes`);
   m.select(-1);
   ok(eq(a, m.render()), "SELECT -1: the first lane's picture again");
 }
 
 // ===================================================================================================== 3 ===
 if (!args.has("--no-emu")) {
-  console.log("against the browser emulator (build/emu-web/desert-island.wasm, driven by its panel)");
+  console.log("against the browser emulator (build/emu-web/desert-island.wasm)");
   const emuPath = path.join(ROOT, "build/emu-web/desert-island.wasm");
   if (!fs.existsSync(emuPath)) console.log("  skip  build/emu-web/desert-island.wasm missing (sh tools/emu/web/build_web.sh)");
   else {
     const B = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, SEQ: 9, PLAY: 10, REC: 11 }, E = { SELECT: 0, PRESETS: 2, K1: 3 };
     const emuBytes = fs.readFileSync(emuPath);
-    for (const name of THREE) {
+    for (const name of comparison) {
       const e = ver.engines.find((x) => x.name === name), rank = ver.engines.indexOf(e);
-      const x = await globalThis.CRLayoutModule.load(emuBytes);
-      x.web_boot();
+      let x;
+      const boot = async () => {
+        x = await globalThis.CRLayoutModule.load(emuBytes);
+        x.web_boot();
+      };
+      await boot();
       const tap = (b) => { x.web_buttons(1 << B[b]); x.web_step(100); x.web_buttons(0); x.web_step(300); };
       const fb = () => new Uint16Array(x.memory.buffer, x.web_fb(), 240 * 240).slice();
-      x.web_step(1000);
-      x.web_buttons(1 << B.GLO);            // OPT held + PRESETS: the engine (its pool position 1), on OPT's release
-      x.web_step(100);
-      x.web_enc(E.PRESETS, rank);
-      x.web_step(100);
-      x.web_buttons(0);
-      x.web_step(1500);
-      tap("EDIT");
-      let diff = [], n = 0, group = 0, worst = 0;
+      if (!ok((typeof x.web_test_editor === "function") === sampled, `${name}: the emulator uses the same profile`)) break;
+      if (sampled) {
+        x.web_test_editor(e.index, 0);
+      } else {
+        x.web_step(1000);
+        x.web_buttons(1 << B.GLO);            // OPT held + PRESETS: the engine (its pool position 1), on OPT's release
+        x.web_step(100);
+        x.web_enc(E.PRESETS, rank);
+        x.web_step(100);
+        x.web_buttons(0);
+        x.web_step(1500);
+        tap("EDIT");
+      }
+      const openGroup = async (t) => {
+        if (sampled) {
+          await boot();
+          x.web_test_editor(e.index, t.group);
+        } else tap(t.button);
+      };
+      let diff = [], n = 0, group = 0;
       const walk = frames[name];                // (P5: the compiled rows, the module's default and the unit's)
       if (name === "P5")
         ok(walk.length === 22 && walk.filter((f) => f.tile.plan !== null).length === 17 &&
@@ -224,10 +243,10 @@ if (!args.has("--no-emu")) {
            `P5: the compiled rows' ${walk.length} places (17 screen x lane of its plan, MOD's EXPR after VOICE, FX and MIX)`);
       for (const f of walk) {
         const t = f.tile;
-        if (t.group !== group) { tap(t.button); group = t.group; }   // (a group opens on its first screen and lane)
+        if (t.group !== group) { await openGroup(t); group = t.group; }
         const d = L.diffCount(f.fb, fb());
         n++;
-        if (d) { diff.push(`${L.tileLabel(t)} (${d} px)`); worst = Math.max(worst, d); }
+        if (d) diff.push(`${L.tileLabel(t)} (${d} px)`);
         x.web_enc(E.SELECT, 1);             // the next lane; past the last: the next screen's first
         x.web_step(100);
       }
@@ -235,7 +254,7 @@ if (!args.has("--no-emu")) {
          (diff.length ? `\n          differ: ${diff.slice(0, 8).join("; ")}${diff.length > 8 ? " .." : ""}` : ""));
       // a knob turn, the hot cell included: FILT's first screen, KNOB 1 +1
       const g1 = L.tiles(cats[name]).find((t) => t.group === 1);
-      tap("SEL");
+      await openGroup(g1);
       x.web_enc(E.K1, 1);
       x.web_step(30);
       m.show(e.index, 1, 1, 0, 0);              // (P5: KNOB 1 of the FILTER screen is the cutoff)
@@ -258,22 +277,17 @@ console.log("design/layouts: today's layouts in the file format");
 
 
 // ===================================================================================================== 6 ===
-console.log("the designer: the design format, lay_load, the free-screen draw API");
-{
+for (const name of names) {
+  const cat = cats[name], today = L.designFromCatalog(cat, "today");
+  const back = JSON.parse(L.formatDesign(today)), v = L.validateDesign(back, cat);
+  ok(JSON.stringify(back) === JSON.stringify(today) && v.errors.length === 0 && (name !== "P5" || v.warnings.length === 0),
+     `${name}: today's design reads back to the same model, valid` + (v.errors.length ? ` (${v.errors[0]})` : ""));
+}
+if (cats.P5) {
+  console.log("the designer: the design format, lay_load, the free-screen draw API");
   const P5 = ver.engines.find((x) => x.name === "P5"), cat = cats.P5, params = L.paramList(cat), pidx = L.paramIndex(params);
   ok(params.length === 56 + L.tiles(cat).flatMap((t) => t.cells).filter((c) => c.bind === "track").length && pidx.size === params.length,
      `paramList P5: ${params.length} parameters, ids unique ("${params[0].id}" ..)`);
-  // the round trip
-  const today = L.designFromCatalog(cat, "today");
-  const back = JSON.parse(L.formatDesign(today));
-  ok(JSON.stringify(back) === JSON.stringify(today) && L.validateDesign(back, cat).errors.length === 0 && L.validateDesign(back, cat).warnings.length === 0,
-     "a design's JSON reads back to the same model, valid");
-  for (const name of ["VA", "FM TONE", "FM6", "CZ-1", "WHEEL"]) {
-    const d = L.designFromCatalog(cats[name]);
-    const v = L.validateDesign(JSON.parse(L.formatDesign(d)), cats[name]);
-    if (v.errors.length) ok(false, `${name}: today's design not valid: ${v.errors[0]}`);
-  }
-  ok(true, "today's layout of every engine as a design: valid");
   // the validation: each broken file caught
   const free = () => JSON.parse(fs.readFileSync(path.join(ROOT, "design/layouts/designs/p5-osc-panel.json"), "utf8"));
   const broken = {
@@ -694,8 +708,8 @@ console.log("the designer: the design format, lay_load, the free-screen draw API
 // the design loaded by lay_load gives the compiled editor's frames (the module's own P5 screens, the unit's), every
 // screen x lane and after every cell turned (hot). A design's free screens (the owner's panel) through lay_load and the
 // generator's reasons for what it would not build
-console.log("P5's rows: the design (lay_load) and the compiled layout (build/gen/cr_layouts.h) are one; free screens through the preview");
-{
+if (cats.P5) {
+  console.log("P5's rows: the design (lay_load) and the compiled layout (build/gen/cr_layouts.h) are one; free screens through the preview");
   const e = ver.engines.find((x) => x.name === "P5"), cat = cats.P5;
   const rows = JSON.parse(fs.readFileSync(path.join(ROOT, "design/layouts/designs/p5-rows.json"), "utf8"));
   const pk = L.packDesign(rows, cat), comp = m.compiled(e.index);
@@ -827,7 +841,7 @@ if (!args.has("--no-page")) {
     const t1 = performance.now();
     const c = spawn(chrome, ["--headless=new", "--use-mock-keychain", "--password-store=basic", "--disable-gpu", "--no-sandbox", "--no-first-run",
       `--user-data-dir=${prof}`, "--hide-scrollbars", "--window-size=1280,1400", "--timeout=15000", "--virtual-time-budget=3000",
-      `--screenshot=${png}`, `file://${path.join(dir, "index.html")}?engine=P5&selftest=1`], { stdio: "ignore" });
+      `--screenshot=${png}`, `file://${path.join(dir, "index.html")}?engine=${viewer}&selftest=1`], { stdio: "ignore" });
     for (let i = 0; i < 60 && !(fs.existsSync(png) && fs.statSync(png).size > 0); i++) await new Promise((r) => setTimeout(r, 500));
     await new Promise((r) => setTimeout(r, 500));
     c.kill();   // (by PID: never by pattern)
@@ -839,7 +853,7 @@ if (!args.has("--no-page")) {
       const img = readPng(png), sq = (i) => img.at(10 + 20 * i, 10);
       const green = (p) => p[0] < 40 && p[1] > 215 && p[2] < 40, blue = (p) => p[0] < 40 && p[1] < 40 && p[2] > 215;
       const what = ["the canvas is drawn (not blank)", "a click on KNOB 1's + changes the picture and marks the cell hot",
-                    `the contact sheet has every screen x lane of P5 (${L.tiles(cats.P5).length} tiles), none blank`,
+                    `the contact sheet has every screen x lane of ${viewer} (${L.tiles(cats[viewer]).length} tiles), none blank`,
                     "the lint list, the version line and the inspector's four cells are filled"];
       ok(blue(sq(4)), "the page ran its self-test to the end (the end mark is there)");
       what.forEach((w, i) => ok(green(sq(i)), `page: ${w}`));
@@ -850,7 +864,7 @@ if (!args.has("--no-page")) {
   }
 }
 
-if (!args.has("--no-page") && fs.existsSync("/Applications/Chromium.app/Contents/MacOS/Chromium")) {
+if (cats.P5 && !args.has("--no-page") && fs.existsSync("/Applications/Chromium.app/Contents/MacOS/Chromium")) {
   console.log("the page in Design mode (headless Chromium, file://, ?selftest=design)");
   const chrome = "/Applications/Chromium.app/Contents/MacOS/Chromium";
   const dir = path.join(TMP, "page"), png = path.join(TMP, "selftest-design.png"), prof = path.join(TMP, `chrome-profile-d-${process.pid}`);

@@ -15,7 +15,17 @@ set -e
 cd "$(dirname "$0")/.."
 export DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib}"
 if [ ! -f build/gen/cr_fonts.h ] || [ ! -f build/gen/ui_palettes.h ] || ! grep -q '"MOD"' build/gen/ui_palettes.h; then
-    python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
+    python3 - <<'PY'
+import sys
+
+sys.path.insert(0, "tools")
+import build
+
+try:
+    build.generate()
+except SystemExit as exc:
+    raise SystemExit(f"run_cr_draw.sh: cannot generate the screen headers: {exc}") from None
+PY
 fi
 python3 tools/gen_layout.py build/gen/cr_layouts.h >/dev/null   # (the compiled layouts: P5's rows, a classic layout)
 # the free screens' renderer (CR_K_FREE) is not in a unit without a built free design; the layout tool's preview has it,

@@ -226,16 +226,26 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Build the browser emulator (tools/emu/web)
+      - name: Fetch the pinned FMEL-1 tapes
+        if: env.DESERT_ISLAND == '1'
+        run: |
+          set -euo pipefail
+          tapes=$(sh tools/fetch_fmel_tapes.sh)
+          printf 'FMEL_TAPES=%s\n' "$tapes" >> "$GITHUB_ENV"
+
+      - name: Test the browser emulator's standard panel controls
         run: |
           set -euo pipefail
           emcc --version | head -1
-          # the generated headers only (build_web.sh would otherwise run the whole tools/build.py, which needs the
-          # JieLi toolchain and SDK; the emulator needs neither)
+          # Generate the same headers as the firmware without invoking the JieLi toolchain.
           python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
-          CR_VERSION="$VERSION" sh tools/emu/web/build_web.sh
+          # These fixtures drive the legacy chord keys, LEDs, and MIDI menu.
+          CR_VERSION="$VERSION" sh tools/emu/web/build_web.sh --standard
           node tools/emu/web/test_web_emu.mjs
           node tools/emu/web/test_web_emu_smk.mjs --no-page   # the SMK-37 emulator (webapp/smk37/emu/)
+
+      - name: Build the browser emulator for the site
+        run: CR_VERSION="$VERSION" sh tools/emu/web/build_web.sh
 
       - name: Make the site (web/make_site.py)
         run: |

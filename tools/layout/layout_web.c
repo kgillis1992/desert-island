@@ -31,8 +31,9 @@
 
 /* the layout lint's hook (gfx.c GFX_HOOK_TEXT, as tests/cr_draw_test.c): the ink box of every text, canvas rows */
 static void lay_hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s, uint32_t flags);
+static void lay_hk_blit(uint32_t y);
 #define GFX_HOOK_TEXT(x0, y0, x1, y1, s, flags) lay_hk_text(x0, y0, x1, y1, s, flags)
-#define GFX_HOOK_BLIT(x, y, r0) ((void)0)
+#define GFX_HOOK_BLIT(x, y, r0) lay_hk_blit(y)
 #define GFX_HOOK_BEGIN() ((void)0)
 #define GFX_HOOK_PIXELS(n) ((void)0)
 
@@ -138,7 +139,7 @@ static void lay_boot(void)
     lay_alloc();                                   /* (the loaded tables: outside the snapshot's static data) */
     emu_fw_init(0);
     lay_booted = 1;
-    lay_run(1000);                                 /* the power-on screen has gone, the two parts' sounds are loaded */
+    lay_run(CR_SPLASH_MS + 15u);                    /* snapshot after the power-on screen has gone */
     lay_snap_n = (uint32_t)(&__data_end - &__global_base);
     lay_snap = (uint8_t *)malloc(lay_snap_n);
     if (lay_snap)
@@ -660,11 +661,22 @@ LAY_EXPORT void lay_step(uint32_t n)
 /* ------------------------------------------------------------ the picture, the lint --- */
 typedef struct { int16_t x0, y0, x1, y1; uint8_t flags; char s[40]; } lay_box_t;
 static lay_box_t lay_boxes[256];
+static lay_box_t lay_strip_boxes[256];
 static uint32_t lay_nbox;
+static uint32_t lay_strip_nbox;
 static uint8_t lay_lint_on;
-static void lay_hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s, uint32_t flags)
+static uint8_t lay_lint_themed;
+static void lay_add_box(const lay_box_t *b)
 {
     uint32_t i;
+    for (i = 0; i < lay_nbox; i++)
+        if (!memcmp(&lay_boxes[i], b, 8) && !strcmp(lay_boxes[i].s, b->s))
+            return;                                /* the same text from another strip */
+    if (lay_nbox < NELEM(lay_boxes))
+        lay_boxes[lay_nbox++] = *b;
+}
+static void lay_hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s, uint32_t flags)
+{
     lay_box_t b;
     if (!lay_lint_on)
         return;
@@ -675,11 +687,23 @@ static void lay_hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const ch
     b.y1 = (int16_t)(y1 - cv_oy);
     b.flags = (uint8_t)(flags & ~2u);              /* (cut by a strip: every strip draws its part) */
     snprintf(b.s, sizeof b.s, "%s", s);
-    for (i = 0; i < lay_nbox; i++)
-        if (!memcmp(&lay_boxes[i], &b, 8) && !strcmp(lay_boxes[i].s, b.s))
-            return;                                /* the same text from another strip */
-    if (lay_nbox < 256u)
-        lay_boxes[lay_nbox++] = b;
+    if (!lay_lint_themed)
+        lay_add_box(&b);
+    else if (lay_strip_nbox < NELEM(lay_strip_boxes))
+        lay_strip_boxes[lay_strip_nbox++] = b;
+}
+
+/* The theme draws text relative to each strip. The blit places that strip on the LCD. */
+static void lay_hk_blit(uint32_t y)
+{
+    uint32_t i;
+    for (i = 0; i < lay_strip_nbox; i++) {
+        lay_box_t b = lay_strip_boxes[i];
+        b.y0 += y;
+        b.y1 += y;
+        lay_add_box(&b);
+    }
+    lay_strip_nbox = 0;
 }
 
 static uint8_t lay_rgba[240 * 240 * 4];
@@ -703,8 +727,13 @@ LAY_EXPORT uint8_t *lay_render(void)
     lay_boot();
     lay_nbox = 0;
     lay_lint_on = 1;
+#if CR_DESERT_ISLAND
+    lay_lint_themed = cu_di_enabled;
+#endif
     cr_draw_invalidate();
     cr_ui_draw();
+    lay_lint_themed = 0;
+    lay_strip_nbox = 0;
     lay_lint_on = 0;
     lay_to_rgba();
     return lay_rgba;

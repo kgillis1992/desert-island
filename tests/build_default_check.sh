@@ -16,29 +16,34 @@ ok() {
     fi
 }
 
-# 1. ./build.sh and tools/build.py dry/print mode: default is Desert Island, DESERT_ISLAND=0 / --standard opts out.
-out_sh_def=$(env -u DESERT_ISLAND ./build.sh --print-profile)
-echo "$out_sh_def" | grep -q '^profile=desert-island DESERT_ISLAND=1$'
-ok $? "./build.sh defaults to desert-island (DESERT_ISLAND=1)"
+check() {
+    label="$1"
+    shift
+    if "$@"; then ok 0 "$label"; else ok 1 "$label"; fi
+}
 
-out_sh_opt=$(DESERT_ISLAND=0 ./build.sh --print-profile)
-echo "$out_sh_opt" | grep -q '^profile=standard DESERT_ISLAND=0$'
-ok $? "DESERT_ISLAND=0 ./build.sh selects standard (DESERT_ISLAND=0)"
+check_profile() {
+    label="$1"
+    expected="$2"
+    shift 2
+    if out=$("$@" 2>&1) && [ "$out" = "$expected" ]; then
+        ok 0 "$label"
+    else
+        printf '    expected: %s\n    got: %s\n' "$expected" "$out" >&2
+        ok 1 "$label"
+    fi
+}
 
-out_sh_std=$(env -u DESERT_ISLAND ./build.sh --standard --print-profile)
-echo "$out_sh_std" | grep -q '^profile=standard DESERT_ISLAND=0$'
-ok $? "./build.sh --standard selects standard (DESERT_ISLAND=0)"
-
-out_py_def=$(env -u DESERT_ISLAND python3 tools/build.py --print-profile)
-echo "$out_py_def" | grep -q '^profile=desert-island DESERT_ISLAND=1$'
-ok $? "tools/build.py defaults to desert-island"
-
-out_py_opt=$(DESERT_ISLAND=0 python3 tools/build.py --print-profile)
-echo "$out_py_opt" | grep -q '^profile=standard DESERT_ISLAND=0$'
-ok $? "DESERT_ISLAND=0 python3 tools/build.py selects standard"
+default='profile=desert-island DESERT_ISLAND=1'
+standard='profile=standard DESERT_ISLAND=0'
+check_profile "./build.sh defaults to desert-island" "$default" env -u DESERT_ISLAND ./build.sh --print-profile
+check_profile "./build.sh honors DESERT_ISLAND=0" "$standard" env DESERT_ISLAND=0 ./build.sh --print-profile
+check_profile "./build.sh --standard overrides the environment" "$standard" env DESERT_ISLAND=1 ./build.sh --standard --print-profile
+check_profile "tools/build.py defaults to desert-island" "$default" env -u DESERT_ISLAND python3 tools/build.py --print-profile
+check_profile "tools/build.py honors DESERT_ISLAND=0" "$standard" env DESERT_ISLAND=0 python3 tools/build.py --print-profile
 
 # 2. tools/build.py host flags, compiler flags (mocked tc_all), and missing FMEL_TAPES failure.
-python3 - <<'PY'
+check "tools/build.py compiler defines, host flags, and missing FMEL_TAPES" python3 - <<'PY'
 import os
 import sys
 from unittest.mock import patch
@@ -85,20 +90,20 @@ for call in (lambda: build.generate(), lambda: build.generate_samples()):
             assert "FMEL_TAPES" in str(e), str(e)
         else:
             raise AssertionError("expected missing FMEL_TAPES to raise SystemExit")
-print("  ok   tools/build.py compiler defines, host flags, and missing FMEL_TAPES check")
 PY
-ok $? "tools/build.py Python API checks"
 
-# 3. Missing FMEL_TAPES stops ./build.sh, tools/build.py, and tools/hub_build.sh with one clear line naming FMEL_TAPES.
+# The real entry points must fail before invoking or discovering any compiler.
 check_missing_tapes() {
-    label="$1"
+    label="$1 stops cleanly when FMEL_TAPES is missing"
     shift
-    set +e
-    msg=$(FMEL_TAPES="/nonexistent/mel_tapes.h" env -u DESERT_ISLAND "$@" 2>&1)
-    rc=$?
-    set -e
-    lines=$(printf '%s\n' "$msg" | grep -c . || true)
-    if [ "$rc" -ne 0 ] && [ "$lines" -eq 1 ] && printf '%s\n' "$msg" | grep -q 'FMEL_TAPES'; then
+    if msg=$(env -u DESERT_ISLAND GITHUB_ACTIONS=false FMEL_TAPES=/nonexistent/mel_tapes.h "$@" 2>&1); then
+        rc=0
+    else
+        rc=$?
+    fi
+    lines=$(printf '%s\n' "$msg" | awk 'NF { n++ } END { print n+0 }')
+    if [ "$rc" -ne 0 ] && [ "$lines" -eq 1 ] &&
+        printf '%s\n' "$msg" | grep -q 'FMEL-1 tape header missing: .*set FMEL_TAPES='; then
         ok 0 "$label"
     else
         echo "    rc=$rc lines=$lines msg=$msg" >&2
@@ -106,25 +111,19 @@ check_missing_tapes() {
     fi
 }
 
-check_missing_tapes "./build.sh stops cleanly when FMEL_TAPES is missing" ./build.sh
-check_missing_tapes "tools/build.py stops cleanly when FMEL_TAPES is missing" python3 tools/build.py
-check_missing_tapes "tools/hub_build.sh stops cleanly when FMEL_TAPES is missing" bash tools/hub_build.sh 1.0
+check_missing_tapes "./build.sh" ./build.sh
+check_missing_tapes "tools/build.py" python3 tools/build.py
+check_missing_tapes "tools/hub_build.sh" bash tools/hub_build.sh 1.0
+for script in tools/emu/build.sh tools/emu/web/build_web.sh tools/layout/build_layout.sh; do
+    check_profile "$script defaults to desert-island" "$default" env -u DESERT_ISLAND sh "$script" --print-profile
+    check_profile "$script honors DESERT_ISLAND=0" "$standard" env DESERT_ISLAND=0 sh "$script" --print-profile
+    check_profile "$script --standard overrides the environment" "$standard" env DESERT_ISLAND=1 sh "$script" --standard --print-profile
+    check_missing_tapes "$script" sh "$script"
+done
 
-# 4. Resolved defaults in build scripts and workflows.
-grep -q 'DESERT_ISLAND="${DESERT_ISLAND:-1}"' tools/hub_build.sh
-ok $? "tools/hub_build.sh defaults DESERT_ISLAND to 1"
-
-grep -q 'DESERT_ISLAND="${DESERT_ISLAND:-1}"' tools/emu/build.sh
-ok $? "tools/emu/build.sh defaults DESERT_ISLAND to 1"
-
-grep -q 'DESERT_ISLAND="${DESERT_ISLAND:-1}"' tools/emu/web/build_web.sh
-ok $? "tools/emu/web/build_web.sh defaults DESERT_ISLAND to 1"
-
-grep -q 'DESERT_ISLAND=1 bash tools/hub_build.sh' .github/workflows/release.yml
-ok $? ".github/workflows/release.yml runs hub_build.sh with DESERT_ISLAND=1"
-
-grep -q 'DESERT_ISLAND: "1"' .github/workflows/pages.yml
-ok $? ".github/workflows/pages.yml sets DESERT_ISLAND=1"
+check "tools/hub_build.sh defaults DESERT_ISLAND to 1" grep -Fq 'DESERT_ISLAND="${DESERT_ISLAND:-1}"' tools/hub_build.sh
+check ".github/workflows/release.yml runs hub_build.sh with DESERT_ISLAND=1" grep -Fq 'DESERT_ISLAND=1 bash tools/hub_build.sh' .github/workflows/release.yml
+check ".github/workflows/pages.yml sets DESERT_ISLAND=1" grep -Fq 'DESERT_ISLAND: "1"' .github/workflows/pages.yml
 
 echo "build_default_check: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

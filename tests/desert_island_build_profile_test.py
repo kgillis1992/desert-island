@@ -30,14 +30,15 @@ def ok(cond, what):
 
 
 def test_profile():
-    for enabled, env in ((False, {}), (False, {"DESERT_ISLAND": "0"}),
-                         (True, {}), (False, {"DESERT_ISLAND": "1"})):
+    for enabled, env, di in ((None, {}, True), (None, {"DESERT_ISLAND": "0"}, False),
+                             (None, {"DESERT_ISLAND": "1"}, True), (False, {}, False),
+                             (False, {"DESERT_ISLAND": "1"}, False), (True, {"DESERT_ISLAND": "0"}, True)):
         with patch.dict(os.environ, env, clear=True):
-            before = dict(os.environ)
-            build.configure_profile(enabled)
-            di = enabled or env.get("DESERT_ISLAND") == "1"
+            ok(build.desert_island_selected(enabled) is di, "profile selection matches the argument and environment")
+            ok(build.configure_profile(enabled) is di, "configured profile matches selection")
+            ok(os.environ["DESERT_ISLAND"] == str(int(di)), "configuration exports the selected profile")
             if not di:
-                ok(dict(os.environ) == before, "default configuration leaves environment unchanged")
+                ok(dict(os.environ) == dict(env, DESERT_ISLAND="0"), "standard leaves other settings unchanged")
             else:
                 for name in ("FELUCCA_PROPHET", "FELUCCA_P5_FACTORY", "FELUCCA_GRAIN",
                              "FELUCCA_SLICER", "FELUCCA_FM6", "FELUCCA_QUAD", "P5_RAM", "CR_RAM_VA"):
@@ -72,7 +73,8 @@ def test_profile():
     class Parsed(Exception):
         pass
     for args, expected in ((["--board", "fm1", "--desert-island", "--release", "1.2"], True),
-                           (["--release", "1.2", "--board", "fm1"], False)):
+                           (["--release", "1.2", "--board", "fm1"], None),
+                           (["--release", "1.2", "--standard", "--board", "fm1"], False)):
         with patch.dict(os.environ, {}, clear=True), patch.object(sys, "argv", ["build.py", *args]):
             with patch.object(build, "configure_profile", side_effect=Parsed) as configure:
                 try:
@@ -321,16 +323,18 @@ def test_artifacts(di):
 def hardware():
     configs = ({}, {"CR_RAM_FX": "1", "FELUCCA_UAC": "0"},
                {"CR_RAM_CORE": "1", "CR_FX_DELAY_DS": "2", "CR_FX_REVERB_DS": "1"},
-               {"DESERT_ISLAND": "1"})
+               {"DESERT_ISLAND": "1"}, {"DESERT_ISLAND": "0"})
     for config in configs:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("CR_RAM_", "CR_FX_", "FELUCCA_", "DESERT_ISLAND", "P5_RAM"))}
         env.update(config)
+        with patch.dict(os.environ, env, clear=True):
+            di = build.desert_island_selected()
         # Both entry points must build the profile and meet build.py's region checks.
         commands = [["./build.sh"], [sys.executable, "tools/build.py"]] if "DESERT_ISLAND" in config else [["./build.sh"]]
         for command in commands:
             print("BUILD", config, command, flush=True)
             subprocess.run(command, cwd=ROOT, env=env, check=True)
-            test_artifacts("DESERT_ISLAND" in config)
+            test_artifacts(di)
 
 
 def main():

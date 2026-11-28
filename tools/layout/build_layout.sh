@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Desert Island FM-1 layout tool: the preview module (docs/LAYOUT-TOOL.md). The whole firmware with the layout API
 # (tools/layout/layout_web.c, -DCR_LAYOUT_PREVIEW) as a standalone WebAssembly module, and its loader:
-#   [CR_VERSION=1.0] sh tools/layout/build_layout.sh
+#   [CR_VERSION=1.0] sh tools/layout/build_layout.sh [--standard] [--print-profile]
 #   -> build/layout-web/crlayout.wasm   the module
 #      build/layout-web/crlayout.js     the loader with the same bytes in it as base64 (the page loads this one file,
 #                                       so it works from file://)
@@ -15,6 +15,7 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
+. tools/host_build_profile.sh
 # P5's factory header follows the shipped list (written only when its text changes)
 [ -d build/gen ] && python3 tools/gen_prophet_factory.py build/gen/melodee_prophet_factory.h >/dev/null
 # the compiled layouts follow their designs (tools/gen_layout.py; written only when its text changes)
@@ -29,7 +30,7 @@ export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib${DYLD_FALLBACK_LIBRARY_PATH:
 for h in ui_fonts.h ui_icons.h ui_keycaps.h ui_palettes.h felucca_tables.h felucca_fm6.h cr_fonts.h cr_layouts.h; do
     if [ ! -f "build/gen/$h" ]; then
         echo "build/gen/$h missing: running the generate step (tools/build.py)"
-        python3 tools/build.py
+        python3 -c 'import sys; sys.path.insert(0, "tools"); import build; build.generate()'
         break
     fi
 done
@@ -46,7 +47,7 @@ mkdir -p "$OUT"
 # through tests/hostcc.sh: compiled again only when the command (the version is in it) or a file it was compiled from
 # has changed (hashes, not dates; HOSTCC_FORCE=1: always)
 sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -Itools/emu/web/compat -Ibuild/gen -Ifirmware/src -DEMU_WEB -DCR_LAYOUT_PREVIEW \
-    "-DFELUCCA_VERSION=\"$VER\"" \
+    $DI "-DFELUCCA_VERSION=\"$VER\"" \
     --no-entry -sSTANDALONE_WASM -sFILESYSTEM=0 -sSTACK_SIZE=1048576 -sINITIAL_MEMORY=67108864 \
     -o "$OUT/crlayout.wasm" tools/layout/layout_web.c
 python3 tools/layout/make_page.py --loader "$VER"

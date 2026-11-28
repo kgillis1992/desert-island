@@ -110,7 +110,11 @@ case "$DESERT_ISLAND" in
 esac
 if [ "$DESERT_ISLAND" = 1 ]; then
     TAPES="${FMEL_TAPES:-$(dirname "$PWD")/fmel-1/firmware/gen/mel_tapes.h}"
+    if [ "${GITHUB_ACTIONS:-}" = true ] && [ -z "${FMEL_TAPES:-}" ] && [ ! -f "$TAPES" ]; then
+        TAPES=$(sh tools/fetch_fmel_tapes.sh)
+    fi
     [ -f "$TAPES" ] || { echo "::error::FMEL-1 tape header missing: $TAPES (set FMEL_TAPES=/path/to/mel_tapes.h)" >&2; exit 1; }
+    export FMEL_TAPES="$TAPES"
 fi
 
 # GitHub's runner: the reference builds' Python packages and Raqm (Pillow's wheels carry Raqm and load FriBiDi at

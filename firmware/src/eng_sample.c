@@ -3,7 +3,7 @@
 /* Factory tapes from FMEL-1: D VIBES and A FLUTE (tools/gen_samples.py). */
 /* IMA ADPCM sample sets (tools/gen_samples.py), native rates, zones across
  * the keyboard, loops with the ADPCM state stored at the loop start.
- * SET is P_E0 (EDIT 1, KNOB 1). */
+ * SET is P_E0: each catalog sound fixes it (Vibe, Flute, Strings); the editor hides it. */
 typedef struct {
     uint32_t off, n, ls;         /* byte offset, samples, loop start (exclusive end is n) */
     uint32_t rate;               /* source rate / 44100, Q16 */
@@ -165,9 +165,9 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
 
 static const engine_t ENG_SAMPLE = {
     .name = "SAMPLE",
-    .page_title = {"SET", "TONE"},
+    .page_title = {"TUNE", "TONE"},
     .edit = {
-        {"SET", F_ENUM, 0, SMP_NSETS - 1, 0, SMP_SET_NAMES, 0},
+        {"-", F_ENUM, 0, SMP_NSETS - 1, 0, SMP_SET_NAMES, 0},   /* SET: fixed by the catalog entry, not editable */
         {"TUNE", F_SEMI, -24, 24, 0, 0, 0},
         {"BITS", F_INT, 0, 127, 0, 0, 0},
         {"FINE", F_INT, -50, 50, 0, 0, "ct"},

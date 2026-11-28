@@ -329,6 +329,6 @@ int main(void)
 }
 C
 . tests/cr_di_profile.sh
-${CC:-cc} $profile_flags -DT_FLUTE_TRIM="${DI_FLUTE_TRIM:-0}" -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
+${CC:-cc} $profile_flags -DT_FLUTE_TRIM="${DI_FLUTE_TRIM:-1}" -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log"
 grep '^cr_di_sound_check:' "$out/result.log"

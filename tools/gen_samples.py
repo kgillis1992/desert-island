@@ -342,7 +342,7 @@ def parse_env_flag(name, default):
 
 
 def parse_cello_keys():
-    raw = os.environ.get("DI_CELLO_KEYS", "0")
+    raw = os.environ.get("DI_CELLO_KEYS", "6")   # the Desert Island build: cello as Strings 1
     if raw not in ("0", "4", "5", "6"):
         raise ValueError(f"DI_CELLO_KEYS must be 0, 4, 5, or 6 (got {raw!r})")
     return int(raw)
@@ -352,7 +352,7 @@ def main(out):
     path = Path(os.environ.get("FMEL_TAPES", str(DEFAULT_TAPES)))
     if not path.is_file():
         raise SystemExit(f"FMEL-1 tape header missing: {path}. Set FMEL_TAPES to your local v1.3 mel_tapes.h.")
-    flute_trim = parse_env_flag("DI_FLUTE_TRIM", "0")
+    flute_trim = parse_env_flag("DI_FLUTE_TRIM", "1")   # trimmed flute, to fit the cello
     cello_keys = parse_cello_keys()
     cello_trim = parse_env_flag("DI_CELLO_TRIM", "1")
     tapes = FmelTapes(path)

@@ -7,8 +7,8 @@
 #include "di_songs_storage.h"
 #define DI_SONG_OBJ 0x5347u
 static const uint32_t di_song_sectors[2][3] = {
-    {0xB2000u, 0xDC000u, 0xDD000u},
-    {0xB3000u, 0xDE000u, 0xDF000u}
+    {DI_SONG_RUN0, DI_SONG_RUN1, DI_SONG_RUN1 + 0x1000u},
+    {DI_SONG_RUN0 + 0x1000u, DI_SONG_RUN1 + 0x2000u, DI_SONG_RUN1 + 0x3000u}
 };
 static di_song_t di_song_default;
 static uint8_t di_song_tremolo_depth[2];
@@ -79,6 +79,7 @@ static int di_song_save(unsigned song, const di_song_t *src, unsigned selected)
     uint32_t crc = 0;
     if (!flash_ok || ST_BLOCKED() || BOARD_SMK37 || cr_restore_lock || CR_SETTINGS_BUSY() || song >= DI_SONG_COUNT) return -1;
     for (i = 0; i < 3; i++) {
+        fm1_wdt_feed();                 /* a sector erase may take ~2 s: three here, 8 s watchdog (cu_flash_erase's pattern) */
         st_note(DI_SONG_OBJ, ST_WHY_AUTO_OPT);
         if (st_erase(di_song_sectors[target][i])) return -1;
     }
@@ -102,11 +103,14 @@ static int di_song_save(unsigned song, const di_song_t *src, unsigned selected)
             j += take;
         }
         crc = st_crc_run(crc, st_buf, n);
+        fm1_wdt_feed();
         if (st_prog(di_song_sectors[target][off / ST_PAYLOAD_MAX] + ST_PAYLOAD_OFF + off % ST_PAYLOAD_MAX, st_buf, n)) return -1;
     }
     h = (st_hdr_t){ST_MAGIC, DI_SONG_OBJ, target, di_song_seq + 1u, DI_SONG_BANK_BYTES, crc, {0xffffffffu, 0xffffffffu}, 0};
     h.hcrc = st_crc32(&h, sizeof h - 4u);
+    fm1_wdt_feed();
     if (st_prog(di_song_sectors[target][0], &h, sizeof h) || !di_song_valid(target, &check)) return -1;
     di_song_copy = target; di_song_seq = h.seq;
+    fm1_wdt_feed();                     /* a full window for the settings erase that follows (cr_ui_frame) */
     return 0;
 }

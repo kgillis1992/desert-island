@@ -93,7 +93,7 @@ int main(void)
     nb = cr_di_sound_banks();
     assert(nb == 4u);
     total = cr_di_sound_total();
-    assert(total == 46u);
+    assert(total == 47u + SMP_HAS_CELLO);   /* 47 without the sampled cello, 48 with it as Strings 1 */
 
     cr_di_sound_select(0, 0);
     cr_di_sound_select(1, 0);
@@ -101,8 +101,8 @@ int main(void)
     cu_di_apply(1);
 
     static const struct { const char *first, *last; unsigned count; } groups[] = {
-        {"Organ 1", "Organ 10", 10}, {"Piano 1", "Piano 2", 2}, {"Vibe 1", "Vibe 1", 1},
-        {"Pad 1", "Pad 6", 6}, {"Strings 1", "Strings 7", 7}, {"Brass 1", "Brass 5", 5},
+        {"Organ 1", "Organ 10", 10}, {"Piano 1", "Piano 2", 2}, {"Vibe 1", "Vibe 2", 2},
+        {"Pad 1", "Pad 6", 6}, {"Strings 1", SMP_HAS_CELLO ? "Strings 8" : "Strings 7", 7 + SMP_HAS_CELLO}, {"Brass 1", "Brass 5", 5},
         {"Lead 1", "Lead 4", 4}, {"Flute 1", "Flute 4", 4}, {"Choir 1", "Choir 4", 4},
         {"Synth 1", "Synth 3", 3},
     };

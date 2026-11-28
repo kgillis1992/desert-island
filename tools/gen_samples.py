@@ -86,8 +86,13 @@ class Builder:
         lines.extend(["};", "static const smp_set_t SMP_SETS[] = {"])
         for name, start, count in self.sets:
             lines.append(f'    {{"{name}", {start}, {count}}},')
-        lines.extend(["};", f"#define SMP_NSETS {len(self.sets)}",
-                      "static const preset_t SMP_PRESET_TABLE[] = {"])
+        lines.extend(["};", f"#define SMP_NSETS {len(self.sets)}"])
+        # The catalog (cr_di_sound.c) lists the sampled cello as Strings 1 only when this build has it.
+        cello = [i for i, (name, _, _) in enumerate(self.sets) if name == "C CELLO"]
+        lines.append(f"#define SMP_HAS_CELLO {1 if cello else 0}")
+        if cello:
+            lines.append(f"#define SMP_CELLO_SET {cello[0]}")
+        lines.append("static const preset_t SMP_PRESET_TABLE[] = {")
         for i, (name, _, _) in enumerate(self.sets):
             lines.append(f'    {{"{name}", {{{i}, 0, 0, 0, 127, 0, 0, 0}}, {{0, 127, 127, 70}}, 0, 0}},')
         names = ", ".join(f'"{name}"' for name, _, _ in self.sets)

@@ -279,16 +279,36 @@ static const char *di_key_scale(const cr_di_slot_t *slot)
     return "major";
 }
 
+static void di_draw_battery(int x, int y, unsigned level)
+{
+    uint16_t ink = level == 0 ? CR_TH_ALERT : level == 4 ? CR_TH_ACCENT : CR_TH_LABEL;
+
+    cv_rect(x, y, 28, 12, ink);
+    cv_rect(x + 28, y + 3, 3, 6, ink);
+    if (level == 4) {
+        /* Lightning bolt cut out of the full battery. */
+        cv_rect(x + 14, y + 2, 2, 1, CR_TH_WIN_BG);
+        cv_rect(x + 13, y + 3, 3, 1, CR_TH_WIN_BG);
+        cv_rect(x + 12, y + 4, 4, 1, CR_TH_WIN_BG);
+        cv_rect(x + 11, y + 5, 7, 2, CR_TH_WIN_BG);
+        cv_rect(x + 13, y + 7, 4, 1, CR_TH_WIN_BG);
+        cv_rect(x + 13, y + 8, 3, 1, CR_TH_WIN_BG);
+        cv_rect(x + 13, y + 9, 2, 1, CR_TH_WIN_BG);
+    } else {
+        cv_rect(x + 1, y + 1, 26, 10, CR_TH_WIN_BG);
+        for (unsigned i = 0; i < 3 && i < level; i++)
+            cv_rect(x + 2 + (int)i * 8, y + 2, 7, 8, ink);
+    }
+}
+
 static void di_draw_key_box(const cr_di_screen_t *s, int top)
 {
     const cr_di_slot_t *slot = 0;
-    int slot_idx = -1;
     char rt_val[8];
     char ql_val[12];
     char ad_val[12];
     char in_val[12];
     char vc_val[16];
-    char badge[20];
     char key[24];
     int y1 = CR_TH_KEY_Y;
     int y2 = CR_TH_KEY_Y + 10;
@@ -301,12 +321,10 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
 
     if (s->active_slot >= 0 && s->active_slot < DI_SLOT_COUNT &&
         s->settings.slots[(int)s->active_slot].assigned) {
-        slot_idx = (int)s->active_slot;
-        slot = &s->settings.slots[slot_idx];
+        slot = &s->settings.slots[(int)s->active_slot];
     } else {
         for (int i = 0; i < DI_SLOT_COUNT; i++) {
             if (s->settings.slots[i].assigned) {
-                slot_idx = i;
                 slot = &s->settings.slots[i];
                 break;
             }
@@ -347,8 +365,7 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
     }
 
     /* Line 1: Key name, then Rt and Ql.   Line 2: In, Vc, Ad.
-     * The right edge (x 186..234) is a reserved badge slot: LATCH, or the
-     * active chord slot when latch is off. Nothing crosses the box border. */
+     * The right edge holds the LATCH badge or the battery indicator. */
     di_screen_text_bg(CR_TH_KEY_X + 4, y1, top, key, 94, CR_TH_TITLE, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 100, y1, top, "Rt", 18, CR_TH_LABEL, CR_TH_WIN_BG);
     di_screen_text_bg(CR_TH_KEY_X + 118, y1, top, rt_val, 26, CR_TH_TEXT, CR_TH_WIN_BG);
@@ -363,26 +380,12 @@ static void di_draw_key_box(const cr_di_screen_t *s, int top)
     di_screen_text_bg(CR_TH_KEY_X + 144, y2, top, ad_val, 36, CR_TH_TEXT, CR_TH_WIN_BG);
 
     {
-        /* Badge slot: 48x20 inside the border, text centred vertically. */
         const int bx = CR_TH_KEY_X + 186, by = CR_TH_KEY_Y + 4, bw = 48, bh = 18;
-        badge[0] = '\0';
         if (s->latch) {
-            di_screen_cpy(badge, "LATCH", sizeof(badge));
             cv_rect(bx, by - top, bw, bh, CR_TH_ACCENT);
-            di_screen_text_bg(bx + 7, by + 2, top, badge, bw - 8, CR_TH_WIN_BG, CR_TH_ACCENT);
-        } else if (slot_idx >= 0) {
-            char sym[12];
-            di_screen_cpy(badge, "#", sizeof(badge));
-            di_screen_int(sym, slot_idx + 1, 0, sizeof(sym));
-            di_screen_cat(badge, sym, sizeof(badge));
-            di_screen_cat(badge, " ", sizeof(badge));
-            di_chord_symbol(slot, sym, sizeof(sym));
-            di_screen_cat(badge, sym, sizeof(badge));
-            cv_rect(bx, by - top, bw, 1, CR_TH_TITLE);
-            cv_rect(bx, by + bh - 1 - top, bw, 1, CR_TH_TITLE);
-            cv_rect(bx, by - top, 1, bh, CR_TH_TITLE);
-            cv_rect(bx + bw - 1, by - top, 1, bh, CR_TH_TITLE);
-            di_screen_text_bg(bx + 5, by + 2, top, badge, bw - 8, CR_TH_TITLE, CR_TH_WIN_BG);
+            di_screen_text_bg(bx + 7, by + 2, top, "LATCH", bw - 8, CR_TH_WIN_BG, CR_TH_ACCENT);
+        } else {
+            di_draw_battery(bx + (bw - 31) / 2, by + (bh - 12) / 2 - top, s->batt);
         }
     }
 }

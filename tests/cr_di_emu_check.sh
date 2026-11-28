@@ -122,6 +122,60 @@ off = Path('build/host/cr_di_off.log').read_text()
 assert 'desert-island:' not in off, 'default build unexpectedly includes DI path'
 print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, fixed layout, panic and audio passed')
 PY
+# Change only the battery source between HOME frames while keeping a chord selected.
+mkdir -p build/emu/test
+cat > build/host/cr_di_home_battery.txt <<'SCRIPT'
+wait 2100
+btn F#3
+battery 530
+wait 100
+shot build/emu/test/di_home_battery_0.ppm
+battery 531
+wait 100
+shot build/emu/test/di_home_battery_1.ppm
+battery 561
+wait 100
+shot build/emu/test/di_home_battery_2.ppm
+battery 591
+wait 100
+shot build/emu/test/di_home_battery_3.ppm
+battery usb
+wait 100
+shot build/emu/test/di_home_battery_4.ppm
+btn PLAY
+wait 100
+shot build/emu/test/di_home_latch.ppm
+quit
+SCRIPT
+build/host/emu_di_on --headless --no-flash --script build/host/cr_di_home_battery.txt > build/host/cr_di_home_battery.log
+python3 - <<'PY_BATTERY'
+from pathlib import Path
+
+def badge(name):
+    header, pixels = Path(f'build/emu/test/di_home_{name}.ppm').read_bytes().split(b'\n', 3)[2:]
+    assert header == b'255' and len(pixels) == 240 * 240 * 3
+    return [
+        [pixels[(y * 240 + x) * 3:(y * 240 + x + 1) * 3] for x in range(188, 236)]
+        for y in range(6, 24)
+    ]
+
+# PPM colors for CR_TH_WIN_BG, CR_TH_ALERT, CR_TH_LABEL and CR_TH_ACCENT.
+bg, alert, label, accent = map(bytes.fromhex, ('082042', 'ff3031', '8ce3ff', '42ff4a'))
+for level in range(4):
+    pixels = badge(f'battery_{level}')
+    ink = alert if level == 0 else label
+    assert pixels[3][8:36] == [ink] * 28, level
+    assert pixels[9][36:39] == [ink] * 3, level
+    for segment, x in enumerate((10, 18, 26)):
+        assert pixels[9][x:x + 7] == [ink if segment < level else bg] * 7, level
+    assert pixels[0] == [bg] * 48, level
+charging = badge('battery_4')
+assert charging[9][8:39] == [accent] * 11 + [bg] * 7 + [accent] * 13
+latch = badge('latch')
+assert latch[0] == [accent] * 48 and bg in latch[9]
+print('cr_di_emu_check: HOME battery levels, charging and latch verified in build/emu/test/')
+PY_BATTERY
+
 # Scroll both layers through every catalog position with actual panel input.
 python3 - <<'PY_CATALOG'
 from pathlib import Path

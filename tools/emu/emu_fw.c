@@ -433,6 +433,16 @@ void emu_fw_usb_lost(void)
     usb_midi_lost = 1;                            /* (the audio ISR takes it: cr_out.c cr_mlost) */
 }
 
+void emu_fw_battery(int adc)
+{
+    fm1_irq_off();
+    if (adc >= 0)
+        song.batt_raw = adc;
+    usb.config = adc < 0;
+    usb.suspended = 0;
+    fm1_irq_on();
+}
+
 int emu_fw_midi_in(uint32_t pkt)
 {
     int ok = 0;

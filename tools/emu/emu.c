@@ -866,6 +866,7 @@ static int probe_frames;                         /* script `probe N`: the next N
  *                           (default 100 ms; the clock moves on), or down / up
  *   knob NAME +-N           turn a knob N detents (SELECT ALGORITHM PRESETS KNOB1..KNOB4; MASTER: N x 16 ADC)
  *   master ADC              set the MASTER pot (0..1023)
+ *   battery ADC|usb         set the smoothed battery ADC (0..1023), or show USB charging
  *   knobs quick|real        knob acceleration (firmware/src/cr_pages.c kn_turn): quick = every detent at the quickest
  *                           speed (the range / 20, the step of before 0.22); real (the default) = from the detents'
  *                           times: "knob KNOB1 +1", "wait 300" is a slow detent, "wait 30" between them quick ones
@@ -892,7 +893,7 @@ static int probe_frames;                         /* script `probe N`: the next N
  * for btn; "note:F3" names the note F3. */
 enum { OP_LEAN = 100 };                  /* a held key's lean (aftertouch), n = 0..100 % */
 enum { OP_DOWN, OP_UP, OP_TURN, OP_SHOT, OP_WINDOW, OP_DUMP, OP_USBLOST, OP_REC, OP_QUIT, OP_MASTER, OP_EXPECT_LED, OP_EXPECT_SND, OP_MIDI, OP_PROBE,
-       OP_PA2, OP_STRIKE, OP_KNOBS, OP_LCDFILL };
+       OP_PA2, OP_STRIKE, OP_KNOBS, OP_LCDFILL, OP_BATTERY };
 typedef struct { uint32_t ms, seq; int op, kind, idx, n; const keymap_t *km; char name[96]; } sev_t;
 static sev_t *sev;
 static int sev_n, sev_cap, sev_i, quit_req;
@@ -1087,6 +1088,17 @@ static void load_script(const char *path)
             continue;
         }
         if (!strcmp(cmd, "master")) { sev_add(cur, OP_MASTER, NULL, 0, 0, atoi(arg), NULL); continue; }
+        if (!strcmp(cmd, "battery")) {
+            char *end;
+            long adc = strtol(arg, &end, 10);
+            if (!strcmp(arg, "usb"))
+                sev_add(cur, OP_BATTERY, NULL, 0, 0, -1, NULL);
+            else if (!arg[0] || *end || adc < 0 || adc > 1023)
+                BAD("battery: expected an ADC value from 0 to 1023 or usb");
+            else
+                sev_add(cur, OP_BATTERY, NULL, 0, 0, (int)adc, NULL);
+            continue;
+        }
         if (!strcmp(cmd, "knobs")) {              /* knob acceleration: quick (every detent the quickest) / real */
             if (strcmp(arg, "quick") && strcmp(arg, "real")) { BAD("knobs: quick or real"); continue; }
             sev_add(cur, OP_KNOBS, NULL, 0, 0, !strcmp(arg, "quick"), NULL);
@@ -1237,6 +1249,7 @@ static void run_script(uint32_t ms)
             break;
         case OP_TURN: turn(e->idx, e->n); break;
         case OP_MASTER: emu_hal.master = e->n; break;
+        case OP_BATTERY: emu_fw_battery(e->n); break;
         case OP_KNOBS: emu_hal.knob_quick = (uint8_t)e->n; break;
         case OP_PA2:
             emu_hal.pa2 = (uint8_t)e->n;

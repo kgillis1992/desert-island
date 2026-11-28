@@ -425,7 +425,7 @@ static void di_parse_layer_sound(const cr_di_screen_t *s, int l, int *fx_out, ch
 
     /* Same fallback names as cu_di_sound_label; never a bass tone. */
     if (!name_part || !name_part[0])
-        name_part = l == 0 ? "TINE EP" : "LUSH PAD";
+        name_part = "Organ 1";
 
     if (di_has_pos_prefix(name_part)) {
         di_screen_cpy(snd_out, name_part, cap);
@@ -434,7 +434,7 @@ static void di_parse_layer_sound(const cr_di_screen_t *s, int l, int *fx_out, ch
         /* settings.layer.sound is a packed engine/pool code (65535 = UI default),
          * not a list position: without sound_pos the list starts at preset 1. */
         int pos = s->sound_pos[l] ? (int)s->sound_pos[l] : 1;
-        int tot = s->sound_total[l] ? (int)s->sound_total[l] : 24;
+        int tot = s->sound_total[l] ? (int)s->sound_total[l] : pos;
         if (pos < 1)
             pos = 1;
         if (tot < pos)
@@ -458,7 +458,7 @@ static void di_parse_layer_sound(const cr_di_screen_t *s, int l, int *fx_out, ch
  * Chord and Lead as TWO BOXES SIDE BY SIDE on one line, each half the width:
  * - Left box:  x=2,   y=163, w=117, h=75 (Chord)
  * - Right box: x=121, y=163, w=117, h=75 (Lead)
- * Shows each sound's position in the list before its name (e.g. 7/24 DRAWBARS)
+ * Shows each sound's position in the list before its name (e.g. 13/46 Vibe 1)
  * and the layer volume & FX mix with the four home knobs labelled:
  *   Chord volume, Chord FX/clean mix, Lead volume, Lead FX mix.
  */
@@ -502,7 +502,7 @@ static void di_draw_layer_boxes(const cr_di_screen_t *s, int top)
         else
             di_screen_text_bg(bx + 92, by + 2, top, "ON", 22, bar_col, CR_TH_WIN_BG);
 
-        /* Row 2 (by + 13): Sound position + sound name (e.g. "7/24 DRAWBARS") */
+        /* Row 2 (by + 13): Sound position + sound name (e.g. "13/46 Vibe 1") */
         di_screen_text_bg(bx + 4, by + 14, top, snd_line, CR_TH_BOX_W - 8, CR_TH_TEXT, CR_TH_WIN_BG);
 
         /* Row 3 (by + 25): Volume knob label ("Chord volume" / "Lead volume") */

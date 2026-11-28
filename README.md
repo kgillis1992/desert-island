@@ -75,7 +75,7 @@ back. No detour through the stock firmware is needed ([the manual](docs/MANUAL.m
 [downloads page](https://www.m-vave.com/download): it reflashes the firmware and its factory presets. (The installer's
 "Return to official V15" section, or `python3 tools/fm1_install.py FM-1.fwsc --backup .`, writes the V15 firmware
 without the presets.) Backups move between firmwares too: a Felucca backup restores its settings,
-user sounds and FM6 patches on Desert Island (its samples stay in the file: Desert Island is all-synth), and back (BUILDING.md, "Backup and restore").
+user sounds and FM6 patch data on Desert Island, and back. The sampled profile plays Organ 1 in place of sounds from removed engines. Felucca's user sample data stays in the backup file. See [BUILDING.md](BUILDING.md) for backup and restore.
 
 **Over which firmware:** the stock firmware, Felucca 1.0 or later, Melodee, ChoralRoot and Desert Island. The installers refuse
 Sloop, the Felucca 0.x betas and firmwares they cannot identify: an FM-1 has been bricked by an install over Sloop,
@@ -233,8 +233,7 @@ GPL-3.0-only ([LICENSE](LICENSE)). Built on Felucca by Leo Kuroshita (@kurogedel
 from [Melodee](https://github.com/keremimo/melodee) by Kerem Kilic (Ellic Studio); the keys' velocity and aftertouch
 from [Velo](https://github.com/charlesvestal/fm1-velocity) and [MONK-1](https://github.com/charlesvestal/fm1-monk) by
 Charles Vestal (GPL-3.0-only; [docs/VELOCITY.md](docs/VELOCITY.md));
-the chord logic after the Telepathic Instruments Orchid. The firmware is all-synth (no samples in it: Felucca's
-SAMPLE engine and its CC0 instruments by Versilian Studios stay in the tree for Felucca builds); the package carries three JieLi AC79 SDK files under Apache-2.0. The bundled font, icons,
-ported DSP and SDK files keep their own licences ([LICENSES/](LICENSES/)); [LICENSING.md](LICENSING.md) has
-the whole list. Orchid, M-VAVE and FM-1 are trademarks of their owners.
+the chord logic after the Telepathic Instruments Orchid. The sampled Desert Island profile includes FMEL-1's
+vibe and flute tapes. The bundled font, icons, ported DSP, tapes and SDK files have their own terms.
+[Licensing and credits](LICENSING.md) lists them. Orchid, M-VAVE and FM-1 are trademarks of their owners.
 Some additional ideas and features that are implemented like a full keyboard mode were suggested by Rosen u/Creative_One919

@@ -294,7 +294,7 @@ static void cu_drive_load(track_t *t, uint32_t e, int32_t d);
 static void cu_sends_load(track_t *t, const int16_t *v);   /* (an FM TONE sound that carries its sends, below) */
 static int32_t cu_preset_drive(const preset_t *pr) { return pr->fx[0] ? (int32_t)pr->fx[0] - 1 : 0; }   /* core.h FX() */
 
-#if CR_DESERT_ISLAND
+#if CR_DESERT_ISLAND && FELUCCA_FM6
 /* FM6 distinguishes a program load (panic) from a live patch edit. Keep its
  * load generation and adopt the new transpose for DI live sound selection,
  * so the renderer updates sounding operators instead of freezing the voices. */
@@ -398,6 +398,12 @@ static void cu_load_user(track_t *t, uint32_t k, int bass)
     if (!up_used(k))
         return;
     r = up_rec(k);
+#if CR_DESERT_ISLAND
+    if (!eng_ok(r->engine)) {
+        cr_di_sound_select((uint32_t)(t - trk), 0);
+        return;
+    }
+#endif
     up_values(r, v);
     if (bass && v[P_VOICE] != V_MONO && v[P_VOICE] != V_LEGATO)
         v[P_VOICE] = V_MONO;
@@ -5584,7 +5590,7 @@ static void cu_di_sound_label(uint32_t l, char *out, uint32_t cap)
     cu_int(num, (int32_t)tot, 0, sizeof num);
     cu_cat(out, num, cap);
     cu_cat(out, " ", cap);
-    cu_cat(out, psnd[l & 1u].name[0] ? psnd[l & 1u].name : (l ? "LUSH PAD" : "TINE EP"), cap);
+    cu_cat(out, psnd[l & 1u].name[0] ? psnd[l & 1u].name : "Organ 1", cap);
 }
 
 /* HOME has four direct controls; submenus retain their own dispatch. */
@@ -5716,6 +5722,7 @@ static void cu_di_song_apply(const di_song_t *src)
         cu_di_oct[l] = (int8_t)clamp(src->octave[l], -2, 2);
         di_songs_tremolo_set(l, src->tremolo_depth[l]);
         cr_di_layers.tremolo_rate[l] = src->reserved[l] ? clamp(src->reserved[l] - 1, 0, 127) : 30;
+        cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, (int32_t)cr_di_sound_pos(l));
         cu_di_apply(l);
     }
     cu_di_edit = cu_di_in.selected;
@@ -10708,11 +10715,14 @@ static void cr_ui_init(void)
         trk[k].p[P_MUTE] = 1;
     for (k = 0; k < (uint32_t)NENG_SHOWN; k++)      /* each engine's pool: its first preset until played */
         cs.pool_pos[0][k] = cs.pool_pos[1][k] = 1;
-    cu_pool_load(0, ENGI_FM6, cu_pool_find(ENGI_FM6, "TINE EP"));   /* the power-on sounds: FM6 TINE EP, the bass VA
-                                                                    * DEEP SUB (ALGORITHM at OFF: BASS tap brings it;
-                                                                    * ANALOG SUB BASS until 0.14) */
-    cu_sends_default();                           /* (both parts' sends: the session's over them) */
+    cu_sends_default();
+#if CR_DESERT_ISLAND
+    cr_di_sound_select(0, 0);
+    cr_di_sound_select(1, 0);
+#else
+    cu_pool_load(0, ENG_DEFAULT, cu_pool_find(ENG_DEFAULT, "TINE EP"));
     cu_pool_load(1, ENGI_VA, cu_pool_find(ENGI_VA, "DEEP SUB"));
+#endif
     ce.page = CP_ENV;
     ce.col = -1;
     for (k = 0; k < 2u; k++)
@@ -10767,8 +10777,6 @@ static void cr_ui_init(void)
     cr_di_layer_set(&cr_di_layers, 0, CR_DI_MUTE, cu_di_screen.settings.layer[0].mute);
     cr_di_layer_set(&cr_di_layers, 1, CR_DI_MUTE, cu_di_screen.settings.layer[1].mute);
     for (uint32_t l = 0; l < 2; l++) {
-        if (cr_di_sound_is_bass(psnd[l].name) || !cu_engine_melodic(trk[l].eng_req) || !cu_part_pos(l))
-            cr_di_sound_select(l, 0);
         cr_di_layer_set(&cr_di_layers, l, CR_DI_SOUND, (int32_t)cr_di_sound_pos(l));
         cu_di_apply(l);
     }

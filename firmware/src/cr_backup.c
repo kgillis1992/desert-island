@@ -29,7 +29,7 @@
  *   favourites (cr_favs.c, 0.22: the marks on sounds; an older firmware has no id 23: it does not list it and answers a
  *   PUT begin of it rc 1, which the clients report as skipped), 40..49 loop slots 1..10 (cr_ui.c's flash records,
  *   docs/LOOPER.md), 50..62 the sound pool's banks (below). 0.21's sound objects 6, 7, 9..13 and 22 are refused (below).
- *   No sample objects: Desert Island has no SAMPLE engine; Felucca's 32..34 and SMP_BEGIN .. SMP_ERASE (11..14) are not
+ *   Factory tapes are compiled into the image; Felucca's 32..34 and SMP_BEGIN .. SMP_ERASE (11..14) are not
  *   answered, so the installer page reports a Felucca archive's samples (and a ChoralRoot 0.1 archive's 32 / 33)
  *   skipped.
  *
@@ -47,7 +47,7 @@
  * session state below). Device unit (desert-island.c) and the emulator / host test (tools/emu/emu_firmware.h,
  * tests/cr_backup_test.c): CRB_SEND / CRB_REBOOT are the transport hooks; the device's ed_service (main.c) is here. */
 #if FELUCCA_FLASH
-#if !FELUCCA_VA || !FELUCCA_CZ || !FELUCCA_QUAD || !UP_POOL || !CR_HAVE_SETTINGS
+#if !FELUCCA_VA || !FELUCCA_CZ || !UP_POOL || !CR_HAVE_SETTINGS
 #error "cr_backup.c: Desert Island's objects (the sound pool, the CZ-1 banks, the settings record) are the backup"
 #endif
 #define CRB_HDR0 0x7Du
@@ -336,7 +336,7 @@ static int crb_size_ok(uint32_t id, uint32_t len)   /* a begin's size for this i
         return !len || len == sizeof(fm6_bank_t) || len == CRB_FM6_FEL || len == CRB_FM6_MEL;
     if (crb_is_czbank(id))
         return !len || len == sizeof(cz_bank_t);
-    if (id == CRB_FAVS)                              /* (0: none; else the version and the count at least; 264 at most) */
+    if (id == CRB_FAVS)                              /* (0: none; else the version and the count at least; CRF_PACK_MAX at most) */
         return !len || (len >= 2u && len <= CRF_PACK_MAX);
     if (crb_is_pool(id))                             /* (0: an empty bank) */
         return !len || len == ST_PAYLOAD_MAX;
@@ -379,6 +379,18 @@ static void crb_reload(uint32_t id)
 static uint32_t crb_select(const uint8_t *a, uint32_t na)
 {
     uint32_t part = a[0], e = a[1], pos = a[2] | (na > 3u ? (uint32_t)a[3] << 7 : 0u);
+#if CR_DESERT_ISLAND
+    if ((e == ENGI_FM6 || e == ENGI_QUAD) && !eng_ok(e) && part <= 1u) {
+        if (cu.page == PG_EDIT || cu.page == PG_SAVE)
+            return 3;
+        cr_di_sound_select(part, 0);
+        if (!part)
+            cu_sends_to_fx();
+        cu_sound_popup((int)part);
+        ui.force = 1;
+        return 0;
+    }
+#endif
     if (part > 1u || e >= NENGINES || !eng_ok(e) || cu_engine_rank(e) < 0)
         return 1;
     if (pos >= pool_count(e))

@@ -59,7 +59,7 @@ CR_VENEER(void *, memset, (void *d, int c, unsigned n), (d, c, n))
  * inlined into va_render; once a voice and block, between two types, SPREAD or USPREAD) */
 CR_VENEER(va_fw_t, va_fweights, (uint32_t ty, int32_t ff), (ty, ff))
 #endif
-#if CR_RAM_FM6
+#if CR_RAM_FM6 && FELUCCA_FM6
 /* fm6_block (flash: the at-rest voice's control tick, inlined there) -> fm6_control */
 CR_VENEER(void, fm6_control, (track_t *t, voice_t *v, fm6_voice_t *s, const vmod_t *m), (t, v, s, m))
 /* fm6_control, fm6_eg_step (RAM) -> an envelope's next segment (flash: note-on and the patch sync use them too) */

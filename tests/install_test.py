@@ -2007,6 +2007,16 @@ def favorites():
     """--favorites (docs/PRESETS.md "Favourites"): the object as the FIRMWARE's own writer makes it (tests/cr_favs_test.c
     --emit: cr_favs.c crf_pack through storage.c, compiled here), decoded by the tool; the text; the list made of it"""
     import subprocess
+    dense_marks = {tag: list(range(size * 8)) for tag, size in I.FAV_SEC}
+    dense_marks[I.FAV_USER] += [32 + i for i in dense_marks.pop(I.FAV_USER2)]
+    dense_marks[I.FAV_P5] = list(range(1, 201))
+    dense_types = {(tag, i): ("bass" if i % 2 else "chord") for tag, ids in dense_marks.items() for i in ids}
+    dense = I.pack_favorites(dense_marks, dense_types, True)
+    ok(len(dense) == 313 and I.parse_favorites_full(dense) == (dense_marks, dense_types, True),
+       "favorites: the 313-byte object round-trips with every mark, type and the filter")
+    sample_text = I.favorites_text(I.parse_favorites(bytes([2, 1, 4, 1, 3])), "test")
+    ok("# SAMPLE 01 Vibe 1" in sample_text and "# SAMPLE 02 Flute 1" in sample_text,
+       "favorites: both sample marks print their catalog names")
     exe = TMP / "cr_favs_emit"
     blob = TMP / "favs.bin"
     c = subprocess.run(["cc", "-std=c11", "-O1", "-w", "-o", str(exe), str(ROOT / "tests/cr_favs_test.c")], capture_output=True, text=True)

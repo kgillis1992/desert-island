@@ -118,7 +118,9 @@ static int up_read_engine(uint32_t k, uint8_t *b, uint32_t e)
 static int up_read_va(uint32_t k, uint8_t *b) { return up_read_engine(k, b, ENGI_VA); }
 static int up_read_fm6(uint32_t k, uint8_t *b) { return up_read_engine(k, b, ENGI_FM6); }
 static int up_read_cz(uint32_t k, uint8_t *b) { return up_read_engine(k, b, ENGI_CZ); }
+#if FELUCCA_QUAD
 static int up_read_quad(uint32_t k, uint8_t *b) { return up_read_engine(k, b, ENGI_QUAD); }
+#endif
 #if FELUCCA_PROPHET
 static int up_read_p5(uint32_t k, uint8_t *b) { return up_read_engine(k, b, ENGI_PROPHET); }
 #endif
@@ -134,7 +136,9 @@ static void up_loading(const up_rec_t *r)
     va_user_pending = r->engine == ENGI_VA ? pend : 0u;
     fm6_user_pending = r->engine == ENGI_FM6 ? pend : 0u;
     cz_user_pending = r->engine == ENGI_CZ ? pend : 0u;
+#if FELUCCA_QUAD
     quad_user_pending = r->engine == ENGI_QUAD ? pend : 0u;
+#endif
 #if FELUCCA_PROPHET
     p5_user_pending = r->engine == ENGI_PROPHET ? pend : 0u;
 #endif
@@ -197,7 +201,9 @@ static void upool_boot(void)                       /* persist_boot: the table */
     va_store_read = up_read_va;
     fm6_store_read = up_read_fm6;
     cz_store_read = up_read_cz;
+#if FELUCCA_QUAD
     quad_store_read = up_read_quad;
+#endif
 #if FELUCCA_GRAIN
     grain_store_read = up_read_grain;
 #endif

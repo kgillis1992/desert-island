@@ -7,7 +7,7 @@
  * call (cr_shim.c). Of editor*.c's SysEx only the backup / restore subset stays, on Desert Island's objects (cr_backup.c).
  *
  * Felucca's sequencer (seq.c with song_chain.c, chord.c, motion.c, midi_control.c, midi_clock.c), its UI and editor,
- * and the engines Desert Island retired (ANALOG, DIGITAL, SAMPLE, DRUM, SLICE, and since 0.18 PHASE, LOFI, VOICE, TRIO,
+ * and the engines Desert Island retired (ANALOG, DIGITAL, DRUM, SLICE, and since 0.18 PHASE, LOFI, VOICE, TRIO,
  * NOISE, PHYS) left the tree in 3y232 (docs/HISTORY.md; core.h keeps their switches at 0, engines.c their numbers as
  * retired slots). cr_out.c provides what the kept files called of the sequencer under the same names: events_block
  * (fx.c, every block: the engine switches, voice.c engine_block, and the releases a sound load asks for, panic_req),
@@ -53,7 +53,7 @@
 #ifndef FELUCCA_GRAIN
 #define FELUCCA_GRAIN 1          /* the GRAIN engine (engine 8), 0.22: grains over material it renders itself from four
                                   * knobs (eng_grain.c, grain_src.c, docs/GRAIN.md); two 32 KB buffers of POOL. Retired
-                                  * with SAMPLE from 2026-10-07 until then */
+                                  * from 2026-10-07 until then */
 #endif
 #ifndef GRAIN_ASYNC
 #define GRAIN_ASYNC 1            /* GRAIN renders its buffers in slices from main.c's idle loop (grain_poll) */
@@ -63,10 +63,6 @@
 #endif
 #ifndef FELUCCA_CZ
 #define FELUCCA_CZ 1             /* Melodee's CZ-1 engine (eng_cz.c, engine 14), its tone store and banks (docs/CZ1.md) */
-#endif
-#ifndef FELUCCA_QUAD
-#define FELUCCA_QUAD 1           /* the QUAD engine (eng_quad.c, engine 15: four-operator FM) and its patch store (quad_store.c,
-                                  * docs/QUAD.md) */
 #endif
 #ifndef FELUCCA_PROPHET
 #define FELUCCA_PROPHET 1        /* P5: Melodee's Prophet-5 engine (eng_prophet_test.c, engine 16; docs/PROPHET.md). 0: the image
@@ -244,7 +240,9 @@ static int cr_erase_near(void);  /* cr_ui.c: a voice is active or an input came 
 #if CR_HAVE_SETTINGS
 #include "cr_settings.c"         /* the settings record (after cr_ui.c and storage.c) */
 #endif
+#if FELUCCA_FM6
 #include "fm6_store.c"           /* FM6: DX7 SysEx in / out, bulk dumps to the bank (Melodee's; after cr_ui.c) */
+#endif
 #include "cz_store.c"            /* CZ-1: Casio tone SysEx in / out (Melodee's; after cr_ui.c) */
 #include "cr_backup.c"           /* backup / restore over SysEx (after usb.c, the stores, cr_ui.c, cr_settings.c) */
 #include "cr_shim.c"             /* what main.c and the kept files call of Felucca's dropped UI */

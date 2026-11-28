@@ -50,7 +50,6 @@
 #define QUAD_VOICE_US 200u       /* a chord voice at the unit's worst (WOBBLE: part0 1509 us for 8, ~190; DRIVE PRE
                                   * ~+20): engine_t.split, fx.c p5x_assign (3y206) */
 #define QUAD_BLOB 96u            /* packed patch: 'Q', version, QP_NP values (the hi-res ones 2 bytes), zeros */
-#define QUAD_BLOB_V3 80u         /* versions 1..3's blob (the legacy store's records, older pool slots, sessions) */
 #define QUAD_MAGIC 0x51u         /* 'Q' */
 #define QUAD_VER 6u              /* 6 (2026-10-31, FIZZ's engine): version 5 + the values QP_AMOD .. QP_SENDS in
                                   * bytes 87..91 (quad_pack6), FTYPE 0..7; written only when one of them is set (a

@@ -177,13 +177,13 @@ once when a mark, a type, the user bank or the engine changes (P5: 200 places, e
 nothing per detent).
 
 **Where it is kept.** One small flash object of its own, `OBJ_FAVS`, the A/B sector pair **0xB6000 / 0xB7000**
-(`storage.c`; not the settings block, which never grows). In RAM 217 bytes: three bitmaps of 72 bytes (the marks, the
+(`storage.c`; not the settings block, which never grows). In RAM 256 bytes: three bitmaps of 85 bytes (the marks, the
 sounds typed Chord, the sounds typed Bass) and the filter; and 88 bytes of the filter's two lists. In flash,
 **version 2**: the version byte, the number of sections, then per section a tag, a length and that many bytes. A
 tag is the engine's index (0x80 the user slots): its marks, a bit a sound; that tag | 0x40: its sounds typed Chord;
 | 0x20: those typed Bass (marked or not); 0xFF: one byte of options, bit 0 the filter. Trailing zero bytes and
-sections of zeros are not stored (nothing marked or typed, the filter off: 2 bytes; the longest: 262; the buffer
-264). An unknown version reads as no marks; an unknown section is skipped; bits past a section are ignored; Chord
+sections of zeros are not stored (nothing marked or typed, the filter off: 2 bytes; the longest: 313; the buffer
+314). An unknown version reads as no marks; an unknown section is skipped; bits past a section are ignored; Chord
 and Bass at once read as Both. The write is `storage.c`'s (the other copy, the commit record last): a torn write
 leaves everything as it was.
 

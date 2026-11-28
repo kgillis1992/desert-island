@@ -40,8 +40,9 @@ def test_profile():
                 ok(dict(os.environ) == before, "default configuration leaves environment unchanged")
             else:
                 for name in ("FELUCCA_PROPHET", "FELUCCA_P5_FACTORY", "FELUCCA_GRAIN",
-                             "FELUCCA_SLICER", "P5_RAM", "CR_RAM_VA"):
+                             "FELUCCA_SLICER", "FELUCCA_FM6", "FELUCCA_QUAD", "P5_RAM", "CR_RAM_VA"):
                     ok(os.environ.get(name) == "0", f"profile disables {name}")
+                ok(os.environ.get("FELUCCA_SAMPLE") == "1", "profile enables the sampler")
             # Capture the actual compiler command issued by build_app, before
             # invoking any toolchain binary or creating output artifacts.
             captured = []
@@ -57,7 +58,12 @@ def test_profile():
                     pass
             flags = captured[-1]
             ok(("-DCR_DESERT_ISLAND=1" in flags) == di, "actual compiler profile define matches selection")
-            ok(("-DFELUCCA_PROPHET=0" in flags) == di, "actual compiler P5 omission matches selection")
+            for define in ("FELUCCA_PROPHET=0", "FELUCCA_GRAIN=0", "FELUCCA_FM6=0",
+                           "FELUCCA_QUAD=0", "FELUCCA_SAMPLE=1"):
+                ok((f"-D{define}" in flags) == di, f"actual compiler {define} matches selection")
+            host_flags = build.host_profile_flags().split()
+            for define in ("CR_DESERT_ISLAND=1", "FELUCCA_FM6=0", "FELUCCA_QUAD=0", "FELUCCA_SAMPLE=1"):
+                ok((f"-D{define}" in host_flags) == di, f"emulator compiler {define} matches selection")
             ok(("-DCR_RAM_VA=1" in flags) != di, "VA stays in flash for profile, baseline RAM placement unchanged")
     with patch.dict(os.environ, {"DESERT_ISLAND": "1", "FELUCCA_PROPHET": "1", "P5_RAM": "1"}, clear=True):
         build.configure_profile()
@@ -303,10 +309,11 @@ def test_ram_code_place():
 def test_artifacts(di):
     sym = (ROOT / "build/desert-island.sym").read_text()
     names = {line.split()[-1] for line in sym.splitlines() if line.split()}
-    for name in ("fm6_render", "va_render", "wheel_render", "quad_render", "xf_block"):
+    for name in ("va_render", "wheel_render", "xf_block"):
         ok(name in names, f"retained {name}")
-    for name in ("p5_render", "grain_render"):
+    for name in ("fm6_render", "quad_render", "p5_render", "grain_render"):
         ok((name in names) != di, f"{name} matches explicitly requested profile")
+    ok(("sample_render" in names) == di, "sampler matches explicitly requested profile")
     size = (ROOT / "build/desert-island.bin").stat().st_size - fm1pkg_make.STUB_LEN
     ok(0 < size <= fm1pkg_make.BODY_MAX, "app fits real flash slot")
 

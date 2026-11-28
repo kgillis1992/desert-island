@@ -9,14 +9,15 @@ level of nesting (an inner loop runs several times per sample) and 1 + 8 for a d
 so it is exact run to run, and it catches a render loop that grew (more work per sample, a new divide,
 something not inlined any more). Compared with tests/target_budget.txt at +10 %. The host
 CPU check (regress.c) is the primary one; this one sees the target compiler's code.
-  tests/target_budget.py [DIS [BUDGET]]      BUDGET_UPDATE=1 rewrites BUDGET"""
+  tests/target_budget.py [--profile {standard,desert-island}] [DIS [BUDGET]]      BUDGET_UPDATE=1 rewrites BUDGET"""
+import argparse
 import os
 import re
 import sys
 
 FUNCS = ["wheel_render", "wheel_block",
          "grain_render", "grain_block", "grain_tick",     # GRAIN (eng_grain.c, ChoralRoot 0.22): the voice, the part, the ISR's tick
-         "fm6_render",
+         "fm6_render", "sample_render", "sample_next",
          "slicer_track",
          "va_render", "va_block",                            # VA (eng_va.c, Desert Island): the voice, the part's LFOs
          "cz_native_render", "cz_native_line", "cz_native_line_mv", "cz_native_noise", "cz_env_tick",   # CZ-1 (cz_native.c, Melodee's): the voice, a line's loops (one per wave and window; _mv: the same with the DCW depth ramped a sample at a time, for the blocks in which it changes), line 2 with NOISE, envelopes
@@ -53,15 +54,14 @@ FUNCS = ["wheel_render", "wheel_block",
 # (desert-island.c FELUCCA_SLICER 0; the emulator has it), Felucca's ROOM / SPRING reverb (CR_FX 1: cr_fx.c's instead,
 # since 0.18), GRAIN with FELUCCA_GRAIN 0. (The retired engines' and the FX layer's lines left with their sources in
 # 3y232: DIGITAL, SLICE, ANALOG, PHASE, LOFI, VOICE, TRIO, NOISE, PHYS, SAMPLE, DRUM, perform.c.)
-OPTIONAL = {"slicer_track": 632, "rev_room": 218, "rev_spring": 126,
+OPTIONAL = {"sample_next": 65, "slicer_track": 632, "rev_room": 218, "rev_spring": 126,
             "grain_render": 1394, "grain_block": 139, "grain_tick": 35}
 TOL = 0.10                      # exact (no noise): small edits pass, a grown render loop does not
 DIV_W = 8                       # a divide weighs 1 + 8 instructions
 NEST = 4                        # an instruction in a loop inside a loop weighs 4, two deep 16, ...
 MAXD = 4
 
-dis = sys.argv[1] if len(sys.argv) > 1 else "build/felucca.dis"
-budget = sys.argv[2] if len(sys.argv) > 2 else "tests/target_budget.txt"
+
 LABEL = re.compile(r"^([A-Za-z_][A-Za-z_0-9.]*):$")
 INSN = re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*(.*)$")
 TARGET = re.compile(r"goto -?\d+ <[^>]*: ([0-9a-f]+) >")
@@ -112,12 +112,36 @@ def cost(insns):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    profiles = ("standard", "desert-island")
+    parser.add_argument("--profile", choices=profiles, help="required for listings without a build profile")
+    parser.add_argument("dis", nargs="?", default="build/desert-island.dis")
+    parser.add_argument("budget", nargs="?", default="tests/target_budget.txt")
+    args = parser.parse_args()
+    dis, budget = args.dis, args.budget
     if not os.path.exists(dis):
         print(f"target: skip ({dis} missing: run ./build.sh)")
         return 0
+    with open(dis) as listing:
+        first = listing.readline().strip()
+    marker = first.removeprefix("# build profile: ") if first.startswith("# build profile: ") else None
+    if marker is not None and (marker not in profiles or args.profile not in (None, marker)):
+        parser.error(f"invalid or conflicting build profile in {dis}: {marker}")
+    profile = marker or args.profile
+    if not profile:
+        parser.error(f"{dis} has no build profile marker; specify --profile")
     fns = functions(dis)
     res = {n: cost(fns[n]) for n in FUNCS if fns.get(n)}
-    missing = [n for n in FUNCS if n not in res and n not in OPTIONAL]
+    # The shipped Desert Island profile keeps the sampler and excludes these engines.
+    excluded = ({"fm6_render", "quad_render", "quad_block", "quad_drv_run", "quad_comb_lend",
+                 "p5_samples", "p5_render", "p5_mod_samples", "p5_post", "p5_block"}
+                if profile == "desert-island" else {"sample_render", "sample_next"})
+    # The ADPCM decoder is straight-line code called inside the render loop.
+    if "sample_next" in res:
+        res["sample_next"]["cost"] += res["sample_next"]["insns"]
+        if "sample_render" in res:
+            res["sample_render"]["cost"] += res["sample_next"]["cost"]
+    missing = [n for n in FUNCS if n not in res and n not in OPTIONAL and n not in excluded]
     base = {}
     if os.path.exists(budget):
         for line in open(budget):
@@ -129,9 +153,11 @@ def main():
             f.write("# FELUCCA target cost budget (tests/target_budget.py): instructions in the loops of each\n"
                     f"# function in build/felucca.dis, x{NEST} per nesting level, divides x{1 + DIV_W}. The check allows "
                     f"+{TOL * 100:.0f} %.\n# Rewritten by BUDGET_UPDATE=1.\n")
-            for n, r in res.items():
-                if n not in OPTIONAL:
-                    f.write(f"{n} {r['cost']}\n")
+            for n in FUNCS:
+                if n in res and n not in OPTIONAL:
+                    f.write(f"{n} {res[n]['cost']}\n")
+                elif n in excluded and n in base:
+                    f.write(f"{n} {base[n]}\n")
         print(f"target: budget {budget} rewritten ({len(res)} functions)")
     fail = 0
     for n in missing:

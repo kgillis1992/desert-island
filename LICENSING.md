@@ -83,6 +83,14 @@ All by Hügelton Instruments (Leo Kuroshita), in this tree:
 On the device, HOME held > ABOUT opens the information screen; turning PRESETS scrolls on into
 CREDITS, a short list of these authors, licences and source URLs.
 
+## Desert Island factory tapes
+
+The sampled profile uses D VIBES and six keys of A FLUTE from FMEL-1 by Antonio Altea, whose firmware is licensed
+under GPL-3.0. Bernie Kornowicz (Taijiguy) recorded the Mellotron M400S tapes. The recordings are shared freely for
+noncommercial use. FMEL-1 asks that the tapes and firmware containing them be shared freely and kept out of sale.
+The FMEL-1 piano comes from Versilian Studios' VCSL (CC0 1.0) and is omitted from this image.
+[FMEL-1 tape credits and licence terms](https://github.com/AntonioAltea/fmel-1/blob/main/LICENSING.md)
+
 ## JieLi SDK files in the packages (Apache-2.0)
 
 A `.fwsc` package made by `tools/build.py` (with `tools/fm1pkg_make.py`; this is the package the

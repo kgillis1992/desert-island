@@ -12,9 +12,10 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 export DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib}"
 cc=${CC:-cc}
+. tests/cr_di_profile.sh
 $cc -std=c11 -O1 -Wall -Wextra -Werror -DCR_DI_SETTINGS_DEFAULT_CHECK -o "$out"/cr_di_settings_default_test tests/cr_di_settings_test.c
 "$out"/cr_di_settings_default_test
-$cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out"/cr_di_settings_test tests/cr_di_settings_test.c -lm
+$cc $profile_flags -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out"/cr_di_settings_test tests/cr_di_settings_test.c -lm
 "$out"/cr_di_settings_test
 $cc -std=c11 -O1 -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -Ibuild/gen -Ifirmware/src -o "$out"/cr_di_screen_test tests/cr_di_screen_test.c firmware/src/cr_engine.c
 "$out"/cr_di_screen_test

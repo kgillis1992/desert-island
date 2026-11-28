@@ -575,6 +575,7 @@ __attribute__((noinline)) static void cr_di_env_block(void)
                 }
             }
 #endif
+#if FELUCCA_FM6
             if (t->engine == ENGI_FM6) {
                 uint8_t max_r4 = (uint8_t)(99 - ((t->p[P_REL] & 127) * 99) / 127);
                 uint32_t k;
@@ -586,6 +587,7 @@ __attribute__((noinline)) static void cr_di_env_block(void)
                         *r4 = max_r4;
                 }
             }
+#endif
         }
     }
 }
@@ -604,12 +606,14 @@ static void cr_di_env_restore(void)
             cr_di_env[p].varel_mod = 0;
         }
 #endif
+#if FELUCCA_FM6
         if (cr_di_env[p].fm6_mod) {
             uint32_t k;
             for (k = 0; k < 6u; k++)
                 fm6_eff[p].p[k * FP_OP + FP_R1 + 3] = cr_di_env[p].saved_fm6r4[k];
             cr_di_env[p].fm6_mod = 0;
         }
+#endif
     }
 }
 

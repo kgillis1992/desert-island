@@ -110,10 +110,9 @@ screens and stores, are built for size).
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/desert-island.c`, else in `core.h` and `gfx.c`). Felucca's
 sequencer and the engines Desert Island retired left the tree in 3y232 (docs/HISTORY.md) with their switches'
-build options: `FELUCCA_SEQ`, `FELUCCA_SLICE`, `FELUCCA_FM4`, `FELUCCA_SAMPLE`, `FELUCCA_DRUM`, `FELUCCA_ANALOG`,
+build options: `FELUCCA_SEQ`, `FELUCCA_SLICE`, `FELUCCA_FM4`, `FELUCCA_DRUM`, `FELUCCA_ANALOG`,
 `FELUCCA_PHASE`, `FELUCCA_LOFI`, `FELUCCA_VOICE`, `FELUCCA_TRIO`, `FELUCCA_NOISE`, `FELUCCA_PHYS` (core.h keeps them
-at 0, 1 is an error; their engine numbers stay reserved) and `FELUCCA_ICONS`; the VA, CZ-1 and FM TONE are in every
-build (the sound pool).
+at 0, 1 is an error; their engine numbers stay reserved) and `FELUCCA_ICONS`; the VA and CZ-1 are in every build.
 
 | Flag | Default | |
 | --- | --- | --- |
@@ -131,18 +130,16 @@ build (the sound pool).
 | `FELUCCA_GRAIN` | 1 | the GRAIN engine (engine 8, 0.22: grains over material it renders itself; two 32 KB buffers of POOL); 0: engine 8 a retired slot |
 | `FELUCCA_PROPHET` | 1 | Melodee's Prophet-5 engine (engine 16, docs/PROPHET.md); `FELUCCA_P5_FACTORY` its factory programs |
 
-Desert Island is all-synth: with the defaults the image has no samples and no Felucca sequencer (measured 2026-10-07:
-`.text` 490104 -> 270312 B, `.bss` 90512 -> 72976 B (RAM 92.4 -> 74.5 %), POOL 330116 -> 294740 B (95.9 -> 85.7 %);
-docs/INTEGRATION.md "All-synth"). A user sound saved on a retired engine (DIGITAL 1, SAMPLE 4, DRUM 10; PHASE, LOFI,
-VOICE, TRIO, NOISE, PHYS since 0.18) loads as the INIT sound on the VA (a DIGITAL one converted to FM6 until 3y232);
-one saved on ANALOG (0, retired in 0.14) plays on the VA with its macros.
+## Sampled Desert Island profile
 
-## Samples
+Select the profile with `DESERT_ISLAND=1 ./build.sh` or `tools/build.py --desert-island`. The profile enables
+`FELUCCA_SAMPLE` and disables `FELUCCA_FM6`, `FELUCCA_QUAD`, `FELUCCA_PROPHET` and `FELUCCA_GRAIN`.
+The base configuration defaults to FM6 and QUAD enabled and SAMPLE disabled.
 
-Desert Island does not use them: its image has no SAMPLE engine (it left the tree in 3y232), and a release carries no
-sample attribution. `tools/build.py`'s generate step still writes `build/gen/felucca_samples.h` (no firmware file
-includes it now). The CC0 instrument samples that Felucca's SAMPLE engine used are in `assets/samples-cc0/` (Versilian
-Studios, see `ATTRIBUTION.txt` there); `tools/fetch_cc0.py` downloads them again from the source repositories.
+For this profile, point `FMEL_TAPES` at `firmware/gen/mel_tapes.h` from a local FMEL-1 v1.3 checkout. The default
+looks for a sibling checkout named `fmel-1` beside this repository. The build converts D VIBES and copies every
+other A FLUTE key into `build/gen/felucca_samples.h`. See [LICENSING.md](LICENSING.md) for tape credits and terms.
+The native and WebAssembly emulators use the same profile and tape source when `DESERT_ISLAND=1`.
 
 ## Tests
 

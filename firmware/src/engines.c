@@ -8,7 +8,25 @@
 static inline int32_t pd_cos(uint32_t ph16) { return -sine_i(((ph16 & 0xFFFFu) << 16) + 0x40000000u); }
 #include "eng_wheel.c"
 /* (GRAIN, engine 8, is included after eng_va.c below: it uses the VA's filter and LFO sync) */
+#if FELUCCA_FM6
 #include "eng_fm6.c"            /* FM6: 6-operator FM rendered as Dexed renders it (fm6_core.c; Melodee's, Kerem Kilic) */
+#else
+/* The DX7 bank and older backups use this format even without FM6 synthesis. */
+#include "fm6_format.h"
+#define FM6_NFAC 24u
+static uint8_t fm6_rx[4104u] __attribute__((section(".pool")));
+static uint8_t fm6_slot[NTRK];
+static uint8_t fm6_user_pending;
+static int (*fm6_store_read)(uint32_t, uint8_t *);
+static int (*fm6_bank_read)(uint32_t, uint8_t *);
+static uint32_t fm6_bank_gen;
+static void fm6_fn_set(uint32_t tr, uint32_t k, int32_t v) { (void)tr; (void)k; (void)v; }
+static void fm6_poll(void) { }
+static void fm6_service(void) { }
+static void fm6_sx_byte(uint8_t b) { (void)b; }
+static void fm6_track_loaded(const track_t *ct); /* after the surviving engines below */
+static void fm6_init(void);                     /* retains CZ-1's initialization */
+#endif
 #if FELUCCA_CZ
 #if !FELUCCA_VA
 #error "FELUCCA_CZ: its tone store sits beside the VA's and FM6's (upreset.c): FELUCCA_VA 1"
@@ -22,9 +40,6 @@ static inline int32_t pd_cos(uint32_t ph16) { return -sine_i(((ph16 & 0xFFFFu) <
 #include "eng_quad.c"           /* QUAD: a Digitone-style four-operator FM voice (docs/QUAD.md; its state is its own pool) */
 #endif
 #if FELUCCA_PROPHET
-#if !FELUCCA_QUAD
-#error "FELUCCA_PROPHET: engine 16 follows FM TONE's 15 (core.h ENGI_PROPHET): FELUCCA_QUAD 1"
-#endif
 #include "eng_prophet_test.c"   /* PROPHET: Melodee's Prophet-5 engine (docs/PROPHET.md; Kerem Kilic) */
 #endif
 
@@ -41,7 +56,9 @@ static inline int32_t pd_cos(uint32_t ph16) { return -sine_i(((ph16 & 0xFFFFu) <
 #endif
 static union {
     drw_part_t wheel;
+#if FELUCCA_FM6
     fm6_part_t fm6;
+#endif
 #if FELUCCA_CZ
     cz_part_t cz;                /* CZ-1's voices: six envelopes each, vibrato, noise */
 #endif
@@ -55,7 +72,9 @@ static drw_part_t *drw_of(const track_t *t)
     uint32_t part = (uint32_t)(t - trk);
     return part < ENG_STATE_NPART ? &eng_state[part].wheel : 0;
 }
+#if FELUCCA_FM6
 static fm6_part_t *fm6_part(uint32_t part) { return part < ENG_STATE_NPART ? &eng_state[part].fm6 : 0; }
+#endif
 #if FELUCCA_CZ
 static cz_part_t *cz_part(uint32_t part) { return part < ENG_STATE_NPART ? &eng_state[part].cz : 0; }
 /* CZ-1's envelope definitions of a part's tone (eng_cz.c cz_defs_t, 412 B a part): not in eng_state, where another
@@ -65,7 +84,9 @@ static cz_defs_t *cz_defs(uint32_t part) { return part < ENG_STATE_NPART ? &cz_d
 #endif
 #if FELUCCA_PROPHET
 static p5_part_t *p5_part(uint32_t part) { return part < ENG_STATE_NPART ? &eng_state[part].p5 : 0; }
+#if FELUCCA_FM6
 _Static_assert(sizeof(p5_part_t) <= sizeof(fm6_part_t), "PROPHET's part state does not grow the parts' engine state");
+#endif
 #endif
 static void eng_state_clear(uint32_t part)
 {
@@ -73,7 +94,7 @@ static void eng_state_clear(uint32_t part)
         memset(&eng_state[part], 0, sizeof eng_state[part]);
 }
 
-/* a retired engine's slot (ANALOG, DIGITAL, SAMPLE, DRUM, and since 0.18 PHASE, LOFI, VOICE, TRIO, NOISE, PHYS: their
+/* a retired engine's slot (ANALOG, DIGITAL, DRUM, and since 0.18 PHASE, LOFI, VOICE, TRIO, NOISE, PHYS: their
  * sources left the tree in 3y232, DIGITAL's converter to FM6 with them; GRAIN's with FELUCCA_GRAIN 0): no DSP, no
  * presets, silent, never offered
  * (eng_ok: PRESETS, the EDIT layer, the pickers skip it); its number stays reserved (the stores hold numbers) */
@@ -95,10 +116,9 @@ static const engine_t ENG_GONE = {
     .render = eng_gone_render,
     .knob = {P_E4, P_E5, P_E6, P_REL},
 };
-/* what the kept files read of SAMPLE: params.c enum_orig's alias table (no set: never an alias) */
-#define SMP_NSETS 0
-static const char *const SMP_ALL_NAMES[1] = {"-"};
-static const uint8_t SMP_SET_ORIG[1] = {0};
+#if FELUCCA_SAMPLE
+#include "eng_sample.c"
+#endif
 /* what the kept files call of DRUM: voice.c (a part on engine 10 shares a lane's voice; never one here), upreset.c
  * (a DRUM part's grid into a user slot; never one here) */
 #define ENG_DRUM ENG_GONE
@@ -116,14 +136,53 @@ static uint32_t step_accents(const step_t *s) { (void)s; return 0; }
                                  * LFO sync list and fine amounts (eng_va.c before it) */
 #endif
 
-/* the editor protocol, user presets and projects store these indices: append, never reorder */
+#if !FELUCCA_FM6
+/* These hooks used to live inside FM6 but load the other engines too. */
+static void fm6_track_loaded(const track_t *ct)
+{
+    track_t *t = (track_t *)ct;
+#if FELUCCA_VA
+    va_track_loaded(t);
+#endif
+#if FELUCCA_CZ
+    cz_track_loaded(t);
+#endif
+#if FELUCCA_QUAD
+    quad_track_loaded(t);
+#endif
+#if FELUCCA_PROPHET
+    p5_track_loaded(t);
+#endif
+#if FELUCCA_GRAIN
+    grain_track_loaded(t);
+#endif
+    fm6_user_pending = 0;
+}
+static void fm6_init(void)
+{
+#if FELUCCA_CZ
+    cz_init();
+#endif
+}
+#endif
+#if FELUCCA_FM6
+#define ENG_DEFAULT ENGI_FM6
+#else
+#define ENG_DEFAULT ENGI_VA
+#endif
+
+/* Saved engine indices are append-only; cut renderers leave reserved entries. */
 static const engine_t *const ENGINES[NENGINES] = {
     &ENG_GONE,                   /* 0: reserved (ANALOG, retired: its records load on the VA) */
     &ENG_GONE,                   /* 1: reserved (DIGITAL, retired in Felucca 1.0: its records load as the VA's init
                                   * sound since 3y232, cr_ui.c cu_load_user; FM6 conversions before) */
     &ENG_GONE,                   /* 2: reserved (PHASE, retired in 0.18) */
     &ENG_GONE,                   /* 3: reserved (LOFI, retired in 0.18) */
-    &ENG_GONE,                   /* 4: reserved (SAMPLE, retired) */
+#if FELUCCA_SAMPLE
+    &ENG_SAMPLE,                 /* 4 (ENGI_SAMPLE) */
+#else
+    &ENG_GONE,                   /* 4: reserved (SAMPLE disabled) */
+#endif
     &ENG_GONE,                   /* 5: reserved (VOICE, retired in 0.18) */
     &ENG_GONE,                   /* 6: reserved (TRIO, retired in 0.18) */
     &ENG_WHEEL,                  /* 7 */
@@ -135,18 +194,26 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_GONE,                   /* 9: reserved (PHYS, retired in 0.18) */
     &ENG_GONE,                   /* 10: reserved (DRUM, retired) */
     &ENG_GONE,                   /* 11: reserved (NOISE, retired in 0.18) */
+#if FELUCCA_FM6
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
+#else
+    &ENG_GONE,                   /* 12: reserved (FM6 cut) */
+#endif
 #if FELUCCA_VA
-    &ENG_VA,                     /* 13 + FELUCCA_SLICE (ENGI_VA; Desert Island: 13) */
+    &ENG_VA,                     /* ENGI_VA (Desert Island: 13) */
 #endif
 #if FELUCCA_CZ
-    &ENG_CZ,                     /* 13 + FELUCCA_SLICE + FELUCCA_VA (ENGI_CZ; Desert Island: 14) */
+    &ENG_CZ,                     /* ENGI_CZ (Desert Island: 14) */
 #endif
 #if FELUCCA_QUAD
-    &ENG_QUAD,                   /* 13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ (ENGI_QUAD; Desert Island: 15) */
+    &ENG_QUAD,                   /* ENGI_QUAD (Desert Island: 15) */
+#else
+    &ENG_GONE,                   /* ENGI_QUAD: reserved (FM TONE cut) */
 #endif
 #if FELUCCA_PROPHET
-    &ENG_P5_TEST,                /* .. + FELUCCA_QUAD (ENGI_PROPHET; Desert Island: 16; Melodee's name for its engine) */
+    &ENG_P5_TEST,                /* ENGI_PROPHET (Desert Island: 16) */
+#else
+    &ENG_GONE,                   /* ENGI_PROPHET: reserved */
 #endif
 };
 
@@ -157,9 +224,14 @@ static inline uint32_t eng_idx(uint32_t e) { return e < NENGINES ? e : 0u; }
  * engine indices, never DIGITAL's reserved 1. The indices stay as they are (the
  * stores and the protocol hold them); only this table orders them */
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
-    12,                          /* FM6 */
+#if FELUCCA_FM6
+    ENGI_FM6,                    /* FM6 */
+#endif
 #if FELUCCA_QUAD
     ENGI_QUAD,                   /* FM TONE (code name QUAD; after FM6: the other FM engine) */
+#endif
+#if FELUCCA_SAMPLE
+    ENGI_SAMPLE,
 #endif
 #if FELUCCA_VA
     ENGI_VA,                     /* VA */
@@ -170,25 +242,23 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
 #if FELUCCA_PROPHET
     ENGI_PROPHET,                /* PROPHET (after CZ-1, before WHEEL) */
 #endif
-    7,                           /* WHEEL */
+    ENGI_WHEEL,                  /* WHEEL */
 #if FELUCCA_GRAIN
-    8,                           /* GRAIN */
+    ENGI_GRAIN,                  /* GRAIN */
 #endif
 };
 
-/* the engines one can pick (not the retired slots 0..6, 9..11; 8 only with FELUCCA_GRAIN), in ENGINE_ORDER: eng_ok(e), the n-th of them eng_vis(n), e's place among them eng_rank(e), the next / previous one
- * eng_step(e, dir) (wraps) */
+/* The selectable engines in ENGINE_ORDER. Reserved slots use ENG_GONE. */
 /* the six retired in ChoralRoot 0.18 (PHASE, LOFI, VOICE, TRIO, NOISE, then PHYS: their records carry what an init sound
  * can honestly take: cr_ui.c cu_load_user) */
 #define ENG_RETIRED_018 (1u << 2 | 1u << 3 | 1u << 5 | 1u << 6 | 1u << 11 | 1u << 9)
-#define ENG_RETIRED (1u << ENGI_DIGITAL | 1u << 4 | (FELUCCA_GRAIN ? 0u : 1u << 8) | 1u << ENGI_DRUM | 1u | ENG_RETIRED_018)
-static int eng_ok(uint32_t e) { return e < NENGINES && !((ENG_RETIRED >> e) & 1u); }
+static int eng_ok(uint32_t e) { return e < NENGINES && ENGINES[e] != &ENG_GONE; }
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
 static uint32_t eng_rank(uint32_t e)
 {
     uint32_t n;
     if (!eng_ok(e))
-        e = ENGI_FM6;                            /* (a retired engine's place: FM6's) */
+        e = ENG_DEFAULT;                         /* a surviving engine for retired slots */
     for (n = 0; n < NENG_SHOWN && ENGINE_ORDER[n] != e; n++)
         ;
     return n < NENG_SHOWN ? n : 0u;
@@ -242,10 +312,15 @@ static const struct {
 #define NPATTERNS (sizeof PATTERNS / sizeof PATTERNS[0])
 
 /* the parts at power-on (engine, preset, PATTERNS[n - 1] in the sequencer, 0 = empty: all are): bass, pad, lead, drums */
+#if !FELUCCA_FM6
+static const uint8_t TRK_DEF[NPART][3] = {{ENGI_VA, 0, 0}, {ENGI_VA, 0, 0},
+                                          {ENGI_VA, 0, 0}, {ENGI_VA, 0, 0}};
+#else
 static const uint8_t TRK_DEF[NPART][3] = {
                                           {ENGI_FM6, 0, 0},           /* (no ANALOG: FM6's first sound) */
                                           {ENGI_FM6, 4, 0},           /* FM6 PAD (was DIGITAL PAD), LOFI PULSE LD,
                                                                        * DRUM KIT */
                                           {ENGI_FM6, 0, 0},           /* (no LOFI: FM6's first sound) */
                                           {ENGI_FM6, 0, 0}};   /* (no DRUM: FM6's first sound) */
+#endif
 static uint32_t trk_def_engine(uint32_t i) { return TRK_DEF[i % NPART][0]; }

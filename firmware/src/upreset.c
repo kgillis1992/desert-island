@@ -284,7 +284,7 @@ static uint32_t up_heir(uint32_t e)
     if (e == 0u)
         return ENGI_VA;
 #endif
-    return eng_ok(e) ? e : ENGI_FM6;
+    return eng_ok(e) ? e : ENG_DEFAULT;
 }
 
 /* the automatic name of engine e's sound in slot k: engine name + slot number ("FM TONE 07"); b holds 13 */

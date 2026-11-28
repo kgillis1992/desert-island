@@ -158,7 +158,7 @@ static const uint32_t ST_SMK_REGIONS[][2] = {{ST_SMK_BASE, ST_SMK_SECTORS}, {ST_
                                              {ST_SMK_CZB, ST_SMK_CZB_SECTORS}, {ST_SMK_LOOPS, ST_SMK_LOOP_SECTORS},
                                              {ST_SMK_POOL0, ST_SMK_POOL0_N}, {ST_SMK_POOL1, ST_SMK_POOL1_N},
                                              {ST_SMK_POOL2, ST_SMK_POOL2_N}};
-#if FELUCCA_CZ && FELUCCA_QUAD
+#if FELUCCA_CZ
 _Static_assert(OBJ_COUNT == 21u && OBJ_BLE + 1u == OBJ_COUNT, "SMK store: a new object needs a place (OBJ_BLE: none)");
 #endif
 _Static_assert(ST_SMK_BASE == FL_DATA_LO && ST_SMK_BASE + ST_SMK_SECTORS * ST_SECTOR == 0xAF000u,
@@ -378,7 +378,7 @@ static inline int st_ahead_ix(uint32_t obj)        /* the objects whose spare co
         return -1;
     /* (0: was the settings. Not erased ahead, the owner's decision of 2026-10-14: the settings hold the panel
      * calibration, and their previous copy stays as the fallback until the next save, which erases at its time) */
-#if FELUCCA_CZ && FELUCCA_QUAD
+#if FELUCCA_CZ
     if (obj == OBJ_SESSION)
         return 1;
     if (obj == OBJ_FAVS)
@@ -514,7 +514,7 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
     return 0;
 }
 
-#if FELUCCA_CZ && FELUCCA_QUAD && ((defined(UP_POOL) && UP_POOL) || defined(SP_TEST))   /* (core.h UP_POOL; tests/pool_test.c) */
+#if FELUCCA_CZ && ((defined(UP_POOL) && UP_POOL) || defined(SP_TEST))   /* (core.h UP_POOL; tests/pool_test.c) */
 /* ---- THE SOUND POOL (ChoralRoot 0.22: docs/PRESETS.md "The pool"): FLOATING objects ----
  * 0xB8000..0xC7FFF (SMK-37: three runs, sp_addr), SP_NSEC sectors, hold SP_NBANK logical banks of SP_PER slots of SP_SLOT bytes (upool.c: a slot is
  * a user record and one engine's patch). A sector is a bank's copy when its st_hdr_t is valid: ST_MAGIC, type SP_TYPE,

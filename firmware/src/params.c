@@ -157,14 +157,6 @@ static const param_desc_t *param_desc_of(uint32_t e, uint32_t id)
     return id >= P_E0 ? &ENGINES[e]->edit[id - P_E0] : &TP[id];
 }
 
-/* a retired F_ENUM value kept as an alias, so stored values stay valid: SAMPLE SET and GRAIN SRC 1, once
- * TRANH, play PIANO (tools/gen_samples.py SMP_SET_ORIG). It shows the original's name; knobs step over it
- * and the editor's SET lands on the original. -> the value v stands for */
-static int32_t enum_orig(const param_desc_t *d, int32_t v)
-{
-    return d->names == SMP_ALL_NAMES && v >= 0 && v < SMP_NSETS ? SMP_SET_ORIG[v] : v;
-}
-
 /* an F_ENUM shown in another order than its values (FM TONE's LFO DEST: the Digitone's order, eng_quad.c
  * QUAD_DEST_ORDER): the values in that order, *n of them; 0 = in value order */
 static __attribute__((unused)) const uint8_t *enum_order(const param_desc_t *d, uint32_t *n)
@@ -178,15 +170,6 @@ static __attribute__((unused)) const uint8_t *enum_order(const param_desc_t *d, 
     (void)d;
     *n = 0;
     return 0;
-}
-
-/* a knob moved an F_ENUM from `from` to v: past any alias in that direction (back to `from` at the end) */
-static int32_t enum_step(const param_desc_t *d, int32_t from, int32_t v)
-{
-    int32_t dir = v > from ? 1 : -1;
-    while (v != from && enum_orig(d, v) != v)
-        v = v + dir > d->max || v + dir < d->min ? from : v + dir;
-    return v;
 }
 
 static uint8_t fmt_named;        /* the last param_format was a name (F_ENUM, even "4"): ui_draw.c's digits do not roll it */

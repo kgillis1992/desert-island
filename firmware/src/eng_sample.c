@@ -117,8 +117,8 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
 {
     const int16_t *p = t->p;
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
-    uint32_t frac, r, rate, stepq, sh;
-    int32_t d16, fine, lp, drv, dg, mask, s2, s3, lps, da, aq;
+    uint32_t frac, r, rate, stepq;
+    int32_t d16, fine, lp, drv, dg, s2, s3, lps, da, aq;
     int32_t *end;
     if (v->s[6] || !z->n) {
         v->active = 0;
@@ -131,7 +131,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     r = sample_pow2_q16(d16);
     /* The 11025 Hz tapes have rate 16384. Apply Q12 fine tune (plus FINE in
      * cents: 1 ct = 2.366 / 4096) first, then one wide multiply per block. */
-    fine = m->fine + ((p[P_E3] * 2423) >> 10);
+    fine = m->fine + ((p[P_E2] * 2423) >> 10);
     rate = z->rate * (uint32_t)(4096 + fine);
     stepq = (uint32_t)(((uint64_t)r * rate + (1u << 27)) >> 28);
     if (p[P_E0] && stepq < 65536u) {
@@ -150,8 +150,6 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     if (stepq > 65536u)
         stepq = 65536u;
     lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
-    sh = (uint32_t)((clamp(p[P_E2], 0, 127) * 205) >> 11);   /* bits / 10 without divide */
-    mask = (int32_t)(~0u << sh);
     drv = p[P_E6];
     dg = drv * 150;
     if (z->decay) {
@@ -177,7 +175,6 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
             s3 = sample_next(z, v);
         }
         s = s2 + (((s3 - s2) * (int32_t)(frac >> 1)) >> 15);
-        s &= mask;                                /* BITS: 0 = clean, up to 12 bits removed */
         if (dg)
             s = softclip(s + (((s >> 2) * dg) >> 11));   /* = s * drv * 600 / 32768, no overflow */
         lps += mulq15(s - lps, lp);               /* gentle tone control (CUT) */
@@ -191,14 +188,89 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     v->s[7] = lps;
 }
 
+#define SAMPLE_FILTER_REST 16
+#define SAMPLE_FILTER_TAIL_BLOCKS 256u  /* about 186 ms at the device's block size */
+
+/* Butterworth biquad on the summed part. Slew at most one detent per
+ * control block and interpolate its coefficients within the block. The
+ * innermost eight detents fade to dry before changing filter topology. */
+static void sample_filter(track_t *t, int32_t *out, uint32_t n, uint32_t nr)
+{
+    int old = t->dj.position, target = clamp(t->p[P_E3], -64, 63);
+    if (!n)
+        return;
+    if (!old && !target) {
+        if (t->dj.tail_blocks)
+            t->dj.tail_blocks = 0;
+        return;
+    }
+    int pos = old + clamp(target - old, -1, 1);
+    if (nr) {
+        t->dj.tail_blocks = 0;
+    } else if (!old || t->dj.tail_blocks >= SAMPLE_FILTER_TAIL_BLOCKS ||
+               (t->dj.y1 >= -SAMPLE_FILTER_REST && t->dj.y1 <= SAMPLE_FILTER_REST &&
+                t->dj.y2 >= -SAMPLE_FILTER_REST && t->dj.y2 <= SAMPLE_FILTER_REST)) {
+        t->dj.position = target;
+        t->dj.x1 = t->dj.x2 = t->dj.y1 = t->dj.y2 = t->dj.error = 0;
+        t->dj.tail_blocks = 0;
+        return;
+    } else {
+        /* The mixer must take every block rendered on silence, including the last one. */
+        t->dj.tail_blocks++;
+    }
+    int hp = (old ? old : pos) > 0;
+    /* Each side has its own open endpoint at zero. */
+    int index = hp ? 65 : 64;
+    const int32_t *a = SMP_BIQUAD[index + old], *b = SMP_BIQUAD[index + pos];
+    int32_t gain = a[0], pole = a[1], wet = clamp(hp ? old : -old, 0, 8) * 4096;
+    int32_t dg = 0, dp = 0, dw = 0;
+    if (pos != old) {
+        dg = (b[0] - gain) / (int32_t)n;
+        dp = (b[1] - pole) / (int32_t)n;
+        dw = (clamp(hp ? pos : -pos, 0, 8) * 4096 - wet) / (int32_t)n;
+    }
+    if (!old) {
+        t->dj.x1 = t->dj.x2 = hp ? 0 : out[0];
+        t->dj.y1 = t->dj.y2 = hp ? 0 : out[0];
+        t->dj.error = 0;
+    }
+    for (uint32_t i = 0; i < n; i++) {
+        int32_t x = out[i], y1 = t->dj.y1;
+        gain += dg;
+        pole += dp;
+        wet += dw;
+        /* H(z) numerator is gain*(1 +/- z^-1)^2. Unity passband
+         * gain fixes the first feedback coefficient from gain and pole. */
+        int32_t ref = hp ? -y1 : y1;
+        int32_t feed = x + t->dj.x2 + (hp ? -2 : 2) * t->dj.x1 - 4 * ref;
+        int64_t sum = (int64_t)gain * feed + (int64_t)pole * (ref - t->dj.y2) + t->dj.error;
+        int32_t delta = (int32_t)(sum >> 24);
+        int32_t y = ref + delta;
+        t->dj.error = (uint32_t)sum & 0xffffff;  /* retain sub-LSB feedback at low cutoffs */
+        t->dj.x2 = t->dj.x1;
+        t->dj.x1 = x;
+        t->dj.y2 = y1;
+        t->dj.y1 = y;
+        out[i] = x + (int32_t)(((int64_t)(y - x) * wet) >> 15);
+    }
+    t->dj.position = pos;
+    if (!pos)
+        t->dj.x1 = t->dj.x2 = t->dj.y1 = t->dj.y2 = t->dj.error = 0;
+}
+
+static uint32_t sample_tail(track_t *t)
+{
+    return t->dj.tail_blocks != 0;
+}
+
 static const engine_t ENG_SAMPLE = {
     .name = "SAMPLE",
     .page_title = {"TUNE", "TONE"},
     .edit = {
         {"WOW", F_INT, 0, 127, 0, 0, 0},
         {"TUNE", F_SEMI, -24, 24, 0, 0, 0},
-        {"BITS", F_INT, 0, 127, 0, 0, 0},
         {"FINE", F_INT, -50, 50, 0, 0, "ct"},
+        {"FILT", F_INT, -64, 63, 0, 0, 0},
         {"CUT", F_INT, 0, 127, 127, 0, 0},
         {"-", F_ENUM, 0, SMP_NSETS - 1, 0, SMP_SET_NAMES, 0},   /* SET: fixed by the catalog entry, not editable */
         {"DRV", F_PCT, 0, 127, 0, 0, 0},
@@ -207,6 +279,8 @@ static const engine_t ENG_SAMPLE = {
     .presets = SMP_PRESET_TABLE,
     .npresets = NELEM(SMP_PRESET_TABLE),
     .block = sample_block,
+    .post = sample_filter,
+    .tail = sample_tail,
     .note_on = sample_note_on,
     .amp = sample_amp,
     .render = sample_render,

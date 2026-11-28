@@ -17,7 +17,7 @@ import sys
 
 FUNCS = ["wheel_render", "wheel_block",
          "grain_render", "grain_block", "grain_tick",     # GRAIN (eng_grain.c, ChoralRoot 0.22): the voice, the part, the ISR's tick
-         "fm6_render", "sample_render", "sample_next",
+         "fm6_render", "sample_render", "sample_next", "sample_filter",
          "slicer_track",
          "va_render", "va_block",                            # VA (eng_va.c, Desert Island): the voice, the part's LFOs
          "cz_native_render", "cz_native_line", "cz_native_line_mv", "cz_native_noise", "cz_env_tick",   # CZ-1 (cz_native.c, Melodee's): the voice, a line's loops (one per wave and window; _mv: the same with the DCW depth ramped a sample at a time, for the blocks in which it changes), line 2 with NOISE, envelopes
@@ -135,7 +135,7 @@ def main():
     # The shipped Desert Island profile keeps the sampler and excludes these engines.
     excluded = ({"fm6_render", "quad_render", "quad_block", "quad_drv_run", "quad_comb_lend",
                  "p5_samples", "p5_render", "p5_mod_samples", "p5_post", "p5_block"}
-                if profile == "desert-island" else {"sample_render", "sample_next"})
+                if profile == "desert-island" else {"sample_render", "sample_next", "sample_filter"})
     # The ADPCM decoder is straight-line code called inside the render loop.
     if "sample_next" in res:
         res["sample_next"]["cost"] += res["sample_next"]["insns"]

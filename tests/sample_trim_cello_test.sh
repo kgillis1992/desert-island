@@ -76,6 +76,7 @@ static void check_dry(void)
             int32_t audio[CTL] = {0};
             ENG_SAMPLE.block(&t);
             sample_render(&t, &v, audio, CTL, &m);
+            ENG_SAMPLE.post(&t, audio, CTL, 1);
             for (unsigned i = 0; i < CTL; i++)
                 hash = (hash ^ (uint32_t)audio[i]) * 16777619u;
         }
@@ -122,8 +123,16 @@ static void check_wow(void)
     }
 
     track_t t = {0};
+    unsigned base = rendered_step(&t, 60, 60 * 16, 0);
+    t.p[P_E2] = 50;
+    assert(rendered_step(&t, 60, 60 * 16, 0) > base);
+    t.p[P_E2] = -50;
+    assert(rendered_step(&t, 60, 60 * 16, 0) < base);
+    t.p[P_E2] = 0;
+    t.p[P_E3] = 63;
+    assert(rendered_step(&t, 60, 60 * 16, 0) == base);
     t.p[P_E1] = 24;
-    t.p[P_E3] = 50;
+    t.p[P_E2] = 50;
     for (unsigned set = 0; set < SMP_NSETS; set++) {
         t.p[P_E5] = set;
         for (unsigned note = 0; note <= 127; note++) {
@@ -153,10 +162,169 @@ static int32_t max_movement(const int32_t *audio, unsigned from, unsigned to)
     return peak;
 }
 
+/* Exercise the actual part post hook with coherent tones and the maximum
+ * possible 16-voice sum. Measure after transients have settled. */
+static double filter_gain(int pos, double hz)
+{
+    track_t t = {0};
+    t.p[P_E3] = pos;
+    double dry = 0, wet = 0;
+    for (unsigned frame = 0; frame < 32768; frame += CTL) {
+        int32_t buf[CTL];
+        for (unsigned i = 0; i < CTL; i++) {
+            buf[i] = lround(32000 * sin(2 * M_PI * hz * (frame + i) / FS));
+            if (frame >= 16384)
+                dry += (double)buf[i] * buf[i];
+        }
+        ENG_SAMPLE.post(&t, buf, CTL, 1);
+        if (frame >= 16384)
+            for (unsigned i = 0; i < CTL; i++)
+                wet += (double)buf[i] * buf[i];
+    }
+    return sqrt(wet / dry);
+}
+
+static void check_filter(void)
+{
+    assert(filter_gain(-64, 50) > .98 && filter_gain(-64, 8000) < .002);
+    assert(filter_gain(63, 50) < .002 && filter_gain(63, 8000) > .97);
+    track_t t = {0};
+    int32_t prev = 0, dry_prev = 0, jump = 0, dry_jump = 0;
+    unsigned frame = 0;
+    for (int pos = -64; pos <= 63; pos++) {
+        t.p[P_E3] = pos;
+        for (unsigned block = 0; block < (pos == -64 ? 128u : 2u); block++) {
+            int32_t buf[CTL];
+            for (unsigned i = 0; i < CTL; i++, frame++) {
+                /* Rearticulated two-harmonic tone, with a 256-frame decay. */
+                double envelope = 1.0 - (frame % 256) / 512.0;
+                buf[i] = lround(envelope * (20000 * sin(2 * M_PI * (frame + .5) / 32)
+                                + 5000 * sin(2 * M_PI * (frame + .5) / 8)));
+                int d = abs(buf[i] - dry_prev);
+                if (d > dry_jump) dry_jump = d;
+                dry_prev = buf[i];
+            }
+            ENG_SAMPLE.post(&t, buf, CTL, 1);
+            for (unsigned i = 0; i < CTL; i++) {
+                int d = abs(buf[i] - prev);
+                if (d > jump) jump = d;
+                prev = buf[i];
+            }
+        }
+    }
+    printf("FILT sweep peak step %d (dry %d)\n", jump, dry_jump);
+    assert(jump <= dry_jump);
+    const int full = 2 * NVOICE * VOICE_FS;
+    uint32_t rng = 1;
+    for (int pos = -64; pos <= 63; pos++) {
+        t.p[P_E3] = pos;
+        for (unsigned block = 0; block < 2048; block++) {
+            int32_t buf[CTL];
+            for (unsigned i = 0; i < CTL; i++) {
+                rng = rng * 1664525u + 1013904223u;
+                buf[i] = block < 512 ? ((rng >> 31) ? full : -full) : block < 1024 ? full : 0;
+            }
+            ENG_SAMPLE.post(&t, buf, CTL, NVOICE);
+            for (unsigned i = 0; i < CTL; i++) {
+                assert(buf[i] > -3 * full && buf[i] < 3 * full);
+                if (block == 2047)
+                    assert(abs(buf[i]) <= 1);
+            }
+        }
+    }
+}
+
+static int32_t release_step(int filt, unsigned note, unsigned hold)
+{
+    track_t *t = &trk[0];
+    int32_t audio[CTL + 1] = {0}, peak = 0;
+    const unsigned rest = hold + 3;  /* REL=0 renders three release blocks. */
+    const unsigned limit = rest + SAMPLE_FILTER_TAIL_BLOCKS;
+    memset(t, 0, sizeof *t);
+    t->engine = t->eng_req = ENGI_SAMPLE;
+    t->p[P_SUS] = t->p[P_E4] = 127;
+    t->p[P_REL] = 0;
+    t->p[P_E3] = filt;
+    trk_note_on(t, note, 100);
+    unsigned block;
+    for (block = 0; block < limit; block++) {
+        if (block == hold)
+            trk_note_off(t, note);
+        audio[0] = audio[CTL];
+        unsigned mixed = track_render(t, audio + 1, CTL);
+        int32_t step = max_movement(audio, 1, NELEM(audio));
+        if (block >= hold && step > peak)
+            peak = step;
+        if (!mixed)
+            break;
+    }
+    assert(block < limit && peak > 0);
+    assert(filt ? block > rest : block == rest);
+    assert(t->dj.position == filt && !t->dj.x1 && !t->dj.x2 &&
+           !t->dj.y1 && !t->dj.y2 && !t->dj.error);
+    return peak;
+}
+
+static void check_filter_release(void)
+{
+    const int filt[] = {-64, 9};
+    const unsigned note[] = {50, 36};
+    /* Release at phases with enough stored energy to expose an abrupt cut. */
+    const unsigned hold[] = {100, 174};
+    for (unsigned i = 0; i < NELEM(filt); i++) {
+        int32_t dry = release_step(0, note[i], hold[i]);
+        int32_t wet = release_step(filt[i], note[i], hold[i]);
+        printf("FILT %d peak release step %d (dry %d)\n", filt[i], wet, dry);
+        assert(wet <= dry);
+    }
+}
+
+static void check_filter_load(void)
+{
+    track_t *t = &trk[0];
+    di_song_t sample, va;
+    const unsigned vibe = cr_di_sound_find_factory(ENGI_SAMPLE, 0);
+    const unsigned organ = cr_di_sound_find_factory(ENGI_VA, 15);
+    const __typeof__(t->dj) clean = {0};
+    const __typeof__(t->dj) charged = {.position = -64, .x1 = 500, .x2 = 250,
+                                     .y1 = 600, .y2 = 700, .error = 8, .tail_blocks = 2};
+
+    emu_flash_open();
+    cr_bank_boot();
+    power_on();
+    cr_ui_init();
+    cr_di_sound_select(0, vibe);
+    engine_block(t);
+    cu_di_song_capture(&sample);
+    cr_di_sound_select(0, organ);
+    engine_block(t);
+    cu_di_song_capture(&va);
+
+    cu_di_song_apply(&sample);
+    assert(t->engine == ENGI_SAMPLE);
+    t->dj = charged;
+    cu_di_song_apply(&va);
+    assert(t->engine == ENGI_VA && !memcmp(&t->dj, &clean, sizeof clean));
+    cu_di_song_apply(&sample);
+    assert(t->engine == ENGI_SAMPLE && !memcmp(&t->dj, &clean, sizeof clean));
+
+    t->dj = charged;
+    t->eng_req = ENGI_VA;
+    engine_block(t);
+    assert(t->engine == ENGI_VA && !memcmp(&t->dj, &clean, sizeof clean));
+    t->dj = charged;
+    t->eng_req = ENGI_SAMPLE;
+    engine_block(t);
+    assert(t->engine == ENGI_SAMPLE && !memcmp(&t->dj, &clean, sizeof clean));
+}
+
 int main(void)
 {
+    check_filter();
+    check_filter_release();
     check_dry();
     check_wow();
+    check_filter_load();
     assert(SMP_NSETS == 3);
     assert(!strcmp(SMP_SETS[0].name, "D VIBES"));
     assert(!strcmp(SMP_SETS[1].name, "A FLUTE"));

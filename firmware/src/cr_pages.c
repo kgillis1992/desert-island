@@ -415,7 +415,7 @@ static void cp_value(const param_desc_t *d, int32_t v, char *out, uint32_t n)
 static const struct { const char *s, *l; } CP_DLABEL[] = {
     {"ATK", "Attack"}, {"DEC", "Decay"}, {"SUS", "Sustain"}, {"REL", "Release"}, {"CUT", "Cutoff"},
     {"RES", "Reso"}, {"KTRK", "Key trk"}, {"FENV", "Env amt"}, {"VEL", "Velocity"}, {"SRC", "Source"},
-    {"DST", "Dest"}, {"AMT", "Amount"}, {"LPF", "LPF"},
+    {"DST", "Dest"}, {"AMT", "Amount"}, {"LPF", "LPF"}, {"DRV", "Drive"},
     /* FM6 (eng_fm6.c's pages) */
     {"VSENS", "Vel sens"}, {"AMS", "AM sens"}, {"RSCL", "Rate scl"}, {"BREAK", "Break pt"}, {"LDEPTH", "L depth"},
     {"RDEPTH", "R depth"}, {"ALG", "Algo"}, {"FB", "Feedback"}, {"TRNSP", "Transp"}, {"OSYNC", "Osc sync"},

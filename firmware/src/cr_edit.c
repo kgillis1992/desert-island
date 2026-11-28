@@ -404,11 +404,14 @@ static ce_ref_t ce_r(uint32_t k, uint32_t a, uint32_t b)
     r.b = (uint8_t)b;
     return r;
 }
-static void ce_row_trk(ce_view_t *v, uint32_t row, uint32_t cp)
+static void ce_row_trk(const track_t *t, ce_view_t *v, uint32_t row, uint32_t cp)
 {
     uint32_t c;
-    for (c = 0; c < 4u; c++)
-        v->ref[row][c] = ce_r(CE_R_TRK, CP_PAGES[cp].id[c], 0);
+    for (c = 0; c < 4u; c++) {
+        uint8_t id = CP_PAGES[cp].id[c];
+        const char *l = cp_desc(t, id)->label;
+        v->ref[row][c] = l && l[0] && !(l[0] == '-' && !l[1]) ? ce_r(CE_R_TRK, id, 0) : ce_r(CE_R_NONE, 0, 0);
+    }
 }
 static void ce_cat_num(char *d, uint32_t n, uint32_t sz)
 {
@@ -630,20 +633,20 @@ static void ce_view_at(const track_t *t, uint32_t g, uint32_t k, uint32_t ln, ce
     default:                                      /* the platform's pages */
         switch (g) {
         case CE_OSC:
-            ce_row_trk(v, 0, CP_EDIT1);
+            ce_row_trk(t, v, 0, CP_EDIT1);
             cu_cpy(v->right, en->page_title[0] ? en->page_title[0] : "EDIT 1", sizeof v->right);
             break;
         case CE_FILT:
-            ce_row_trk(v, 0, CP_EDIT2);
+            ce_row_trk(t, v, 0, CP_EDIT2);
             cu_cpy(v->right, en->page_title[1] ? en->page_title[1] : "EDIT 2", sizeof v->right);
             break;
         case CE_ENV:
             v->wide = CR_W_ENV;
-            ce_row_trk(v, 0, CP_ENV);
+            ce_row_trk(t, v, 0, CP_ENV);
             cu_cpy(v->right, "ENV", sizeof v->right);
             break;
         case CE_LFO:
-            ce_row_trk(v, 0, CP_LFO);
+            ce_row_trk(t, v, 0, CP_LFO);
             cu_cpy(v->right, "LFO", sizeof v->right);
             break;
         case CE_MOD:
@@ -660,13 +663,13 @@ static void ce_view_at(const track_t *t, uint32_t g, uint32_t k, uint32_t ln, ce
             ce_cat_num(v->right, ln + 1u, sizeof v->right);
             break;
         case CE_FX:
-            ce_row_trk(v, 0, CP_FX);
+            ce_row_trk(t, v, 0, CP_FX);
             cu_cpy(v->right, "FX", sizeof v->right);
             break;
         default:
             v->n = 2;
-            ce_row_trk(v, 0, CP_MIX);
-            ce_row_trk(v, 1, CP_MIX2);
+            ce_row_trk(t, v, 0, CP_MIX);
+            ce_row_trk(t, v, 1, CP_MIX2);
             cu_cpy(v->right, "MIX", sizeof v->right);
             break;
         }

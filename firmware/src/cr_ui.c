@@ -10477,10 +10477,13 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
             if (cu.page == PG_EDIT || s->kind == CR_K_STACK || s->n_rows <= 1u) {
                 for (c = 0; c < 4u; c++) {
                     const cr_cell_t *cl = &s->cell[r][c];
-                    const char *lbl = cl->label[0] ? cl->label : (s->head[c][0] ? s->head[c] : "-");
-                    const char *val = cl->value[0] ? cl->value : "-";
+                    const char *lbl, *val;
                     int y = 32 + (int)c * 44;
                     int hot = (s->hot_r == r + 1u && s->hot_c == c);
+                    if (cu.page == PG_EDIT && !(cl->flags & CR_CF_ON))
+                        continue;
+                    lbl = cl->label[0] ? cl->label : (s->head[c][0] ? s->head[c] : "-");
+                    val = cl->value[0] ? cl->value : "-";
                     /* Sound editors: chord gauges green, lead gauges amber, as on HOME. */
                     cr_theme_row(8, y, 224, 40, top, lbl, val,
                                  hot, (int)cl->pct, 255,

@@ -203,20 +203,16 @@ async function editorSamplePresets() {
   const info = E.parse[C.INFO](await rq(E.req.info()));
   const names = E.parse[C.NAMES](await rq(E.req.names(4)));
   await rq(E.req.preset(4, 0));
-  const set = E.parse[C.DESC](await rq(E.req.desc(0, info.pe0)));
-  ok(eq(names.names, ["PIANO", "PIANO", "FLUTE", "SAX"]) && eq(set.names.slice(0, 4), ["PIANO", "PIANO", "FLUTE", "SAX"])
-    && set.names[4] === "PERC" && eq(set.names.slice(5), ["USR1", "USR2", "USR3"]),
-    "SAMPLE: TRANH removed, its preset and SET 1 kept as PIANO aliases, indices unchanged");
-  ok(E.aliasOf(names.names, 1) === 0 && E.aliasOf(names.names, 2) === 2 && E.aliasOf(set.names, 5) === 5,
-    "SAMPLE: an entry named like an earlier one is an alias of it");
-  const alias = E.parse[C.PRESET](await rq(E.req.preset(4, 1)));
-  const setAlias = E.parse[C.SET](await rq(E.req.set(0, info.pe0, 1)));
-  ok(alias.preset === 0 && setAlias.value === 0, "SAMPLE: preset 1 and SET 1 (once TRANH) land on PIANO");
-  const removed = E.parse[C.PRESET](await rq(E.req.preset(4, 4)));
-  const piano = E.parse[C.DUMP](await rq(E.req.dump()), info);
-  ok(removed.preset === 0 && piano.p[info.pe0] === 0, "SAMPLE: factory preset 4 is outside public browsing");
-  await rq(E.req.set(0, info.pe0, 4));
-  await rq(E.req.set(0, info.pe0 + 3, 0));          /* an old PERC sound: SET 4, no loop */
+  const wow = E.parse[C.DESC](await rq(E.req.desc(0, info.pe0)));
+  const set = E.parse[C.DESC](await rq(E.req.desc(0, info.pe0 + 5)));
+  ok(wow.label === "WOW" && wow.min === 0 && wow.max === 127 && wow.def === 0, "SAMPLE WOW range and default");
+  ok(set.label === "-" && eq(set.names, names.names), "SAMPLE hidden set follows factory presets");
+  for (const [i, name] of ["D VIBES", "A FLUTE", "C CELLO"].entries()) {
+    await rq(E.req.preset(4, i));
+    const sound = E.parse[C.DUMP](await rq(E.req.dump()), info);
+    ok(names.names[i] === name && sound.p[info.pe0] === 0 && sound.p[info.pe0 + 5] === i, name + " factory set");
+  }
+  await rq(E.req.set(0, info.pe0, 45));
   await rq(E.req.stepSet(5, { n: 1, notes: [42, 0, 0, 0], time: 0, flags: 1, vel: 99 }));
   m.state.preset = 4;                             /* a project written before the factory preset was removed */
   const sound = [...m.state.p], steps = JSON.stringify(m.state.step);
@@ -228,7 +224,7 @@ async function editorSamplePresets() {
   const tracks = E.parse[C.TRACK](await rq(E.req.track()));
   ok(loaded.engine === 4 && loaded.preset === 0 && tracks.tracks[0].preset === 0
     && eq(loaded.p, sound) && JSON.stringify(m.state.step) === steps,
-    "SAMPLE: old PERC project keeps all sound parameters and steps, display index becomes 0");
+    "SAMPLE: project with a retired preset index keeps all sound parameters and steps, display index becomes 0");
   done();
 }
 

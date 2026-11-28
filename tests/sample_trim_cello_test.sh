@@ -60,6 +60,88 @@ cat > "$out/check.c" <<'C'
 #include "fixture.c"
 #include <math.h>
 
+/* PCM hashes captured from the unmodified c66e94ae renderer. */
+static void check_dry(void)
+{
+    for (unsigned set = 0; set < SMP_NSETS; set++) {
+        track_t t = {0};
+        t.p[P_E5] = set;
+        t.block_frames = CTL;
+        t.p[P_E4] = 127;
+        voice_t v = {.note = 60};
+        sample_note_on(&t, &v);
+        vmod_t m = {.pitch16 = 60 * 16, .amp0 = 32767, .amp1 = 32767};
+        uint32_t hash = 2166136261u;
+        for (unsigned block = 0; block < 1024; block++) {
+            int32_t audio[CTL] = {0};
+            ENG_SAMPLE.block(&t);
+            sample_render(&t, &v, audio, CTL, &m);
+            for (unsigned i = 0; i < CTL; i++)
+                hash = (hash ^ (uint32_t)audio[i]) * 16777619u;
+        }
+        const uint32_t golden[] = {4053465939u, 1875963613u,
+                                   EXPECTED_CELLO_KEYS == 5 ? 3607239575u : 3297548103u};
+        assert(hash == golden[set]);
+    }
+}
+
+/* A freshly primed decoder exposes its exact unsigned Q16 step after one frame. */
+static unsigned rendered_step(track_t *t, unsigned note, int pitch16, int fine)
+{
+    voice_t v = {.note = note};
+    vmod_t m = {.pitch16 = pitch16, .fine = fine};
+    int32_t out = 0;
+    sample_note_on(t, &v);
+    sample_render(t, &v, &out, 1, &m);
+    return (v.ph[0] - 1u) * 65536u + v.ph[1];
+}
+
+static void check_wow(void)
+{
+    for (int knob = 64; knob <= 127; knob += 63) {
+        track_t solo = {0}, chord = {0};
+        solo.p[P_E0] = chord.p[P_E0] = knob;
+        solo.p[P_E5] = chord.p[P_E5] = 1;
+        unsigned dry = rendered_step(&solo, 62, 62 * 16, 0);
+        double low = 0, high = 0;
+        for (unsigned frames = 0; frames < 15 * FS; frames += solo.block_frames) {
+            solo.block_frames = chord.block_frames = frames % 3 ? CTL : CTL / 2;
+            ENG_SAMPLE.block(&solo);
+            ENG_SAMPLE.block(&chord);
+            unsigned step = rendered_step(&solo, 62, 62 * 16, 0);
+            /* All three flute zone roots share the same native rate. */
+            for (unsigned note = 56; note <= 68; note += 6)
+                assert(rendered_step(&chord, note, note * 16, 0) == step);
+            double cents = 1200 * log2((double)step / dry);
+            low = fmin(low, cents);
+            high = fmax(high, cents);
+        }
+        double min_peak = knob == 64 ? 2 : 11, max_peak = knob == 64 ? 4 : 12.2;
+        assert(-low >= min_peak && -low <= max_peak && high >= min_peak && high <= max_peak);
+        printf("WOW %d: %.2f to %+.2f cents\n", knob, low, high);
+    }
+
+    track_t t = {0};
+    t.p[P_E1] = 24;
+    t.p[P_E3] = 50;
+    for (unsigned set = 0; set < SMP_NSETS; set++) {
+        t.p[P_E5] = set;
+        for (unsigned note = 0; note <= 127; note++) {
+            for (int bend = -32; bend <= 32; bend++) {
+                int pitch = note * 16 + bend;
+                t.p[P_E0] = 0;
+                unsigned dry = rendered_step(&t, note, pitch, 0);
+                t.p[P_E0] = 127;
+                t.motor.wave = 32767;
+                unsigned up = rendered_step(&t, note, pitch, 0);
+                t.motor.wave = -32767;
+                unsigned down = rendered_step(&t, note, pitch, 0);
+                assert(up <= 65536 && down <= dry && up >= dry && up - dry == dry - down);
+            }
+        }
+    }
+}
+
 static int32_t max_movement(const int32_t *audio, unsigned from, unsigned to)
 {
     int32_t peak = 0;
@@ -73,6 +155,8 @@ static int32_t max_movement(const int32_t *audio, unsigned from, unsigned to)
 
 int main(void)
 {
+    check_dry();
+    check_wow();
     assert(SMP_NSETS == 3);
     assert(!strcmp(SMP_SETS[0].name, "D VIBES"));
     assert(!strcmp(SMP_SETS[1].name, "A FLUTE"));
@@ -86,7 +170,7 @@ int main(void)
     for (unsigned si = 0; si < SMP_NSETS; si++) {
         const smp_set_t *set = &SMP_SETS[si];
         unsigned next_key = 0;
-        t.p[P_E0] = (int16_t)si;
+        t.p[P_E5] = (int16_t)si;
         for (unsigned zi = 0; zi < set->nz; zi++) {
             unsigned k = set->z0 + zi;
             const smp_zone_t *z = &SMP_ZONES[k];
@@ -134,7 +218,7 @@ int main(void)
     }
 
     /* Verify every MIDI key 0..127 maps cleanly on C CELLO and stays non-silent. */
-    t.p[P_E0] = 2;
+    t.p[P_E5] = 2;
     for (int note = 0; note <= 127; note++) {
         voice_t v = {.active = 1, .gate = 1, .note = (uint8_t)note};
         vmod_t m = {.pitch16 = (int16_t)(note * 16), .amp0 = 32767, .amp1 = 32767};

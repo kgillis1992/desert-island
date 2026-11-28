@@ -1092,6 +1092,7 @@ CR_HOT_CORE static uint32_t track_render_x(track_t *t, int32_t *out, int32_t *si
         }
     if (!lfo_pre)
         track_lfo_tick(t);
+    t->block_frames = n;
     if (e->block)                                       /* the engine's per-part work (WHEEL: bars, rotor) */
         e->block(t);
 #if CR_DESERT_ISLAND && FELUCCA_VA

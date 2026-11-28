@@ -3,7 +3,7 @@
 /* Factory tapes from FMEL-1: D VIBES and A FLUTE (tools/gen_samples.py). */
 /* IMA ADPCM sample sets (tools/gen_samples.py), native rates, zones across
  * the keyboard, loops with the ADPCM state stored at the loop start.
- * SET is P_E0: each catalog sound fixes it (Vibe, Flute, Strings); the editor hides it. */
+ * SET is P_E5: each catalog sound fixes it (Vibe, Flute, Strings); the editor hides it. */
 typedef struct {
     uint32_t off, n, ls;         /* byte offset, samples, loop start (exclusive end is n) */
     uint32_t rate;               /* source rate / 44100, Q16 */
@@ -66,7 +66,7 @@ static __attribute__((noinline)) int32_t sample_next(const smp_zone_t *z, voice_
 
 static void sample_note_on(track_t *t, voice_t *v)
 {
-    uint32_t si = (uint32_t)t->p[P_E0] % SMP_NSETS, i, zi = 0xFFFFu, width = 128u;
+    uint32_t si = (uint32_t)t->p[P_E5] % SMP_NSETS, i, zi = 0xFFFFu, width = 128u;
     if (si < SMP_NSETS) {
         const smp_set_t *set = &SMP_SETS[si];
         for (i = 0; i < set->nz; i++) {
@@ -95,6 +95,24 @@ static int32_t sample_amp(track_t *t, voice_t *v, int32_t env)
     return mulq15(env, v->s[5] >> 9);
 }
 
+/* Interpolate a new motor speed over each slow revolution. The two oscillations
+ * share that speed variation, with flutter contributing 1/8 of the excursion. */
+static void sample_block(track_t *t)
+{
+    int32_t speed = t->motor.from + (((t->motor.to - t->motor.from) *
+                                      (int32_t)(t->motor.slow >> 16)) >> 16);
+    uint32_t previous = t->motor.slow;
+    /* Q32 phase increments per frame at 44100 Hz: 0.45..0.85 and 5..8 Hz. */
+    t->motor.slow += t->block_frames * (43826u + 152u * speed);
+    t->motor.fast += t->block_frames * (486958u + 1145u * speed);
+    if (t->motor.slow < previous) {
+        t->motor.rng = t->motor.rng * 1664525u + 1013904223u;
+        t->motor.from = t->motor.to;
+        t->motor.to = (int32_t)(t->motor.rng >> 24);
+    }
+    t->motor.wave = (7 * osc_sine(t->motor.slow) + osc_sine(t->motor.fast)) >> 3;
+}
+
 static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -116,6 +134,15 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     fine = m->fine + ((p[P_E3] * 2423) >> 10);
     rate = z->rate * (uint32_t)(4096 + fine);
     stepq = (uint32_t)(((uint64_t)r * rate + (1u << 27)) >> 28);
+    if (p[P_E0] && stepq < 65536u) {
+        /* A Q16 depth of 454 is about 12 cents. Square the knob for 3 cents at halfway.
+         * Limit both directions by the upward headroom before applying phase. */
+        uint32_t depth = (461u * p[P_E0] * p[P_E0] + 8192u) >> 14;
+        int32_t span = (int32_t)((stepq * depth + 32768u) >> 16);
+        if ((uint32_t)span > 65536u - stepq)
+            span = (int32_t)(65536u - stepq);
+        stepq += (span * t->motor.wave + 16384) >> 15;
+    }
     /* Audio-deadline bound: at most one source sample per output sample, so
      * sample_next runs at most once per output frame for every voice. Pitch
      * stops rising beyond two octaves above the zone root (TUNE included). */
@@ -167,17 +194,18 @@ static const engine_t ENG_SAMPLE = {
     .name = "SAMPLE",
     .page_title = {"TUNE", "TONE"},
     .edit = {
-        {"-", F_ENUM, 0, SMP_NSETS - 1, 0, SMP_SET_NAMES, 0},   /* SET: fixed by the catalog entry, not editable */
+        {"WOW", F_INT, 0, 127, 0, 0, 0},
         {"TUNE", F_SEMI, -24, 24, 0, 0, 0},
         {"BITS", F_INT, 0, 127, 0, 0, 0},
         {"FINE", F_INT, -50, 50, 0, 0, "ct"},
         {"CUT", F_INT, 0, 127, 127, 0, 0},
-        {"-", F_INT, 0, 0, 0, 0, 0},
+        {"-", F_ENUM, 0, SMP_NSETS - 1, 0, SMP_SET_NAMES, 0},   /* SET: fixed by the catalog entry, not editable */
         {"DRV", F_PCT, 0, 127, 0, 0, 0},
         {"-", F_INT, 0, 0, 0, 0, 0},
     },
     .presets = SMP_PRESET_TABLE,
     .npresets = NELEM(SMP_PRESET_TABLE),
+    .block = sample_block,
     .note_on = sample_note_on,
     .amp = sample_amp,
     .render = sample_render,

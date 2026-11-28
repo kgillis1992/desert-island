@@ -48,7 +48,7 @@ static void check_samples(void)
         voice_t v = {.active = 1, .gate = 1, .note = roots[k]};
         vmod_t m = {.pitch16 = roots[k] * 16, .amp0 = 32767, .amp1 = 32767};
         int32_t audio[8192] = {0};
-        t.p[P_E0] = k >= 5;
+        t.p[P_E5] = k >= 5;
         sample_note_on(&t, &v);
         assert(v.s[4] == k && SMP_ZONES[k].root16 == m.pitch16);
         for (unsigned i = 0; i < NELEM(audio); i += CTL)
@@ -123,6 +123,7 @@ static void check_samples(void)
             sample_render(&t, &v, &out, 1, &m);
             double step = 16384 * exp2((m.pitch16 / 16.0 + t.p[P_E1] - 74) / 12)
                                 * (1 + fine / 4096.0);
+            step = fmin(step, 65536.0);
             assert(fabs((v.ph[0] - 1) * 65536.0 + v.ph[1] - step) <= 1 + step * .00025);
         }
 }
@@ -279,6 +280,13 @@ int main(void)
                 else cr_di_sound_step(l, 1);
                 assert(cr_di_sound_index_of(l) == idx);
                 assert(trk[l].eng_req == expected[idx].engine && trk[l].preset == expected[idx].preset);
+                if (trk[l].eng_req == ENGI_SAMPLE) {
+                    voice_t v = {.note = 60};
+                    sample_note_on(&trk[l], &v);
+                    const smp_set_t *set = &SMP_SETS[expected[idx].preset];
+                    assert(trk[l].p[P_E0] == 0 && trk[l].p[P_E5] == expected[idx].preset);
+                    assert(v.s[4] >= set->z0 && v.s[4] < set->z0 + set->nz);
+                }
                 assert(!strcmp(psnd[l].name, name));
                 cu_di_sound_label(l, label, sizeof label);
                 char want[48];

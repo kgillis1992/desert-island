@@ -44,7 +44,7 @@ Try it in the browser first (the same firmware, with sound, no FM-1 needed): <ht
 or Edge, connect the FM-1 and press Install. The button names the version it writes. Nothing is installed on the
 computer: the page talks to the FM-1 over Web MIDI, and the firmware files come from the site itself, with their
 SHA-256, which the page checks before it writes. Do not unplug while it writes; an interrupted install is resumed by
-pressing Install again. Afterwards the FM-1 restarts and reports the identity `FM-1_9627184`. Before installing, the page
+pressing Install again. Afterwards the FM-1 restarts and reports the identity `FM-1_967`. Before installing, the page
 saves a backup of what is stored on the FM-1; its Back up and Restore buttons do the same at any time. A "Single core"
 package (Advanced > Hardware fallback) is the same firmware on one processor core, for an FM-1 that crashes or freezes
 with the standard one.

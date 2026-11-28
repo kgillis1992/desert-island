@@ -130,7 +130,7 @@ jobs:
           {
             if [ -f "docs/releases/$VERSION.md" ]; then cat "docs/releases/$VERSION.md"; echo; echo "---"; echo; fi
             sed -e "s/@VERSION@/$VERSION/g" -e "s|@REPO@|$GITHUB_REPOSITORY|g" <<'EOT'
-          Desert Island @VERSION@ for the M-VAVE FM-1 (identity FM-1_9627184).
+          Desert Island @VERSION@ for the M-VAVE FM-1 (identity FM-1_967).
 
           Install from the browser at https://kgillis1992.github.io/desert-island/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py desert-island-@VERSION@.fwsc`.
 

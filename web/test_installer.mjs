@@ -291,7 +291,7 @@ const midiOf = (dev) => ({ requestMIDIAccess: async () => dev.access });
 const image = logicalImage(raw);
 ok(productOf(raw) === META.product, "test package: identity FM-1_920");
 const built920 = join(HERE, "../build/desert-island.fwsc");
-if (existsSync(built920)) ok(productOf(readFileSync(built920)) === "FM-1_9627184" && productOf(readFileSync(built920)) !== "FM-1_920", "build/desert-island.fwsc: its own identity FM-1_9627184, not FM-1_920");
+if (existsSync(built920)) ok(productOf(readFileSync(built920)) === "FM-1_967" && productOf(readFileSync(built920)) !== "FM-1_920", "build/desert-island.fwsc: its own identity FM-1_967, not FM-1_920");
 
 // no Web MIDI: the top level runs, the texts are applied, the status says why
 {
@@ -497,7 +497,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     ok(bp.$.unit.textContent === bubbaText && bp.$.unit.className === "unit bad" && bd.upgrades === 0,
        'check: "What is on my FM-1?" on Bubba Machine names it and says M-Flasher, writes nothing');
   }
-  for (const [identity, version] of [["FM-1_910", "FELUCCA v1.0.1"], ["FM-1_90111", "MELODEE v0.11.1"], ["FM-1_920", "ChoralRoot 0.12"], ["FM-1_920", "Desert Island 1.0-beta1"], ["FM-1_9627184", "Desert Island 1.0-beta1"], ["FM-1_015", null], ["FM-1_003", null]]) {
+  for (const [identity, version] of [["FM-1_910", "FELUCCA v1.0.1"], ["FM-1_90111", "MELODEE v0.11.1"], ["FM-1_920", "ChoralRoot 0.12"], ["FM-1_920", "Desert Island 1.0-beta1"], ["FM-1_967", "Desert Island 1.0-beta1"], ["FM-1_015", null], ["FM-1_003", null]]) {
     ({ p, dev } = await over(identity, version, { skip: true }));
     ok(dev.identity === "FM-1_920" && p.$.status.textContent === en.done && p.$["force-box"].hidden !== false,
       `guard: over ${version || "the stock " + identity} -> installed, no override shown`);
@@ -1364,9 +1364,9 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
 
   // beta-only releases.json (e.g. Desert Island 1.0-beta1 alone, no stable release yet)
   {
-    const B1 = "1.0-beta1", RAWB1 = makePackage("FM-1_9627184", 401);
+    const B1 = "1.0-beta1", RAWB1 = makePackage("FM-1_967", 401);
     const mbOnly = {
-      version: B1, product: "FM-1_9627184", pkg: `../../firmware/desert-island-${B1}.fwsc`,
+      version: B1, product: "FM-1_967", pkg: `../../firmware/desert-island-${B1}.fwsc`,
       repo: list.repo, minimum: { version: B1, note: "Starts at 1.0-beta1.", boot_safe: "Boot safe." },
       releases: [{
         version: B1, beta: true, date: "2026-11-28", tag: "v" + B1, title: "First beta",
@@ -1376,7 +1376,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
     };
     const pageOnly = pageFor(mbOnly);
     const fetchOnly = async (url) => (url === mbOnly.pkg ? { ok: true, status: 200, arrayBuffer: async () => RAWB1.buffer.slice(0) } : { ok: false, status: 404 });
-    const p = runPage({ navigator: midiOf(new FakeFM1(logicalImage(RAWB1), { identity: "FM-1_9627184", bk: () => crSide("0.9-beta1") })), fetch: fetchOnly, page: pageOnly });
+    const p = runPage({ navigator: midiOf(new FakeFM1(logicalImage(RAWB1), { identity: "FM-1_967", bk: () => crSide("0.9-beta1") })), fetch: fetchOnly, page: pageOnly });
     await settle();
     ok(!p.error && p.$["beta-opt"].hidden === true && p.$.rel.innerHTML.includes(`>${en.chBeta}<`) && !p.$.rel.innerHTML.includes(`>${en.chNewest}<`),
        "beta-only: #beta-opt hidden when newest is the only beta, and newest beta is badged Beta (not Newest)");

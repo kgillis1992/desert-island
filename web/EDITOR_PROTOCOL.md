@@ -596,7 +596,7 @@ favorite ranges so the editor rejects replies to a different request.
 
 ## Desert Island: backup and restore
 
-Desert Island (identity `FM-1_9627184`; `FM-1_920` before 1.0-beta1, `firmware/src/cr_backup.c`) has no editor: of the commands above it answers only
+Desert Island (identity `FM-1_967`; `FM-1_920` before 1.0-beta1, `firmware/src/cr_backup.c`) has no editor: of the commands above it answers only
 the backup subset, with its own objects, so the installer page (`web/fm1backup.js`, `web/index_pkg.html`) and
 `tools/fm1_install.py --backup / --restore` can save and restore what is stored on the FM-1 when firmwares are
 switched. Framing, u32, pack7, CRC-32 and the rc table are as in "v7: full backup" above. Every other command gets

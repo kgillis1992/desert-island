@@ -281,14 +281,14 @@ GUARD_CASES = [
     ("FM-1_920", "FELUCCA 2.0 BETA", "refuse", "felucca-beta"),  # Sloop 2.0: Desert Island's identity, told apart by INFO
     # Desert Island 1.0-beta1 has its own identity (tools/build.py PRODUCT); the verdict goes by the INFO text, so a
     # unit on the new number, a unit on ChoralRoot's FM-1_920 and the older Desert Island builds are all one family
-    ("FM-1_9627184", "Desert Island 1.0-beta1", "allow", "choralroot"),
-    ("FM-1_9627184", "Desert Island 1.0-beta1 1-core", "allow", "choralroot"),
-    ("FM-1_9627184", "Desert Island 1.1", "allow", "choralroot"),
+    ("FM-1_967", "Desert Island 1.0-beta1", "allow", "choralroot"),
+    ("FM-1_967", "Desert Island 1.0-beta1 1-core", "allow", "choralroot"),
+    ("FM-1_967", "Desert Island 1.1", "allow", "choralroot"),
     ("FM-1_920", "Desert Island 1.0-beta1", "allow", "choralroot"),   # a pre-change 1.0-beta1 build
     ("FM-1_920", "Desert Island 0.3", "allow", "choralroot"),
-    ("FM-1_9627184", None, "refuse", "unknown"),                 # no INFO answer: not recognised, as FM-1_920 above
-    ("FM-1_9627184", "FELUCCA 2.0 BETA", "refuse", "felucca-beta"),
-    ("ota-FM-1_9627184", None, "loader", "loader"),
+    ("FM-1_967", None, "refuse", "unknown"),                 # no INFO answer: not recognised, as FM-1_920 above
+    ("FM-1_967", "FELUCCA 2.0 BETA", "refuse", "felucca-beta"),
+    ("ota-FM-1_967", None, "loader", "loader"),
     ("FM-1_000", None, "refuse", "sloop"),                      # Sloop's rescue mode
     ("FM-1_900", None, "refuse", "unknown"),                    # a 9xx firmware without the backup protocol
     ("FM-1_920", None, "refuse", "unknown"),
@@ -367,12 +367,12 @@ def guard():
         rc, out, err, dev = over(ident, ver)
         ok(rc == 0 and dev.identity == "FM-1_920" and dev.bad == 0 and (not ver or ver in out),
            f"over {ver or ('RemoteFM1 ' if ident.startswith('FM-1_52') else 'the stock ') + ident}: installed")
-    # Desert Island's own identity (FM-1_9627184): the new package goes over every unit it went over before, and a
+    # Desert Island's own identity (FM-1_967): the new package goes over every unit it went over before, and a
     # unit on the new identity takes the packages the installer allows today (leaving Desert Island keeps working)
-    NEWID = "FM-1_9627184"
+    NEWID = "FM-1_967"
     new_raw = package(NEWID)
     ok(I.product_of(new_raw) == NEWID and I.product_of(package("FM-1_920")) == "FM-1_920",
-       "the new-identity package's identity is FM-1_9627184 (the FM-1_920 one still FM-1_920)")
+       "the new-identity package's identity is FM-1_967 (the FM-1_920 one still FM-1_920)")
     new_p = pkgfile("cr_guard_newid.fwsc", new_raw)
     new_image = I.logical_image(new_raw)
 

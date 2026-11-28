@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-# Build Desert Island FM-1 on macOS (see BUILDING.md): build/desert-island.fwsc (identity FM-1_9627184).
+# Build Desert Island FM-1 on macOS (see BUILDING.md): build/desert-island.fwsc (identity FM-1_967).
 #   ./build.sh [--release X.Y]      (a release: build/desert-island-X.Y.fwsc, version "Desert Island X.Y", and the single-core
 #                                    package desert-island-X.Y-1core.fwsc, "Desert Island X.Y 1-core": docs/DUALCORE.md)
 #   CR_SINGLE_CORE=1 ./build.sh     (build/desert-island.fwsc as the single-core package)

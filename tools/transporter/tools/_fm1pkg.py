@@ -14,7 +14,7 @@ V15_IDENTITY = "FM-1_015"
 V15_FW_SHA256 = "6edf3c37fb5bbbc33607c89375ee024d5477c17914d72221c8c68e58a8255686"   # flash.bin [0x4000, 0x93000)
 V15_FILE_SHA256 = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a"   # FM-1.fwsc, informational
 CR_IDENTITY = "FM-1_920"        # ChoralRoot and Desert Island 0.x / 1.0-beta1-pre
-DI_IDENTITY = "FM-1_9627184"    # Desert Island 1.0-beta1 on (its own number on The Firmware Hub)
+DI_IDENTITY = "FM-1_967"    # Desert Island 1.0-beta1 on (its own number on The Firmware Hub)
 CR_IDENTITIES = (CR_IDENTITY, DI_IDENTITY)
 
 

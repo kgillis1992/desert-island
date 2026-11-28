@@ -326,7 +326,7 @@ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
 static const char *const USB_STRS[] = {0, "Desert Island", "Desert Island FM-1", "Desert Island In",
                                        "Master L", "Master R", "Chord L", "Chord R", "Bass L", "Bass R"};
 #define USB_NSTR (FELUCCA_UAC ? sizeof USB_STRS / sizeof USB_STRS[0] : 3u)
-static uint8_t usb_str[2 + 2 * 16];
+static uint8_t usb_str[2 + 2 * 18];          /* the longest string, "Desert Island FM-1", whole */
 
 static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
 {
@@ -374,7 +374,7 @@ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
         }
         if (k >= USB_NSTR)
             return 0;
-        for (i = 0; USB_STRS[k][i] && i < 16u; i++) {
+        for (i = 0; USB_STRS[k][i] && i < 18u; i++) {
             usb_str[2u + 2u * i] = (uint8_t)USB_STRS[k][i];
             usb_str[3u + 2u * i] = 0;
         }

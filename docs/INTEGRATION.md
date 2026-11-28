@@ -211,7 +211,7 @@ Build flags stay Felucca's; `FELUCCA_SLICE=0`, `FELUCCA_SLICER=0`, `FELUCCA_FM4=
 USB audio recording: Desert Island In, docs/USB-AUDIO.md), `FELUCCA_UART=1`,
 and the all-synth set `FELUCCA_SEQ=0`, `FELUCCA_SAMPLE=0`, `FELUCCA_GRAIN=0` (1 again from 0.24-beta2: its own GRAIN, no SAMPLE), `FELUCCA_DRUM=0`, `FELUCCA_ICONS=0`,
 `FELUCCA_KEYCAPS=0` (BUILDING.md).
-The package identity becomes `FM-1_9627184` (`FM-1_920` until 1.0-beta1) and the version string `Desert Island X.Y`. **The version has one source**:
+The package identity becomes `FM-1_967` (`FM-1_920` until 1.0-beta1) and the version string `Desert Island X.Y`. **The version has one source**:
 `FELUCCA_VERSION` in `firmware/src/desert-island.c` (the dev tree reads as the next tag, `ChoralRoot 0.17`;
 `./build.sh --release X.Y` passes `-DFELUCCA_VERSION="Desert Island X.Y"`); `cr_ui.h`'s `CR_VERSION` is that macro (until
 2026-10-12 a literal of its own, `"ChoralRoot 0.1"`, which Options > Version showed on every build). Shown from it:
@@ -742,7 +742,7 @@ its deep pages under the cz band and the tone store; `cr_cz.txt`, `cz_persist_*.
   before, trims 0); `FM6_POLY` 8 (perf.sh (c) 30 / 39-42 %, at 16: 46 / 59 %). Tests: `tests/cr_fm6_test.c`,
   `tools/emu/scripts/cr_fm6.txt`, `fm6_persist_*.txt`, the FM6 goldens re-made.
 
-- **The unit** (`desert-island.c`): Felucca's order and build options, `FELUCCA_ID "FM-1_9627184"` (`FM-1_920` until 1.0-beta1), `FELUCCA_VERSION
+- **The unit** (`desert-island.c`): Felucca's order and build options, `FELUCCA_ID "FM-1_967"` (`FM-1_920` until 1.0-beta1), `FELUCCA_VERSION
   "ChoralRoot 0.1"`, `FELUCCA_SLICE=0`. It passes `cc -fsyntax-only -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal
   firmware/src/desert-island.c` (on macOS `__attribute__` is defined away: Mach-O has no `.noinit` / `.pool`), and with
   the real attributes for `--target=armv7-none-eabi -ffreestanding`; lowered to LLVM IR for that target it leaves the

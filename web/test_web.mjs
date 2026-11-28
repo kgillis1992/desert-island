@@ -1085,7 +1085,7 @@ async function packages() {
   const logical = py(`import sys; raw = open(sys.argv[1], "rb").read()
 sys.stdout.buffer.write(b"".join(raw[i * 48:i * 48 + 47] for i in range(20)) + raw[960:])`, pkg);
   ok(eq(logicalImage(raw), logical), "fm1pkg.js logicalImage");
-  ok(productOf(raw) === "FM-1_9627184", "fm1pkg.js productOf (Desert Island's own identity FM-1_9627184)");
+  ok(productOf(raw) === "FM-1_967", "fm1pkg.js productOf (Desert Island's own identity FM-1_967)");
 }
 
 /* ------------------------------------------------- update protocol (fm1ota.js) --- */
@@ -1224,6 +1224,8 @@ function firmwareGuard() {
   const cases = [
     ["FM-1_015", null, "allow", "stock"], ["FM-1_014", null, "allow", "stock"],
     ["FM-1_920", "ChoralRoot 0.12", "allow", "choralroot"], ["FM-1_920", "ChoralRoot 1.0-rc1", "allow", "choralroot"],
+    ["FM-1_967", "Desert Island 1.0-beta1", "allow", "choralroot"], ["FM-1_920", "Desert Island 1.0-beta1", "allow", "choralroot"],
+    ["FM-1_967", null, "refuse", "unknown"],
     ["FM-1_910", "FELUCCA v1.0", "allow", "felucca"], ["FM-1_910", "FELUCCA v1.0.1", "allow", "felucca"],
     ["FM-1_910", "FELUCCA 1.0", "allow", "felucca"], ["FM-1_911", "FELUCCA v1.1-rc1", "allow", "felucca"],
     ["FM-1_90111", "MELODEE v0.11.1", "allow", "melodee"], ["FM-1_910", "MELODEE v1.0", "allow", "melodee"],

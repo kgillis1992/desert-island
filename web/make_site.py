@@ -57,7 +57,7 @@ the build, the single-core package's as the standard one's.
 
 No web editor: Felucca's editor protocol is not in Desert Island, so webapp/editor/ is not written (an old one in
 OUT_DIR is left as it is). The package must be one made by tools/fm1pkg_make.py (Felucca's own loader, no
-vendor files). Its identity (FM-1_9xx...; Desert Island's is FM-1_9627184) is read from the package; the device must
+vendor files). Its identity (FM-1_9xx...; Desert Island's is FM-1_967) is read from the package; the device must
 report it after the install.
 """
 import argparse

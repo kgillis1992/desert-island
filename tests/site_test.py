@@ -47,7 +47,7 @@ RELEASES = json.loads((ROOT / "web" / "releases.json").read_text(encoding="utf-8
 PACKAGES = Path(os.environ.get("CR_PACKAGES_DIR") or ROOT / "build" / "scratch" / "packages")
 SCRATCH = ROOT / "build" / "scratch"
 NAME = f"choralroot-{VERSION}.fwsc"
-PRODUCT = "FM-1_9627184"        # Desert Island 1.0-beta1 on: its own identity (tools/build.py PRODUCT)
+PRODUCT = "FM-1_967"        # Desert Island 1.0-beta1 on: its own identity (tools/build.py PRODUCT)
 failed = 0
 
 

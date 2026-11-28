@@ -116,6 +116,11 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     fine = m->fine + ((p[P_E3] * 2423) >> 10);
     rate = z->rate * (uint32_t)(4096 + fine);
     stepq = (uint32_t)(((uint64_t)r * rate + (1u << 27)) >> 28);
+    /* Audio-deadline bound: at most one source sample per output sample, so
+     * sample_next runs at most once per output frame for every voice. Pitch
+     * stops rising beyond two octaves above the zone root (TUNE included). */
+    if (stepq > 65536u)
+        stepq = 65536u;
     lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
     sh = (uint32_t)((clamp(p[P_E2], 0, 127) * 205) >> 11);   /* bits / 10 without divide */
     mask = (int32_t)(~0u << sh);
@@ -138,7 +143,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     for (end = out + n; out != end; out++) {
         int32_t s, amp;
         frac += stepq;
-        while (frac >= 65536u) {
+        if (frac >= 65536u) {                    /* stepq <= 65536: never more than one */
             frac -= 65536u;
             s2 = s3;
             s3 = sample_next(z, v);

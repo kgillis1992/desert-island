@@ -233,8 +233,13 @@ int main(int argc, char **argv)
     {
         /* version 1 as 40acb01 wrote it: FM6 0 and 3, P5 12, user slot 2 */
         static const uint8_t V1[] = {1, 3, CRF_T_USER, 1, 0x04, 12, 1, 0x09, 16, 2, 0x00, 0x10};
+        static const uint8_t V2[] = {2, 3, 15, 1, 4, 15 | CRF_T_BASS, 1, 4, CRF_T_OPT, 1, 1};
         uint32_t gen;
-        ok(CRF_VER == 2u && sizeof crf_bits + sizeof crf_only + sizeof crf_filter == 253u, "version 2; 253 bytes of marks, types and the filter in RAM");
+        ok(st_save(OBJ_FAVS, V2, sizeof V2) == 0, "(pre-SAMPLE version-2 object in flash)");
+        power_cycle();
+        ok(crf_last_ver == 2 && crf_count() == 1 && crf_has(15, 2) && crf_type(15, 2) == CRF_BASS &&
+           crf_filter && !crf_has(4, 0), "legacy version 2 keeps its mark, type and filter");
+        ok(CRF_VER == 2u && sizeof crf_bits + sizeof crf_only + sizeof crf_filter == 256u, "version 2; 256 bytes of marks, types and the filter in RAM");
         ok(st_save(OBJ_FAVS, V1, sizeof V1) == 0, "(a version-1 object in flash)");
         e0 = erases;
         power_cycle();
@@ -307,7 +312,8 @@ int main(int argc, char **argv)
                     (void)crf_set(CRF_SEC[k].tag, i, 1), (void)crf_set_type(CRF_SEC[k].tag, i, 1u + (i & 1u));
             (void)crf_set_filter(1);
             n = crf_pack(c);
-            (void)crf_unpack(c, n);
+            ok(crf_flush() == 0, "flush the longest object to flash");
+            power_cycle();
             for (k = 0; k < CRF_NSEC; k++)
                 for (i = 0; i < CRF_SEC[k].bytes * 8u; i++)
                     bad += crf_has(CRF_SEC[k].tag, i) && crf_type(CRF_SEC[k].tag, i) != 1u + (i & 1u);

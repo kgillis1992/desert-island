@@ -336,7 +336,7 @@ static int crb_size_ok(uint32_t id, uint32_t len)   /* a begin's size for this i
         return !len || len == sizeof(fm6_bank_t) || len == CRB_FM6_FEL || len == CRB_FM6_MEL;
     if (crb_is_czbank(id))
         return !len || len == sizeof(cz_bank_t);
-    if (id == CRB_FAVS)                              /* (0: none; else the version and the count at least; 264 at most) */
+    if (id == CRB_FAVS)                              /* (0: none; else the version and the count at least; CRF_PACK_MAX at most) */
         return !len || (len >= 2u && len <= CRF_PACK_MAX);
     if (crb_is_pool(id))                             /* (0: an empty bank) */
         return !len || len == ST_PAYLOAD_MAX;

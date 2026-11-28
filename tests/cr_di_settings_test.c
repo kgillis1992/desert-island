@@ -503,13 +503,24 @@ int main(void)
         uint8_t legacy[] = {2, 1, ENGI_QUAD, 1, 4};
         uint8_t packed[CRF_PACK_MAX], got[CRF_PACK_MAX];
         assert(t_put(CRB_FAVS, legacy, sizeof legacy) == 0 && crf_has(ENGI_QUAD, 2));
-        assert(crf_set(ENGI_SAMPLE, 0, 1) && crf_set(ENGI_SAMPLE, 1, 1));
+        for (unsigned part = 0; part < 2; part++) {
+            cr_di_sound_select(part, cr_di_sound_find_factory(ENGI_SAMPLE, part));
+            assert(!strcmp(psnd[part].name, part ? "Flute 1" : "Vibe 1"));
+            assert(!cu_fav_part(part) && cu_fav_turn(part, 1) && cu_fav_part(part));
+        }
         unsigned size = crf_pack(packed);
         assert(t_list() == 0 && crb.copy[crb_index(CRB_FAVS)] == CRB_COPY_RAM);
         assert(t_get(CRB_FAVS, 0, size, got) == 0 && !memcmp(packed, got, size));
         assert(crf_flush() == 0);
         crf_clear();
-        crf_boot();
+        assert(!cu_fav_part(0) && !cu_fav_part(1));
+        cb_booted = 0;
+        cr_bank_boot();
+        power_on();
+        for (unsigned part = 0; part < 2; part++) {
+            cr_di_sound_select(part, cr_di_sound_find_factory(ENGI_SAMPLE, part));
+            assert(cu_fav_part(part));
+        }
         assert(crf_has(ENGI_SAMPLE, 0) && crf_has(ENGI_SAMPLE, 1) && crf_has(ENGI_QUAD, 2));
     }
 #endif

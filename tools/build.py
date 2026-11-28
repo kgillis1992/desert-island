@@ -417,7 +417,8 @@ def build_app(stub, single=False):
                                ("common/bin/objdump", "-d", elf),
                                ("common/bin/objdump", "-d", "-j", ".ram_text", elf),
                                ("common/bin/objdump", "-h", elf))
-    (OUT / f"{UNIT}.dis").write_text(dis)
+    profile = "desert-island" if os.environ.get("DESERT_ISLAND") == "1" else "standard"
+    (OUT / f"{UNIT}.dis").write_text(f"# build profile: {profile}\n" + dis)
     (OUT / f"{UNIT}.sym").write_text(syms)          # (tools/ram_code.py cmp: which of the listing's labels are code)
 
     def symv(name):

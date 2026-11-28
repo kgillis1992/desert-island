@@ -3333,6 +3333,7 @@ def run(a, backend, out, ask):
 FAV_ID, FAV_VERSION, FAV_USER, FAV_P5 = 23, 2, 0x80, 16
 FAV_USER2 = 0x81                                 # 0.22: the pool's slots 33..128 (FAV_USER's ids 32..127 in the text)
 FAV_CHORD, FAV_BASS, FAV_OPT = 0x40, 0x20, 0xFF   # version 2: tag | FAV_CHORD / FAV_BASS: the sounds typed so; the options
+FAV_PRESETS = {**FACTORY_PRESETS, "4": ["Vibe 1", "Flute 1"]}  # include the Desert Island catalog
 FAV_ORDER = (12, 15, 13, 14, 7, 4)                  # the engines as the FM-1 shows them (P5 comes last: its own block)
 
 
@@ -3415,7 +3416,7 @@ def favorites_text(marks, version, user_names=None, p5_names=None, types=None, f
 
     for e in list(FAV_ORDER) + sorted(t for t in marks if t not in FAV_ORDER and t not in (FAV_USER, FAV_P5)):
         name = ENGINE_NAMES[e] if e < len(ENGINE_NAMES) else f"engine {e}"
-        presets, first = FACTORY_PRESETS.get(str(e), []), FACTORY_FIRST.get(str(e), 0)
+        presets, first = FAV_PRESETS.get(str(e), []), FACTORY_FIRST.get(str(e), 0)
         for i in marks.get(e, []):
             lines.append(f"# {name} {i - first + 1:02d} {presets[i] if i < len(presets) else '?'}" + ty(e, i))
     for k in marks.get(FAV_USER, []):

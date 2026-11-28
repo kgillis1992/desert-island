@@ -25,8 +25,8 @@
  * change"): taking the mark off and putting it back leaves it. Same keys as the marks. The filter itself, one Off /
  * On, is kept here too.
  *
- * The RAM form: crf_bits, a fixed run of bytes per section (CRF_SEC: 72 bytes), and crf_only[0] / [1], the same shape:
- * the sounds typed Chord / typed Bass (never both; marked or not); crf_filter. 217 bytes (and the filter's two lists
+ * The RAM form: crf_bits, a fixed run of bytes per section (85 bytes per bitmap), and crf_only[0] / [1], the same shape:
+ * the sounds typed Chord / typed Bass (never both; marked or not); crf_filter. 256 bytes (and the filter's two lists
  * of pool places, 88).
  * The flash form, a storage.c object of
  * its own (OBJ_FAVS, the A/B pair 0xB6000 / 0xB7000: a save goes to the other copy, the commit record last, so a torn
@@ -41,7 +41,7 @@
  *            0xFF: the options, one byte, bit 0 the filter on
  *            (the zero bytes at the end are not stored; a section of zeros is not stored)
  * A section this firmware does not know is skipped, bits past a section's size are ignored: a newer firmware's object
- * is read for what is known of it. Empty (no mark anywhere, the filter off): two bytes, {2, 0}. The longest: 262.
+ * is read for what is known of it. Empty (no mark anywhere, the filter off): two bytes, {2, 0}. The longest: 313.
  * A version-1 reader (40acb01) meeting this object: "another version" (or, over 96 bytes, one it cannot load), so no
  * marks and no filter, the object left as it is in flash until a mark is changed THERE, which writes a version-1
  * object over it (the types and the marks of this one are then gone; nothing else is touched). A backup's PUT of an
@@ -76,7 +76,7 @@ static const struct { uint8_t tag, bytes; } CRF_SEC[] = {
 #define CRF_BYTES 85u
 typedef char crf_pack_ok[2u + 3u * (2u * CRF_NSEC + CRF_BYTES) + 3u <= CRF_PACK_MAX ? 1 : -1];
 static uint8_t crf_bits[CRF_BYTES];
-/* What 3y42 added to RAM is ONE object, crf_x (240 bytes), on purpose: the target compiler merges the small statics of
+/* What 3y42 added to RAM is ONE object, crf_x, on purpose: the target compiler merges the small statics of
  * the image into blocks by size, and four new small ones moved a block's edge between fx.c's mix_r and mix_l, which
  * cost the mix loop an instruction a sample (tests/target_budget.py mix_loop_u: 38 -> 39, over its limit). One
  * object larger than those buffers leaves every block before it as it was */

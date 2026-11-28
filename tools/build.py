@@ -459,6 +459,9 @@ def build_app(stub, single=False):
     profile = "desert-island" if desert_island_selected() else "standard"
     (OUT / f"{UNIT}.dis").write_text(f"# build profile: {profile}\n" + dis)
     (OUT / f"{UNIT}.sym").write_text(syms)          # (tools/ram_code.py cmp: which of the listing's labels are code)
+    # Every Desert Island image (each core count, each model) must link the sampler: checked per link, before packaging.
+    if profile == "desert-island" and not re.search(r"^[0-9a-f]+ .*\bF \.\S+\s+[0-9a-f]+ sample_render$", syms, re.M):
+        raise SystemExit(f"{elf}: Desert Island build has no sample_render: the image was linked without samples")
 
     def symv(name):
         return int(re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M).group(1), 16)

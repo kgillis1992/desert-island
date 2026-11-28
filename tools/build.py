@@ -118,8 +118,9 @@ def configure_profile(enabled=None):
     """Set profile defaults for the app and generated data (Desert Island by default)."""
     di = desert_island_selected(enabled)
     if di:
-        if os.environ.get("FELUCCA_SAMPLE") == "0":
-            raise SystemExit("Desert Island profile requires samples (unset FELUCCA_SAMPLE or use DESERT_ISLAND=0)")
+        if os.environ.get("FELUCCA_SAMPLE") not in (None, "1"):
+            raise SystemExit("Desert Island profile requires samples: FELUCCA_SAMPLE must be unset or 1 "
+                             "(or use DESERT_ISLAND=0)")
         os.environ["DESERT_ISLAND"] = "1"
         for flag, value in DESERT_ISLAND_DEFAULTS.items():
             os.environ.setdefault(flag, value)

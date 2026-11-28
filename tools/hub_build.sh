@@ -169,6 +169,10 @@ if [ "$DESERT_ISLAND" = 1 ] && ! grep -q '^# build profile: desert-island$' buil
     echo "::error::build/desert-island.dis does not record build profile desert-island"
     exit 1
 fi
+if [ "$DESERT_ISLAND" = 1 ] && ! grep -q 'sample_render' build/desert-island.sym; then
+    echo "::error::build/desert-island.sym has no sample_render: the release image was built without samples"
+    exit 1
+fi
 for f in "${names[@]}" "${docs[@]}"; do
     [ -s "$rel/$f" ] || { echo "::error::$rel/$f is missing"; exit 1; }
 done

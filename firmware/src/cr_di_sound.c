@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Factory catalog in Home order. Preset numbers are indices in each engine's table. */
+#if FELUCCA_SAMPLE && !defined(SMP_HAS_CELLO)
+#error "felucca_samples.h (SMP_HAS_CELLO) must be included before cr_di_sound.c"
+#endif
 typedef struct {
     uint8_t engine, preset, group;
 } cr_di_catalog_entry_t;
@@ -26,12 +29,16 @@ static const cr_di_catalog_entry_t cr_di_catalog[] = {
 #if FELUCCA_SAMPLE
     {ENGI_SAMPLE, 0, DI_VIBE}, /* D VIBES */
 #endif
+    {ENGI_CZ, 42, DI_VIBE}, /* VIBRAPHONE (CZ-1 factory list 41 + INIT TONE) */
     {ENGI_VA, 0, DI_PAD}, /* LUSH PAD */
     {ENGI_VA, 1, DI_PAD}, /* WARM PAD */
     {ENGI_VA, 2, DI_PAD}, /* GLASS PAD */
     {ENGI_VA, 13, DI_PAD}, /* SWEEP PAD */
     {ENGI_VA, 20, DI_PAD}, /* MORPH PAD */
     {ENGI_CZ, 61, DI_PAD}, /* SWEEP 2 */
+#if FELUCCA_SAMPLE && SMP_HAS_CELLO
+    {ENGI_SAMPLE, SMP_CELLO_SET, DI_STRINGS}, /* C CELLO: Strings 1 when the sample header has it */
+#endif
     {ENGI_VA, 3, DI_STRINGS}, /* SLOW STRINGS */
     {ENGI_CZ, 4, DI_STRINGS}, /* STRINGS 1 */
     {ENGI_CZ, 5, DI_STRINGS}, /* STRINGS 2 */

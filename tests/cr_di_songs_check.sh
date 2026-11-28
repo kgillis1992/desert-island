@@ -11,6 +11,9 @@ Path(sys.argv[1]).write_text(Path('tests/cr_di_settings_test.c').read_text().rep
     'int main(void)', 'int existing_settings_test_main(void)'))
 PY_FIXTURE
 cat > "$out/check.c" <<'C'
+#include <setjmp.h>
+static jmp_buf t_reboot;
+#define CR_REBOOT() longjmp(t_reboot, 1)           /* Options > Flash Data's reboot: back to the test */
 #include "fixture.c"
 int main(void)
 {
@@ -141,6 +144,37 @@ int main(void)
         assert(cr_di_layer_get(&cr_di_layers, i, CR_DI_SOUND) == 1);
         assert(trk[i].p[P_LEVEL] == changed.layer[i][CR_DI_LEVEL]);
     }
+    /* A: a song save erases three sectors and programs the bank: the 8 s watchdog is fed before each erase and each
+     * program step (3 erases + one per 256 B page + the header), and once more at the end. */
+    {
+        uint32_t f0 = emu_wdt_feeds;
+        unsigned pages = (DI_SONG_BANK_BYTES + 255u) / 256u;
+        assert(!di_song_save(5, &saved[5], 5));
+        assert(emu_wdt_feeds - f0 >= 3u + pages + 1u);
+        printf("cr_di_songs_check: song save fed the watchdog %u times (3 erases, %u pages)\n",
+               (unsigned)(emu_wdt_feeds - f0), pages);
+    }
+    /* B: SAFE MODE Options > Flash Data erases the song bank's six sectors too, feeding the watchdog between sectors. */
+    {
+        uint32_t f0, s;
+        st_hdr_t hdr;
+        assert(di_song_copy >= 0 && di_song_valid((unsigned)di_song_copy, &hdr));
+        assert(!di_song_load(5, &loaded) && !memcmp(&loaded, &saved[5], sizeof loaded));
+        cr_safe = 1;
+        f0 = emu_wdt_feeds;
+        if (!setjmp(t_reboot)) cu_flash_erase();
+        cr_safe = 0;
+        assert(emu_wdt_feeds - f0 >= 6u + 1u);
+        for (s = 0; s < 6u; s++) {
+            uint32_t base = di_song_sectors[s / 3u][s % 3u], k;
+            for (k = 0; k < ST_SECTOR; k++) assert(emu_flash[base + k] == 0xFF);
+        }
+        di_song_boot();
+        assert(di_song_copy < 0);                 /* no valid bank: the songs are gone, the boot default answers */
+        assert(!di_song_load(5, &loaded) && !memcmp(&loaded, &di_song_default, sizeof loaded));
+        assert(memcmp(&loaded, &saved[5], sizeof loaded));
+        puts("cr_di_songs_check: Flash Data erased all six song sectors (songs gone), watchdog fed between sectors");
+    }
     puts("cr_di_songs_check: 1024 bytes/song, 11280-byte bank, 24576-byte A/B allocation; 2048-byte song RAM");
     puts("cr_di_songs_check: all 11 full patches, independent tones/FX, song-mode key routing, reboot, failed writes and CRC fallback passed");
     return 0;
@@ -149,4 +183,4 @@ C
 . tests/cr_di_profile.sh
 ${CC:-cc} $profile_flags -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o "$out/check" "$out/check.c" -lm
 "$out/check" > "$out/result.log"
-tail -n 2 "$out/result.log"
+tail -n 4 "$out/result.log"

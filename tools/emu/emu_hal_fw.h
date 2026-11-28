@@ -17,7 +17,8 @@ static uint32_t fm1_ticks(void)
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)(((uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec - emu_t0_ns) / 1000u);
 }
-static void fm1_wdt_feed(void) {}
+static uint32_t emu_wdt_feeds;                    /* feeds so far (the host tests count them across a multi-sector save) */
+static void fm1_wdt_feed(void) { emu_wdt_feeds++; }
 
 /* ------------------------------------------- the CPU lock (ISRs) --- */
 /* the audio ISR, the timer ISR and the UI's interrupt-off sections exclude each other */

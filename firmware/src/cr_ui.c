@@ -8512,14 +8512,24 @@ static void cu_flash_erase(void)
     static const uint32_t R[][2] = {{0x9F000u, 1u},      /* (storage.c: OBJ_FM6BANK copy A) */
                                     {0xA0000u, 2u},      /* (OBJ_BLE: Bluetooth's pairing, 3y236) */
                                     {0xA2000u, 16u},     /* (OBJ_CZBANK0..+7) */
+#if CR_DESERT_ISLAND
+                                    {DI_SONG_RUN0, 2u},  /* (di_songs_storage.h: the song bank, copy A / B first sectors) */
+#endif
                                     {0xB4000u, 4u},      /* (OBJ_SESSION, OBJ_FAVS) */
                                     {SP_BASE, SP_NSEC},  /* (storage.c sp_*: the sound pool's 16 sectors) */
                                     {CRL_FL_BASE, 2u * CRL_SLOTS},
+#if CR_DESERT_ISLAND
+                                    {DI_SONG_RUN1, 4u},  /* (the song bank's other four, after the loop slots) */
+#endif
                                     {0xFC000u, 3u}};     /* (OBJ_SETTINGS A / B, OBJ_FM6BANK copy B) */
 #if FELUCCA_FLASH
     _Static_assert(OBJ_COUNT == 21u && OBJ_BLE + 1u == OBJ_COUNT, "Flash Data: a new storage object needs a place here");
     _Static_assert(SP_BASE == 0xB4000u + 4u * ST_SECTOR && SP_BASE + SP_NSEC * ST_SECTOR == CRL_FL_BASE,
                    "Flash Data: the pool lies between the favourites and the loop slots");
+#if CR_DESERT_ISLAND
+    _Static_assert(DI_SONG_RUN0 + 2u * ST_SECTOR == 0xB4000u && DI_SONG_RUN1 == CRL_FL_BASE + 2u * CRL_SLOTS * ST_SECTOR,
+                   "Flash Data: the song bank's two runs lie before the favourites and after the loop slots");
+#endif
 #ifdef FL_RES_HI                                    /* (the device's flash map: hal/fm1_flash_map.h) */
     _Static_assert(FL_RES_HI <= 0x9F000u, "Flash Data: the resource region (cr_res.h) below everything it erases");
 #endif
@@ -10467,10 +10477,13 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
             if (cu.page == PG_EDIT || s->kind == CR_K_STACK || s->n_rows <= 1u) {
                 for (c = 0; c < 4u; c++) {
                     const cr_cell_t *cl = &s->cell[r][c];
-                    const char *lbl = cl->label[0] ? cl->label : (s->head[c][0] ? s->head[c] : "-");
-                    const char *val = cl->value[0] ? cl->value : "-";
+                    const char *lbl, *val;
                     int y = 32 + (int)c * 44;
                     int hot = (s->hot_r == r + 1u && s->hot_c == c);
+                    if (cu.page == PG_EDIT && !(cl->flags & CR_CF_ON))
+                        continue;
+                    lbl = cl->label[0] ? cl->label : (s->head[c][0] ? s->head[c] : "-");
+                    val = cl->value[0] ? cl->value : "-";
                     /* Sound editors: chord gauges green, lead gauges amber, as on HOME. */
                     cr_theme_row(8, y, 224, 40, top, lbl, val,
                                  hot, (int)cl->pct, 255,

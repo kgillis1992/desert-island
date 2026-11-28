@@ -2,15 +2,26 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 """Generate the Desert Island factory tapes from FMEL-1 v1.3's mel_tapes.h."""
+import math
 import os
 import re
 import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from sampleio import ima_encode, key_split
+from sampleio import IMA_IDX, IMA_STEP, ima_encode, key_split
 
 DEFAULT_TAPES = Path(__file__).resolve().parents[2] / "fmel-1" / "firmware/gen/mel_tapes.h"
+SAMPLE_RATE = 11025
+MIN_LOOP_SECONDS = 0.3
+TRIM_XFADE_SAMPLES = 512
+TRIM_MIN_SIM = 0.85
+
+BLK_FILTERS = (
+    (0, 0), (60, 0), (122, -60), (115, -52), (126, -63), (124, -61),
+    (118, -58), (108, -52), (98, -55), (88, -50), (76, -46), (60, -40),
+    (40, -36), (16, -32), (30, 0), (-30, -24),
+)
 
 
 class FmelTapes:
@@ -20,6 +31,11 @@ class FmelTapes:
         self.starts = self.numbers(self.array("MEL_SET_Z0"))
         self.counts = self.numbers(self.array("MEL_SET_NZ"))
         self.rows = [self.numbers(row) for row in re.findall(r"\{([^{}]+)\}", self.array("MEL_ZONE"))]
+        self.checkpoints = self.numbers(self.array("MEL_CKS"))
+        grid = re.search(r"^#define\s+MEL_CK\s+([1-9]\d*)u?\b", self.text, re.M)
+        if not grid:
+            raise ValueError("missing FMEL checkpoint interval MEL_CK")
+        self.grid = int(grid[1])
         self.data = bytes(self.numbers(self.array("MEL_DATA")))
 
     def array(self, name):
@@ -36,6 +52,13 @@ class FmelTapes:
         i = self.names.index(name)
         start = self.starts[i]
         return self.rows[start:start + self.counts[i]]
+
+    def loop_checkpoint(self, zone):
+        _, n, ls, ck, root, *_ = zone
+        index = ck + ls // self.grid
+        if not 0 < ls < n or ls % self.grid or index >= len(self.checkpoints):
+            raise ValueError(f"invalid FMEL loop checkpoint for MIDI {root}")
+        return self.checkpoints[index]
 
 
 class Builder:
@@ -58,13 +81,18 @@ class Builder:
         lines.extend(["};", "static const smp_zone_t SMP_ZONES[] = {"])
         for z in self.zones:
             rate = round(z["sr"] * 65536 / 44100)
-            lines.append(f"    {{{z['off']}, {z['n']}, {z['ls']}, {z['le']}, {rate}, {z['root16']}, {z['pred']}, "
-                         f"{z['idx']}, {z['lo']}, {z['hi']}, {int(z['looped'])}}},")
+            lines.append(f"    {{{z['off']}, {z['n']}, {z['ls']}, {rate}, {z['root16']}, {z['pred']}, "
+                         f"{z['decay']}, {z['peak']}, {z['idx']}, {z['lo']}, {z['hi']}}},")
         lines.extend(["};", "static const smp_set_t SMP_SETS[] = {"])
         for name, start, count in self.sets:
             lines.append(f'    {{"{name}", {start}, {count}}},')
-        lines.extend(["};", f"#define SMP_NSETS {len(self.sets)}",
-                      "static const preset_t SMP_PRESET_TABLE[] = {"])
+        lines.extend(["};", f"#define SMP_NSETS {len(self.sets)}"])
+        # The catalog (cr_di_sound.c) lists the sampled cello as Strings 1 only when this build has it.
+        cello = [i for i, (name, _, _) in enumerate(self.sets) if name == "C CELLO"]
+        lines.append(f"#define SMP_HAS_CELLO {1 if cello else 0}")
+        if cello:
+            lines.append(f"#define SMP_CELLO_SET {cello[0]}")
+        lines.append("static const preset_t SMP_PRESET_TABLE[] = {")
         for i, (name, _, _) in enumerate(self.sets):
             lines.append(f'    {{"{name}", {{{i}, 0, 0, 0, 127, 0, 0, 0}}, {{0, 127, 127, 70}}, 0, 0}},')
         names = ", ".join(f'"{name}"' for name, _, _ in self.sets)
@@ -72,66 +100,138 @@ class Builder:
         return "\n".join(lines) + "\n"
 
 
-def validate_vibe_ranges(ranges):
+def validate_zone_ranges(ranges, label="zones"):
     next_key = 0
     for lo, hi in ranges:
         if lo != next_key or not lo <= hi <= 127:
-            raise ValueError("FMEL VIBES zones must cover each MIDI key exactly once")
+            raise ValueError(f"{label} zones must cover each MIDI key exactly once")
         next_key = hi + 1
     if next_key != 128:
-        raise ValueError("FMEL VIBES zones must end at MIDI 127")
+        raise ValueError(f"{label} zones must end at MIDI 127")
+
+
+def validate_vibe_ranges(ranges):
+    validate_zone_ranges(ranges, "FMEL VIBES")
+
+
+def ima_state(data, end):
+    """Decode the prefix from (0, 0) to the state before sample end."""
+    pred = idx = 0
+    for i in range(end):
+        code = (data[i >> 1] >> (4 * (i & 1))) & 15
+        step = IMA_STEP[idx]
+        delta = (step >> 3) + (step if code & 4 else 0)
+        delta += (step >> 1) if code & 2 else 0
+        delta += (step >> 2) if code & 1 else 0
+        pred = max(-32768, min(32767, pred - delta if code & 8 else pred + delta))
+        idx = max(0, min(88, idx + IMA_IDX[code & 7]))
+    return pred, idx
+
+
+def ima_decode(data, n):
+    """Decode n samples of 4-bit IMA ADPCM from (0, 0)."""
+    pred = idx = 0
+    pcm = []
+    for i in range(n):
+        code = (data[i >> 1] >> (4 * (i & 1))) & 15
+        step = IMA_STEP[idx]
+        delta = (step >> 3) + (step if code & 4 else 0)
+        delta += (step >> 1) if code & 2 else 0
+        delta += (step >> 2) if code & 1 else 0
+        pred = max(-32768, min(32767, pred - delta if code & 8 else pred + delta))
+        idx = max(0, min(88, idx + IMA_IDX[code & 7]))
+        pcm.append(pred)
+    return pcm
+
+
+def decode_fmel_blk(data, off, n, ls, checkpoint, root, label):
+    """Decode FMEL kind-0 17-byte block ADPCM and verify its loop checkpoint."""
+    size = ((n + 31) // 32) * 17
+    if off + size > len(data):
+        raise ValueError(f"{label} zone exceeds tape data")
+    pred = prev = 0
+    pcm = []
+    for i in range(n):
+        if i == ls and ((pred & 0xFFFF) | ((prev & 0xFFFF) << 16)) != checkpoint:
+            raise ValueError(f"{label} loop checkpoint mismatch for MIDI {root}")
+        blk = off + (i >> 5) * 17
+        hd = data[blk]
+        c1, c2 = BLK_FILTERS[hd >> 4]
+        code = (data[blk + 1 + ((i & 31) >> 1)] >> (4 * (i & 1))) & 15
+        value = ((c1 * pred + c2 * prev + 32) >> 6) + ((code ^ 8) - 8) * (1 << (hd & 15))
+        prev, pred = pred, max(-32768, min(32767, value))
+        pcm.append(pred)
+    return pcm, size
+
+
+def trim_loop(pcm, ls, root, sr=SAMPLE_RATE):
+    """Trim pcm to ls + shortest clean crossfaded loop >= 0.3 s."""
+    min_loop = math.ceil(MIN_LOOP_SECONDS * sr)
+    n = len(pcm)
+    if n - ls <= min_loop:
+        return list(pcm)
+    xf = min(TRIM_XFADE_SAMPLES, ls, min_loop // 2)
+    a = pcm[ls - xf:ls]
+    aa = sum(v * v for v in a) + 1e-12
+    sims = []
+    for end in range(ls + min_loop, n + 1):
+        b = pcm[end - xf:end]
+        bb = sum(v * v for v in b) + 1e-12
+        ab = sum(u * v for u, v in zip(a, b))
+        sims.append((2.0 * ab / (aa + bb), ab / math.sqrt(aa * bb), end))
+    period = max(8, round(sr / (440.0 * (2.0 ** ((root - 69) / 12.0)))))
+    chosen = max(sims, key=lambda item: item[0])
+    for i in range(1, len(sims) - 1):
+        if sims[i][0] >= TRIM_MIN_SIM and sims[i][0] >= sims[i - 1][0] and sims[i][0] >= sims[i + 1][0]:
+            chosen = max(sims[i:min(len(sims), i + period // 2 + 1)], key=lambda item: item[0])
+            break
+    _, cos, end = chosen
+    y = list(pcm[:end])
+    denom_c = max(0.0, cos)
+    for j in range(xf):
+        t = (math.pi / 2) * j / (xf - 1)
+        co, si = math.cos(t), math.sin(t)
+        den = math.sqrt(1.0 + 2.0 * denom_c * co * si)
+        idx_y = end - xf + j
+        y[idx_y] = max(-32768, min(32767, int(round((pcm[idx_y] * co + a[j] * si) / den))))
+    return y
 
 
 def fmel_vibes(b, tapes):
     """FMEL v1.3 mel_zone_t / mel.c adpcm_next(kind 0), then historical IMA.
 
     The 17-byte blocks hold 32 residuals, low nibble first. Predictor history
-    crosses block boundaries. Play each 8960-sample recording once; FMEL's
-    sustain loop, checkpoints and per-zone decay are deliberately not imported.
+    crosses block boundaries. Keep FMEL's loop and decay, taking the IMA
+    loop state from the transcoded stream.
     """
     zones = tapes.zones("VIBES")
     data = tapes.data
-    filters = ((0, 0), (60, 0), (122, -60), (115, -52), (126, -63), (124, -61),
-               (118, -58), (108, -52), (98, -55), (88, -50), (76, -46), (60, -40),
-               (40, -36), (16, -32), (30, 0), (-30, -24))
     source_bytes = 0
     if len(zones) != 5:
         raise ValueError("expected exactly five FMEL VIBES zones")
     validate_vibe_ranges(z[5:7] for z in zones)
     for z in zones:
-        off, n, _ls, _ck, root, lo, hi, sh, kind, gain, *_ = z
+        off, n, ls, _ck, root, lo, hi, sh, kind, gain, _, decay, _, peak, _ = z
         if n != 8960 or sh != 1 or kind != 0 or gain != 32:
             raise ValueError("unexpected FMEL VIBES zone format")
-        size = ((n + 31) // 32) * 17
-        if off + size > len(data):
-            raise ValueError("FMEL VIBES zone exceeds tape data")
+        checkpoint = tapes.loop_checkpoint(z)
+        pcm, size = decode_fmel_blk(data, off, n, ls, checkpoint, root, "FMEL VIBES")
         source_bytes += size
-        pred = prev = 0
-        pcm = []
-        for i in range(n):
-            blk = off + (i >> 5) * 17
-            hd = data[blk]
-            c1, c2 = filters[hd >> 4]
-            code = (data[blk + 1 + ((i & 31) >> 1)] >> (4 * (i & 1))) & 15
-            value = ((c1 * pred + c2 * prev + 32) >> 6) + ((code ^ 8) - 8) * (1 << (hd & 15))
-            prev, pred = pred, max(-32768, min(32767, value))
-            pcm.append(pred)
         dst = len(b.blob)
-        encoded, _ = ima_encode(pcm, n)
+        encoded, (pred, idx) = ima_encode(pcm, ls)
         b.blob.extend(encoded)
-        b.zones.append(dict(off=dst, n=n, ls=n, le=n, sr=11025, root16=root * 16,
-                            pred=0, idx=0, lo=lo, hi=hi, looped=False))
+        b.zones.append(dict(off=dst, n=n, ls=ls, sr=SAMPLE_RATE, root16=root * 16,
+                            pred=pred, decay=decay, peak=peak, idx=idx, lo=lo, hi=hi))
     b.sets.append(("D VIBES", 0, len(zones)))
     return source_bytes
 
 
-def fmel_flute(b, tapes):
-    """Append FMEL's kind-3 IMA tape in the vibe's one-shot zone format.
+def fmel_flute(b, tapes, trim=False):
+    """Append FMEL's kind-3 IMA tape with its original or trimmed loop.
 
-    Keep every other source key (MIDI 44, 50, 56, 62, 68, 74), retaining all
-    18944 samples per key at 11025 Hz: 6 * 9472 = 56832 bytes of 4-bit IMA.
-    Split ranges at the retained roots' midpoints to cover MIDI 0 through 127.
-    As for the vibe, sustain loops and checkpoints are not imported.
+    Keep every other source key (MIDI 44, 50, 56, 62, 68, 74). When trim is
+    false, retain all 18944 samples per key at 11025 Hz: 6 * 9472 = 56832 bytes
+    of 4-bit IMA. Split ranges at the retained roots' midpoints to cover MIDI 0..127.
     """
     zones = tapes.zones("FLUTE")
     data = tapes.data
@@ -143,29 +243,129 @@ def fmel_flute(b, tapes):
         raise ValueError("unexpected FMEL FLUTE roots")
     ranges = key_split(roots)
     first_zone, first_byte = len(b.zones), len(b.blob)
+    key_stats = []
     for z, (lo, hi) in zip(zones, ranges):
-        off, n, _ls, _ck, root, _lo, _hi, sh, kind, gain, *_ = z
+        off, n, ls, _ck, root, _lo, _hi, sh, kind, gain, *_ = z
         if n != 18944 or sh != 1 or kind != 3 or gain != 32:
             raise ValueError("unexpected FMEL FLUTE zone format")
         size = (n + 1) // 2
         if off + size > len(data):
             raise ValueError("FMEL FLUTE zone exceeds tape data")
+        encoded = data[off:off + size]
+        checkpoint = tapes.loop_checkpoint(z)
+        pred = (checkpoint & 0x7FFF) - (checkpoint & 0x8000)
+        idx = checkpoint >> 16
+        if (pred, idx) != ima_state(encoded, ls):
+            raise ValueError(f"FMEL FLUTE loop checkpoint mismatch for MIDI {root}")
+        out_n = n
+        if trim:
+            pcm = trim_loop(ima_decode(encoded, n), ls, root)
+            encoded, (pred, idx) = ima_encode(pcm, ls)
+            out_n = len(pcm)
         dst = len(b.blob)
-        b.blob += data[off:off + size]  # IMA, low nibble first, initial state (0, 0)
-        b.zones.append(dict(off=dst, n=n, ls=n, le=n, sr=11025, root16=root * 16,
-                            pred=0, idx=0, lo=lo, hi=hi, looped=False))
+        b.blob += encoded
+        b.zones.append(dict(off=dst, n=out_n, ls=ls, sr=SAMPLE_RATE, root16=root * 16,
+                            pred=pred, decay=0, peak=0, idx=idx, lo=lo, hi=hi))
+        key_stats.append((root, out_n, ls, len(encoded)))
     b.sets.append(("A FLUTE", first_zone, len(zones)))
-    return len(b.blob) - first_byte
+    return len(b.blob) - first_byte, key_stats
+
+
+def fmel_cello(b, tapes, nkeys, trim=True):
+    """Append nkeys (4, 5, or 6) evenly spaced keys of FMEL C CELLO as 4-bit IMA."""
+    zones = tapes.zones("CELLO")
+    data = tapes.data
+    if len(zones) != 9:
+        raise ValueError("expected exactly nine FMEL CELLO zones")
+    if nkeys not in (4, 5, 6):
+        raise ValueError(f"DI_CELLO_KEYS must be 0, 4, 5, or 6 (got {nkeys})")
+    indices = [round(i * (len(zones) - 1) / (nkeys - 1)) for i in range(nkeys)]
+    chosen = [zones[i] for i in indices]
+    roots = [z[4] for z in chosen]
+    ranges = key_split(roots)
+    first_zone, first_byte = len(b.zones), len(b.blob)
+    key_stats = []
+    for z, (lo, hi) in zip(chosen, ranges):
+        off, n, ls, _ck, root, _lo, _hi, sh, kind, gain, _, decay, _, peak, _ = z
+        if n != 15104 or sh != 1 or kind != 0 or gain != 32 or decay != 0 or peak != 0:
+            raise ValueError("unexpected FMEL CELLO zone format")
+        checkpoint = tapes.loop_checkpoint(z)
+        pcm, _ = decode_fmel_blk(data, off, n, ls, checkpoint, root, "FMEL CELLO")
+        if trim:
+            pcm = trim_loop(pcm, ls, root)
+        encoded, (pred, idx) = ima_encode(pcm, ls)
+        dst = len(b.blob)
+        b.blob.extend(encoded)
+        b.zones.append(dict(off=dst, n=len(pcm), ls=ls, sr=SAMPLE_RATE, root16=root * 16,
+                            pred=pred, decay=0, peak=0, idx=idx, lo=lo, hi=hi))
+        key_stats.append((root, len(pcm), ls, len(encoded)))
+    b.sets.append(("C CELLO", first_zone, len(chosen)))
+    return len(b.blob) - first_byte, key_stats
+
+
+def self_check(b, trimmed_sets=()):
+    """Verify zone coverage, bounds, and loop-start decoder state for all sets."""
+    expected_off = 0
+    for name, z0, nz in b.sets:
+        if nz <= 0 or z0 < 0 or z0 + nz > len(b.zones):
+            raise ValueError(f"invalid set slice for {name}")
+        set_zones = b.zones[z0:z0 + nz]
+        validate_zone_ranges(((z["lo"], z["hi"]) for z in set_zones), name)
+        for z in set_zones:
+            if z["off"] != expected_off:
+                raise ValueError(f"{name} zone offset {z['off']} != expected {expected_off}")
+            if not 0 < z["ls"] < z["n"]:
+                raise ValueError(f"{name} invalid loop start {z['ls']} for n={z['n']}")
+            root = round(z["root16"] / 16)
+            if not z["lo"] <= root <= z["hi"]:
+                raise ValueError(f"{name} root {root} outside zone [{z['lo']}, {z['hi']}]")
+            if name in trimmed_sets and z["n"] - z["ls"] < math.ceil(MIN_LOOP_SECONDS * z["sr"]):
+                raise ValueError(f"{name} MIDI {root} trimmed loop shorter than {MIN_LOOP_SECONDS}s")
+            size = (z["n"] + 1) // 2
+            encoded = b.blob[z["off"]:z["off"] + size]
+            if len(encoded) != size:
+                raise ValueError(f"{name} MIDI {root} truncated ADPCM data")
+            if (z["pred"], z["idx"]) != ima_state(encoded, z["ls"]):
+                raise ValueError(f"{name} MIDI {root} loop decoder state mismatch")
+            expected_off += size
+    if expected_off != len(b.blob):
+        raise ValueError(f"blob size {len(b.blob)} != summed zones {expected_off}")
+
+
+def parse_env_flag(name, default):
+    raw = os.environ.get(name, default)
+    if raw not in ("0", "1"):
+        raise ValueError(f"{name} must be 0 or 1 (got {raw!r})")
+    return raw == "1"
+
+
+def parse_cello_keys():
+    raw = os.environ.get("DI_CELLO_KEYS", "0")
+    if raw not in ("0", "4", "5", "6"):
+        raise ValueError(f"DI_CELLO_KEYS must be 0, 4, 5, or 6 (got {raw!r})")
+    return int(raw)
 
 
 def main(out):
     path = Path(os.environ.get("FMEL_TAPES", str(DEFAULT_TAPES)))
     if not path.is_file():
         raise SystemExit(f"FMEL-1 tape header missing: {path}. Set FMEL_TAPES to your local v1.3 mel_tapes.h.")
+    flute_trim = parse_env_flag("DI_FLUTE_TRIM", "0")
+    cello_keys = parse_cello_keys()
+    cello_trim = parse_env_flag("DI_CELLO_TRIM", "1")
     tapes = FmelTapes(path)
     builder = Builder()
     source_bytes = fmel_vibes(builder, tapes)
-    flute_bytes = fmel_flute(builder, tapes)
+    flute_bytes, flute_stats = fmel_flute(builder, tapes, trim=flute_trim)
+    cello_bytes, cello_stats = (0, [])
+    trimmed_sets = set()
+    if flute_trim:
+        trimmed_sets.add("A FLUTE")
+    if cello_keys:
+        cello_bytes, cello_stats = fmel_cello(builder, tapes, cello_keys, trim=cello_trim)
+        if cello_trim:
+            trimmed_sets.add("C CELLO")
+    self_check(builder, trimmed_sets)
     out = Path(out)
     header = builder.header()
     if not out.is_file() or out.read_text() != header:
@@ -173,8 +373,18 @@ def main(out):
         with NamedTemporaryFile(mode="w", dir=out.parent, delete=False) as tmp:
             tmp.write(header)
         Path(tmp.name).replace(out)
-    print(f"samples: {len(builder.sets)} sets, {len(builder.zones)} zones, {len(builder.blob)} B ADPCM "
-          f"(FMEL vibe source {source_bytes} B, flute {flute_bytes} B)")
+    summary = (f"samples: {len(builder.sets)} sets, {len(builder.zones)} zones, {len(builder.blob)} B ADPCM "
+               f"(FMEL vibe source {source_bytes} B, flute {flute_bytes} B")
+    if cello_keys:
+        summary += f", cello {cello_bytes} B"
+    summary += ")"
+    print(summary)
+    if flute_trim:
+        for root, n, ls, nbytes in flute_stats:
+            print(f"  flute MIDI {root}: {n} samples (ls {ls}, loop {n - ls}), {nbytes} B")
+    if cello_keys:
+        for root, n, ls, nbytes in cello_stats:
+            print(f"  cello MIDI {root}: {n} samples (ls {ls}, loop {n - ls}), {nbytes} B")
 
 
 if __name__ == "__main__":

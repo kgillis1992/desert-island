@@ -125,7 +125,9 @@ PY
 # Scroll both layers through every catalog position with actual panel input.
 python3 - <<'PY_CATALOG'
 from pathlib import Path
-counts = [10, 2, 1, 6, 7, 5, 4, 4, 4, 3]
+# the sampled C CELLO is Strings 1 only in a build whose generated sample header has it (DI_CELLO_KEYS > 0)
+cello = 1 if '#define SMP_HAS_CELLO 1' in Path('build/gen/felucca_samples.h').read_text() else 0
+counts = [10, 2, 2, 6, 7 + cello, 5, 4, 4, 4, 3]
 steps = ['wait 2100', 'dump']
 for _ in range(sum(counts) - 1):
     steps += ['knob PRESETS +1', 'knob ALGORITHM +1', 'wait 100', 'dump']
@@ -137,7 +139,8 @@ python3 - <<'PY_CATALOG'
 from pathlib import Path
 import re
 log = Path('build/host/cr_di_catalog.log').read_text()
-groups = [('Organ', 10), ('Piano', 2), ('Vibe', 1), ('Pad', 6), ('Strings', 7),
+cello = 1 if '#define SMP_HAS_CELLO 1' in Path('build/gen/felucca_samples.h').read_text() else 0
+groups = [('Organ', 10), ('Piano', 2), ('Vibe', 2), ('Pad', 6), ('Strings', 7 + cello),
           ('Brass', 5), ('Lead', 4), ('Flute', 4), ('Choir', 4), ('Synth', 3)]
 expected = [f'{group} {n}' for group, count in groups for n in range(1, count + 1)]
 expected += [expected[-1]]  # At the end both knobs clamp instead of wrapping.
@@ -145,7 +148,7 @@ for layer in ('chord', 'bass'):
     rows = re.findall(rf'^  session {layer}: (.*?) / (.*?) edited', log, re.M)
     assert [name for _, name in rows] == expected, (layer, rows)
     assert all(engine not in ('FM6', 'FM TONE') for engine, _ in rows), rows
-print('cr_di_emu_check: both layers scrolled all 46 positions, Organ 1 through Synth 3, and clamped at the end')
+print(f'cr_di_emu_check: both layers scrolled all {sum(c for _, c in groups)} positions, Organ 1 through Synth 3, and clamped at the end')
 PY_CATALOG
 
 # UI wiring persistence: cr_ui_init load + baseline, cr_ui_frame debounced save + key-held guard,

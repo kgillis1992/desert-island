@@ -137,8 +137,10 @@ static uint32_t emu_shed_model(uint32_t all)
 #define CR_HAVE_SETTINGS 1                            /* cr_ui_init loads the settings record */
 /* Options > Flash Data's reboot (SAFE MODE): the emulator says so and ends (a headless script checks the flash file
  * with a second run, tools/emu/test_cr.sh) */
+#ifndef CR_REBOOT                                     /* (a host test may take the reboot, Flash Data's: tests/cr_di_songs_check.sh) */
 #define CR_REBOOT() do { bootguard_settled(&bootguard); printf("reboot: guard failed %u pending %u\n", (unsigned)bootguard.failed, \
                                 (unsigned)bootguard.pending); fflush(stdout); exit(0); } while (0)
+#endif
 /* GEEK OUT 2 (cr_ui.c cu_geek2). RAM and POOL: the device's link map (app.ld); the host has none: "n/a", in the grey.
  * CORE 0: audio.c's measure is the host's wall time here (a fast host: about 0 %); with EMU_STAGES=1 the ISR's stages
  * in device us instead (emu_fw.c: host instructions / 259), core 1's job left out, the wait in (cu_geek2 takes it

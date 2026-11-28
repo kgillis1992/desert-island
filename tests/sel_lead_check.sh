@@ -130,7 +130,7 @@ int main(void)
      * maximum sends on BOTH layers. The host runs core 1 inline. */
     cr_di_panic(); cr_c1_off = 0; cr_c1_boot();
     cr_di_layers.lead[0] = 1;
-    cr_di_sound_load(1, cr_di_sound_bank_of(ENGI_SAMPLE), 1);
+    cr_di_sound_select(1, cr_di_sound_find_factory(ENGI_SAMPLE, 1));   /* A FLUTE, wherever the catalog lists it */
     int32_t audio[HALF_FRAMES * 2];
     for (unsigned i = 0; i < 100; i++) mix_block(audio, CTL);
     assert(trk[1].engine == ENGI_SAMPLE && trk_nvoice(&trk[1]) == NPOLY);

@@ -1,16 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* Factory one-shots from FMEL-1: D VIBES and A FLUTE (tools/gen_samples.py). */
-static const char *const N_ONOFF_E[] = {"OFF", "ON"};
+/* Factory tapes from FMEL-1: D VIBES and A FLUTE (tools/gen_samples.py). */
 /* IMA ADPCM sample sets (tools/gen_samples.py), native rates, zones across
  * the keyboard, loops with the ADPCM state stored at the loop start.
  * SET is P_E0 (EDIT 1, KNOB 1). */
 typedef struct {
-    uint32_t off, n, ls, le;     /* byte offset, samples, loop start / end (sample index) */
+    uint32_t off, n, ls;         /* byte offset, samples, loop start (exclusive end is n) */
     uint32_t rate;               /* source rate / 44100, Q16 */
     int16_t root16;              /* root pitch in 1/16 semitone */
     int16_t pred;                /* ADPCM state at the loop start */
-    uint8_t idx, lo, hi, looped;
+    uint16_t decay, peak;        /* decay per source sample (Q24), starting at peak */
+    uint8_t idx, lo, hi;
 } smp_zone_t;
 typedef struct {
     const char *name;
@@ -35,29 +35,33 @@ static uint32_t sample_pow2_q16(int32_t d16)
 
 static inline const smp_zone_t *smp_zone(uint32_t zi) { return &SMP_ZONES[zi]; }
 
-/* voice: ph[0] position (samples), ph[1] fraction Q16, s[0] predictor, s[1] step
- * index, s[2] previous sample, s[3] current sample, s[4] zone, s[5] step Q16 */
-static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
+/* voice: ph[0] position (samples), ph[1] fraction Q16, ph[2] samples until decay,
+ * s[0] predictor, s[1] step index, s[2] previous sample, s[3] current sample,
+ * s[4] zone, s[5] decay gain Q24, s[6] invalid zone, s[7] low-pass state */
+static __attribute__((noinline)) int32_t sample_next(const smp_zone_t *z, voice_t *v)
 {
-    uint32_t pos = v->ph[0], b = SMP_DATA[z->off + (pos >> 1)];
-    uint32_t code = (pos & 1u) ? (b >> 4) : (b & 15u);
-    int32_t step = IMA_STEP[(uint32_t)v->s[1] <= 88u ? v->s[1] : 88], vd = step >> 3;
+    uint32_t pos = v->ph[0], b, code;
+    int32_t pred = v->s[0], idx = v->s[1], step, vd;
+    if (pos >= z->n) {                           /* keep looping through the envelope's release */
+        pos = z->ls;
+        pred = z->pred;
+        idx = z->idx;
+    }
+    b = SMP_DATA[z->off + (pos >> 1)];
+    code = (b >> ((pos & 1u) << 2)) & 15u;
+    step = IMA_STEP[(uint32_t)idx <= 88u ? idx : 88];
+    vd = step >> 3;
     if (code & 4u)
         vd += step;
     if (code & 2u)
         vd += step >> 1;
     if (code & 1u)
         vd += step >> 2;
-    v->s[0] = clamp(v->s[0] + ((code & 8u) ? -vd : vd), -32768, 32767);
-    v->s[1] = clamp(v->s[1] + IMA_IDX[code & 7u], 0, 88);
-    pos++;
-    if (pos > z->le && z->looped && loop) {
-        pos = z->ls;
-        v->s[0] = z->pred;
-        v->s[1] = z->idx;
-    }
-    v->ph[0] = pos;
-    return v->s[0];
+    pred = clamp(pred + ((code & 8u) ? -vd : vd), -32768, 32767);
+    v->s[0] = pred;
+    v->s[1] = clamp(idx + IMA_IDX[code & 7u], 0, 88);
+    v->ph[0] = pos + 1u;
+    return pred;
 }
 
 static void sample_note_on(track_t *t, voice_t *v)
@@ -76,61 +80,82 @@ static void sample_note_on(track_t *t, voice_t *v)
     }
     v->ph[0] = 0;
     v->ph[1] = 0;
+    v->ph[2] = smp_zone((uint32_t)v->s[4])->peak;
     v->s[0] = 0;
     v->s[1] = 0;
     v->s[2] = v->s[3] = 0;
-    v->s[6] = zi == 0xFFFFu;     /* sample finished or no zone covers the note */
+    v->s[5] = 1 << 24;
+    v->s[6] = zi == 0xFFFFu;     /* no zone covers the note */
     v->s[7] = 0;                 /* lo-pass state */
+}
+
+static int32_t sample_amp(track_t *t, voice_t *v, int32_t env)
+{
+    (void)t;
+    return mulq15(env, v->s[5] >> 9);
 }
 
 static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
-    uint32_t i, frac = v->ph[1];
-    int32_t d16 = m->pitch16 + p[P_E1] * 16 - z->root16;   /* MIDI pitch plus up to two octaves of TUNE */
-    uint32_t r = sample_pow2_q16(d16);
-    /* The 11025 Hz tapes have rate 16384. Apply Q12 fine tune to the
-     * rate first, then do one wide multiply and round once per block. */
-    uint32_t rate = z->rate * (4096 + m->fine);
-    uint32_t stepq = (uint32_t)(((uint64_t)r * rate + (1u << 27)) >> 28);
-    int32_t bits = p[P_E2], lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
-    int32_t drv = p[P_E6], sh = bits / 10;
+    uint32_t frac, r, rate, stepq, sh;
+    int32_t d16, fine, lp, drv, dg, mask, s2, s3, lps, da, aq;
+    int32_t *end;
     if (v->s[6] || !z->n) {
         v->active = 0;
         return;
     }
-    if (v->ph[0] == 0 && v->ph[1] == 0 && v->s[3] == 0)
-        v->s[3] = sample_next(z, v, p[P_E3]);         /* prime the interpolator */
-    for (i = 0; i < n; i++) {
-        int32_t s;
+    if (!n)
+        return;
+    frac = v->ph[1];
+    d16 = m->pitch16 + p[P_E1] * 16 - z->root16;   /* MIDI pitch plus up to two octaves of TUNE */
+    r = sample_pow2_q16(d16);
+    /* The 11025 Hz tapes have rate 16384. Apply Q12 fine tune (plus FINE in
+     * cents: 1 ct = 2.366 / 4096) first, then one wide multiply per block. */
+    fine = m->fine + ((p[P_E3] * 2423) >> 10);
+    rate = z->rate * (uint32_t)(4096 + fine);
+    stepq = (uint32_t)(((uint64_t)r * rate + (1u << 27)) >> 28);
+    lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
+    sh = (uint32_t)((clamp(p[P_E2], 0, 127) * 205) >> 11);   /* bits / 10 without divide */
+    mask = (int32_t)(~0u << sh);
+    drv = p[P_E6];
+    dg = drv * 150;
+    if (z->decay) {
+        uint32_t ran = (frac + stepq * n) >> 16, until_peak = v->ph[2];
+        if (ran > until_peak) {
+            uint32_t loss = (ran - until_peak) * z->decay;
+            v->s[5] -= (int32_t)(((uint64_t)v->s[5] * loss) >> 24);
+            v->ph[2] = 0;
+        } else
+            v->ph[2] = until_peak - ran;
+    }
+    s2 = v->s[2];
+    s3 = v->ph[0] == 0 ? sample_next(z, v) : v->s[3];   /* prime the interpolator */
+    lps = v->s[7];
+    da = m->amp1 - m->amp0;
+    aq = m->amp0 * CTL + (da < 0 ? CTL - 1 : 0);
+    for (end = out + n; out != end; out++) {
+        int32_t s, amp;
         frac += stepq;
         while (frac >= 65536u) {
             frac -= 65536u;
-            v->s[2] = v->s[3];
-            if (v->ph[0] >= z->n) {                   /* one-shot reached its end */
-                v->active = 0;
-                v->s[6] = 1;
-                v->s[3] = 0;
-                if (frac >= 65536u) {                /* past the last sample-to-zero interval */
-                    v->s[2] = 0;
-                    frac &= 65535u;
-                }
-                break;
-            }
-            v->s[3] = sample_next(z, v, p[P_E3]);
+            s2 = s3;
+            s3 = sample_next(z, v);
         }
-        s = v->s[2] + (((v->s[3] - v->s[2]) * (int32_t)(frac >> 1)) >> 15);
-        if (sh)                                       /* BITS: 0 = clean, up to 12 bits removed */
-            s = (s >> sh) << sh;
-        if (drv)
-            s = softclip(s + (((s >> 2) * (drv * 150)) >> 11));   /* = s * drv * 600 / 32768, no overflow */
-        v->s[7] += mulq15(s - v->s[7], lp);           /* gentle tone control (CUT) */
-        out[i] += voice_amp(v->s[7], m, i) << 1;
-        if (v->s[6])
-            break;
+        s = s2 + (((s3 - s2) * (int32_t)(frac >> 1)) >> 15);
+        s &= mask;                                /* BITS: 0 = clean, up to 12 bits removed */
+        if (dg)
+            s = softclip(s + (((s >> 2) * dg) >> 11));   /* = s * drv * 600 / 32768, no overflow */
+        lps += mulq15(s - lps, lp);               /* gentle tone control (CUT) */
+        amp = aq >> CTL_LOG2;
+        aq += da;
+        *out += mulq15(mulq15(lps, amp), VOICE_FS) * 2;
     }
     v->ph[1] = frac;
+    v->s[2] = s2;
+    v->s[3] = s3;
+    v->s[7] = lps;
 }
 
 static const engine_t ENG_SAMPLE = {
@@ -140,7 +165,7 @@ static const engine_t ENG_SAMPLE = {
         {"SET", F_ENUM, 0, SMP_NSETS - 1, 0, SMP_SET_NAMES, 0},
         {"TUNE", F_SEMI, -24, 24, 0, 0, 0},
         {"BITS", F_INT, 0, 127, 0, 0, 0},
-        {"LOOP", F_ENUM, 0, 0, 0, N_ONOFF_E, 0},
+        {"FINE", F_INT, -50, 50, 0, 0, "ct"},
         {"CUT", F_INT, 0, 127, 127, 0, 0},
         {"-", F_INT, 0, 0, 0, 0, 0},
         {"DRV", F_PCT, 0, 127, 0, 0, 0},
@@ -149,6 +174,7 @@ static const engine_t ENG_SAMPLE = {
     .presets = SMP_PRESET_TABLE,
     .npresets = NELEM(SMP_PRESET_TABLE),
     .note_on = sample_note_on,
+    .amp = sample_amp,
     .render = sample_render,
     .knob = {P_E0, P_E4, P_ATK, P_REL},
     .sampled = 1,

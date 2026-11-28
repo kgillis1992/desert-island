@@ -6,7 +6,6 @@ cd "$(dirname "$0")/.."
 
 if [ -z "${FMEL_TAPES:-}" ]; then
     for cand in \
-        ../fmel-1/firmware/gen/mel_tapes.h \
         ../fmel-1/firmware/gen/mel_tapes.h
     do
         if [ -f "$cand" ]; then

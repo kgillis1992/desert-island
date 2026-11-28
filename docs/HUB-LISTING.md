@@ -41,13 +41,11 @@ Copy the draft card to the repository root for submission: `cp docs/hub/fmhub.js
 
 Release-build facts the owner must settle first (BUILDING.md "Releasing"):
 
-1. **Fill in the two SHA-256 values.** `web/releases.json` lists 1.0-beta1 first (the draft job refuses a tag
-   that is not the first entry) with stand-in values for `sha256` and `sha256_1core` (all zeros and one). Build
-   `./build.sh --release 1.0-beta1` on the Mac (Docker, `FMEL_TAPES` set) and copy the sums of
-   `build/release-1.0-beta1/desert-island-1.0-beta1.fwsc` and `desert-island-1.0-beta1-1core.fwsc` into
-   `web/releases.json`. `tools/hub_build.sh` compares what GitHub builds with them and stops the release before anything
-   is signed if they differ (the build is reproducible: GitHub's runner makes the same bytes as the Mac). Then
-   `python3 tests/releases_test.py`.
+1. **The two SHA-256 values: done (2026-11-28).** `web/releases.json` lists 1.0-beta1 first with the sums of
+   `build/release-1.0-beta1/desert-island-1.0-beta1.fwsc` (`ac674638…aeaa1`) and `desert-island-1.0-beta1-1core.fwsc`
+   (`a3604216…32278`) from `./build.sh --release 1.0-beta1` on the Mac; a clean rebuild made the same bytes, and
+   `tools/hub_build.sh --check` and `tests/releases_test.py` pass. GitHub's build must make the same bytes, or
+   `tools/hub_build.sh` stops the release before anything is signed.
 2. **The release stays a draft until you publish it.** `release.yml`'s last job (`publish`) is gated on
    `vars.AUTO_PUBLISH == 'true'`, so pushing a tag leaves a checked draft release with the signed packages for the
    owner to read and press Publish (which starts `pages.yml`). Setting the repository variable `AUTO_PUBLISH=true`

@@ -12,8 +12,8 @@
       "beta": true,
       "date": "2026-11-28",
       "tag": "v1.0-beta1",
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "sha256_1core": "0000000000000000000000000000000000000000000000000000000000000001",
+      "sha256": "ac6746384853b20581f51a7ada9ec3a121a5b6c2195d8f1f90b314cc7b9aeaa1",
+      "sha256_1core": "a3604216ee05a8b4024365a9405553d07ebcabede671b25998a92edb8eb32278",
       "title": "A pocket songwriting instrument for the FM-1",
       "bullets": [
         "Play chords on the 11 top-row keys, play a lead that follows them on the lower keys, and save 11 songs on the unit in SEQUENCE song mode.",

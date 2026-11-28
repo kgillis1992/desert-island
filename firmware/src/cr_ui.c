@@ -5623,7 +5623,20 @@ static void cu_di_home_state(cr_di_screen_t *s)
 {
     cu_di_screen.active_slot = cu_di_in.selected;
     cu_di_screen.latch = cu_di_in.latch.on;
-    cu_di_screen.batt = (uint8_t)cu_batt();
+    {
+        /* HOME's battery: the level moves only once the smoothed reading is 3 counts past a threshold, so a battery
+         * sitting on a threshold does not flip the icon back and forth (USB power shows at once). */
+        static uint8_t shown = 255u;
+        static const uint16_t th[3] = {531u, 561u, 591u};
+        uint32_t lv = cu_batt();
+        if (lv == 4u || shown > 3u)
+            shown = (uint8_t)lv;
+        else if (lv > shown && song.batt_raw >= th[lv - 1u] + 3u)
+            shown = (uint8_t)lv;
+        else if (lv < shown && song.batt_raw + 3u < th[shown - 1u])
+            shown = (uint8_t)lv;
+        cu_di_screen.batt = shown;
+    }
     for (unsigned l = 0; l < 2; l++) {
         uint32_t tot = cr_di_sound_total();
         uint32_t pos = cr_di_sound_index_of(l) + 1u;

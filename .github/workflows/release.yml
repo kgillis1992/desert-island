@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Build, sign and release the Desert Island FM-1 packages from a tag (BUILDING.md "Releasing"): the standard one and the
-# single-core one (choralroot-X.Y-1core.fwsc, docs/DUALCORE.md "Two packages"), both from one ./build.sh --release.
+# single-core one (desert-island-X.Y-1core.fwsc, docs/DUALCORE.md "Two packages"), both from one ./build.sh --release.
 # The build runs in The Firmware Hub's shared workflow zvenson/fm1-build at its reviewed tag v1, which signs a GitHub
 # build attestation for every package and app: the hub then shows "Built from source on GitHub" on Desert Island's card,
 # and anyone can check a file with gh attestation verify (BUILDING.md "Checking a package").
 #   push of a tag vX.Y  -> draft:   a draft release vX.Y (the notes, LICENSE, LICENSING.md, LICENSES.zip): nothing
 #                                   public yet
 #                          build:   fm1-build@v1 runs tools/hub_build.sh (./build.sh --release; every sha256 checked
-#                                   against web/releases.json before anything is signed), attests choralroot-* (the
+#                                   against web/releases.json before anything is signed), attests desert-island-* (the
 #                                   two packages and their apps) and uploads them with its SHA256SUMS to the draft
 #                          publish: the draft's files checked (signed by fm1-build v1 at its reviewed commit for
 #                                   this tag and commit, SHA256SUMS, web/releases.json), the release published, then
@@ -132,7 +132,7 @@ jobs:
             sed -e "s/@VERSION@/$VERSION/g" -e "s|@REPO@|$GITHUB_REPOSITORY|g" <<'EOT'
           Desert Island @VERSION@ for the M-VAVE FM-1 (identity FM-1_920).
 
-          Install from the browser at https://quixotic7.github.io/ChoralRootFM1/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py desert-island-@VERSION@.fwsc`.
+          Install from the browser at https://kgillis1992.github.io/desert-island/ (Chrome or Edge, the FM-1 connected by USB), or with the command-line installer: `python3 tools/fm1_install.py desert-island-@VERSION@.fwsc`.
 
           `desert-island-@VERSION@-1core.fwsc` is the same firmware on one processor core, for an FM-1 that crashes or freezes with the standard package (the installer offers it under Advanced > Hardware fallback). Settings, sounds and loops stay when you switch between the two.
 

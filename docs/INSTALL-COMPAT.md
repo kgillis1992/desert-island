@@ -15,7 +15,7 @@ host checks found, and the policy the installers follow (`web/fm1ota.js` `classi
 | Bubba Machine | the MIDI port "FM-1 Bubba Machine" (its handshake: `FM-1_003`); no INFO | **refused**, also with `--force` / the override ("Bubba Machine" below) |
 | Felucca 1.0 or later | `FM-1_9XY`, INFO `FELUCCA v1.0`, `v1.0.1`, `v1.1-rc1` ... | **allowed** |
 | Melodee | `FM-1_9...`, INFO `MELODEE v0.11.1` ... | **allowed** |
-| Desert Island | `FM-1_920`, INFO `ChoralRoot 0.12` ... | **allowed** |
+| ChoralRoot, Desert Island | `FM-1_920`, INFO `ChoralRoot 0.12` ... `ChoralRoot 0.41`, `Desert Island 1.0-beta1` | **allowed** |
 | RemoteFM1 0.2 and later | `FM-1_52XXYYZZ` (release X.Y.Z, two digits each: 0.2.1 `FM-1_52000201`), dev builds `FM-1_5200`; no INFO | **allowed** (RemoteFM1 below) |
 | Sloop | INFO `FELUCCA SLOOP 2.2` (dev build), `FELUCCA 2.2 BETA` (release build) | **refused** |
 | Sloop's rescue mode | `FM-1_000` | **refused** |
@@ -70,6 +70,14 @@ uses on the same chip. A unit already stuck RAM-only on 0.27 or 0.28 cannot take
 so the way out is through the chip's ROM boot: hold OCT-, OCT+ and HOME together for 5 s while it runs (the countdown, then the screen goes dark: on such a unit the boot stub finds no update and leaves to the chip's ROM boot), or hold OCT- while switching it on (one long flash), then `python3 fm1_unbrick.py restore FM-1.fwsc --i-know` writes the official V15 (the Unbricker's
 own check of the id needs the override on that chip until it learns the id too), after which the web installer
 installs 0.29.1 over V15 as on any unit. The web installer and `fm1_install.py` do not read the chip id.
+
+**The newer units' screen (Desert Island 1.0-beta1).** The units with the M-VAVE logo under the screen (most of them with
+the 0xB36014 chip) show washed-out colours, no reds, or a blank screen when a firmware sends the panel only a reset, the
+colour format, the scan direction and inversion. Desert Island 1.0-beta1 sends M-VAVE's own ST7789V register values
+(`firmware/src/lcd.c` `LCD_SEQ`; M-VAVE's `fm1_open` `app/board/lcd.inc`, as Dinghy 0.6.1 and Jake Handy's h1 do), which
+the first units also run in M-VAVE's stock firmware. The panel's SPI clock stays at 20 MHz (M-VAVE's firmware and Dinghy use
+12 MHz; `LCD_BAUD=4` builds that). Not yet seen on a newer unit; the evidence is in
+`docs/research-hub/fm1-newer-units.md`.
 
 **A slower part: the erase waited out (HISTORY 3y264).** The 0xB36014 part (reported as the UC25HQ80) can take longer
 to erase a sector or program a page than the Puya part. Up to 0.31 the driver (`hal/fm1_flash.h`) gave up waiting at

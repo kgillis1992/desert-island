@@ -64,7 +64,7 @@ const lib = libs.map((f) => stripModule(readFileSync(join(HERE, f), "utf8"))).jo
 const V = "0.24-beta2-smk37";
 const PRODUCTS = { pro: "SMK-37 Pro_920", elite: "SMK-37 Elite_920", mke: "MKE-P37_920" };
 const SFX = { pro: "", elite: "-elite", mke: "-mke" };
-const RAW = {}, META = { repo: "https://github.com/Quixotic7/ChoralRootFM1",
+const RAW = {}, META = { repo: "https://github.com/kgillis1992/desert-island",
   releases: [{ version: V, base: "0.24-beta2", date: "2026-10-16", tag: "v" + V, title: "test", bullets: ["b"], notes: ["n"], models: {} }] };
 let seed = 1;
 for (const [k, prod] of Object.entries(PRODUCTS)) {

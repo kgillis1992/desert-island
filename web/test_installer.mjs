@@ -53,7 +53,7 @@ function makePackage(product, seed = 0) {
 }
 const raw = makePackage("FM-1_920");
 // the metadata as make_site.py writes it: the versions (here one, 0.1), each with its package and the package's sha256
-const META = { version: "0.1", product: "FM-1_920", pkg: "../../firmware/choralroot-0.1.fwsc", repo: "https://github.com/Quixotic7/ChoralRootFM1",
+const META = { version: "0.1", product: "FM-1_920", pkg: "../../firmware/choralroot-0.1.fwsc", repo: "https://github.com/kgillis1992/desert-island",
   releases: [{ version: "0.1", date: "2026-10-06", tag: "v0.1", sha256: await sha256(raw), bullets: ["The first release."],
     pkg: "../../firmware/choralroot-0.1.fwsc" }] };
 
@@ -74,7 +74,7 @@ ok(["snd-read", "snd-file", "snd-table", "snd-rows"].every((id) => html.includes
 ok(html.includes("<title>Desert Island FM-1 · installer</title>") && /<html lang="en">/.test(html), "page: title and lang");
 ok(html.includes('href="../../"') && ["LICENSING.md", "LICENSE\"", "LICENSES/Apache-2.0.txt", "LICENSES/\""].every((p) => html.includes(`href="../../firmware/${p}`)),
   "page: link to the landing page and the licence links");
-ok(html.includes("https://github.com/Quixotic7/ChoralRootFM1") && html.includes("https://github.com/hugelton/Felucca") &&
+ok(html.includes("https://github.com/kgillis1992/desert-island") && html.includes("https://github.com/hugelton/Felucca") &&
    html.includes("https://hugelton.com") && html.includes("https://www.m-vave.com/download"), "page: source, Felucca, Hügelton and M-VAVE links");
 ok(!/https?:\/\/(?!github\.com|hugelton\.com|www\.m-vave\.com)[^"\s]*\.(css|js|woff2?|png|svg|jpg)/.test(html) && !/<link\s/i.test(html),
   "page: no external assets");
@@ -883,9 +883,10 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
 
 /* ------- one page: Install at once, what is new, the other versions of web/releases.json, going back, demo mode --- */
 {
-  // the page with the metadata make_site.py writes for the real list: every version of web/releases.json, each with a
+  // the page with the metadata make_site.py writes for a long list (the fixture test_releases_fixture.json: ChoralRoot's list
+  // at 0.39, since Desert Island's own web/releases.json starts at 1.0-beta1): every version of it, each with a
   // package of its own here (same identity, different bytes) and that package's sha256
-  const list = JSON.parse(readFileSync(join(HERE, "releases.json"), "utf8"));
+  const list = JSON.parse(readFileSync(join(HERE, "test_releases_fixture.json"), "utf8"));
   // vers: what the page offers by default, the stable versions (newest: the default); a beta of the list ("beta": true)
   // is hidden until "Show beta releases" is ticked (the beta block below). all: every version, betas too (the meta,
   // the packages here, the files list)
@@ -966,7 +967,7 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        `other versions: ${vers.slice(1).join(", ")} from web/releases.json, each with its date; none chosen`);
     ok(!/0\.1[45]/.test(v) && !/choralroot-0\.1[45]\.fwsc/.test(p.$.files.innerHTML + n) && vers.every((x) => verOk(x)) &&
        p.$["older-note"].textContent === list.minimum.note && /0\.15 and older are not offered/.test(list.minimum.note) &&
-       html.includes('<a href="https://github.com/Quixotic7/ChoralRootFM1/releases" target="_blank" rel="noopener" data-t="chOlder">') && en.chOlder === "0.15 and older are on GitHub.",
+       html.includes('<a href="https://github.com/kgillis1992/desert-island/releases" target="_blank" rel="noopener" data-t="chOlder">') && en.chOlder === "0.15 and older are on GitHub.",
        "other versions: 0.14 and 0.15 are not offered; one line links the releases on GitHub");
     const f = p.$.files.innerHTML;
     ok(all.every((x) => f.includes(`href="${pkgOf(x)}" download`) && f.includes(`/tree/v${x}"`) && f.includes(`/docs/releases/${x}.md"`)) &&

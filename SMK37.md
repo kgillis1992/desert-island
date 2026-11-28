@@ -1,5 +1,10 @@
 # Desert Island on the M-Vave SMK-37
 
+> **Desert Island 1.0-beta1 has no SMK-37 build.** What follows is ChoralRoot's SMK-37 guide (genkigenki's port, tested
+> by SMK-37 owners), kept because the port's source is still in this tree. Desert Island itself is not built or tested
+> for the SMK-37, so the SMK-37 installer and the 0.x test builds below are not published from this repository's
+> releases; the ChoralRoot links in it (issues, pull requests) are the upstream project's.
+
 Desert Island also builds for the M-Vave SMK-37, a 37-key controller with the same chip as the FM-1 (JieLi AC791N, 1 MiB
 of flash). The FM-1 build is unchanged; everything for the SMK-37 is behind `BOARD_SMK37`. On the SMK-37 it is the
 same Desert Island: the same sounds and engines (GRAIN among them), screens, boot and [manual](docs/MANUAL.md), with
@@ -148,7 +153,7 @@ an invented meaning:
 
 The SMK-37 build runs in an emulator in the browser, with the SMK-37 Pro's panel: the keys (struck low on a key loud,
 high soft), the pads lit as the firmware lights them, K1..K8, the faders, the wheels, the buttons by their SMK names,
-the computer keyboard and Web MIDI. <https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/emu/> (the SMK-37
+the computer keyboard and Web MIDI. <https://kgillis1992.github.io/desert-island/webapp/smk37/emu/> (the SMK-37
 installer links it too). It is the same firmware as the packages (`BOARD_SMK37`) on a modelled panel
 (`tools/emu/emu_smk_hal.h`): the feel of the real keys and pads is the unit's to tell.
 
@@ -157,7 +162,7 @@ installer links it too). It is the same firmware as the packages (`BOARD_SMK37`)
 Have [M-Flasher](https://github.com/jvitkauskas/m-flasher) and M-Vave's stock package for your model ready first (see [Going back](#going-back-to-the-stock-firmware)).
 
 **From the browser** (Chrome or Edge on a computer): the SMK-37 installer at
-<https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/>, linked from the project's site and README. Tick that you
+<https://kgillis1992.github.io/desert-island/webapp/smk37/>, linked from the project's site and README. Tick that you
 accept the risk, connect the keyboard and
 press Install: it picks your model's package (a Starrykey 37 Play gets the Pro's), checks its checksum before writing,
 backs up a keyboard that already runs Desert Island to a file first, and finishes an interrupted install. It refuses an

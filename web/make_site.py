@@ -153,7 +153,7 @@ SMK_LINK = ('<div class="cell cell-wide">\n'
             '        <p class="note">Desert Island runs on the SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play) too: '
             'velocity keys, the chord block on the pads, the faders and wheels. Its own installer, packages and browser '
             'emulator; genkigenki\'s port, tested by SMK-37 owners. '
-            '<a href="https://github.com/Quixotic7/ChoralRootFM1/blob/main/SMK37.md">SMK-37 notes</a>.</p>\n'
+            '<a href="https://github.com/kgillis1992/desert-island/blob/main/SMK37.md">SMK-37 notes</a>.</p>\n'
             '      </div>')
 
 
@@ -456,7 +456,7 @@ def smk_site(out, collected, emu=None):
         '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>Desert Island SMK-37 packages</title>'
         '<h1>Desert Island for the SMK-37: packages</h1><p>Tested on SMK-37s by their owners; the maintainer has none '
-        '(<a href="https://github.com/Quixotic7/ChoralRootFM1/blob/main/SMK37.md">SMK37.md</a>). '
+        '(<a href="https://github.com/kgillis1992/desert-island/blob/main/SMK37.md">SMK37.md</a>). '
         'Install with the <a href="../../webapp/smk37/">SMK-37 installer</a> or '
         '<code>python3 tools/fm1_install.py FILE</code>. <a href="SHA256SUMS">SHA256SUMS</a>; the licences: '
         '<a href="../LICENSE">LICENSE</a>, <a href="../LICENSING.md">LICENSING.md</a>, <a href="../LICENSES/">LICENSES/</a>; '

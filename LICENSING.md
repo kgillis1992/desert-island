@@ -1,3 +1,11 @@
+# Desert Island licensing
+
+Desert Island is a fork of ChoralRoot (Michael P Jones, Quixotic7), which is a fork of Felucca (Leo Kuroshita,
+Hügelton Instruments), and is GPL-3.0-only as they are. **[CREDITS.md](CREDITS.md) is the short list of every project
+it uses, with its author, licence and what is used.** This page is the detailed record, inherited from ChoralRoot:
+where it says "ChoralRoot" for a part, that part is in Desert Island's tree too, though some engines (FM6, FM TONE, P5,
+GRAIN) are switched off in Desert Island's default build.
+
 # Felucca licensing
 
 Felucca is free software, licensed under the GNU General Public License, version 3 only
@@ -78,6 +86,8 @@ All by Hügelton Instruments (Leo Kuroshita), in this tree:
 | fm1-to-smk37 by genkigenki (<https://github.com/genkigenki/fm1-to-smk37>): the SMK-37 hardware notes (pins, matrix, UART, flash map, update) the SMK-37 build and its TRS MIDI out were checked against; no text of it is in this tree | CC BY-NC 4.0 | credit only |
 | Vector37 by genkigenki (<https://github.com/genkigenki/Vector37>), their SMK-37 Pro simulator: the arrangement of the SMK-37 emulator's panel; no code copied | GPL-3.0 | `tools/emu/web/smk/` (credit only) |
 | Skiff by illuminus5 (<https://github.com/illuminus5/skiff>, a fork of Felucca), its SMK-37 TRS MIDI OUT driver (`firmware/hal/smk_uart_tx.h`, Skiff 1.4 and 2.2, commit 76b5f9c: UART1 TX on PC7 at 31250 baud, the byte ring and its 10 kHz tick, the realtime slot, the timeout), brought to ChoralRoot by finlaysteven1-netizen (GitHub issue 42: the header as Skiff has it, the USB-MIDI packet to bytes, the hooks in `main.c` and `usb.c`), modified 2026-11-06 (the packet's bytes in the header, the releases that always get in, Options > TRS MIDI Out). The register sequence is from genkigenki's SMK-37 hardware notes (fm1-to-smk37 docs/01-hardware.md, credit only) | GPL-3.0-only | `firmware/hal/smk_uart_tx.h`, `firmware/src/usb.c`, `firmware/src/main.c` |
+| M-VAVE's own open source firmware, fm1_open (<https://github.com/m-vave/fm1_open>, `app/board/lcd.inc`, Copyright (c) 2026 M-VAVE, GPL-3.0-only with a linking exception for its binary SDK): the ST7789V register values (porch, gate, VCOM, supplies, frame rate, both gamma curves, one data line, full brightness) that `firmware/src/lcd.c` sends at start-up on the FM-1, in M-VAVE's order, as Dinghy 0.6.1 (<https://github.com/zvenson/dinghy>, GPL-3.0, commit db6625d2) does after Jake Handy's h1 (<https://github.com/jakehandy/h1>, MIT, credit only). Only the values are used; none of M-VAVE's code or SDK is used | GPL-3.0-only | `firmware/src/lcd.c` (`LCD_SEQ`, FM-1 branch) |
+| M-Flasher v0.11.0 and M-Bootloader v2.3 by Julius Vitkauskas (<https://github.com/jvitkauskas/m-flasher>, <https://github.com/jvitkauskas/m-bootloader>, Copyright (c) 2026): the desktop flasher and the replacement boot loader, bundled unmodified and checksum-verified as a recovery and firmware-switching tool (docs/MFLASHER.md); they are not part of any firmware package | MIT | `tools/mflasher/` (`LICENSE-MIT.txt`, `NOTICE.md`) |
 | JieLi AC79 SDK by JieLi Technology: three of its files go into every `.fwsc` package (below); they are vendored in `tools/sdk/` with the SDK's licence | Apache-2.0 | `tools/sdk/LICENSE`, `LICENSES/Apache-2.0.txt` |
 
 On the device, HOME held > ABOUT opens the information screen; turning PRESETS scrolls on into
@@ -115,8 +125,8 @@ Every distribution of a package carries the licence texts with it: the release f
 
 ## No vendor material
 
-No M-VAVE code is part of ChoralRoot, and the app links no vendor code. One piece of vendor-derived data is shipped
-since 3y236: the radio's start-up program for Bluetooth MIDI (above: register values captured from the stock V15
+No M-VAVE code is part of Desert Island, and the app links no vendor code. Two pieces of vendor-derived data are shipped:
+the screen's start-up register values (above: M-VAVE's open source `fm1_open`, which is GPL-3.0-only), and, since 3y236, the radio's start-up program for Bluetooth MIDI (above: register values captured from the stock V15
 firmware, as Optimist and Melodee ship them), in the package's resource region; the FM-1's packages hold it, the
 SMK-37's do not. Otherwise the packages hold only ChoralRoot and the three SDK files above. The installer's
 "Return to official V15" holds only the official file's size and SHA-256: you select the

@@ -105,9 +105,9 @@ apps and `-1core` twins in `build/release-smk37/` with one `SHA256SUMS` ([SMK37.
 on the way into `/bin/sh`); calling `python3 tools/build.py` directly needs it exported.
 
 `./build.sh --release 1.0` makes a release build: the identity stays `FM-1_920`, the version string becomes
-`ChoralRoot 1.0`; the package is `build/choralroot-1.0.fwsc`, and
+`Desert Island 1.0`; the package is `build/desert-island-1.0.fwsc`, and
 `build/release-1.0/` holds what a release ships: the package, the app
-(`choralroot-1.0-app.bin`), `SHA256SUMS`, `LICENSE`, `LICENSING.md` and
+(`desert-island-1.0-app.bin`), `SHA256SUMS`, `LICENSE`, `LICENSING.md` and
 `LICENSES/` (the package contains Apache-2.0 SDK files, so the licence texts travel with it).
 
 `FELUCCA_SIZE=0` builds everything at `-Os` (by default the main-loop files listed in `tools/size_fns.py`, the UI,
@@ -252,11 +252,11 @@ rebuilt, replaced or uploaded by hand afterwards (the hub compares each package'
 the installer with the one in `web/releases.json`).
 
 1. Check the release build locally: `./build.sh --release X.Y` (it makes `build/release-X.Y/`: **two packages**,
-   `choralroot-X.Y.fwsc` and the single-core `choralroot-X.Y-1core.fwsc` (`CR_SINGLE_CORE=1`, docs/DUALCORE.md "Two
-   packages"), their apps `choralroot-X.Y-app.bin` / `choralroot-X.Y-1core-app.bin`, `SHA256SUMS` listing all four,
+   `desert-island-X.Y.fwsc` and the single-core `desert-island-X.Y-1core.fwsc` (`CR_SINGLE_CORE=1`, docs/DUALCORE.md "Two
+   packages"), their apps `desert-island-X.Y-app.bin` / `desert-island-X.Y-1core-app.bin`, `SHA256SUMS` listing all four,
    and one size line each). Add the version to `web/releases.json`, as the first entry: its date, tag, 4 to 8
-   bullets a player understands (from `docs/releases/X.Y.md`), the sha256 of `build/release-X.Y/choralroot-X.Y.fwsc`
-   as `sha256` and of `choralroot-X.Y-1core.fwsc` as `sha256_1core` (the installer offers Single core only for a
+   bullets a player understands (from `docs/releases/X.Y.md`), the sha256 of `build/release-X.Y/desert-island-X.Y.fwsc`
+   as `sha256` and of `desert-island-X.Y-1core.fwsc` as `sha256_1core` (the installer offers Single core only for a
    release that has it; the build is reproducible: CI makes the same files, "Signed builds" below), and give the entry that was first a `going_back` note (from the new notes' "Going back"
    section). Notes that tell players how to switch to or from another firmware name M-Flasher and the M-Bootloader
    (<https://github.com/jvitkauskas/m-flasher>), never a detour through V15; M-VAVE's M-Updater only to restore the
@@ -275,22 +275,22 @@ the installer with the one in `web/releases.json`).
    toolchain from `pkgman.jieliapp.com`; `sdk: false`, the three SDK files are vendored in `tools/sdk`) runs
    `tools/hub_build.sh`: the pinned Pillow and fontTools with Raqm, `./build.sh --release X.Y`, the checks, and the
    sha256s against `web/releases.json` (a package that is not the listed one stops the release before anything is
-   signed); the workflow then signs a build attestation for `choralroot-X.Y.fwsc`, `choralroot-X.Y-app.bin`,
-   `choralroot-X.Y-1core.fwsc` and `choralroot-X.Y-1core-app.bin` and uploads them with its `SHA256SUMS` into the
+   signed); the workflow then signs a build attestation for `desert-island-X.Y.fwsc`, `desert-island-X.Y-app.bin`,
+   `desert-island-X.Y-1core.fwsc` and `desert-island-X.Y-1core-app.bin` and uploads them with its `SHA256SUMS` into the
    draft. **publish**: downloads the draft's files and checks `SHA256SUMS`, each file's attestation (signed by
    fm1-build's `v1` as it was reviewed, `FM1_BUILD_V1_SHA` in release.yml: the annotated tag's own SHA, which
    the attestation records as its signer digest, not the commit's; for this tag and commit) and `web/releases.json` again, then publishes the release (a full release, 0.x too since 0.22; a
    pre-release for `X.Y-suffix`). A failure in any job leaves a draft nobody sees: re-run the failed jobs, or
    delete the draft (and the tag, to release another commit) on the Releases page. Run from the Actions tab (Run
    workflow, with a version) it only builds and signs, and the packages are the run's artifact `packages`.
-3. Then it starts `.github/workflows/pages.yml`, which downloads `choralroot-X.Y.fwsc` from the release and the
+3. Then it starts `.github/workflows/pages.yml`, which downloads `desert-island-X.Y.fwsc` from the release and the
    package of every other version in `web/releases.json` from that version's release (the installer offers them
    all, and a browser cannot fetch a release asset itself: the download has no CORS headers, so the site hosts
    them under `firmware/`), and the single-core package of every version whose entry has `sha256_1core`, checks
    each against the sha256 in `web/releases.json`, builds the
    browser emulator (`tools/emu/web/build_web.sh`, Emscripten; the site's `emu/`), runs
    `web/make_site.py ... --packages build/packages --require-all` and deploys the site to
-   <https://quixotic7.github.io/ChoralRootFM1/>. A release published by hand starts it
+   <https://kgillis1992.github.io/desert-island/>. A release published by hand starts it
    too. Versions with a suffix (`1.1-rc1`) leave the site as it is. The job fails, naming the version, when a
    listed version's release has no package, when a package does not have the listed sha256, or when X.Y is not
    the first entry of `web/releases.json`; correct the file on main and run pages.yml by hand (version X.Y, ref
@@ -317,7 +317,7 @@ one, then the whole of X.Y's notes so far, and `docs/releases/X.Y.md` points at 
 The SMK-37 community test builds ([SMK37.md](SMK37.md)) have their own version, list, page and tag: the version is
 the FM-1 version they are built from with `-smk37` after it (`0.24-beta2-smk37`), the list `web/releases-smk37.json`
 (never `web/releases.json`), the page the SMK-37 installer at
-<https://quixotic7.github.io/ChoralRootFM1/webapp/smk37/> (`web/smk37.html`), linked from the landing page's
+<https://kgillis1992.github.io/desert-island/webapp/smk37/> (`web/smk37.html`), linked from the landing page's
 "Got an M-Vave SMK-37?" cell (`web/site/index.html` `{{SMK}}`, filled only when the site offers an SMK-37 build) and
 the README; never from the FM-1 installer or `firmware/`.
 A respin of the SMK build on the same FM-1 base adds `.N` after `-smk37` (`0.24-beta3-smk37.1`, tag
@@ -328,7 +328,7 @@ A respin of the SMK build on the same FM-1 base adds `.N` after `-smk37` (`0.24-
    `SHA256SUMS` over all twelve, `SMK37.md`, the licences). Add the version first in `web/releases-smk37.json`: its
    `base` (the FM-1 version of `web/releases.json` it is built from), date, tag `vX.Y-smk37`, a title, 2 to 12
    bullets and the notes for players, and each model's `sha256` and `sha256_1core` (`pro` is
-   `choralroot-X.Y-smk37.fwsc`, `elite` the `-elite` one, `mke` the `-mke` one). `python3 tests/releases_test.py`
+   `desert-island-X.Y-smk37.fwsc`, `elite` the `-elite` one, `mke` the `-mke` one). `python3 tests/releases_test.py`
    checks it and the files. Commit on main before the tag (pages.yml runs from main and builds the site from the
    tag's tree).
 2. `git tag vX.Y-smk37 && git push origin vX.Y-smk37`. release.yml builds the three models in fm1-build as above
@@ -340,7 +340,7 @@ A respin of the SMK build on the same FM-1 base adds `.N` after `-smk37` (`0.24-
    tested the builds) an SMK release is a full release, a pre-release only on a beta or rc base
    (`X.Y-betaN-smk37`); publishing it passes `--latest=false`, so the FM-1's release stays GitHub's latest, and the
    FM-1 installer never lists an SMK build.
-3. pages.yml fetches every version of `web/releases-smk37.json` from its own release (`choralroot-X.Y-smk37*.fwsc`)
+3. pages.yml fetches every version of `web/releases-smk37.json` from its own release (`desert-island-X.Y-smk37*.fwsc`)
    and `web/make_site.py --smk-packages build/smk-packages --require-all` checks each package's sha256 and identity
    (the model's `_9xx`, Felucca's loader) and writes `webapp/smk37/` and `firmware/smk37/`; the job fails when the
    landing page does not link the SMK page, or when the FM-1 installer, `firmware/` or the FM-1 emulator does.
@@ -361,7 +361,7 @@ when its package was built and attested by its shared workflow `zvenson/fm1-buil
 uploaded or rebuilt by hand afterwards, does not get it. The workflow is one short file with every action pinned
 ([v1](https://github.com/zvenson/fm1-build/blob/v1/.github/workflows/build.yml)): it checks the tag out, sets up
 Python 3.12 with the newest Pillow, fetches JieLi's Linux toolchain from `pkgman.jieliapp.com`, runs our build
-command, attests the files our `packages` glob names (`choralroot-*`), keeps them as the run's artifact `packages`
+command, attests the files our `packages` glob names (`desert-island-*`), keeps them as the run's artifact `packages`
 and uploads them to the tag's release with a `SHA256SUMS` of its own. For that run it holds `contents: write` on
 this repository (release.yml's `build` job). A new tag of it (`v2`) means a review and a change of release.yml and
 `FM1_BUILD_V1_SHA`.
@@ -380,7 +380,7 @@ build.
 Anyone can check that a package is the one GitHub built from the tag's source, with the GitHub CLI:
 
 ```
-gh attestation verify choralroot-X.Y.fwsc --repo Quixotic7/ChoralRootFM1 \
+gh attestation verify desert-island-X.Y.fwsc --repo kgillis1992/desert-island \
   --signer-workflow zvenson/fm1-build/.github/workflows/build.yml
 ```
 

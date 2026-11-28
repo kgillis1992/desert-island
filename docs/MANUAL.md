@@ -1,5 +1,13 @@
 # Desert Island FM-1: the manual
 
+> **Read this first.** This manual is ChoralRoot 0.39's, kept because Desert Island inherits its platform: the panel, the
+> sound editor, MIDI and USB, updating and recovery, the quick reference. It does **not** describe what is new in
+> Desert Island 1.0-beta1 (chords on all 11 top-row keys, the chord and lead layers, the 48 sounds, the sampled tapes,
+> the FX chain, latch on PLAY, ARP as a chord mute, song mode, chord-edit mode, the SEL lead menu), and several parts
+> it describes (the looper, the bass part, the performance modes, the FM6, FM TONE, P5 and GRAIN engines, the button
+> jobs of "Chords" and "Layers") are ChoralRoot's and are not in Desert Island's build or are changed. For Desert Island
+> see the [README](../README.md) and [releases/1.0-beta1.md](releases/1.0-beta1.md).
+
 For ChoralRoot 0.39 on the M-VAVE FM-1 (what is new since 0.22 is marked so; what 0.39 brought, MIDI Roots (a whole keyboard plays the chords, shown on the home screen), pads holding the chord keys and the Options in groups that reopen where you left them: [releases/0.39.md](releases/0.39.md); what 0.38 brought, chords that glide into each other in POLY and a Glide of up to 30 s that shows the time it takes: [releases/0.38.md](releases/0.38.md); what 0.37 brought, Bass Solo in the octave you play, loops locked to MIDI Clock In however the pulses arrive and the PERF knobs in the same places across modes: [releases/0.37.md](releases/0.37.md); what 0.36 brought, 21 more Key Mode scales (the modes, pentatonics, blues, bebop, whole tone, diminished, eastern scales and Barry Harris's 6th-diminished): [releases/0.36.md](releases/0.36.md); what 0.35 brought, the bass Following the chords' performance and PERF held switching between the two PERF layers: [releases/0.35.md](releases/0.35.md); what 0.34 brought, Chord and Bass Perform, each part with its own performance mode: [releases/0.34.md](releases/0.34.md); what 0.33 brought, no pop at power-on, MIDI CC on the sounds' parameters and the filter on the chords or the bass alone: [releases/0.33.md](releases/0.33.md); 0.32 is 0.31 with a flash driver that waits out a slow erase or write, for the newer FM-1s' slower flash chip, [releases/0.32.md](releases/0.32.md); what 0.31 brought, USB Host and two FM-1s on one cable: [releases/0.31.md](releases/0.31.md); what 0.30 brought, Bluetooth MIDI and incoming start and stop with MIDI Clock Out: [releases/0.30.md](releases/0.30.md); 0.29.2 is 0.29.1 with loops that stay in time with an incoming MIDI clock, [releases/0.29.2.md](releases/0.29.2.md); 0.29.1 is 0.29 for the newer FM-1s with the second flash chip, [releases/0.29.1.md](releases/0.29.1.md); what 0.29 brought, FIZZ's engine in FM TONE and Digitone II sounds: [releases/0.29.md](releases/0.29.md); 0.28 is 0.27's firmware with the Digitone importing of the web pages, [releases/0.28.md](releases/0.28.md); what 0.27 brought, the FX routing: [releases/0.27.md](releases/0.27.md)). It is written for someone who owns an
 FM-1, has installed Desert Island with
 the web installer and wants to play it. Nothing here needs the design documents; where one goes deeper, the manual
@@ -61,7 +69,7 @@ What it is not:
 - **Not affiliated** with Telepathic Instruments or M-VAVE.
 
 You can try everything in this manual without the hardware: the firmware runs in the browser at
-<https://quixotic7.github.io/ChoralRootFM1/emu/>.
+<https://kgillis1992.github.io/desert-island/emu/>.
 
 ## 2. The first five minutes
 
@@ -2395,7 +2403,7 @@ More: [USB-AUDIO.md](USB-AUDIO.md).
 ### The web device manager
 
 A page on the Desert Island site, next to the installer
-(<https://quixotic7.github.io/ChoralRootFM1/webapp/installer/manager.html>, Chrome or Edge), that shows what is
+(<https://kgillis1992.github.io/desert-island/webapp/installer/manager.html>, Chrome or Edge), that shows what is
 stored on the FM-1 beside a library on the computer:
 
 - the pool of every engine as the FM-1 has it, and the ten loop slots;
@@ -2411,7 +2419,7 @@ against a simulated FM-1. More: [DEVICE-MANAGER.md](DEVICE-MANAGER.md).
 
 ### Backup and restore
 
-The installer page (<https://quixotic7.github.io/ChoralRootFM1/>) has **Back up** and **Restore**:
+The installer page (<https://kgillis1992.github.io/desert-island/>) has **Back up** and **Restore**:
 
 - A backup is one `.json` file with everything stored on the FM-1: the settings, the saved sounds with their
   patches, the ten loops, the FM6 voice bank and the CZ-1 banks.
@@ -2441,7 +2449,7 @@ The FM-1 updates on its own battery, and the installer cannot read how full it i
 
 ### Updating
 
-Open the installer, <https://quixotic7.github.io/ChoralRootFM1/webapp/installer/> (the red button on the site), in
+Open the installer, <https://kgillis1992.github.io/desert-island/webapp/installer/> (the red button on the site), in
 Chrome or Edge on a computer, connect the FM-1 and press **Install ChoralRoot 0.22**. That is all of it: the page
 finds the FM-1, saves a backup first, switches the FM-1 to update mode, writes the firmware and restarts it. About
 two minutes. Safari and Firefox cannot install (the page says so); Chrome on Android has what it takes but is not
@@ -2553,7 +2561,7 @@ a way into download mode from the keys (hold REC while switching on) and a recov
    M-Bootloader installed, you can also hold REC while switching on.
 3. In M-Flasher: back up the whole flash, install the M-Bootloader (once), then install the other firmware's package.
 
-To come back, install Desert Island's package (`choralroot-X.Y.fwsc`, from the [Releases](https://github.com/Quixotic7/ChoralRootFM1/releases))
+To come back, install Desert Island's package (`choralroot-X.Y.fwsc`, from the [Releases](https://github.com/kgillis1992/desert-island/releases))
 the same way, or with Desert Island's web installer if the other firmware lets it, then press Restore in the installer.
 You never need to go through the stock firmware in between. M-Flasher's own instructions are in its README.
 

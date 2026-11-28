@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Publish the GitHub Pages site (the landing page, the web installer and the package) for a release.
-#   workflow_dispatch (version, ref)  -> download choralroot-VERSION.fwsc from the release vVERSION and every
+#   workflow_dispatch (version, ref)  -> download desert-island-VERSION.fwsc from the release vVERSION and every
 #                                        other version of web/releases.json from its own release (the installer
 #                                        offers them all; each is checked against the sha256 in releases.json),
-#                                        and the single-core package (choralroot-X.Y-1core.fwsc) of every version
+#                                        and the single-core package (desert-island-X.Y-1core.fwsc) of every version
 #                                        whose entry lists sha256_1core (docs/DUALCORE.md "Two packages"),
 #                                        and the SMK-37 builds of web/releases-smk37.json (each version's
 #                                        six packages from its own release vX.Y-smk37: the SMK-37 installer,
@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish, e.g. 0.1 (the release v0.1 must carry choralroot-0.1.fwsc)"
+        description: "Version to publish, e.g. 0.1 (the release v0.1 must carry desert-island-0.1.fwsc)"
         required: true
         type: string
       ref:

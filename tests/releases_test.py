@@ -128,11 +128,11 @@ def main():
     vers = [r["version"] for r in rel]
     ok(len(rel) >= 1 and all(re.fullmatch(r"\d+\.\d+(\.\d+)?(-beta\d+)?", v) for v in vers), f"versions: {', '.join(vers)}")
     ok(all(r.get("beta", False) is ("-beta" in r["version"]) for r in rel), 'a beta (X.Y-betaN) says "beta": true, no other entry does')
-    ok(any(not r.get("beta") for r in rel), "at least one stable release (the installer's default)")
+    # (Desert Island's list starts at 1.0-beta1: until its first stable release the installer's default is the beta)
     ok(len(set(vers)) == len(vers) and vers == sorted(vers, key=num, reverse=True), "newest first, none twice")
     minimum = data["minimum"]["version"]
-    ok(minimum == "0.16" and all(num(v) >= num(minimum) for v in vers) and "0.14" not in vers and "0.15" not in vers,
-       "nothing older than 0.16 (no boot stub; the idle fault of 0.14 / 0.15)")
+    ok(minimum == "1.0-beta1" and all(num(v) >= num(minimum) for v in vers),
+       "nothing older than 1.0-beta1 (ChoralRoot's 0.x releases are the upstream project's)")
     ok(all(len(data["minimum"][k]) > 40 for k in ("note", "boot_safe")) and re.match(r"https://github\.com/[\w-]+/[\w-]+$", data["repo"]) is not None,
        "the minimum's note, the boot-safety note, the repository")
     for i, r in enumerate(rel):
@@ -156,7 +156,7 @@ def main():
         ok(4 <= len(b) <= 12 and all(isinstance(x, str) and 20 <= len(x) <= 240 for x in b) and bool(r.get("title")),
            f"{v}: a title and {len(b)} bullets (4 to 12, each one or two sentences)")
         ok(all(isinstance(x, str) and x for x in r.get("notes", [])), f"{v}: its notes are text")
-        stable0 = next(x for x in rel if not x.get("beta"))
+        stable0 = next((x for x in rel if not x.get("beta")), None)
         if r.get("beta"):
             pass                                    # a beta: opt-in, replaced by a stable at any time; going_back optional
         elif r is stable0:
@@ -174,8 +174,9 @@ def main():
     else:
         print(f"note: the firmware reads {cur}, not tagged here: it need not be in the list yet (docs/HANDOFF.md, 'Release steps')")
     smk_tags = [t for t in tags if re.search(r"-smk37(\.\d+)?$", t)]   # (the SMK-37 test builds: their own list, below)
+    smk_tags = [t for t in smk_tags if num(re.sub(r"-smk37(\.\d+)?$", "", t[1:])) >= num(minimum)]   # (ChoralRoot's are upstream's)
     tags = [t for t in tags if t not in smk_tags]
-    for t in [t for t in tags if num(t[1:]) >= num(minimum)]:
+    for t in [t for t in tags if re.fullmatch(r"v\d+\.\d+(\.\d+)?(-beta\d+)?", t) and num(t[1:]) >= num(minimum)]:
         ok(t[1:] in vers, f"the tag {t} is in the list")
     pk = Path(os.environ.get("CR_PACKAGES_DIR") or ROOT / "build" / "scratch" / "packages")
     for r in rel:

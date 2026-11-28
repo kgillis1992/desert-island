@@ -5623,6 +5623,7 @@ static void cu_di_home_state(cr_di_screen_t *s)
 {
     cu_di_screen.active_slot = cu_di_in.selected;
     cu_di_screen.latch = cu_di_in.latch.on;
+    cu_di_screen.batt = (uint8_t)cu_batt();
     for (unsigned l = 0; l < 2; l++) {
         uint32_t tot = cr_di_sound_total();
         uint32_t pos = cr_di_sound_index_of(l) + 1u;
@@ -8252,7 +8253,7 @@ static uint32_t cu_lit(const cr_chord_info_t *ci)  /* the keyboard strip: bit k 
 }
 
 /* the battery as Felucca's header showed it (ui_draw.c batt_shown): 4 on USB power (charging), else 0..3 by the
- * smoothed ADC (main.c batt_raw, thresholds 531 / 561 / 591); shown on the Options page's top line only */
+ * smoothed ADC (main.c batt_raw, thresholds 531 / 561 / 591) */
 static uint32_t cu_batt(void)
 {
     if (usb.config && !usb.suspended)
@@ -9309,7 +9310,7 @@ static __attribute__((noinline)) int cu_options_list(cr_screen_t *s)
 
 static void cu_options_screen(cr_screen_t *s)
 {
-    s->batt = (uint8_t)cu_batt();                  /* the one page with the battery level */
+    s->batt = (uint8_t)cu_batt();
     if (cu.opt_sel != O_ERASE)
         cu_erase_ask = 0;                          /* (left the entry: the confirmation starts again) */
     if (cu.opt_sel != O_RESET)

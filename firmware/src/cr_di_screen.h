@@ -10,6 +10,7 @@ typedef struct {
     char sound_name[2][32]; /* [0]=chord, [1]=lead */
     int8_t active_slot;     /* -1 = none, 0..10 = highlighted chord slot */
     uint8_t latch;          /* 0 = off, non-zero = latch active */
+    uint8_t batt;           /* 0..3 = battery level, 4 = USB power */
     int8_t octave[2];       /* [0]=chord octave, [1]=lead octave */
     uint8_t fx_mix[2];      /* [0]=chord FX/clean mix, [1]=lead FX mix */
     uint8_t sound_pos[2];   /* 1-based position in sound list (0 = derive from settings/name) */

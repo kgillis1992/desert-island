@@ -10338,6 +10338,7 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
     const char *hdr_l = "DESERT ISLAND";
     const char *hdr_r = "";
     const char *ftr = "SELECT: move  OCT+: ok  OCT-: back";
+    char edit_hdr[40];
     uint32_t i;
 
     if (!s) return;
@@ -10357,7 +10358,10 @@ static void cu_di_generic_draw(const cr_screen_t *s, uint32_t anim_ms)
     }
 
     if (cu.page == PG_EDIT && !cu_layer() && psnd[ce.part & 1u].name[0]) {
-        hdr_l = psnd[ce.part & 1u].name;
+        /* The sound and its layer: both layers can hold the same sound. */
+        cu_cpy(edit_hdr, psnd[ce.part & 1u].name, sizeof edit_hdr);
+        cu_cat(edit_hdr, (ce.part & 1u) ? " - LEAD" : " - CHORD", sizeof edit_hdr);
+        hdr_l = edit_hdr;
         hdr_r = s->page[0] ? s->page : (s->right[0] ? s->right : s->mid);
     } else if (s->title[0]) {
         hdr_l = s->title;

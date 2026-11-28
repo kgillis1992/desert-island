@@ -234,11 +234,97 @@ static void check_filter(void)
     }
 }
 
+static int32_t release_step(int filt, unsigned note, unsigned hold)
+{
+    track_t *t = &trk[0];
+    int32_t audio[CTL + 1] = {0}, peak = 0;
+    const unsigned rest = hold + 3;  /* REL=0 renders three release blocks. */
+    const unsigned limit = rest + SAMPLE_FILTER_TAIL_BLOCKS;
+    memset(t, 0, sizeof *t);
+    t->engine = t->eng_req = ENGI_SAMPLE;
+    t->p[P_SUS] = t->p[P_E4] = 127;
+    t->p[P_REL] = 0;
+    t->p[P_E3] = filt;
+    trk_note_on(t, note, 100);
+    unsigned block;
+    for (block = 0; block < limit; block++) {
+        if (block == hold)
+            trk_note_off(t, note);
+        audio[0] = audio[CTL];
+        unsigned mixed = track_render(t, audio + 1, CTL);
+        int32_t step = max_movement(audio, 1, NELEM(audio));
+        if (block >= hold && step > peak)
+            peak = step;
+        if (!mixed)
+            break;
+    }
+    assert(block < limit && peak > 0);
+    assert(filt ? block > rest : block == rest);
+    assert(t->dj.position == filt && !t->dj.x1 && !t->dj.x2 &&
+           !t->dj.y1 && !t->dj.y2 && !t->dj.error);
+    return peak;
+}
+
+static void check_filter_release(void)
+{
+    const int filt[] = {-64, 9};
+    const unsigned note[] = {50, 36};
+    /* Release at phases with enough stored energy to expose an abrupt cut. */
+    const unsigned hold[] = {100, 174};
+    for (unsigned i = 0; i < NELEM(filt); i++) {
+        int32_t dry = release_step(0, note[i], hold[i]);
+        int32_t wet = release_step(filt[i], note[i], hold[i]);
+        printf("FILT %d peak release step %d (dry %d)\n", filt[i], wet, dry);
+        assert(wet <= dry);
+    }
+}
+
+static void check_filter_load(void)
+{
+    track_t *t = &trk[0];
+    di_song_t sample, va;
+    const unsigned vibe = cr_di_sound_find_factory(ENGI_SAMPLE, 0);
+    const unsigned organ = cr_di_sound_find_factory(ENGI_VA, 15);
+    const __typeof__(t->dj) clean = {0};
+    const __typeof__(t->dj) charged = {.position = -64, .x1 = 500, .x2 = 250,
+                                     .y1 = 600, .y2 = 700, .error = 8, .tail_blocks = 2};
+
+    emu_flash_open();
+    cr_bank_boot();
+    power_on();
+    cr_ui_init();
+    cr_di_sound_select(0, vibe);
+    engine_block(t);
+    cu_di_song_capture(&sample);
+    cr_di_sound_select(0, organ);
+    engine_block(t);
+    cu_di_song_capture(&va);
+
+    cu_di_song_apply(&sample);
+    assert(t->engine == ENGI_SAMPLE);
+    t->dj = charged;
+    cu_di_song_apply(&va);
+    assert(t->engine == ENGI_VA && !memcmp(&t->dj, &clean, sizeof clean));
+    cu_di_song_apply(&sample);
+    assert(t->engine == ENGI_SAMPLE && !memcmp(&t->dj, &clean, sizeof clean));
+
+    t->dj = charged;
+    t->eng_req = ENGI_VA;
+    engine_block(t);
+    assert(t->engine == ENGI_VA && !memcmp(&t->dj, &clean, sizeof clean));
+    t->dj = charged;
+    t->eng_req = ENGI_SAMPLE;
+    engine_block(t);
+    assert(t->engine == ENGI_SAMPLE && !memcmp(&t->dj, &clean, sizeof clean));
+}
+
 int main(void)
 {
     check_filter();
+    check_filter_release();
     check_dry();
     check_wow();
+    check_filter_load();
     assert(SMP_NSETS == 3);
     assert(!strcmp(SMP_SETS[0].name, "D VIBES"));
     assert(!strcmp(SMP_SETS[1].name, "A FLUTE"));

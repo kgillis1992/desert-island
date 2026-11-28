@@ -532,6 +532,7 @@ typedef struct track {
 #if FELUCCA_SAMPLE
     struct {
         int32_t position, x1, x2, y1, y2, error;
+        uint32_t tail_blocks;
     } dj;                        /* SAMPLE part filter, transient audio state */
 #endif
 } track_t;

@@ -1026,7 +1026,14 @@ static int css_part_put(uint32_t part, const css_part_t *r)
     psnd[part].kind = r_kind;
     psnd[part].fk = r_fk;
     psnd[part].slot = r->slot;
+#if FELUCCA_SAMPLE
+    fm1_irq_off();
+    memset(&t->dj, 0, sizeof t->dj);
+#endif
     t->engine = t->eng_req;                        /* (power-on: no fade) */
+#if FELUCCA_SAMPLE
+    fm1_irq_on();
+#endif
     return 1;
 }
 #if !FELUCCA_PROPHET

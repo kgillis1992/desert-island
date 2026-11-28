@@ -91,7 +91,7 @@ _Static_assert(sizeof(p5_part_t) <= sizeof(fm6_part_t), "PROPHET's part state do
 static void eng_state_clear(uint32_t part)
 {
 #if FELUCCA_SAMPLE
-    if (part < NTRK && trk[part].engine == ENGI_SAMPLE)
+    if (part < NTRK)
         memset(&trk[part].dj, 0, sizeof trk[part].dj);
 #endif
     if (part < ENG_STATE_NPART)

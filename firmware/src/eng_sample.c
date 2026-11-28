@@ -188,19 +188,35 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     v->s[7] = lps;
 }
 
+#define SAMPLE_FILTER_REST 16
+#define SAMPLE_FILTER_TAIL_BLOCKS 256u  /* about 186 ms at the device's block size */
+
 /* Butterworth biquad on the summed part. Slew at most one detent per
  * control block and interpolate its coefficients within the block. The
  * innermost eight detents fade to dry before changing filter topology. */
 static void sample_filter(track_t *t, int32_t *out, uint32_t n, uint32_t nr)
 {
     int old = t->dj.position, target = clamp(t->p[P_E3], -64, 63);
-    if (!n || (!old && !target))
+    if (!n)
         return;
+    if (!old && !target) {
+        if (t->dj.tail_blocks)
+            t->dj.tail_blocks = 0;
+        return;
+    }
     int pos = old + clamp(target - old, -1, 1);
-    if (!nr) {
+    if (nr) {
+        t->dj.tail_blocks = 0;
+    } else if (!old || t->dj.tail_blocks >= SAMPLE_FILTER_TAIL_BLOCKS ||
+               (t->dj.y1 >= -SAMPLE_FILTER_REST && t->dj.y1 <= SAMPLE_FILTER_REST &&
+                t->dj.y2 >= -SAMPLE_FILTER_REST && t->dj.y2 <= SAMPLE_FILTER_REST)) {
         t->dj.position = target;
         t->dj.x1 = t->dj.x2 = t->dj.y1 = t->dj.y2 = t->dj.error = 0;
+        t->dj.tail_blocks = 0;
         return;
+    } else {
+        /* The mixer must take every block rendered on silence, including the last one. */
+        t->dj.tail_blocks++;
     }
     int hp = (old ? old : pos) > 0;
     /* Each side has its own open endpoint at zero. */
@@ -238,6 +254,13 @@ static void sample_filter(track_t *t, int32_t *out, uint32_t n, uint32_t nr)
         out[i] = x + (int32_t)(((int64_t)(y - x) * wet) >> 15);
     }
     t->dj.position = pos;
+    if (!pos)
+        t->dj.x1 = t->dj.x2 = t->dj.y1 = t->dj.y2 = t->dj.error = 0;
+}
+
+static uint32_t sample_tail(track_t *t)
+{
+    return t->dj.tail_blocks != 0;
 }
 
 static const engine_t ENG_SAMPLE = {
@@ -257,6 +280,7 @@ static const engine_t ENG_SAMPLE = {
     .npresets = NELEM(SMP_PRESET_TABLE),
     .block = sample_block,
     .post = sample_filter,
+    .tail = sample_tail,
     .note_on = sample_note_on,
     .amp = sample_amp,
     .render = sample_render,

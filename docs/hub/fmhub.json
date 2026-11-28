@@ -7,5 +7,5 @@
   "play": "https://kgillis1992.github.io/desert-island/emu/",
   "image": "docs/hub/card.png",
   "color": "#F2A93B",
-  "sounds": "licensed: Mellotron M400S tape samples recorded by Taijiguy (Bernie Kornowicz), via FMEL-1 by Antonio Altea, free for non-commercial use; Casio CZ-1 factory tones as data; the rest made in code"
+  "sounds": "licensed: Mellotron M400S tapes recorded by Taijiguy, via FMEL-1 (Antonio Altea), free for non-commercial use; Casio CZ-1 factory tones (Casio, no licence granted, as in Melodee and ChoralRoot); in the repository only, unused: Sequential Prophet-5 factory bank (no licence granted) and VSCO-2 CE / VCSL samples (CC0); the rest made in code"
 }

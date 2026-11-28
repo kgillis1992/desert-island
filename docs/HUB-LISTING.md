@@ -36,7 +36,7 @@ retake it from a real FM-1 if you prefer):
   "play": "https://kgillis1992.github.io/desert-island/emu/",
   "image": "docs/hub/card.png",
   "color": "#F2A93B",
-  "sounds": "licensed: Mellotron M400S tape samples recorded by Taijiguy (Bernie Kornowicz), via FMEL-1 by Antonio Altea, free for non-commercial use; Casio CZ-1 factory tones as data; the rest made in code"
+  "sounds": "licensed: Mellotron M400S tapes recorded by Taijiguy, via FMEL-1 (Antonio Altea), free for non-commercial use; Casio CZ-1 factory tones (Casio, no licence granted, as in Melodee and ChoralRoot); in the repository only, unused: Sequential Prophet-5 factory bank (no licence granted) and VSCO-2 CE / VCSL samples (CC0); the rest made in code"
 }
 ```
 
@@ -45,7 +45,7 @@ Checked against the Hub's rules: valid JSON; `what` is 258 characters of English
 Not included: `editor` (the device manager at `webapp/installer/manager.html` would qualify, but it still describes
 ChoralRoot's engines), `cheat` and `video` (all optional).
 
-**The `sounds` line is the owner's to confirm.** The Hub asks the maker to state where every sample and sound bank in
+**The `sounds` line: the owner chose to submit as-is (2026-11-28), naming every source honestly.** The Hub's rule asks makers to take other companies' factory banks out; Melodee and ChoralRoot are listed with the same Casio CZ-1 tones, and the Hub's review decides. The Hub asks the maker to state where every sample and sound bank in
 the package comes from, and by writing it the maker confirms they may share all of it and answer for it; the Hub reads
 "licensed" lines before listing. What the repository shows (CREDITS.md has the sources and licences):
 

@@ -1,6 +1,6 @@
 # Credits
 
-Desert Island 1.0-beta1 is a GPL-3.0-only fork of ChoralRoot 0.41 for the M-VAVE FM-1. These credits cover the default cello build, its companion software and the release tools. See the [GPL-3.0 text](LICENSE), the [licensing record](LICENSING.md) and the [third-party licence texts](LICENSES/).
+Desert Island 1.0-beta1 is a GPL-3.0-only fork of ChoralRoot 0.39 for the M-VAVE FM-1. These credits cover the default cello build, its companion software and the release tools. See the [GPL-3.0 text](LICENSE), the [licensing record](LICENSING.md) and the [third-party licence texts](LICENSES/).
 
 ## Code in Desert Island
 

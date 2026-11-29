@@ -11,7 +11,7 @@ Desert Island 1.0-beta1 is the first public release. It is a beta: it may have b
 it on an original FM-1 only; reports from owners of the newer FM-1s are welcome.
 
 **Built on ChoralRoot by Michael P Jones (Quixotic7)** ([github.com/Quixotic7/ChoralRootFM1](https://github.com/Quixotic7/ChoralRootFM1)):
-Desert Island is a fork of ChoralRoot 0.41 and keeps its history. ChoralRoot is itself built on
+Desert Island is a fork of ChoralRoot 0.39 and keeps its history. ChoralRoot is itself built on
 [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (@kurogedelic), Hügelton Instruments, for the platform
 and the base engines. Everything else it uses is listed in [CREDITS.md](CREDITS.md). Desert Island is independent of
 and unaffiliated with Telepathic Instruments and M-VAVE.

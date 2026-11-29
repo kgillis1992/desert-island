@@ -1,3 +1,4 @@
+# Desert Island (github.com/kgillis1992/desert-island)
 # SPDX-License-Identifier: GPL-3.0-only
 # Publish the GitHub Pages site (the landing page, the web installer and the package) for a release.
 #   workflow_dispatch (version, ref)  -> download desert-island-VERSION.fwsc from the release vVERSION and every

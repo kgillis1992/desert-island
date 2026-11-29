@@ -1,3 +1,4 @@
+# Desert Island (github.com/kgillis1992/desert-island)
 # SPDX-License-Identifier: GPL-3.0-only
 # Build, sign and release the Desert Island FM-1 packages from a tag (BUILDING.md "Releasing"): the standard one and the
 # single-core one (desert-island-X.Y-1core.fwsc, docs/DUALCORE.md "Two packages"), both from one ./build.sh --release.

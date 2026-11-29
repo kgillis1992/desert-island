@@ -41,9 +41,11 @@ Copy the draft card to the repository root for submission: `cp docs/hub/fmhub.js
 
 Release-build facts the owner must settle first (BUILDING.md "Releasing"):
 
-1. **The two SHA-256 values: done (2026-11-28).** `web/releases.json` lists 1.0-beta1 first with the sums of
-   `build/release-1.0-beta1/desert-island-1.0-beta1.fwsc` (`ac674638…aeaa1`) and `desert-island-1.0-beta1-1core.fwsc`
-   (`a3604216…32278`) from `./build.sh --release 1.0-beta1` on the Mac; a clean rebuild made the same bytes, and
+1. **The two SHA-256 values: done.** `web/releases.json` lists 1.0-beta1 first with the sums of
+   `desert-island-1.0-beta1.fwsc` (`9148de67…cb617`) and `desert-island-1.0-beta1-1core.fwsc` (`9b563551…784ed`),
+   built with the reference Python packages `tools/hub_build.sh` pins (Python 3.12, Pillow 11.1.0 with Raqm,
+   fontTools 4.66.1: `PYTHON=/path/to/that/python ./build.sh --release 1.0-beta1`; newer Pillow or fontTools draw the
+   UI fonts and icons differently and give other sums), and
    `tools/hub_build.sh --check` and `tests/releases_test.py` pass. GitHub's build must make the same bytes, or
    `tools/hub_build.sh` stops the release before anything is signed.
 2. **The release stays a draft until you publish it.** `release.yml`'s last job (`publish`) is gated on

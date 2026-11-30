@@ -7,5 +7,6 @@
   "play": "https://kgillis1992.github.io/desert-island/emu/",
   "image": "docs/hub/card.png",
   "color": "#F2A93B",
-  "sounds": "licensed: Taijiguy’s Mellotron M400S tapes via Antonio Altea’s FMEL-1, free for non-commercial use. Casio CZ-1 factory tones, no licence granted. The other sounds are synthesized in code."
+  "sounds": "licensed: Taijiguy’s Mellotron M400S tapes via Antonio Altea’s FMEL-1, free for non-commercial use. Casio CZ-1 factory tones, no licence granted. The other sounds are synthesized in code.",
+  "verify": "hub-584dd7f4"
 }

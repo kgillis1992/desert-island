@@ -76,8 +76,9 @@ ok(html.includes('href="../../"') && ["LICENSING.md", "LICENSE\"", "LICENSES/Apa
   "page: link to the landing page and the licence links");
 ok(html.includes("https://github.com/kgillis1992/desert-island") && html.includes("https://github.com/hugelton/Felucca") &&
    html.includes("https://hugelton.com") && html.includes("https://www.m-vave.com/download"), "page: source, Felucca, Hügelton and M-VAVE links");
-ok(!/https?:\/\/(?!github\.com|hugelton\.com|www\.m-vave\.com)[^"\s]*\.(css|js|woff2?|png|svg|jpg)/.test(html) && !/<link\s/i.test(html),
-  "page: no external assets");
+ok(!/https?:\/\/(?!github\.com|hugelton\.com|www\.m-vave\.com)[^"\s]*\.(css|js|woff2?|png|svg|jpg)/.test(html) &&
+   !/<link\s/i.test(html.replace('<link rel="stylesheet" href="../../theme.css">', "")),
+  "page: only the bundled theme stylesheet, no external assets");
 
 /* ------------------------------------------------------------- (b) texts --- */
 const scriptOf = (h) => h.slice(h.indexOf('<script type="module">') + '<script type="module">'.length, h.lastIndexOf("</script>"));

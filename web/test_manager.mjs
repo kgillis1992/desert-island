@@ -295,7 +295,8 @@ ok(html.includes("managerPorts(midiAccess, PORT)") && html.includes("const PORT 
    "page: several FM-1s: the pairs of the port name, which one asked by its unit ID, the ID in the header");
 ok(html.includes('"Desert Island FM-1"') && html.includes("onstatechange") && html.includes('get("sim")') && html.includes('SIM_ARG === "1"') && html.includes('SIM_ARG === "pool"'), "page: the port name, hot-plug, ?sim=1, ?sim=pool");
 ok(html.includes('id="replace"') && html.includes('id="restore-factory"') && html.includes("replaceFactory(libSel(), devRows()[to].pos)"), "page: Replace factory, Restore factory order, several dropped onto a factory row");
-ok(!/<link\s/i.test(html) && !/src="http/.test(html), "page: no external assets");
+ok(!/<link\s/i.test(html.replace('<link rel="stylesheet" href="../../theme.css">', "")) && !/src="http/.test(html),
+   "page: only the bundled theme stylesheet, no external assets");
 const strip = (src) => src.replace(/^export\s+/gm, "").replace(/^import .*?;\n/gm, "");
 const lib = ["fm1backup.js", "fm1dnsnd.js", "fm1sounds.js", "fm1manager.js"].map((f) => strip(readFileSync(join(HERE, f), "utf8"))).join("\n");
 const script = html.slice(html.indexOf('<script type="module">') + 22, html.lastIndexOf("</script>")).replace("/*LIB*/", lib);
@@ -730,7 +731,7 @@ ok(["restore-sel", "restore-engine", "restore-every", "delete-all", "reset-facto
    html.includes("backupEverything()") && html.includes("showModal()"),
    "page: the factory presets' row (Restore selected / all / all engines / factory order), Delete all, Reset to factory, the dialog with the backup");
 ok(html.includes("managerEngines(connected() ? session.objs : null)") && html.includes("favMarks(session.objs.get(FAVS_ID))") && html.includes("favOf(favs, r)") &&
-   html.includes("keepable(ui.fpacks, r)") && html.includes("P5_NO_PACK") && /16: "#[0-9A-F]{6}"/.test(html) && !html.includes("P5 · retired"),
+   html.includes("keepable(ui.fpacks, r)") && html.includes("P5_NO_PACK") && /16: "var\(--di-\w+\)"/.test(html) && !html.includes("P5 · retired"),
    "page (3y80): the P5 tab where the FM-1 has P5, the favourites' stars, Keep / Save of a P5 program said why not, P5's colour");
 
 if (failed) { console.log(`${failed} manager test(s) FAILED`); process.exit(1); }

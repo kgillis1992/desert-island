@@ -48,6 +48,8 @@ sh tests/hostcc.sh emcc -O2 -w -std=gnu11 -I$W/compat -Ibuild/gen -Ifirmware/src
     --no-entry -sSTANDALONE_WASM -sFILESYSTEM=0 -sSTACK_SIZE=1048576 -sINITIAL_MEMORY=33554432 \
     -o "$OUT/desert-island.wasm" $W/emu_web.c
 cp $W/index.html $W/emu.js $W/keymap.js $W/worklet.js "$OUT/"
+# Keep the browser emulator usable on its own as well as under the Pages site.
+cp web/site/theme.css web/site/InterTight.woff2 web/site/OFL.txt web/site/img/island.png "$OUT/"
 printf '%s\n' "$VER" > "$OUT/version.txt"        # (web/make_site.py: the landing page says so when it is a beta)
 echo "emu-web: $OUT ($VER)"
 for f in desert-island.wasm index.html emu.js keymap.js worklet.js; do

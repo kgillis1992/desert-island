@@ -346,16 +346,17 @@ def firmware_index(data, offered, product, one=None, pkg_names=None, pkg_names_1
                        f'single core (for an FM-1 that crashes or freezes with the standard package)'
                        f'<br><code>sha256 {esc(r["sha256_1core"])}</code>' if v in one else "") + '</li>')
     return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<title>Desert Island FM-1 firmware files</title><h1>Desert Island FM-1: firmware files</h1>'
+            '<title>Desert Island FM-1 firmware files</title><link rel="stylesheet" href="../theme.css">'
+            '<main class="di-index"><h1 class="di-banner di-heading">Desert Island FM-1: firmware files</h1>'
             '<p>The packages the <a href="../webapp/installer/">web installer</a> installs, for the command-line tool '
             '(<code>python3 tools/fm1_install.py FILE</code>). <a href="SHA256SUMS">SHA256SUMS</a> lists the same '
-            'checksums.</p><ul>' + "".join(rows) + '</ul>'
+            'checksums.</p><ul class="di-window">' + "".join(rows) + '</ul>'
             '<p>Every package here is free software under the GNU General Public License, version 3 only: '
             '<a href="LICENSE">LICENSE</a>. <a href="LICENSING.md">LICENSING.md</a> lists the parts under other '
             'licences and <a href="LICENSES/">LICENSES/</a> holds their texts; the three have covered every version '
             'listed here since 0.16 (the licence texts have not changed; LICENSING.md has gained credits). The '
             'complete corresponding source of each version is the repository at that version\'s tag, linked beside '
-            f'it. {esc(data["minimum"]["note"])} <a href="{esc(repo)}/releases">Older versions are on GitHub</a>.</p>\n')
+            f'it. {esc(data["minimum"]["note"])} <a href="{esc(repo)}/releases">Older versions are on GitHub</a>.</p></main>\n')
 
 
 def smk_name(version, key, one=False, unit="choralroot"):
@@ -567,10 +568,12 @@ def main(pkg, version, out, emu=None, packages=None, require_all=False, smk_pack
     for n in names:
         shutil.copy(lic / n, fw / "LICENSES" / n)
     (fw / "LICENSES" / "index.html").write_text(    # the pages link this folder: Pages lists no folders
-        '<!doctype html><meta charset="utf-8"><title>Desert Island FM-1 licences</title><h1>Licence texts</h1><ul>'
+        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>Desert Island FM-1 licences</title><link rel="stylesheet" href="../../theme.css">'
+        '<main class="di-index"><h1 class="di-banner di-heading">Licence texts</h1><ul class="di-window">'
         + "".join(f'<li><a href="{n}">{n}</a></li>' for n in names)
         + '</ul><p><a href="../LICENSING.md">LICENSING.md</a> · <a href="../LICENSE">LICENSE (GPL-3.0)</a> · '
-          '<a href="../">the packages they cover, each with its source</a></p>\n',
+          '<a href="../">the packages they cover, each with its source</a></p></main>\n',
         encoding="utf-8")
     for doc in ("LICENSE", "LICENSING.md"):
         shutil.copy(HERE.parent / doc, fw / doc)

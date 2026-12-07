@@ -7,7 +7,8 @@ Give each part its own sound from 48 choices in ten groups, including sampled Me
 run them through a chorus, tremolo, delay and reverb chain, latch chords, edit chords on the fly, and save 11 songs
 on the unit in SEQUENCE song mode.
 
-Desert Island 1.0-beta1 is the first public release. It is a beta: it may have bugs, and I have so far tested
+Desert Island 1.0-beta2 is the current release: [1.0-beta1](docs/releases/1.0-beta1.md), the first public release,
+with chords tapped in rhythm playing smoothly ([what changed](docs/releases/1.0-beta2.md)). It is a beta: it may have bugs, and I have so far tested
 it on an original FM-1 only; reports from owners of the newer FM-1s are welcome.
 
 **Built on ChoralRoot by Michael P Jones (Quixotic7)** ([github.com/Quixotic7/ChoralRootFM1](https://github.com/Quixotic7/ChoralRootFM1)):
@@ -110,7 +111,7 @@ features, use the list above and the [1.0-beta1 release notes](docs/releases/1.0
 [docs/DESERT-ISLAND-SETTINGS.md](docs/DESERT-ISLAND-SETTINGS.md) are developer notes from its early design and are
 partly out of date. The older release notes in [docs/releases/](docs/releases/) are ChoralRoot's.
 
-## Known limits (1.0-beta1)
+## Known limits (1.0-beta2)
 
 - Old ChoralRoot and Desert Island 0.x saves are not migrated.
 - Sampled notes stop rising more than two octaves above a sample's root.
@@ -122,7 +123,7 @@ partly out of date. The older release notes in [docs/releases/](docs/releases/) 
 | Path | What |
 | --- | --- |
 | `docs/MANUAL.md` | the platform manual (its screenshots: `docs/manual/`) |
-| `docs/releases/` | the release notes; `1.0-beta1.md` is Desert Island's, the others are ChoralRoot's |
+| `docs/releases/` | the release notes; `1.0-beta1.md` and `1.0-beta2.md` are Desert Island's, the others are ChoralRoot's |
 | `CREDITS.md`, `LICENSING.md`, `LICENSES/` | who made what Desert Island uses, and under which licence |
 | `PLAN.md`, `design/` | ChoralRoot's plan and screen mock-ups (the interface specification the project grew from) |
 | `docs/` | the design documents (the editor, the engines, presets, settings, USB audio, boot safety), `docs/HUB-LISTING.md` (listing on The Firmware Hub) and `docs/research-hub/` (notes on other FM-1 firmwares) |

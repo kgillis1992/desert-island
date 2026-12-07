@@ -8,6 +8,27 @@
   },
   "releases": [
     {
+      "version": "1.0-beta2",
+      "beta": true,
+      "date": "2026-12-07",
+      "tag": "v1.0-beta2",
+      "sha256": "18d053f8fc2dee6cebaf36cd5b8a659d43d60c9a5836c824908f641540495fc9",
+      "sha256_1core": "6a55e2724ec718fd100bc351ee27cdf113700bb0ce797944a9ef2bd64a62b70d",
+      "title": "Chords tapped in rhythm play smoothly",
+      "bullets": [
+        "Fixed: tapping chord keys in a rhythm with latch off no longer makes the sound stutter, the keys respond late or the key lights flicker.",
+        "Playing keys no longer counts as a change to save, so the FM-1 never writes its memory between two chord taps.",
+        "Real edits (sounds, levels, effects, chord edits, octave, lead settings) still save on their own, after about 3 seconds with nothing played or turned.",
+        "Everything else is as in 1.0-beta1: 11 chord keys, a lead that follows them, 48 sounds in ten groups, the effects chain and 11 saved songs."
+      ],
+      "notes": [
+        "A beta: it may have bugs, and the first stable release replaces it. Please report problems on GitHub.",
+        "It installs over 1.0-beta1 and keeps your settings and songs.",
+        "While a latched chord is sounding, saving waits until it stops: after editing over a latched chord, stop it for a few seconds before switching off.",
+        "The Single core package is the same firmware on one core, for an FM-1 that crashes or freezes with the standard one."
+      ]
+    },
+    {
       "version": "1.0-beta1",
       "beta": true,
       "date": "2026-11-28",

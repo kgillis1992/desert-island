@@ -122,7 +122,8 @@ off = Path('build/host/cr_di_off.log').read_text()
 assert 'desert-island:' not in off, 'default build unexpectedly includes DI path'
 print('cr_di_emu_check: ON/OFF builds, separate part pitches, retained lead, latch, fixed layout, panic and audio passed')
 PY
-# Change only the battery source between HOME frames while keeping a chord selected.
+# Change only the battery source between HOME frames while keeping a chord selected. Each reading is 3 counts
+# past its threshold (531 / 561 / 591): HOME moves the icon only then (the dead-band in cu_di_home_state).
 mkdir -p build/emu/test
 cat > build/host/cr_di_home_battery.txt <<'SCRIPT'
 wait 2100
@@ -130,13 +131,13 @@ btn F#3
 battery 530
 wait 100
 shot build/emu/test/di_home_battery_0.ppm
-battery 531
+battery 534
 wait 100
 shot build/emu/test/di_home_battery_1.ppm
-battery 561
+battery 564
 wait 100
 shot build/emu/test/di_home_battery_2.ppm
-battery 591
+battery 594
 wait 100
 shot build/emu/test/di_home_battery_3.ppm
 battery usb
@@ -219,9 +220,12 @@ btn G#3 up
 wait 1000
 dump
 btn PLAY
-wait 200
+wait 3500
 dump
-wait 450
+knob KNOB1 +3
+wait 1500
+dump
+wait 4000
 dump
 shot build/host/cr_di_r1_saved.ppm
 quit
@@ -248,12 +252,15 @@ import re
 r1 = Path('build/host/cr_di_persist_r1.log').read_text()
 r2 = Path('build/host/cr_di_persist_r2.log').read_text()
 w1 = [int(x) for x in re.findall(r'flash: [^,]+, (\d+) writes,', r1)]
-assert len(w1) == 5, f'expected 5 flash dumps in run 1, got {w1}'
+# Playing (a chord key, latch on PLAY) never saves by itself (1.0-beta2: flash writes between chord taps glitched
+# the audio); a real edit (HOME knob 1) saves after 3 s of idle, and that save keeps the chord and the latch too.
+assert len(w1) == 6, f'expected 6 flash dumps in run 1, got {w1}'
 assert w1[0] == 0, f'baseline mismatch caused boot save: {w1}'
 assert w1[1] == 0, f'save fired while key held: {w1}'
-assert w1[2] > 0, f'save did not retry after key release: {w1}'
-assert w1[3] == w1[2], f'save fired before 500ms debounce: {w1}'
-assert w1[4] > w1[3], f'debounced save did not fire after 500ms: {w1}'
+assert w1[2] == 0, f'a chord key alone saved: {w1}'
+assert w1[3] == 0, f'latch alone saved: {w1}'
+assert w1[4] == 0, f'save fired before 3 s of idle: {w1}'
+assert w1[5] > 0, f'the edit was not saved after 3 s of idle: {w1}'
 
 w2 = [int(x) for x in re.findall(r'flash: [^,]+, (\d+) writes,', r2)]
 assert w2 == [0], f'baseline mismatch on reload caused idle save: {w2}'

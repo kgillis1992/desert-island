@@ -98,7 +98,8 @@ wait 80
 btn F#5 down
 wait 80
 btn F#5 up
-wait 3000
+# the autosave waits for 3 s of idle (no key, knob or sounding note)
+wait 6000
 quit
 SCRIPT
 build/host/emu --headless --flash build/host/cr_di_layout_flash.bin --script build/host/cr_di_layout_save.txt > build/host/cr_di_layout_save.log

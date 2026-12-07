@@ -49,7 +49,7 @@ int main(void)
     /* All eleven survive a boot scan, not only the last song written. */
     power_on(); cr_ui_init();
     assert(di_song_active == 10);
-    assert(cu_di_song_baseline == st_crc32(&cu_di_song, sizeof cu_di_song));
+    assert(cu_di_song_baseline == cu_di_song_hash(&cu_di_song));
     for (i = 0; i < DI_SONG_COUNT; i++) {
         assert(!di_song_load(i, &loaded));
         assert(!memcmp(&saved[i], &loaded, sizeof loaded));

@@ -40,6 +40,8 @@ static uint8_t cu_di_song_mode;
 static void css_capture(cr_session_t *x);
 static void css_apply(const cr_session_t *x);
 static uint32_t cu_di_changed;
+#define CU_DI_SAVE_IDLE_MS 3000u   /* a genuine idle (no key, button, knob or sounding note) before an autosave */
+static uint32_t cu_di_act, cu_di_prev_hash, cu_di_prev_input;   /* the autosave's idle clock (cr_ui_frame) */
 /* The firmware is one translation unit, including the standalone input module. */
 #include "cr_di_input.c"
 #include "cr_di_layer.c"
@@ -5709,6 +5711,19 @@ static void cu_di_song_capture(di_song_t *dst)
     dst->fx = session.fx;
     dst->fx_on = cs.fx_on;
 }
+/* The hash that decides whether the song is dirty: playing keys alone must not change it. The live chord and the latch
+ * (di[6], di[7]) change with every chord tap, so they and the record's checksum (di[60..63]) are left out; a save still
+ * stores them. Measured in the emulator: with these two fields alone out, the first tap still dirtied the song through
+ * the lead part's P_VOICE (1 -> 0), hence the last line. */
+static uint32_t cu_di_song_hash(const di_song_t *x)
+{
+    di_song_t t = *x;
+    t.di[6] = t.di[7] = 0;
+    t.di[60] = t.di[61] = t.di[62] = t.di[63] = 0;
+    /* P_VOICE is rewritten from the lead's polyphony setting on every attack (cr_out.c cr_di_play): derived, not an edit */
+    t.part[0].p[P_VOICE] = t.part[1].p[P_VOICE] = 0;
+    return st_crc32(&t, sizeof t);
+}
 static void cu_di_song_apply(const di_song_t *src)
 {
     cr_session_t session;
@@ -5741,7 +5756,7 @@ static void cu_di_song_apply(const di_song_t *src)
     }
     cu_di_edit = cu_di_in.selected;
     cu_di_song_capture(&cu_di_song);
-    cu_di_song_baseline = st_crc32(&cu_di_song, sizeof cu_di_song);
+    cu_di_song_baseline = cu_di_song_hash(&cu_di_song);
     cu_di_changed = 0;
 }
 static void cu_di_song_select(unsigned next)
@@ -10260,11 +10275,18 @@ static void cr_ui_frame(void)                      /* after the scan: the engine
         uint32_t hash;
         cu_di_sync();
         cu_di_song_capture(&cu_di_song);
-        hash = st_crc32(&cu_di_song, sizeof cu_di_song);
+        hash = cu_di_song_hash(&cu_di_song);
+        /* The idle clock: restarted by a held key or button, a sounding note (latched ones too), any input
+         * (knobs, buttons) and every edit that changes the song. */
+        if (cu.kheld || cu.bheld || cr_parts_busy() || cr_snap.voices || cr_snap.pending ||
+            cu.last_input != cu_di_prev_input || hash != cu_di_prev_hash)
+            cu_di_act = cu_now();
+        cu_di_prev_input = cu.last_input;
+        cu_di_prev_hash = hash;
         if (hash != cu_di_song_baseline) {
             if (!cu_di_changed) cu_di_changed = cu_now();
             if (!cu.kheld && !cu.bheld && !cr_erase_near() &&
-                cu_now() - cu_di_changed >= 500u &&
+                cu_now() - cu_di_act >= CU_DI_SAVE_IDLE_MS &&
                 !di_song_save(di_song_active, &cu_di_song, di_song_active) &&
                 !cr_di_settings_save(&cu_di_screen.settings)) {
                 cu_di_song_baseline = hash;
@@ -10835,7 +10857,7 @@ static void cr_ui_init(void)
         cu_di_song_apply(&cu_di_song);
     else {
         cu_di_song_capture(&cu_di_song);
-        cu_di_song_baseline = st_crc32(&cu_di_song, sizeof cu_di_song);
+        cu_di_song_baseline = cu_di_song_hash(&cu_di_song);
     }
 #endif
     cr_draw_invalidate();

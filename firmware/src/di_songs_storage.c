@@ -78,6 +78,17 @@ static int di_song_save(unsigned song, const di_song_t *src, unsigned selected)
     unsigned target = di_song_copy == 0 ? 1u : 0u, i, off;
     uint32_t crc = 0;
     if (!flash_ok || ST_BLOCKED() || BOARD_SMK37 || cr_restore_lock || CR_SETTINGS_BUSY() || song >= DI_SONG_COUNT) return -1;
+    /* Nothing new to keep: the stored copy already holds this song and this active song, so no erase. */
+    if (di_song_copy >= 0 && !di_song_read(di_song_copy, 9u, st_buf, 1) && st_buf[0] == selected) {
+        unsigned same = 1;
+        for (off = 0; same && off < sizeof *src; off += 64u) {
+            unsigned n = sizeof *src - off;
+            if (n > 64u) n = 64u;
+            if (di_song_read(di_song_copy, 16u + song * DI_SONG_BYTES + off, st_buf, n) ||
+                memcmp(st_buf, (const uint8_t *)src + off, n)) same = 0;
+        }
+        if (same) return 0;
+    }
     for (i = 0; i < 3; i++) {
         fm1_wdt_feed();                 /* a sector erase may take ~2 s: three here, 8 s watchdog (cu_flash_erase's pattern) */
         st_note(DI_SONG_OBJ, ST_WHY_AUTO_OPT);
